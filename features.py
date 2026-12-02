@@ -1099,12 +1099,16 @@ def register(A):
         return jsonify(ok=True)
 
 
-def image_configured():
+def cloudflare_image_configured():
     cf_account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
     cf_token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
-    cf_ready = bool(re.fullmatch(r"[a-fA-F0-9]{32}", cf_account) and cf_token)
+    cf_model = os.environ.get("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell").strip()
+    return bool(re.fullmatch(r"[a-fA-F0-9]{32}", cf_account) and cf_token and re.fullmatch(r"@cf/[A-Za-z0-9._/-]+", cf_model))
+
+
+def image_configured():
     legacy_ready = bool(os.environ.get("IMAGE_API_BASE_URL", "").strip() and os.environ.get("IMAGE_MODEL", "").strip())
-    return cf_ready or legacy_ready
+    return cloudflare_image_configured() or legacy_ready
 
 
 def pdf_library():
