@@ -192,26 +192,54 @@
 
   // ---------- Home ----------
   let usage = null;
+  let usageLoading = false;
   async function refreshUsage() {
+    if (usageLoading) return;
+    usageLoading = true;
+    usage = null;
+    renderUsage("loading");
     try {
       const r = await fetch("/api/usage");
-      usage = r.ok ? await r.json() : null;
-    } catch (e) { usage = null; }
-    renderUsage();
+      if (!r.ok) throw new Error("Usage request failed");
+      const data = await r.json();
+      if (!data || !Number.isFinite(Number(data.used)) || !Number.isFinite(Number(data.limit))) throw new Error("Usage response was incomplete");
+      usage = data;
+      renderUsage("ready");
+    } catch (e) {
+      usage = null;
+      renderUsage("error");
+    } finally {
+      usageLoading = false;
+    }
   }
-  function renderUsage() {
+  function renderUsage(status) {
     const text = $("#usageText"), note = $("#usageNote"), bar = $("#usageBar");
-    if (!usage) {
-      text.textContent = "Not available right now";
-      note.textContent = "Usage could not be loaded. Chat still works.";
-      bar.style.width = "0%";
+    const wrap = $("#usageBarWrap"), retry = $("#usageRetry"), card = text && text.closest(".home-usage-card");
+    if (!text || !note || !bar || !wrap) return;
+    if (retry) retry.hidden = status !== "error";
+    if (card) card.classList.toggle("is-loading", status === "loading");
+    if (status === "loading") {
+      text.textContent = "Checking your usage…";
+      note.textContent = "Getting today's message allowance.";
+      bar.style.width = "32%";
+      wrap.setAttribute("aria-valuenow", "0");
       return;
     }
-    text.textContent = usage.left + " of " + usage.limit + " messages left";
-    const pct = Math.min(100, Math.round((usage.used / Math.max(usage.limit, 1)) * 100));
+    if (!usage) {
+      text.textContent = "Usage temporarily unavailable";
+      note.textContent = "Your chats are still available. Try loading usage again.";
+      bar.style.width = "0%";
+      wrap.setAttribute("aria-valuenow", "0");
+      return;
+    }
+    const limit = Math.max(Number(usage.limit), 1);
+    const used = Math.max(Number(usage.used), 0);
+    const left = Number.isFinite(Number(usage.left)) ? Number(usage.left) : Math.max(limit - used, 0);
+    const pct = Math.min(100, Math.round((used / limit) * 100));
+    text.textContent = left + " of " + limit + " messages left";
     bar.style.width = pct + "%";
-    $("#usageBarWrap").setAttribute("aria-valuenow", String(pct));
-    note.textContent = usage.loggedIn ? "Logged-in accounts get a higher daily limit. It resets every day." : "Log in for a higher daily limit. It resets every day.";
+    wrap.setAttribute("aria-valuenow", String(pct));
+    note.textContent = usage.loggedIn ? "Your daily allowance resets every day." : "Log in for a higher daily limit. Your allowance resets every day.";
   }
 
   function renderModes(s) {
@@ -292,6 +320,8 @@
   }
 
   $("#homeLogin").addEventListener("click", () => $("#accountBtn").click());
+  const usageRetry = $("#usageRetry");
+  if (usageRetry) usageRetry.addEventListener("click", refreshUsage);
 
   function render() {
     const s = state();
