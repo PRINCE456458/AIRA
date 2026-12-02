@@ -671,47 +671,106 @@ def register(A):
         user, error = _user()
         if error:
             return error
+
+        # Cloudflare Workers AI is the recommended free provider. The existing
+        # OpenAI-compatible provider remains supported for backwards compatibility.
+        cf_account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+        cf_token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+        cf_model = os.environ.get("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell").strip()
+        use_cloudflare = bool(cf_account and cf_token)
         base = os.environ.get("IMAGE_API_BASE_URL", "").strip().rstrip("/")
         model = os.environ.get("IMAGE_MODEL", "").strip()
         key = os.environ.get("IMAGE_API_KEY", "").strip()
-        if not base or not model:
-            return jsonify(error="Image generation is not set up on this website yet. The owner must set IMAGE_API_BASE_URL, IMAGE_API_KEY and IMAGE_MODEL."), 503
+
+        if use_cloudflare:
+            if not re.fullmatch(r"[a-fA-F0-9]{32}", cf_account):
+                return jsonify(error="The Cloudflare Account ID looks invalid. The owner must check CLOUDFLARE_ACCOUNT_ID."), 503
+            if not re.fullmatch(r"@cf/[A-Za-z0-9._/-]+", cf_model):
+                return jsonify(error="The Cloudflare image model name is invalid. Check CLOUDFLARE_IMAGE_MODEL."), 503
+        elif not (base and model):
+            return jsonify(error="Image generation is not set up yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Vercel, or configure the existing IMAGE_API settings."), 503
+
         prompt = _text(_body().get("prompt"), 500)
         if len(prompt) < 3:
             return jsonify(error="Please describe the picture you want."), 400
-        per_day = int(os.environ.get("IMAGE_GEN_PER_DAY", "5") or 5)
+        try:
+            per_day = max(1, min(50, int(os.environ.get("IMAGE_GEN_PER_DAY", "5") or 5)))
+            global_cap = max(1, min(200, int(os.environ.get("IMAGE_GLOBAL_PER_DAY", "40") or 40)))
+        except (TypeError, ValueError):
+            return jsonify(error="The image generation daily-limit settings are invalid. The owner must check the environment variables."), 503
+
         who = f"img:u{user[0]}"
         allowed, _reason, _left = A.reserve(who, per_day, count_global=False)
         if not allowed:
             return jsonify(error=f"You can make {per_day} pictures per day. Try again tomorrow."), 429
-        headers = {"Content-Type": "application/json"}
-        if key:
-            headers["Authorization"] = "Bearer " + key
-        payload = {"model": model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
-        size = os.environ.get("IMAGE_SIZE", "").strip()
-        if size:
-            payload["size"] = size
+
+        global_reserved = False
+        if use_cloudflare:
+            global_ok, _reason, _left = A.reserve("img:global", global_cap, count_global=False)
+            if not global_ok:
+                A.refund(who, count_global=False)
+                return jsonify(error="AIRA has reached today's shared free image-generation limit. Please try again tomorrow."), 429
+            global_reserved = True
+
         raw, problem = None, "The image service did not return a picture."
         try:
-            reply = requests.post(base + "/images/generations", headers=headers, json=payload, timeout=(8, 55))
-            if reply.status_code != 200:
-                print(f"[image] provider answered {reply.status_code}: {reply.text[:200]!r}", file=sys.stderr, flush=True)
-                problem = ("The image service rejected the key. The owner must check IMAGE_API_KEY." if reply.status_code in (401, 403)
-                           else "The image service is busy or out of free credit. Try again later." if reply.status_code == 429
-                           else "The image service could not make that picture. Try different words.")
+            if use_cloudflare:
+                endpoint = f"https://api.cloudflare.com/client/v4/accounts/{cf_account}/ai/run/{cf_model}"
+                reply = requests.post(
+                    endpoint,
+                    headers={"Authorization": "Bearer " + cf_token, "Content-Type": "application/json"},
+                    json={"prompt": prompt, "steps": 4},
+                    timeout=(8, 90),
+                )
+                if reply.status_code != 200:
+                    print(f"[image] Cloudflare answered {reply.status_code}: {reply.text[:240]!r}", file=sys.stderr, flush=True)
+                    problem = (
+                        "Cloudflare rejected the API token. The owner must check its Workers AI permissions."
+                        if reply.status_code in (401, 403)
+                        else "Cloudflare's free image allowance may be used up, or the service is busy. Try again later."
+                        if reply.status_code == 429
+                        else "Cloudflare could not generate this image. Try a different prompt or check the model settings."
+                    )
+                else:
+                    result = reply.json().get("result") or {}
+                    encoded = result.get("image") if isinstance(result, dict) else None
+                    if encoded:
+                        raw = base64.b64decode(encoded, validate=True)
             else:
-                item = (reply.json().get("data") or [{}])[0]
-                if item.get("b64_json"):
-                    raw = base64.b64decode(item["b64_json"])
-                elif str(item.get("url", "")).startswith("https://"):
-                    pic = requests.get(item["url"], timeout=(8, 30))
-                    raw = pic.content if pic.status_code == 200 else None
+                headers = {"Content-Type": "application/json"}
+                if key:
+                    headers["Authorization"] = "Bearer " + key
+                payload = {"model": model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
+                size = os.environ.get("IMAGE_SIZE", "").strip()
+                if size:
+                    payload["size"] = size
+                reply = requests.post(base + "/images/generations", headers=headers, json=payload, timeout=(8, 55))
+                if reply.status_code != 200:
+                    print(f"[image] provider answered {reply.status_code}: {reply.text[:200]!r}", file=sys.stderr, flush=True)
+                    problem = (
+                        "The image service rejected the key. The owner must check IMAGE_API_KEY."
+                        if reply.status_code in (401, 403)
+                        else "The image service is busy or out of free credit. Try again later."
+                        if reply.status_code == 429
+                        else "The image service could not make that picture. Try different words."
+                    )
+                else:
+                    item = (reply.json().get("data") or [{}])[0]
+                    if item.get("b64_json"):
+                        raw = base64.b64decode(item["b64_json"])
+                    elif str(item.get("url", "")).startswith("https://"):
+                        pic = requests.get(item["url"], timeout=(8, 30))
+                        raw = pic.content if pic.status_code == 200 else None
         except (requests.exceptions.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
             print(f"[image] failed: {exc}", file=sys.stderr, flush=True)
             problem = "Aira could not reach the image service. Please try again in a moment."
+
         if not raw or not _image_mime(raw) or len(raw) > 3 * 1024 * 1024:
             A.refund(who, count_global=False)
+            if global_reserved:
+                A.refund("img:global", count_global=False)
             return jsonify(error=problem if not raw else "The image service sent something that is not a usable picture."), 502
+
         saved = None
         if len(raw) <= 1500000:
             saved = _save_item(user[0], "image", prompt, base64.b64encode(raw).decode(), {"prompt": prompt})
@@ -1040,8 +1099,16 @@ def register(A):
         return jsonify(ok=True)
 
 
+def cloudflare_image_configured():
+    cf_account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    cf_token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+    cf_model = os.environ.get("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell").strip()
+    return bool(re.fullmatch(r"[a-fA-F0-9]{32}", cf_account) and cf_token and re.fullmatch(r"@cf/[A-Za-z0-9._/-]+", cf_model))
+
+
 def image_configured():
-    return bool(os.environ.get("IMAGE_API_BASE_URL", "").strip() and os.environ.get("IMAGE_MODEL", "").strip())
+    legacy_ready = bool(os.environ.get("IMAGE_API_BASE_URL", "").strip() and os.environ.get("IMAGE_MODEL", "").strip())
+    return cloudflare_image_configured() or legacy_ready
 
 
 def pdf_library():

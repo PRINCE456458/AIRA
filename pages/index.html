@@ -3,18 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aira - your free AI assistant</title>
-<meta name="description" content="Chat with Aira, a friendly free AI assistant. Ask anything, in English or Hinglish.">
-<meta property="og:title" content="Aira - your free AI assistant">
-<meta property="og:description" content="Chat with Aira, a friendly free AI assistant. Ask anything, in English or Hinglish.">
+<title>AIRA — Your Personal AI Workspace</title>
+<meta name="description" content="AIRA is your personal AI workspace for thinking, creating, learning and getting things done.">
+<meta property="og:title" content="AIRA — Your Personal AI Workspace">
+<meta property="og:description" content="Your personal AI workspace for thinking, creating, learning and getting things done.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="__ORIGIN__/">
 <meta property="og:image" content="__ORIGIN__/static/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#07030f">
+<meta name="theme-color" content="#09080f">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=20261202-app-builder">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -74,50 +77,80 @@
       </div>
     </header>
 
-    <section id="view-home" class="view page-wrap command-home" hidden aria-label="AIRA Command Center">
-  <div class="cc-topline">
-    <div><span class="cc-eyebrow">PERSONAL ARTIFICIAL INTELLIGENCE</span><h2 id="homeHello">Welcome to AIRA</h2><p>One intelligence. Seven connected modules. Your command center.</p></div>
-    <div class="cc-live"><i></i><span>CORE SYSTEM ONLINE</span><small> AIRA / 01</small></div>
-  </div>
-  <section class="cc-hero">
-    <div class="cc-hero-copy">
-      <span class="cc-kicker">YOUR AI COMMAND CENTER</span>
-      <h3>What shall we<br><em>work on today?</em></h3>
-      <p>Your personal AI system for thinking, seeing, remembering, speaking, creating and protecting.</p>
-      <div class="cc-hero-actions"><a class="cc-primary" href="#/chat">✦ Talk to AIRA</a><a class="cc-secondary" href="#/hologram">Open Avatar ↗</a></div>
+    <section id="view-home" class="view page-wrap aira-home" hidden aria-label="AIRA home workspace">
+  <div class="home-welcome-row">
+    <div>
+      <span class="home-eyebrow">YOUR PERSONAL AI WORKSPACE</span>
+      <h2 id="homeHello">Welcome to AIRA</h2>
+      <p class="home-intro">A thoughtful space to ask, create, explore and get things done.</p>
     </div>
-    <div class="cc-core-art" aria-hidden="true"><div class="cc-core-ring ring-a"></div><div class="cc-core-ring ring-b"></div><div class="cc-core-orb"><span>A</span></div><div class="cc-core-caption">AIRA CORE <small>INTELLIGENCE ENGINE</small></div></div>
-    <div class="cc-hero-foot"><span>● NEURAL INTERFACE ACTIVE</span><span>SECURE SESSION</span></div>
-  </section>
-  <div class="cc-section-head"><div><span class="cc-eyebrow">SYSTEM OVERVIEW</span><h3>Intelligence modules</h3></div><span class="cc-section-note">SELECT A MODULE TO LAUNCH</span></div>
-  <div class="cc-modules">
-    <a class="cc-module cc-module-featured" href="#/chat"><span class="cc-module-icon">✧</span><span class="cc-module-status">● ACTIVE</span><b>Aira Brain</b><p>Central AI reasoning, chat and problem solving.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/vision"><span class="cc-module-icon">◉</span><span class="cc-module-status">● READY</span><b>Aira Vision</b><p>Camera and visual understanding tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/memory"><span class="cc-module-icon">⌘</span><span class="cc-module-status">● READY</span><b>Aira Memory</b><p>Long-term notes that can inform your AI chats.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/voice"><span class="cc-module-icon">♫</span><span class="cc-module-status">● READY</span><b>Aira Voice</b><p>Speak to AIRA and hear spoken replies.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/write"><span class="cc-module-icon">⌁</span><span class="cc-module-status">● READY</span><b>Aira Studio</b><p>Writing, images, documents and research tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/guardian"><span class="cc-module-icon">⬡</span><span class="cc-module-status">● BROWSER CHECK</span><b>Aira Guardian</b><p>Browser privacy and permission checks.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/hologram"><span class="cc-module-icon">◌</span><span class="cc-module-status">● READY</span><b>Aira Avatar</b><p>Interactive 3D holographic personality.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <div class="home-status"><span class="home-status-dot"></span><span>All systems ready</span></div>
   </div>
-  <section class="cc-quick-launch">
-    <div class="cc-section-head"><div><span class="cc-eyebrow">COMMAND DECK</span><h3>Quick launch</h3></div><span class="cc-section-note">YOUR MOST USED MODULES</span></div>
-    <div class="cc-quick-grid">
-      <a href="#/chat"><span>✦</span><b>Talk to AIRA</b><small>Open the central brain</small></a>
-      <a href="#/vision"><span>◉</span><b>Open Vision</b><small>Understand a visual scene</small></a>
-      <a href="#/voice"><span>♫</span><b>Voice console</b><small>Speak or listen</small></a>
-      <a href="#/memory"><span>⌘</span><b>Memory vault</b><small>Manage saved knowledge</small></a>
-      <a href="#/write"><span>⌁</span><b>Open Studio</b><small>Create and write</small></a>
-      <a href="#/guardian"><span>⬡</span><b>Guardian scan</b><small>Review browser signals</small></a>
-      <a href="#/hologram"><span>◌</span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
+
+  <section class="home-hero" aria-label="Welcome to AIRA">
+    <div class="home-hero-copy">
+      <span class="home-kicker"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> MEET YOUR AI WORKSPACE</span>
+      <h3>Make room for<br><em>better ideas.</em></h3>
+      <p>Think through a problem, turn a rough thought into a plan, or create something from scratch. AIRA brings your tools together in one calm workspace.</p>
+      <div class="home-hero-actions">
+        <a class="home-button-primary" href="#/chat">Start a conversation <span aria-hidden="true">↗</span></a>
+        <a class="home-button-secondary" href="#/write">Explore writing tools</a>
+      </div>
+      <div class="home-trust-line"><span><i></i> Ready when you are</span><span>Chat · Create · Research</span></div>
+    </div>
+    <div class="home-visual" aria-hidden="true">
+      <div class="home-visual-glow"></div>
+      <div class="home-orbit home-orbit-one"></div>
+      <div class="home-orbit home-orbit-two"></div>
+      <div class="home-orbit home-orbit-three"></div>
+      <div class="home-orb"><span class="home-orb-letter">a</span><span class="home-orb-shine"></span></div>
+      <div class="home-float-card home-float-top"><span class="home-float-icon">✦</span><span><b>Ideas, meet action</b><small>Your creative companion</small></span></div>
+      <div class="home-float-card home-float-bottom"><span class="home-float-check">✓</span><span><b>Your workspace</b><small>Everything in one place</small></span></div>
     </div>
   </section>
-  <div class="cc-lower-grid">
-    <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
-    <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
+
+  <section class="home-tools-section" aria-labelledby="homeToolsTitle">
+    <div class="home-section-heading">
+      <div><span class="home-eyebrow">AIRA TOOLKIT</span><h3 id="homeToolsTitle">What would you like to do?</h3></div>
+      <span class="home-section-aside">PICK UP WHERE YOU LEFT OFF</span>
+    </div>
+    <div class="home-tool-grid">
+      <a class="home-tool-card home-tool-chat" href="#/chat"><span class="home-tool-icon"><svg class="ic"><use href="#i-chat"/></svg></span><span class="home-tool-meta">CONVERSATION</span><b>AI Chat</b><p>Ask questions, learn something new and work through ideas.</p><span class="home-tool-link">Start chatting <i>↗</i></span></a>
+      <a class="home-tool-card" href="#/write"><span class="home-tool-icon"><svg class="ic"><use href="#i-pen"/></svg></span><span class="home-tool-meta">CREATE</span><b>Writing Studio</b><p>Draft, rewrite and polish your words with AIRA.</p><span class="home-tool-link">Open studio <i>↗</i></span></a>
+      <a class="home-tool-card" href="#/research"><span class="home-tool-icon"><svg class="ic"><use href="#i-search"/></svg></span><span class="home-tool-meta">DISCOVER</span><b>Research</b><p>Explore a topic and organize useful information.</p><span class="home-tool-link">Explore research <i>↗</i></span></a>
+      <a class="home-tool-card" href="#/image"><span class="home-tool-icon"><svg class="ic"><use href="#i-image"/></svg></span><span class="home-tool-meta">VISUALS</span><b>Image Studio</b><p>Work with visual ideas and image tools.</p><span class="home-tool-link">Open image tools <i>↗</i></span></a>
+      <a class="home-tool-card" href="#/projects"><span class="home-tool-icon"><svg class="ic"><use href="#i-folder"/></svg></span><span class="home-tool-meta">ORGANIZE</span><b>Projects</b><p>Keep related conversations and instructions together.</p><span class="home-tool-link">View projects <i>↗</i></span></a>
+      <a class="home-tool-card" href="#/docs"><span class="home-tool-icon"><svg class="ic"><use href="#i-doc"/></svg></span><span class="home-tool-meta">DOCUMENTS</span><b>PDF & Notes</b><p>Keep notes and work with your documents.</p><span class="home-tool-link">Open documents <i>↗</i></span></a>
+    </div>
+  </section>
+
+  <div class="home-personal-grid">
+    <section class="home-info-card home-usage-card">
+      <div class="home-card-heading"><div><span class="home-eyebrow">YOUR DAILY ACTIVITY</span><h3>Usage overview</h3></div><span class="home-card-icon">◷</span></div>
+      <p id="usageText" class="cc-usage-value">Loading usage…</p>
+      <div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div>
+      <p id="usageNote" class="cc-muted"></p>
+      <button id="usageRetry" class="home-retry" type="button" hidden>Try again</button>
+    </section>
+    <section class="home-info-card home-recent-card">
+      <div class="home-card-heading"><div><span class="home-eyebrow">PICK UP AGAIN</span><h3>Recent conversations</h3></div><a href="#/chat" class="home-text-link">Open chat ↗</a></div>
+      <ul id="recentList" class="recent cc-recent"></ul>
+      <p id="recentEmpty" class="cc-muted"></p>
+      <button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button>
+    </section>
   </div>
-  <section class="cc-panel cc-capabilities"><div class="cc-panel-head"><div><span class="cc-eyebrow">CAPABILITY STATUS</span><h3>Connected services</h3></div><span class="cc-panel-tag">SYSTEM CHECK</span></div><ul id="capList" class="caps"></ul></section>
-  <section class="cc-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">QUICK ACCESS</span><h3>All AIRA tools</h3></div></div><div id="toolCards" class="cards"></div></section>
-  <footer class="cc-footer"><span>AIRA AI · YOUR PERSONAL AI</span><span>BUILT TO THINK, CREATE & ASSIST</span></footer>
+
+  <section class="home-info-card home-capabilities">
+    <div class="home-card-heading"><div><span class="home-eyebrow">AT A GLANCE</span><h3>Workspace capabilities</h3></div><span class="home-card-caption">AIRA SYSTEM STATUS</span></div>
+    <ul id="capList" class="caps"></ul>
+  </section>
+
+  <section class="home-all-tools">
+    <div class="home-section-heading"><div><span class="home-eyebrow">MORE TO EXPLORE</span><h3>Your complete toolkit</h3></div></div>
+    <div id="toolCards" class="cards"></div>
+  </section>
+
+  <footer class="home-footer"><span>Made for curious minds.</span><span>AIRA AI <i>·</i> Your personal AI workspace</span><a href="/privacy">Privacy</a></footer>
 </section>
 
     <section id="view-projects" class="view page-wrap" hidden aria-label="Projects">
@@ -197,9 +230,9 @@
               <span class="planet-flare" aria-hidden="true"></span>
             </div>
           </div>
-          <h2>Aira AI</h2>
-          <p class="sub">Think &middot; Ask &middot; Create &middot; Explore</p>
-          <p>Your free personal AI. Chat in English or Hinglish.</p>
+          <h2>What can I help you with?</h2>
+          <p class="sub">AIRA · YOUR PERSONAL AI WORKSPACE</p>
+          <p>Ask a question, explore an idea, or start something new.</p>
           <div class="features">
             <div class="feature"><b>Chat</b><span>Ask anything</span></div>
             <div class="feature" data-feature="search"><b>Search</b><span>Web answers with sources</span></div>
@@ -341,11 +374,14 @@
 
 <script src="/static/app.js"></script>
 <script src="/static/kit.js"></script>
-<script src="/static/views1.js"></script>
+<script src="/static/views1.js?v=20261202-cloudflare-image"></script>
 <script src="/static/views2.js"></script>
+<script src="/static/agents.js"></script>
 <script src="/static/hologram.js"></script>
 <script src="/static/guardian.js"></script>
-<script src="/static/dashboard.js?v=20261126-1603"></script>
+<script src="/static/lifesolver.js"></script>
+<script src="/static/builder.js"></script>
+<script src="/static/dashboard.js?v=20261202-app-builder"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>

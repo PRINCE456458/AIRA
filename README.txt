@@ -41,3 +41,20 @@ Notes
   - Never upload .env or share your API key.
   - privacy.html mentions you as the owner; edit the name if you want.
   - WHATSAPP_NUMBER is empty on purpose, add it only if you want your number public.
+
+
+STEP 5 - Free AI image generation (Cloudflare Workers AI)
+  1. Create a free Cloudflare account and open Workers AI.
+  2. Copy your Cloudflare Account ID from the dashboard.
+  3. Create an API token with the Workers AI Write permission (the token only needs access to run Workers AI models). Do not share this token or commit it to GitHub.
+  4. In Vercel > your AIRA project > Settings > Environment Variables, add:
+       CLOUDFLARE_ACCOUNT_ID       = your account ID
+       CLOUDFLARE_API_TOKEN        = your secret token
+       CLOUDFLARE_IMAGE_MODEL      = @cf/black-forest-labs/flux-1-schnell
+       IMAGE_GEN_PER_DAY           = 5
+       IMAGE_GLOBAL_PER_DAY        = 40
+  5. Redeploy AIRA. The Image Studio will switch on automatically when the settings are valid.
+  Cloudflare Workers AI includes 10,000 free Neurons per day. Image requests are shared across AIRA users,
+  so the global daily cap helps protect that allowance. Check Cloudflare's current pricing and usage
+  dashboard before increasing the limit. The existing IMAGE_API_* settings remain available as an optional
+  alternative provider.

@@ -1214,6 +1214,7 @@ def run_status(test_ai):
         "set (the Google account with this email can open /admin)" if auth_google.admin_email() else "Not set, so /admin is closed")
     add("Web search", None, "on" if search_available() else "off (to turn on, add a line  ddgs  to requirements.txt)")
     add("Photos (AI_VISION_MODEL)", None, CFG.vision_model or "off")
+    add("Image generation", features.image_configured(), "Cloudflare Workers AI is configured" if features.cloudflare_image_configured() else "Set valid CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in the host environment" if not features.image_configured() else "An OpenAI-compatible image provider is configured")
     if test_ai:
         if not (CFG.base_url and CFG.model):
             add("Live AI test", False, "Set AI_BASE_URL and AI_MODEL first")
