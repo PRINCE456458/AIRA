@@ -3,7 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const NAV = [
     [null, [["home", "Command Center", "i-home"], ["chat", "Aira Brain", "i-chat"], ["life", "Life Solver", "i-star"], ["agents", "Agent Hub", "i-brain"], ["projects", "Projects", "i-folder"]]],
-    ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
+    ["Create", [["write", "Aira Studio", "i-pen"], ["builder", "App Builder", "i-brain"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
     ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
    ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
@@ -12,6 +12,7 @@
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   const TOOL_INFO = {
     life: "Get practical, step-by-step help with everyday real-world problems.",
+    builder: "Create, preview, edit and download a responsive website with AI.",
     agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
     write: "Blogs, emails, captions, rewriting and grammar fixes.",
     image: "Turn a description into a picture.",
