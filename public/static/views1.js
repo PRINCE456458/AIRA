@@ -258,7 +258,7 @@
       if (!K.user()) return needLogin(root, "Log in to use the Image Studio");
       const c = card();
       if (!K.features().imageGen) {
-        c.appendChild(el("p", "status bad", "Image generation is not switched on for this website yet. The owner must connect an image service (see README, section Image Studio). Nothing is faked here: no picture will be shown until it really works."));
+        c.appendChild(el("p", "status bad", "Image generation is not configured yet. The owner must add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in the hosting environment, then redeploy AIRA. No image will be shown until the service is connected."));
       }
       const prompt = textarea(3, { maxlength: "500", placeholder: "Example: A purple robot reading a book in a library, digital art" });
       const msg = status(), out = el("div"), go = button("Generate picture", "primary");
