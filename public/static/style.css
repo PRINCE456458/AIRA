@@ -1336,3 +1336,86 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 @media(max-width:700px){.aira-home{padding:20px 14px 28px!important}.home-hero{border-radius:19px!important}.home-hero-copy{padding:25px 21px 10px}.home-visual{min-height:230px}.home-personal-grid{grid-template-columns:1fr}.home-info-card{padding:18px!important}.home-capabilities .caps{grid-template-columns:1fr 1fr}}
 @media(max-width:430px){.home-tool-grid,.home-all-tools .cards,.home-capabilities .caps{grid-template-columns:1fr}.home-tool-card{min-height:164px!important}.home-hero h3{font-size:40px!important}.home-section-heading h3{font-size:20px!important}.home-float-card{padding:8px 10px}.home-float-card b{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.home-usage-card.is-loading .cc-usage-bar span{animation:none!important}}
+
+
+/* AIRA CHAT — premium dark conversation workspace */
+.chatview{background:#09080f!important;color:#f2effa!important}
+.chatbar{background:rgba(12,10,18,.9)!important;border-bottom-color:rgba(190,166,255,.12)!important}
+.chatbar button:first-child{color:#bda8e8!important}
+.chatbar button,.chatbar .projpick select{background:rgba(23,18,33,.78)!important;border-color:rgba(190,166,255,.16)!important;color:#d9d0e8!important}
+.chatbar button:hover{background:rgba(117,77,185,.18)!important;border-color:rgba(190,166,255,.34)!important;color:#fff!important}
+.chatbar .projpick{display:flex;align-items:center;gap:8px}
+.chatbar .projpick .muted{color:#9388a8!important}
+.chat{scrollbar-color:rgba(174,143,224,.35) transparent!important}
+.welcome.hero{max-width:760px!important;margin:clamp(38px,8vh,88px) auto 0!important}
+.welcome h2{color:#f4efff!important;font-size:clamp(32px,4.4vw,48px)!important;letter-spacing:-.06em!important}
+.welcome .sub{color:#b69bfa!important;font-weight:750!important;letter-spacing:.16em!important}
+.welcome>p{color:#a69bb9!important}
+.aira-orb-stage{width:112px!important;height:112px!important;margin:0 0 20px!important;transform:none!important;opacity:1!important}
+.aira-orbit{border-color:rgba(166,129,255,.28)!important}
+.aira-orb-aura{filter:blur(14px)}
+.aira-planet-core{box-shadow:0 0 42px rgba(145,95,255,.38),0 0 90px rgba(75,109,255,.14)!important}
+.chips{gap:10px!important;margin-top:28px!important}
+.chip{min-height:62px!important;padding:13px 15px!important;border-color:rgba(190,166,255,.15)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(25,20,36,.92),rgba(16,13,23,.94))!important;color:#cfc5df!important;box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 22px rgba(0,0,0,.12)!important}
+.chip:hover{border-color:rgba(183,145,255,.48)!important;background:rgba(117,77,185,.16)!important;box-shadow:0 10px 28px rgba(0,0,0,.22)!important}
+.msg{gap:12px!important;margin-bottom:24px!important}
+.msg.user .bubble{background:linear-gradient(145deg,rgba(104,70,164,.28),rgba(64,46,98,.28))!important;border:1px solid rgba(183,145,255,.2)!important;border-bottom-right-radius:6px!important;color:#f5efff!important}
+.msg.bot .bubble{color:#e8e1f2!important;line-height:1.78!important}
+.bot .bubble h1,.bot .bubble h2,.bot .bubble h3{color:#fff!important}
+.bot .bubble a{color:#c2a5ff!important}
+.bot .bubble code{background:rgba(174,143,224,.13)!important;color:#e2d4ff!important;border:1px solid rgba(190,166,255,.1)}
+.bot .bubble blockquote{border-left:3px solid #9a75e7;color:#c6b9d9}
+.msg .pic{max-width:min(100%,360px);max-height:280px;display:block;object-fit:contain;margin:0 0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+.copyall{opacity:.65!important;border-color:rgba(190,166,255,.16)!important;color:#bcaed1!important}
+.copyall:hover,.copyall:focus-visible{opacity:1!important;background:rgba(145,103,255,.12)!important}
+.codeblock{border-color:rgba(190,166,255,.2)!important;border-radius:13px!important;background:#100d18!important;box-shadow:0 12px 28px rgba(0,0,0,.2)!important}
+.codeblock pre{background:#100d18!important;color:#eee7fa!important}
+.cbtn button{background:#211a2e!important;border-color:rgba(190,166,255,.2)!important;color:#d8c9f4!important}
+.bottom{background:linear-gradient(180deg,rgba(9,8,15,.78),#09080f 24%)!important;border-top-color:rgba(190,166,255,.12)!important}
+.controls select,.controls button,.toggle{background:rgba(22,17,31,.94)!important;border-color:rgba(190,166,255,.17)!important;color:#c9bddb!important}
+.controls select:focus-visible,.controls button:focus-visible,.chatbar button:focus-visible,.send:focus-visible,.composer textarea:focus-visible{outline:2px solid #b18cff!important;outline-offset:2px}
+.toggle{display:inline-flex;align-items:center;gap:7px}
+.toggle input{accent-color:#9b72ee}
+.composer{gap:10px!important;padding:11px 11px 10px!important;border:1px solid rgba(190,166,255,.2)!important;border-radius:17px!important;background:rgba(20,16,29,.97)!important;box-shadow:0 12px 36px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035)!important}
+.composer:focus-within{border-color:rgba(178,140,255,.65)!important;box-shadow:0 0 0 3px rgba(145,112,255,.13),0 14px 40px rgba(0,0,0,.3)!important}
+.composer textarea{min-height:44px!important;color:#f4efff!important;font-size:14px!important;line-height:1.6!important}
+.composer textarea::placeholder{color:#837895!important}
+.send{min-width:72px!important;min-height:40px!important;border-radius:11px!important;background:linear-gradient(135deg,#8054e8,#a77aff)!important;box-shadow:0 5px 18px rgba(128,84,232,.25)!important}
+.send:hover{background:linear-gradient(135deg,#9165f1,#b58bff)!important;box-shadow:0 7px 22px rgba(128,84,232,.35)!important}
+.send.stop{background:#4a3b60!important;box-shadow:none!important}
+.note{color:#81778f!important}
+.note a{color:#b69bfa!important}
+.thumbwrap{border:1px solid rgba(190,166,255,.22)!important;background:#171222!important;border-radius:11px!important;padding:4px!important}
+.thumbwrap img{max-height:54px!important;border-radius:7px!important}
+.thumbwrap button{background:#332744!important;color:#fff!important;border:0!important;border-radius:7px!important}
+.drawer{background:#100d18!important;color:#eee8fa!important;border-right-color:rgba(190,166,255,.14)!important}
+.drawer-head{color:#f3edff!important}
+.chatsearch,.chatlist button{background:#171222!important;color:#e3d9f2!important;border-color:rgba(190,166,255,.15)!important}
+.chatlist .open.current{background:rgba(130,87,208,.2)!important;border-color:rgba(190,166,255,.4)!important}
+.scrim{background:rgba(0,0,0,.64)!important}
+@media(max-width:760px){
+ .chatbar{padding:9px 12px!important}
+ .chat{padding:28px 15px 155px!important}
+ .welcome.hero{margin-top:34px!important}
+ .welcome h2{font-size:clamp(29px,8vw,37px)!important}
+ .aira-orb-stage{width:88px!important;height:88px!important}
+ .chips{grid-template-columns:1fr!important;margin-top:22px!important}
+ .chip{min-height:54px!important}
+ .bubble{max-width:96%!important;padding:11px 13px!important}
+ .msg.bot .bubble{max-width:100%!important}
+ .bottom{padding:9px 10px calc(10px + env(safe-area-inset-bottom))!important}
+ .composer{padding:8px!important;border-radius:14px!important}
+ .composer textarea{font-size:16px!important}
+ .send{min-width:58px!important;padding:7px 10px!important}
+ .controls{flex-wrap:wrap!important}
+}
+@media(max-width:390px){
+ .chatbar{gap:5px!important}
+ .chatbar button{padding:7px 8px!important;font-size:10px!important}
+ .chatbar .projpick{gap:5px}
+ .chatbar .projpick .muted{display:none}
+ .note{font-size:8px!important;line-height:1.5}
+}
+@media(prefers-reduced-motion:reduce){
+ .msg,.chip,.send{animation:none!important;transition:none!important}
+}
