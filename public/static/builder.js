@@ -10,7 +10,8 @@
     const re = new RegExp(fence + "(?:html|htm)?\\s*([\\s\\S]*?)" + fence, "i");
     const match = raw.match(re);
     const candidate = match ? match[1].trim() : raw.trim();
-    return /<(?:!doctype\\s+html|html|body|main|div|section)\\b/i.test(candidate) ? candidate : "";
+    const lower = candidate.toLowerCase();
+    return lower.startsWith("<!doctype html") || lower.includes("<html") || lower.includes("<body") ? candidate : "";
   }
 
   V.builder = {
@@ -67,7 +68,7 @@
         for(;;){const part=await reader.read();if(part.done)break;raw+=decoder.decode(part.value,{stream:true});}
         return raw+decoder.decode();
       }
-      function showEditor(html){source.value=html;emptyState.hidden=true;editorWrap.hidden=false;stateLabel.textContent="HTML SOURCE • "+Math.max(1,html.split("\\n").length)+" LINES";}
+      function showEditor(html){source.value=html;emptyState.hidden=true;editorWrap.hidden=false;stateLabel.textContent="HTML SOURCE • "+Math.max(1,html.split(String.fromCharCode(10)).length)+" LINES";}
       async function preview() {
         const html=source.value.trim();say(editorMsg,"");
         if(!html)return say(editorMsg,"There is no HTML to preview yet.",true);
@@ -92,7 +93,7 @@
       generate.addEventListener("click",async()=>{
         const idea=prompt.value.trim();say(msg,"");say(editorMsg,"");
         if(idea.length<12){say(msg,"Please describe your website in at least 12 characters.",true);prompt.focus();return;}
-        lastPrompt=["Create a complete, self-contained, responsive website as ONE HTML file.","Website type: "+starter.options[starter.selectedIndex].text,"Visual direction: "+style.options[style.selectedIndex].text,"User requirements: "+idea,"Include polished layout, accessible contrast, mobile responsiveness and realistic sample content. Put CSS and JavaScript inline. Do not include fake authentication, payments, financial forms, or collection of sensitive personal data. Return one short intro sentence and exactly one complete HTML code block marked html. No extra code blocks."].join("\\n\\n");
+        lastPrompt=["Create a complete, self-contained, responsive website as ONE HTML file.","Website type: "+starter.options[starter.selectedIndex].text,"Visual direction: "+style.options[style.selectedIndex].text,"User requirements: "+idea,"Include polished layout, accessible contrast, mobile responsiveness and realistic sample content. Put CSS and JavaScript inline. Do not include fake authentication, payments, financial forms, or collection of sensitive personal data. Return one short intro sentence and exactly one complete HTML code block marked html. No extra code blocks."].join(String.fromCharCode(10)+String.fromCharCode(10));
         requestWorking(true,"AIRA is designing your website...");
         try{
           const raw=await requestBuilder([{role:"user",content:lastPrompt}]),html=extractHtml(raw);
@@ -108,7 +109,7 @@
         if(instruction.length<5){say(editorMsg,"Tell AIRA what you want to change.",true);editPrompt.focus();return;}
         if(currentHtml.length>11000)return say(editorMsg,"This version is too large for one refinement request. Shorten the HTML before refining, or describe the change in a fresh generation.",true);
         const fence=String.fromCharCode(96).repeat(3);
-        const previous="Here is the current website HTML:\\n"+fence+"html\\n"+currentHtml+"\\n"+fence;
+        const nl=String.fromCharCode(10); const previous="Here is the current website HTML:"+nl+fence+"html"+nl+currentHtml+nl+fence;
         const change="Update the existing website with these changes: "+instruction+". Return the complete updated HTML file in exactly one html code block. Preserve existing working sections unless the change requires otherwise.";
         requestWorking(true,"AIRA is updating your website...");
         try{
