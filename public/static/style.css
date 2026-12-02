@@ -1419,3 +1419,65 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 @media(prefers-reduced-motion:reduce){
  .msg,.chip,.send{animation:none!important;transition:none!important}
 }
+
+
+/* AIRA Chat workspace — message rhythm, readable responses and composer polish */
+.chatview{min-height:0!important;isolation:isolate}
+.chatbar{min-height:54px!important;padding:10px clamp(14px,3vw,34px)!important}
+.chatbar button{min-height:34px!important;border-radius:10px!important;font-weight:600!important}
+.chatbar #newChat{background:rgba(128,84,232,.13)!important;border-color:rgba(177,140,255,.25)!important;color:#d8c7ff!important}
+.chatbar #newChat:hover{background:rgba(128,84,232,.24)!important}
+.chat{width:min(900px,100%)!important;max-width:900px!important;padding:clamp(26px,4vh,48px) clamp(16px,3vw,28px) 190px!important}
+.welcome.hero{max-width:780px!important;margin:clamp(34px,7vh,76px) auto 0!important}
+.welcome.hero>p:last-of-type{max-width:580px;line-height:1.75}
+.chips{max-width:700px!important}
+.msg{width:100%;align-items:flex-start!important;gap:12px!important;margin:0 auto 27px!important}
+.msg.user{justify-content:flex-end!important}
+.msg .bubble{min-width:0;overflow-wrap:anywhere}
+.msg.user .bubble{max-width:min(78%,720px)!important;padding:13px 17px!important;border-radius:18px 18px 5px 18px!important;background:linear-gradient(145deg,rgba(117,77,185,.3),rgba(72,52,112,.28))!important;border-color:rgba(190,166,255,.22)!important;line-height:1.7!important}
+.msg.bot .bubble{max-width:min(100%,790px)!important;padding:15px 18px 17px!important;border:1px solid rgba(190,166,255,.11)!important;border-radius:5px 17px 17px 17px!important;background:linear-gradient(145deg,rgba(25,20,36,.72),rgba(17,14,25,.48))!important;box-shadow:inset 0 1px rgba(255,255,255,.025)!important;color:#e9e2f4!important}
+.msg.bot .bubble:before{content:"AIRA";display:block;margin:0 0 9px;color:#b99af6;font-size:9px;font-weight:800;letter-spacing:.17em;line-height:1}
+.msg.bot .bubble:empty{min-height:30px}
+.msg.bot .bubble p:first-child{margin-top:0}
+.msg.bot .bubble p:last-child{margin-bottom:0}
+.msg.bot .bubble h1,.msg.bot .bubble h2,.msg.bot .bubble h3{margin-top:1.05em}
+.msg.bot .bubble pre{max-width:100%;overflow-x:auto}
+.msg.bot .copyall{align-self:flex-start;margin:5px 0 0 2px!important;padding:7px 10px!important;border-radius:9px!important;background:rgba(24,19,35,.78)!important}
+.msg.bot:hover .copyall,.msg.bot .copyall:focus-visible{opacity:1!important}
+.msg.error .bubble{border-color:rgba(255,133,148,.3)!important;background:rgba(110,36,54,.16)!important;color:#ffc3cc!important}
+.bottom{padding-left:clamp(12px,3vw,26px)!important;padding-right:clamp(12px,3vw,26px)!important}
+.controls{gap:8px!important}
+.controls select,.controls button,.toggle{min-height:34px!important;border-radius:9px!important}
+.controls #attachBtn{display:inline-flex;align-items:center;gap:6px}
+.controls #attachBtn:not([hidden]){border-color:rgba(190,166,255,.24)!important;background:rgba(128,84,232,.12)!important;color:#d6c4ff!important}
+.composer{width:min(900px,100%)!important;min-height:62px!important;gap:10px!important;padding:10px 11px 10px 16px!important;border-radius:19px!important}
+.composer textarea{min-height:42px!important;max-height:180px!important;padding:9px 4px!important;line-height:1.65!important}
+.composer textarea:focus{outline:none!important}
+.send{min-width:76px!important;min-height:42px!important;border-radius:12px!important;font-size:12px!important;font-weight:700!important}
+.send[hidden]{display:none!important}
+.note{width:min(900px,100%)!important;line-height:1.6!important}
+.thumbwrap{display:inline-flex!important;align-items:center;gap:6px}
+.thumbwrap[hidden]{display:none!important}
+#stop{background:rgba(116,69,91,.8)!important;border:1px solid rgba(255,160,180,.18)!important}
+@media(max-width:760px){
+ .chat{padding:24px 14px 165px!important}
+ .msg{margin-bottom:21px!important}
+ .msg.user .bubble{max-width:88%!important}
+ .msg.bot .bubble{padding:13px 14px 15px!important}
+ .bottom{padding-top:9px!important}
+ .controls{gap:6px!important}
+ .composer{min-height:58px!important;padding:8px 9px 8px 12px!important}
+ .send{min-width:60px!important}
+}
+@media(max-width:420px){
+ .chatbar{min-height:49px!important}
+ .chatbar button{font-size:10px!important}
+ .msg.user .bubble{max-width:94%!important}
+ .msg.bot .bubble{border-radius:5px 14px 14px 14px!important}
+ .composer{gap:6px!important}
+ .send{min-width:54px!important;padding:7px 8px!important}
+ .note{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .msg{animation:none!important}
+}
