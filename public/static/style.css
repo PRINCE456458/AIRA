@@ -1798,3 +1798,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #shell .side-nav .nav-item,#shell .view .mode-card,#shell .view button{transition:none!important}
  #shell .view .cc-core-ring{animation:none!important}
 }
+
+
+/* AIRA Life Solver — practical everyday problem support */
+#shell .life-page{max-width:1040px!important;padding-top:28px}
+#shell .life-hero{
+ padding:clamp(22px,4vw,38px);margin-bottom:16px;border:1px solid rgba(190,166,255,.2);
+ border-radius:20px;background:radial-gradient(ellipse at 85% 10%,rgba(145,103,255,.2),transparent 42%),linear-gradient(135deg,rgba(35,25,53,.96),rgba(15,12,23,.98));
+ box-shadow:0 20px 55px rgba(0,0,0,.2)
+}
+#shell .life-eyebrow{font-size:10px;font-weight:800;letter-spacing:.16em;color:#c2a5ff}
+#shell .life-hero h2{margin:10px 0 8px;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;color:#f4efff}
+#shell .life-hero p{max-width:700px;margin:0;color:#b9adca;line-height:1.7}
+#shell .life-examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#shell .life-example{padding:9px 12px;border:1px solid rgba(190,166,255,.18);border-radius:999px;background:rgba(145,103,255,.08);color:#ded2f3;font-size:11px;text-align:left}
+#shell .life-example:hover{border-color:rgba(190,166,255,.45);background:rgba(145,103,255,.15)}
+#shell .life-page .card{border-color:rgba(190,166,255,.16);background:rgba(20,15,30,.9)}
+#shell .life-page .field{margin-bottom:14px}
+#shell .life-page textarea,#shell .life-page select{width:100%;background:#0e0b16;color:#f1eafa;border:1px solid rgba(190,166,255,.2);border-radius:11px;padding:12px;outline:none}
+#shell .life-page textarea:focus,#shell .life-page select:focus{border-color:#a989ff;box-shadow:0 0 0 3px rgba(145,103,255,.12)}
+#shell .life-page textarea{resize:vertical;min-height:130px;line-height:1.6}
+#shell .life-result{margin-top:16px;padding:clamp(16px,3vw,24px);border:1px solid rgba(190,166,255,.2);border-radius:16px;background:linear-gradient(145deg,rgba(29,22,43,.96),rgba(14,11,22,.98))}
+#shell .life-result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#shell .life-result-head h3{margin:0;color:#eee7fa}
+#shell .life-result-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#d8cfea;line-height:1.8;font-size:14px}
+#shell .life-safety-note{margin:14px 3px;color:#9e92b2;font-size:11px;line-height:1.6}
+@media(max-width:600px){#shell .life-examples{display:grid;grid-template-columns:1fr}#shell .life-result-head{align-items:flex-start;flex-direction:column}}
