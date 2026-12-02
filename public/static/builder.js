@@ -25,8 +25,8 @@
       hero.appendChild(badges);
 
       const formCard=card("1. Describe your website","Be specific about the sections, content and features. Do not enter passwords, API keys or private information.");
-      const prompt=textarea(6,{maxlength:"1600",placeholder:"Example: Create a responsive portfolio for a student developer. Include an intro, about section, skills, projects, contact section and a dark purple visual theme."});
-      prompt.maxLength=1600;
+      const prompt=textarea(6,{maxlength:"1300",placeholder:"Example: Create a responsive portfolio for a student developer. Include an intro, about section, skills, projects, contact section and a dark purple visual theme."});
+      prompt.maxLength=1300;
       const starter=select(STARTERS), style=select(STYLES,"modern");
       const fields=el("div","builder-fields");
       fields.append(field("Website type",starter),field("Visual direction",style));
