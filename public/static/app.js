@@ -525,6 +525,14 @@
       if (mode && [...modeSel.options].some((o) => o.value === mode)) { modeSel.value = mode; updatePlaceholder(); }
     },
     prefillInput(text) { input.value = text; autosize(); input.focus(); },
+    // Run a specialist prompt through the normal chat pipeline so usage limits and saved-chat behaviour stay intact.
+    runAgent(prompt, mode, useSearch) {
+      if (mode && [...modeSel.options].some((o) => o.value === mode)) { modeSel.value = mode; updatePlaceholder(); }
+      searchOn.checked = !!useSearch && !!features.search;
+      newChat();
+      location.hash = "#/chat";
+      return ask(String(prompt || "").trim());
+    },
     hasSavedMode() { return !!readPrefs().mode; },
     startChat(mode, projectId) {
       if (mode && [...modeSel.options].some((o) => o.value === mode)) {
