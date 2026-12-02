@@ -46,7 +46,7 @@ Notes
 STEP 5 - Free AI image generation (Cloudflare Workers AI)
   1. Create a free Cloudflare account and open Workers AI.
   2. Copy your Cloudflare Account ID from the dashboard.
-  3. Create an API token with Workers AI access. Do not share this token or commit it to GitHub.
+  3. Create an API token with the Workers AI Write permission (the token only needs access to run Workers AI models). Do not share this token or commit it to GitHub.
   4. In Vercel > your AIRA project > Settings > Environment Variables, add:
        CLOUDFLARE_ACCOUNT_ID       = your account ID
        CLOUDFLARE_API_TOKEN        = your secret token
