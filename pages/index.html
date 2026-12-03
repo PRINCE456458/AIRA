@@ -180,6 +180,15 @@
     <div class="daily-brief-foot"><small id="dailyBriefStatus" role="status" aria-live="polite">Your brief saves automatically on this device.</small><div><button type="button" id="dailyBriefReset">New day / Clear</button><button type="button" id="dailyBriefExport">Export brief</button></div></div>
   </section>
 
+  
+  <section class="habit-tracker" id="habitTracker" aria-label="AIRA Habit Tracker">
+    <div class="habit-head"><div><span class="cc-eyebrow">SMALL STEPS, CONSISTENTLY</span><h3>Habit Tracker</h3><p>Build routines with simple daily check-ins. Your progress stays on this device.</p></div><span class="habit-today" id="habitToday">TODAY</span></div>
+    <div class="habit-summary"><div><b id="habitDoneCount">0</b><span>DONE TODAY</span></div><div><b id="habitStreakCount">0</b><span>ACTIVE STREAKS</span></div><div><b id="habitWeekRate">0%</b><span>7-DAY COMPLETION</span></div></div>
+    <div class="habit-list" id="habitList" aria-live="polite"></div>
+    <form class="habit-add" id="habitAddForm"><input id="habitNewName" type="text" maxlength="48" placeholder="Add a habit (e.g. Practice coding)" aria-label="New habit name" required><button type="submit">＋ Add habit</button></form>
+    <div class="habit-foot"><small id="habitStatus" role="status" aria-live="polite">Check in when you complete a habit. No pressure to keep a perfect streak.</small><button type="button" id="habitReset">Reset tracker</button></div>
+  </section>
+
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
@@ -434,6 +443,7 @@
 <script src="/static/focus-studio.js?v=20261203-1"></script>
 <script src="/static/decision-lab.js?v=20261203-1"></script>
 <script src="/static/daily-brief.js?v=20261203-1"></script>
+<script src="/static/habit-tracker.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
