@@ -116,6 +116,23 @@
       <a href="#/hologram"><span>◌</span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
     </div>
   </section>
+  <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
+    <div class="workspace-os-head">
+      <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
+      <button type="button" class="workspace-refresh" id="workspaceRefresh">↻ Refresh</button>
+    </div>
+    <div class="workspace-os-grid">
+      <article class="workspace-stat"><span class="workspace-stat-icon">▤</span><span class="workspace-stat-label">PROJECTS</span><b id="osProjects">—</b><small id="osProjectsNote">Your focused spaces</small><a href="#/projects">Open projects ↗</a></article>
+      <article class="workspace-stat"><span class="workspace-stat-icon">✓</span><span class="workspace-stat-label">OPEN TASKS</span><b id="osTasks">—</b><small id="osTasksNote">Things on your list</small><a href="#/tasks">Manage tasks ↗</a></article>
+      <article class="workspace-stat"><span class="workspace-stat-icon">◷</span><span class="workspace-stat-label">OVERDUE</span><b id="osOverdue">—</b><small id="osOverdueNote">Tasks needing attention</small><a href="#/tasks">Review tasks ↗</a></article>
+      <article class="workspace-stat"><span class="workspace-stat-icon">▦</span><span class="workspace-stat-label">STUDY PLANS</span><b id="osPlans">—</b><small id="osPlansNote">Plans tracked in Tasks</small><a href="#/planner">Open planner ↗</a></article>
+    </div>
+    <div class="workspace-os-bottom">
+      <div class="workspace-focus"><div class="workspace-focus-head"><div><span class="cc-eyebrow">NEXT ACTIONS</span><h4>What needs your attention</h4></div><span class="workspace-live-dot">LIVE DATA</span></div><div id="osNextActions" class="workspace-actions"><p>Loading your workspace…</p></div></div>
+      <div class="workspace-shortcuts"><span class="cc-eyebrow">CREATE & ORGANISE</span><h4>Move an idea forward</h4><a href="#/projects">＋ New project <span>Group related work</span></a><a href="#/tasks">＋ Add a task <span>Capture your next action</span></a><a href="#/planner">✦ Build a study plan <span>Turn a goal into steps</span></a><a href="#/agents">◈ Launch an AI agent <span>Delegate a focused task</span></a></div>
+    </div>
+    <p id="workspaceOSStatus" class="workspace-os-status" role="status"></p>
+  </section>
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
@@ -366,6 +383,7 @@
 <script src="/static/guardian.js"></script>
 <script src="/static/dashboard.js?v=20261126-1603"></script>
 <script src="/static/command-center.js?v=20261203-1"></script>
+<script src="/static/workspace-os.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
