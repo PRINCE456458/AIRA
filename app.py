@@ -767,7 +767,7 @@ def save_chat(chat_id):
         conn.execute(
             "INSERT INTO chats (id, user_id, title, mode, updated, messages, project_id) VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(id) DO UPDATE SET title = excluded.title, mode = excluded.mode, "
-            "updated = excluded.updated, messages = excluded.messages",
+            "updated = excluded.updated, messages = excluded.messages, project_id = excluded.project_id",
             (chat_id, user[0], title, mode, time.time(), blob, project_id),
         )
     return jsonify(ok=True)
@@ -1058,6 +1058,8 @@ def message_feedback():
     chat_id = data.get("chat_id")
     if chat_id is not None and (not isinstance(chat_id, str) or not CHAT_ID_RE.match(chat_id)):
         return jsonify(error="That chat could not be rated."), 400
+    if too_many("messagefb:" + who_is(), 30, 3600):
+        return jsonify(error="You have sent too many ratings. Please try again later."), 429
     index = data.get("message_index", -1)
     if not isinstance(index, int) or index < 0 or index > 200:
         return jsonify(error="That answer could not be rated."), 400
