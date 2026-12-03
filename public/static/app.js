@@ -89,13 +89,19 @@
       : "break case catch class const continue default do else export extends false finally for function if import in let new null return static super switch this throw true try typeof var void while async await public private protected int float double char bool string struct include define using namespace";
     const keywords = new Set(words.split(/\s+/));
     const token = /(\/\/[^\n]*|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60)|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b/g;
-    return safe.replace(token, (match, comment, string) => {
-      if (comment) return '<span class="tok-comment">' + comment + '</span>';
-      if (string) return '<span class="tok-string">' + string + '</span>';
-      if (/^\d/.test(match)) return '<span class="tok-number">' + match + '</span>';
-      if (keywords.has(match)) return '<span class="tok-keyword">' + match + '</span>';
-      return match;
-    });
+    const source = String(code || "");
+    let output = "", last = 0;
+    for (const part of source.matchAll(token)) {
+      output += escapeHtml(source.slice(last, part.index));
+      const match = part[0], comment = part[1], string = part[2], encoded = escapeHtml(match);
+      if (comment) output += '<span class="tok-comment">' + encoded + '</span>';
+      else if (string) output += '<span class="tok-string">' + encoded + '</span>';
+      else if (/^\d/.test(match)) output += '<span class="tok-number">' + encoded + '</span>';
+      else if (keywords.has(match)) output += '<span class="tok-keyword">' + encoded + '</span>';
+      else output += encoded;
+      last = part.index + match.length;
+    }
+    return output + escapeHtml(source.slice(last));
   }
 
   function format(text) {
