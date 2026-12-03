@@ -886,3 +886,82 @@ body.aira-hologram-active .aira-holo-page {
 
 /* Keep assistant answer tools below the bubble instead of beside it. */
 .msg.bot { flex-direction: column; align-items: flex-start; }
+
+
+/* ---------- optional light appearance; purple remains the accent ---------- */
+body[data-theme="light"] {
+  --bg: #f7f3fc;
+  --panel: rgba(255,255,255,.94);
+  --text: #241432;
+  --muted: #6f5b7d;
+  --line: rgba(111,67,151,.22);
+  --accent: #7b2cbf;
+  --accent2: #8d45c7;
+  --accent-hover: #6921a9;
+  --accent-text: #ffffff;
+  --user: linear-gradient(135deg, #7b2cbf, #a855d8);
+  --user-text: #ffffff;
+  --bot: #ffffff;
+  --code: #24152f;
+  --code-text: #f7efff;
+  --danger: #c12d57;
+  color-scheme: light;
+  background: radial-gradient(1000px 520px at 15% -10%, rgba(157,78,221,.16), transparent 60%), #f7f3fc;
+  color: var(--text);
+}
+body[data-theme="light"] .topbar,
+body[data-theme="light"] .top,
+body[data-theme="light"] .bottom {
+  background: rgba(255,255,255,.88);
+  border-color: var(--line);
+}
+body[data-theme="light"] .sidebar {
+  background: linear-gradient(180deg, #fff, #f0e8f8);
+  border-color: var(--line);
+}
+body[data-theme="light"] .drawer,
+body[data-theme="light"] .dialog {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--line);
+}
+body[data-theme="light"] .composer textarea,
+body[data-theme="light"] .controls select,
+body[data-theme="light"] .dialog select,
+body[data-theme="light"] .dialog textarea,
+body[data-theme="light"] .dialog input,
+body[data-theme="light"] .chatsearch {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--line);
+}
+body[data-theme="light"] .card,
+body[data-theme="light"] .chip,
+body[data-theme="light"] .feature,
+body[data-theme="light"] .mode-card,
+body[data-theme="light"] .hero-card,
+body[data-theme="light"] .cc-panel {
+  background-color: rgba(255,255,255,.94);
+  color: var(--text);
+  border-color: var(--line);
+}
+body[data-theme="light"] .bot .bubble {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--line);
+}
+body[data-theme="light"] .nav-item { color: var(--text); }
+body[data-theme="light"] .nav-item.active {
+  background: rgba(123,44,191,.12);
+  border-color: rgba(123,44,191,.25);
+}
+body[data-theme="light"] .ghost {
+  color: var(--text);
+  background: rgba(123,44,191,.045);
+}
+body[data-theme="light"] .cc-module,
+body[data-theme="light"] .cc-quick-grid a {
+  background: rgba(255,255,255,.9);
+  color: var(--text);
+  border-color: var(--line);
+}
