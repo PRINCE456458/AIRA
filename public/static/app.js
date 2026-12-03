@@ -43,6 +43,23 @@
   function readPrefs() { try { return JSON.parse(localStorage.getItem(PREFS) || "{}") || {}; } catch (e) { return {}; } }
   function writePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) { /* ignore */ } }
 
+  // ---------- saved appearance ----------
+  const themeButton = $("#themeToggle");
+  function applyTheme(theme) {
+    const light = theme === "light";
+    document.body.dataset.theme = light ? "light" : "dark";
+    themeButton.textContent = light ? "☾" : "☼";
+    themeButton.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+  }
+  let savedTheme = "dark";
+  try { savedTheme = localStorage.getItem("aira_theme_v1") === "light" ? "light" : "dark"; } catch (e) { /* storage may be blocked */ }
+  applyTheme(savedTheme);
+  themeButton.addEventListener("click", () => {
+    const next = document.body.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(next);
+    try { localStorage.setItem("aira_theme_v1", next); } catch (e) { /* storage may be blocked */ }
+  });
+
   // ---------- local copy of the current chat ----------
   function loadLocal() {
     try {
