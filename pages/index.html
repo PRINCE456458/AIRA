@@ -166,6 +166,20 @@
     <div class="decision-foot"><small>Rate importance and each option from 1 (low) to 5 (high).</small><div><button type="button" class="decision-reset" id="decisionReset">Reset</button><button type="button" class="decision-compare" id="decisionCompare">Compare options</button></div></div>
     <div class="decision-result" id="decisionResult" role="status" aria-live="polite"><span>YOUR COMPARISON</span><p>Fill in your criteria, then compare both options. The scores are a guide — your judgement still matters.</p></div>
   </section>
+  
+  <section class="daily-brief" id="dailyBrief" aria-label="AIRA Daily Brief">
+    <div class="daily-brief-head"><div><span class="cc-eyebrow">YOUR DAY, WITH INTENTION</span><h3>Daily Brief</h3><p>Set three priorities, track progress, and close the day with a quick reflection.</p></div><div class="daily-date" id="dailyBriefDate">TODAY</div></div>
+    <div class="daily-brief-progress"><div><span id="dailyProgressLabel">0 of 3 completed</span><b id="dailyProgressPercent">0%</b></div><span class="daily-progress-track"><i id="dailyProgressBar"></i></span></div>
+    <div class="daily-priorities">
+      <label class="daily-priority"><input type="checkbox" class="daily-done" aria-label="Mark priority one complete"><span class="daily-priority-number">01</span><input class="daily-task" maxlength="100" type="text" placeholder="Your most important task…"></label>
+      <label class="daily-priority"><input type="checkbox" class="daily-done" aria-label="Mark priority two complete"><span class="daily-priority-number">02</span><input class="daily-task" maxlength="100" type="text" placeholder="Second priority…"></label>
+      <label class="daily-priority"><input type="checkbox" class="daily-done" aria-label="Mark priority three complete"><span class="daily-priority-number">03</span><input class="daily-task" maxlength="100" type="text" placeholder="One more meaningful step…"></label>
+    </div>
+    <label class="daily-reflection-label" for="dailyReflection">END-OF-DAY REFLECTION <span>OPTIONAL</span></label>
+    <textarea id="dailyReflection" maxlength="500" rows="2" placeholder="What went well today? What will you improve tomorrow?"></textarea>
+    <div class="daily-brief-foot"><small id="dailyBriefStatus" role="status" aria-live="polite">Your brief saves automatically on this device.</small><div><button type="button" id="dailyBriefReset">New day / Clear</button><button type="button" id="dailyBriefExport">Export brief</button></div></div>
+  </section>
+
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
@@ -419,6 +433,7 @@
 <script src="/static/workspace-os.js?v=20261203-1"></script>
 <script src="/static/focus-studio.js?v=20261203-1"></script>
 <script src="/static/decision-lab.js?v=20261203-1"></script>
+<script src="/static/daily-brief.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
