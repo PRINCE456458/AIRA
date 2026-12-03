@@ -170,6 +170,19 @@
   </section>
 
 
+
+  <section class="cyber-arena" id="cyberArena" aria-label="AIRA Cyber Defense Arena">
+    <div class="cyber-arena-head"><div><span class="cc-eyebrow">BLUE TEAM · DEFEND THE DIGITAL WORLD</span><h3>Cyber Defense Arena <span>⌬</span></h3><p>Lead a security response team through realistic, fictional incidents. Spot warning signs, choose safe defensive actions and protect the mission.</p></div><div class="cyber-arena-emblem"><b>盾</b><small>DEFENSE SIM</small></div></div>
+    <div class="cyber-arena-intro" id="cyberArenaIntro"><div><b>MISSION CONTROL IS WAITING</b><p>Three incident scenarios · Four decisions each · Learn the reasoning behind every choice.</p></div><button type="button" id="cyberArenaStart">Initialize defense ↗</button></div>
+    <div class="cyber-arena-game" id="cyberArenaGame" hidden>
+      <div class="cyber-arena-status"><span id="cyberArenaMission">INCIDENT 01 / 04</span><span id="cyberArenaThreat">THREAT LEVEL · ELEVATED</span><span id="cyberArenaScore">DEFENSE SCORE · 100</span></div>
+      <div class="cyber-arena-meter"><i id="cyberArenaMeter"></i></div>
+      <div class="cyber-arena-incident"><span id="cyberArenaCategory">IDENTITY SECURITY</span><h4 id="cyberArenaTitle">Unusual sign-in activity</h4><p id="cyberArenaStory"></p><div class="cyber-arena-evidence" id="cyberArenaEvidence"></div><div class="cyber-arena-options" id="cyberArenaOptions"></div><p class="cyber-arena-feedback" id="cyberArenaFeedback" role="status" aria-live="polite">Select the safest defensive response.</p><button type="button" id="cyberArenaNext" disabled>Confirm response ↗</button></div>
+    </div>
+    <div class="cyber-arena-result" id="cyberArenaResult" hidden><span class="cc-eyebrow">INCIDENT REVIEW COMPLETE</span><h4 id="cyberArenaRank">DEFENSE SPECIALIST</h4><p id="cyberArenaSummary"></p><div id="cyberArenaStats" class="cyber-arena-stats"></div><div class="cyber-arena-actions"><button type="button" id="cyberArenaDebrief">✦ Ask AIRA to explain my report</button><button type="button" id="cyberArenaAgain">↻ Run another drill</button></div><small id="cyberArenaStatus" role="status">This is a fictional defensive learning simulation. No real systems are accessed.</small></div>
+    <div class="cyber-arena-foot"><span>◈ DEFENSIVE SECURITY TRAINING</span><span>Fictional environment · No real targets or attack instructions</span></div>
+  </section>
+
   <section class="future-sim" id="futureSimulator" aria-label="AIRA Future Simulator">
     <div class="future-sim-head"><div><span class="cc-eyebrow">DECISIONS SHAPE THE OUTCOME</span><h3>Future Simulator <span>◈</span></h3><p>Enter a branching strategy simulation. Every decision changes your resources, reputation and final outcome.</p></div><div class="future-sim-mark"><span>SIM</span><b>01</b><small>LIVE SCENARIO</small></div></div>
     <div class="future-sim-start" id="futureSimStart">
@@ -607,6 +620,7 @@
 <script src="/static/flashcard-studio.js?v=20261203-1"></script>
 <script src="/static/interview-gym.js?v=20261203-1"></script>
 <script src="/static/future-simulator.js?v=20261203-1"></script>
+<script src="/static/cyber-arena.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
