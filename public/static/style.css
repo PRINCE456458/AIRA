@@ -1566,3 +1566,21 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 #shell .habit-foot small{color:#91859f;font-size:9px;line-height:1.5}
 #shell .habit-foot button{flex:none;padding:7px 9px;border:1px solid rgba(190,166,255,.16);border-radius:8px;background:transparent;color:#b8a8ca;font-size:9px;cursor:pointer}
 @media(max-width:560px){#shell .habit-head{flex-direction:column}#shell .habit-item{grid-template-columns:minmax(0,1fr) auto;gap:7px}#shell .habit-meta{gap:5px}#shell .habit-week{gap:2px}#shell .habit-day{width:6px;height:6px}#shell .habit-add{flex-direction:column}#shell .habit-add button{min-height:38px}#shell .habit-foot{align-items:flex-start;flex-direction:column}}
+
+/* AIRA AI Study Mission */
+#shell .ai-mission{margin:22px 0;padding:24px;border:1px solid rgba(174,135,255,.2);border-radius:20px;background:radial-gradient(ellipse at 92% 0%,rgba(111,63,190,.16),transparent 42%),linear-gradient(135deg,rgba(23,15,39,.96),rgba(10,8,18,.96));box-shadow:0 18px 48px rgba(0,0,0,.16)}
+#shell .ai-mission-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+#shell .ai-mission-head h3{margin:7px 0 5px;font:700 22px 'Space Grotesk',sans-serif;color:#f3edff}
+#shell .ai-mission-head p{margin:0;max-width:650px;color:#a99bbd;font-size:13px;line-height:1.6}
+#shell .ai-mission-chip{flex:none;padding:8px 11px;border:1px solid rgba(183,145,255,.28);border-radius:999px;color:#c9aaff;background:rgba(128,75,210,.1);font-size:9px;font-weight:800;letter-spacing:1px}
+#shell .ai-mission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#shell .ai-mission-grid label{display:grid;gap:7px;color:#b9a9cb;font-size:10px;font-weight:800;letter-spacing:.7px}
+#shell .ai-mission-grid input,#shell .ai-mission-grid select{width:100%;min-height:43px;padding:10px 12px;border:1px solid rgba(180,155,215,.19);border-radius:10px;background:#100d19;color:#eee7f8;font:500 13px Inter,sans-serif;letter-spacing:0}
+#shell .ai-mission-grid input:focus,#shell .ai-mission-grid select:focus{outline:2px solid rgba(172,126,255,.55);outline-offset:1px}
+#shell .ai-mission-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px}
+#shell .ai-mission-foot p{margin:0;color:#9f91b0;font-size:11px;line-height:1.5}
+#shell #missionLaunch{min-height:43px;padding:0 17px;border:1px solid rgba(195,163,255,.35);border-radius:11px;background:linear-gradient(110deg,#7040b5,#4e3a91);color:#fff;font-weight:750;font-size:12px;cursor:pointer;box-shadow:0 8px 22px rgba(90,52,150,.22)}
+#shell #missionLaunch:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#shell #missionLaunch:disabled{opacity:.65;cursor:wait;transform:none}
+#shell #missionLaunch span{margin-left:8px}
+@media(max-width:650px){#shell .ai-mission{padding:18px}#shell .ai-mission-head{flex-direction:column}#shell .ai-mission-grid{grid-template-columns:1fr}#shell .ai-mission-foot{align-items:stretch;flex-direction:column}#shell #missionLaunch{width:100%}}
