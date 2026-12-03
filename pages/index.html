@@ -216,6 +216,17 @@
     </div>
     <div class="analytics-foot"><small id="analyticsStatus" role="status">This summary reads local AIRA activity; it does not change your saved progress.</small><button type="button" id="analyticsExport">Export progress report ↗</button></div>
   </section>
+  <section class="goal-orbit" id="goalOrbit" aria-label="AIRA Goal Orbit">
+    <div class="goal-orbit-head"><div><span class="cc-eyebrow">TURN PLANS INTO PROGRESS</span><h3>Goal Orbit <span>◎</span></h3><p>Set meaningful goals, break them into milestones and track progress at your own pace.</p></div><div class="goal-orbit-total"><b id="goalOrbitCount">0</b><small>ACTIVE GOALS</small></div></div>
+    <form id="goalOrbitForm" class="goal-orbit-form">
+      <label>GOAL NAME<input id="goalOrbitName" maxlength="100" required placeholder="e.g. Build and publish my first AI app"></label>
+      <div class="goal-orbit-form-row"><label>WHY IT MATTERS<input id="goalOrbitWhy" maxlength="180" placeholder="What will this help you achieve?"></label><label>TARGET DATE<input id="goalOrbitDate" type="date"></label></div>
+      <button type="submit">＋ Create goal</button>
+    </form>
+    <div class="goal-orbit-toolbar"><span id="goalOrbitSummary">Your goals are saved on this device.</span><button type="button" id="goalOrbitExport" disabled>Export goals ↗</button></div>
+    <div class="goal-orbit-list" id="goalOrbitList" aria-live="polite"><div class="goal-orbit-empty">Your next milestone starts with one goal.</div></div>
+    <p class="goal-orbit-note" id="goalOrbitStatus" role="status">Private local tracker. No goals are sent to AIRA or uploaded to a server.</p>
+  </section>
   <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
     <div class="workspace-os-head">
       <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
@@ -550,6 +561,7 @@
 <script src="/static/prompt-forge.js?v=20261203-1"></script>
 <script src="/static/snippet-vault.js?v=20261203-1"></script>
 <script src="/static/learning-analytics.js?v=20261203-1"></script>
+<script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
