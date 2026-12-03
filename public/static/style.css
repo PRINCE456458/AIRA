@@ -1504,3 +1504,33 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 #shell .decision-result p{margin:6px 0 0;color:#c9bdd8;font-size:11px;line-height:1.6}
 #shell .decision-result strong{color:#f3eaff}
 @media(max-width:560px){#shell .decision-head{flex-direction:column}#shell .decision-foot{align-items:flex-start;flex-direction:column}#shell .decision-foot>div{width:100%}#shell .decision-foot button{flex:1}}
+
+
+/* AIRA Daily Brief */
+#shell .daily-brief{margin:22px 0;padding:clamp(17px,2.6vw,26px);border:1px solid rgba(177,143,255,.2);border-radius:20px;background:radial-gradient(ellipse at 5% 0%,rgba(77,151,184,.1),transparent 40%),linear-gradient(145deg,rgba(18,19,31,.98),rgba(9,9,15,.98))}
+#shell .daily-brief-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+#shell .daily-brief-head h3{margin:5px 0 4px;color:#f1eaff;font-size:clamp(19px,2.4vw,25px);letter-spacing:-.035em}
+#shell .daily-brief-head p{margin:0;color:#a99bb9;font-size:12px;line-height:1.6}
+#shell .daily-date{flex:none;padding:8px 10px;border:1px solid rgba(190,166,255,.17);border-radius:8px;color:#bba4dc;font-size:9px;font-weight:800;letter-spacing:.1em}
+#shell .daily-brief-progress{margin:16px 0 12px}
+#shell .daily-brief-progress>div{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#a99bb9;font-size:10px}
+#shell .daily-brief-progress b{color:#d9c8f4;font-variant-numeric:tabular-nums}
+#shell .daily-progress-track{display:block;height:6px;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.08)}
+#shell .daily-progress-track i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#8053c4,#75b8e8);transition:width .2s ease}
+#shell .daily-priorities{display:grid;gap:8px}
+#shell .daily-priority{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 12px;border:1px solid rgba(190,166,255,.13);border-radius:11px;background:rgba(255,255,255,.025)}
+#shell .daily-done{width:16px;height:16px;flex:none;accent-color:#a77aff}
+#shell .daily-priority-number{color:#9f88c1;font-size:9px;font-weight:800;letter-spacing:.08em}
+#shell .daily-task{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eee7fa;font:inherit;font-size:12px}
+#shell .daily-task::placeholder{color:#82758f}
+#shell .daily-priority.is-done .daily-task{text-decoration:line-through;color:#8f849d}
+#shell .daily-reflection-label{display:flex;justify-content:space-between;margin:16px 1px 7px;color:#a996c1;font-size:9px;font-weight:800;letter-spacing:.12em}
+#shell .daily-reflection-label span{color:#82758f;font-size:8px}
+#shell #dailyReflection{display:block;width:100%;min-height:65px;resize:vertical;padding:10px 12px;border:1px solid rgba(190,166,255,.15);border-radius:10px;outline:none;background:rgba(255,255,255,.025);color:#eee7fa;font:inherit;font-size:11px;line-height:1.6}
+#shell #dailyReflection:focus,#shell .daily-task:focus{border-color:rgba(190,166,255,.45)}
+#shell .daily-brief-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#shell .daily-brief-foot small{color:#91859f;font-size:9px;line-height:1.5}
+#shell .daily-brief-foot>div{display:flex;gap:7px}
+#shell .daily-brief-foot button{padding:8px 11px;border:1px solid rgba(190,166,255,.18);border-radius:8px;background:rgba(255,255,255,.025);color:#d5c6e8;font-size:9px;font-weight:700;cursor:pointer}
+#shell .daily-brief-foot button:last-child{border-color:rgba(184,146,255,.4);background:rgba(128,83,196,.2);color:#f3eaff}
+@media(max-width:560px){#shell .daily-brief-head{flex-direction:column}#shell .daily-brief-foot{align-items:flex-start;flex-direction:column}#shell .daily-brief-foot>div{width:100%}#shell .daily-brief-foot button{flex:1}}
