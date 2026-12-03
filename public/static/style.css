@@ -1446,3 +1446,31 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 #shell .workspace-os-status{margin:12px 1px 0;color:#837792;font-size:9px}
 @media(max-width:760px){#shell .workspace-os-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#shell .workspace-os-bottom{grid-template-columns:1fr}}
 @media(max-width:440px){#shell .workspace-os{padding:14px}#shell .workspace-stat{padding:12px}#shell .workspace-stat>b{font-size:25px}#shell .workspace-os-head{align-items:flex-start}}
+\n
+/* AIRA Focus Studio */
+#shell .focus-studio{margin:22px 0;padding:clamp(17px,2.6vw,26px);border:1px solid rgba(177,143,255,.2);border-radius:20px;background:radial-gradient(ellipse at 8% 5%,rgba(128,83,196,.16),transparent 42%),linear-gradient(145deg,rgba(20,16,31,.98),rgba(9,9,15,.98))}
+#shell .focus-studio-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}
+#shell .focus-studio-head h3{margin:5px 0 4px;color:#f1eaff;font-size:clamp(19px,2.4vw,25px);letter-spacing:-.035em}
+#shell .focus-studio-head p{margin:0;color:#a99bb9;font-size:12px;line-height:1.6}
+#shell .focus-session-count{flex:none;padding:7px 9px;border:1px solid rgba(190,166,255,.17);border-radius:8px;color:#c7a7ff;font-size:8px;font-weight:800;letter-spacing:.1em}
+#shell .focus-studio-body{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(0,1.2fr);gap:20px;align-items:center}
+#shell .focus-clock-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+#shell .focus-clock{width:190px;height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(190,166,255,.24);border-radius:50%;background:radial-gradient(circle,rgba(127,82,190,.18),rgba(10,9,16,.9) 68%);box-shadow:0 0 0 8px rgba(145,103,255,.035),0 0 42px rgba(145,103,255,.12)}
+#shell .focus-clock span{color:#f4edff;font-size:43px;font-weight:750;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+#shell .focus-clock small{margin-top:2px;color:#b69cdb;font-size:8px;font-weight:800;letter-spacing:.16em}
+#shell .focus-controls{display:flex;gap:8px}
+#shell .focus-controls button{border-radius:9px;padding:9px 16px;font-size:11px;font-weight:700;cursor:pointer}
+#shell .focus-start{border:1px solid rgba(184,146,255,.4);background:linear-gradient(120deg,#8053c4,#56338c);color:white}
+#shell .focus-reset{border:1px solid rgba(190,166,255,.2);background:rgba(255,255,255,.035);color:#cfc1e2}
+#shell .focus-options{display:flex;flex-direction:column;gap:10px;min-width:0}
+#shell .focus-label{color:#a996c1;font-size:9px;font-weight:800;letter-spacing:.13em}
+#shell .focus-presets{display:flex;gap:7px}
+#shell .focus-presets button{padding:8px 13px;border:1px solid rgba(190,166,255,.17);border-radius:8px;background:rgba(255,255,255,.025);color:#b9acc9;font-size:10px;cursor:pointer}
+#shell .focus-presets button.is-selected{border-color:rgba(190,166,255,.45);background:rgba(145,103,255,.16);color:#eee5ff}
+#shell #focusIntention{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(190,166,255,.18);border-radius:9px;outline:none;background:rgba(255,255,255,.035);color:#f2eaff;font:12px inherit}
+#shell #focusIntention::placeholder{color:#837792}
+#shell #focusHint{margin:0;color:#c5b4dd;font-size:11px;line-height:1.5}
+#shell .focus-progress{height:5px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.08)}
+#shell .focus-progress span{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#8053c4,#75b8e8);transition:width .3s}
+#shell .focus-note{color:#8f829e;font-size:9px}
+@media(max-width:620px){#shell .focus-studio-body{grid-template-columns:1fr}#shell .focus-clock{width:165px;height:165px}#shell .focus-clock span{font-size:38px}#shell .focus-studio-head{flex-direction:column}}
