@@ -191,6 +191,17 @@
     </div>
     <p class="forge-status" id="forgeStatus" role="status" aria-live="polite">Choose a template, describe your idea, and forge a stronger prompt. Nothing is sent until you press Send to AIRA.</p>
   </section>
+  <section class="snippet-vault" id="snippetVault" aria-label="AIRA Snippet Vault">
+    <div class="snippet-head"><div><span class="cc-eyebrow">YOUR PERSONAL KNOWLEDGE SHELF</span><h3>Snippet Vault <span>⌘</span></h3><p>Keep useful prompts, code, notes and ideas ready to reuse. Saved on this device.</p></div><div class="snippet-count"><b id="snippetCount">0</b><small>SAVED ITEMS</small></div></div>
+    <div class="snippet-compose">
+      <div class="snippet-compose-top"><label for="snippetTitle">TITLE</label><input id="snippetTitle" maxlength="90" placeholder="e.g. Python list comprehension prompt"></div>
+      <div class="snippet-compose-grid"><label for="snippetCategory">CATEGORY<select id="snippetCategory"><option value="Prompt">Prompt</option><option value="Code">Code</option><option value="Note">Note</option><option value="Idea">Idea</option><option value="Other">Other</option></select></label><label for="snippetBody">CONTENT<textarea id="snippetBody" rows="3" maxlength="8000" placeholder="Paste or write something worth keeping…"></textarea></label></div>
+      <div class="snippet-compose-foot"><small id="snippetStatus" role="status" aria-live="polite">Private to this browser. Avoid saving passwords or sensitive information.</small><button type="button" id="snippetSave">＋ Save to vault</button></div>
+    </div>
+    <div class="snippet-toolbar"><label class="snippet-search">⌕ <input id="snippetSearch" type="search" placeholder="Search your saved items…" autocomplete="off"></label><div class="snippet-filters" role="group" aria-label="Filter saved items"><button type="button" class="is-active" data-snippet-filter="All" aria-pressed="true">All</button><button type="button" data-snippet-filter="Prompt" aria-pressed="false">Prompts</button><button type="button" data-snippet-filter="Code" aria-pressed="false">Code</button><button type="button" data-snippet-filter="Note" aria-pressed="false">Notes</button><button type="button" data-snippet-filter="Idea" aria-pressed="false">Ideas</button></div></div>
+    <div class="snippet-list" id="snippetList" aria-live="polite"><div class="snippet-empty">Your vault is ready. Save your first useful snippet above.</div></div>
+    <div class="snippet-bottom"><span id="snippetSummary">Your saved items stay in this browser.</span><button type="button" id="snippetExport" disabled>Export vault ↗</button></div>
+  </section>
   <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
     <div class="workspace-os-head">
       <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
@@ -523,6 +534,7 @@
 <script src="/static/neural-arena.js?v=20261203-1"></script>
 <script src="/static/creator-room.js?v=20261203-1"></script>
 <script src="/static/prompt-forge.js?v=20261203-1"></script>
+<script src="/static/snippet-vault.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
