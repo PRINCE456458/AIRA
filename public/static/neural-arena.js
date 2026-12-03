@@ -9,13 +9,14 @@
     {c:"NUMBER PATTERN",q:"What comes next? 2, 6, 12, 20, 30, …",o:["36","40","42"],a:2,e:"The differences are +4, +6, +8, +10. Next is +12, giving 42."},
     {c:"COMPUTER SCIENCE",q:"Which number system do computers use at their most basic level?",o:["Decimal (base 10)","Binary (base 2)","Roman numerals"],a:1,e:"Binary uses 0 and 1. Digital circuits represent information using two states."},
     {c:"LATERAL THINKING",q:"You have 3 apples and take away 2. How many apples do you have?",o:["1","2","3"],a:1,e:"You took 2 apples, so you have the 2 you took. A classic wording puzzle!"},
-    {c:"MATHS",q:"A number is doubled and then 6 is added. The result is 20. What was the number?",o:["7","8","13"],a:1,e:"Work backwards: 20 − 6 = 14, then 14 ÷ 2 = 7. Correct answer: 7.",fix:0},
+    {c:"MATHS",q:"A number is doubled and then 6 is added. The result is 20. What was the number?",o:["7","8","13"],a:0,e:"Work backwards: 20 − 6 = 14, then 14 ÷ 2 = 7. Correct answer: 7."},
     {c:"LOGIC",q:"If yesterday was Monday, what day is the day after tomorrow?",o:["Wednesday","Thursday","Friday"],a:1,e:"Yesterday Monday means today Tuesday. Tomorrow Wednesday, and the day after tomorrow Thursday."},
     {c:"TECH",q:"What does CPU stand for?",o:["Central Processing Unit","Computer Power Utility","Core Program Upload"],a:0,e:"CPU stands for Central Processing Unit — it executes instructions and coordinates core computing tasks."},
     {c:"OBSERVATION",q:"Which is heavier: 1 kg of iron or 1 kg of cotton?",o:["Iron","Cotton","They weigh the same"],a:2,e:"Both are exactly 1 kilogram. Their volume and density differ, not their weight."},
     {c:"MATHS",q:"What is 15% of 200?",o:["20","30","35"],a:1,e:"10% of 200 is 20 and 5% is 10. Together, 15% is 30."}
   ];
-  const dayKey = () => new Date().toLocaleDateString("en-CA");
+  const dateKey = (date) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  const dayKey = () => dateKey(new Date());
   const read = () => { try { return JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (_) { return {}; } };
   let data = read(), today = dayKey(), run = data.day === today ? data.run : {day:today,index:0,answers:[]};
   if (!Array.isArray(run.answers)) run.answers = [];
@@ -73,7 +74,7 @@
       if(!Number.isInteger(run.choice))return;
       checked=true;
       const correct=run.choice===q.a;
-      if(correct){data.xp=total()+25;const previous=data.lastDay;const yesterday=new Date(today+"T12:00:00");yesterday.setDate(yesterday.getDate()-1);data.streak=previous===yesterday.toLocaleDateString("en-CA")?(data.streak||0)+1:previous===today?(data.streak||0):1;data.lastDay=today;}
+      if(correct){data.xp=total()+25;const previous=data.lastDay;const yesterday=new Date(today+"T12:00:00");yesterday.setDate(yesterday.getDate()-1);data.streak=previous===dateKey(yesterday)?(data.streak||0)+1:previous===today?(data.streak||0):1;data.lastDay=today;}
       run.answers.push({correct});
       $("arenaOptions").querySelectorAll("button").forEach((b,n)=>{b.disabled=true;if(n===q.a)b.classList.add("correct");else if(n===run.choice&&!correct)b.classList.add("incorrect");});
       $("arenaFeedback").textContent=(correct?"Correct! +25 XP. ":"Not quite. ") + q.e;
