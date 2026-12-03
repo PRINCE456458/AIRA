@@ -202,6 +202,20 @@
     <div class="snippet-list" id="snippetList" aria-live="polite"><div class="snippet-empty">Your vault is ready. Save your first useful snippet above.</div></div>
     <div class="snippet-bottom"><span id="snippetSummary">Your saved items stay in this browser.</span><button type="button" id="snippetExport" disabled>Export vault ↗</button></div>
   </section>
+  <section class="learning-analytics" id="learningAnalytics" aria-label="AIRA Learning Analytics">
+    <div class="analytics-head"><div><span class="cc-eyebrow">YOUR JOURNEY, MADE VISIBLE</span><h3>Learning Analytics <span>◈</span></h3><p>A private snapshot of your learning, focus and consistency — based on activity saved by your AIRA tools.</p></div><button type="button" id="analyticsRefresh">↻ Refresh</button></div>
+    <div class="analytics-stats">
+      <article><small>NEURAL XP</small><b id="analyticsXp">0</b><span>All-time points</span></article>
+      <article><small>FOCUS SESSIONS</small><b id="analyticsFocus">0</b><span>Recorded on this device</span></article>
+      <article><small>HABIT CHECK-INS</small><b id="analyticsHabits">0</b><span>Saved completions</span></article>
+      <article><small>ACTIVE STREAK</small><b id="analyticsStreak">0 days</b><span>Neural Arena streak</span></article>
+    </div>
+    <div class="analytics-panels">
+      <div class="analytics-panel"><div class="analytics-panel-head"><div><span class="cc-eyebrow">LAST 7 DAYS</span><h4>Focus activity</h4></div><span id="analyticsFocusTotal">0 SESSIONS</span></div><div class="analytics-bars" id="analyticsFocusBars" aria-label="Focus sessions in the last seven days"></div></div>
+      <div class="analytics-panel"><div class="analytics-panel-head"><div><span class="cc-eyebrow">YOUR ROUTINES</span><h4>Habit check-ins</h4></div><span id="analyticsHabitRate">0%</span></div><div class="analytics-meter"><i id="analyticsHabitMeter"></i></div><p id="analyticsHabitNote">Complete a habit check-in to start tracking.</p><div class="analytics-insight" id="analyticsInsight">Your progress is built one small step at a time.</div></div>
+    </div>
+    <div class="analytics-foot"><small id="analyticsStatus" role="status">This summary reads local AIRA activity; it does not change your saved progress.</small><button type="button" id="analyticsExport">Export progress report ↗</button></div>
+  </section>
   <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
     <div class="workspace-os-head">
       <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
@@ -535,6 +549,7 @@
 <script src="/static/creator-room.js?v=20261203-1"></script>
 <script src="/static/prompt-forge.js?v=20261203-1"></script>
 <script src="/static/snippet-vault.js?v=20261203-1"></script>
+<script src="/static/learning-analytics.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
