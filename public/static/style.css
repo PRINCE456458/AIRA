@@ -1467,7 +1467,7 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 #shell .focus-presets{display:flex;gap:7px}
 #shell .focus-presets button{padding:8px 13px;border:1px solid rgba(190,166,255,.17);border-radius:8px;background:rgba(255,255,255,.025);color:#b9acc9;font-size:10px;cursor:pointer}
 #shell .focus-presets button.is-selected{border-color:rgba(190,166,255,.45);background:rgba(145,103,255,.16);color:#eee5ff}
-#shell #focusIntention{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(190,166,255,.18);border-radius:9px;outline:none;background:rgba(255,255,255,.035);color:#f2eaff;font:12px inherit}
+#shell #focusIntention{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(190,166,255,.18);border-radius:9px;outline:none;background:rgba(255,255,255,.035);color:#f2eaff;font:inherit;font-size:12px}
 #shell #focusIntention::placeholder{color:#837792}
 #shell #focusHint{margin:0;color:#c5b4dd;font-size:11px;line-height:1.5}
 #shell .focus-progress{height:5px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.08)}
