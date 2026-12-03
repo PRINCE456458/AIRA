@@ -341,6 +341,37 @@
     <div class="habit-foot"><small id="habitStatus" role="status" aria-live="polite">Check in when you complete a habit. No pressure to keep a perfect streak.</small><button type="button" id="habitReset">Reset tracker</button></div>
   </section>
 
+
+  <section class="aira-workbench" id="airaWorkbench" aria-label="AIRA Workbench">
+    <div class="aw-head"><div><span class="cc-eyebrow">BUILD · ORGANISE · SHIP</span><h3>AIRA Workbench <span>✦</span></h3><p>Your project operating space: organise work, track execution and turn product ideas into structured plans.</p></div><div class="aw-live"><i></i> LOCAL WORKSPACE</div></div>
+    <div class="aw-tabs" role="tablist" aria-label="Workbench tools">
+      <button type="button" class="aw-tab is-active" data-aw-tab="projects" role="tab" aria-selected="true">◈ Projects & Tasks</button>
+      <button type="button" class="aw-tab" data-aw-tab="blueprint" role="tab" aria-selected="false">✦ Product Blueprint</button>
+    </div>
+    <div class="aw-pane" id="awProjectsPane">
+      <div class="aw-overview"><div><small>ACTIVE PROJECT</small><b id="awActiveName">No project selected</b><span id="awActiveGoal">Create a project to get started</span></div><div><small>OPEN TASKS</small><b id="awOpenCount">0</b></div><div><small>COMPLETED</small><b id="awDoneCount">0</b></div><button type="button" id="awExport" class="aw-quiet">Export workspace ↗</button></div>
+      <div class="aw-layout">
+        <aside class="aw-projects"><div class="aw-subhead"><b>YOUR PROJECTS</b><span id="awProjectCount">0</span></div><form id="awProjectForm" class="aw-project-form"><input id="awProjectName" maxlength="70" required placeholder="Project name" aria-label="Project name"><textarea id="awProjectGoal" rows="2" maxlength="400" placeholder="What are you building?" aria-label="Project goal"></textarea><button type="submit">＋ Create project</button></form><div id="awProjectList" class="aw-project-list"></div></aside>
+        <div class="aw-board-wrap"><div class="aw-board-head"><div><span class="cc-eyebrow">EXECUTION BOARD</span><h4>Task pipeline</h4></div><span id="awTaskCount">0 TASKS</span></div>
+          <form id="awTaskForm" class="aw-task-form"><input id="awTaskName" maxlength="120" required placeholder="Add a task to this project…" aria-label="New task"><select id="awTaskPriority" aria-label="Task priority"><option value="Normal">Normal</option><option value="High">High</option><option value="Critical">Critical</option></select><button type="submit">Add task</button></form>
+          <div class="aw-columns"><section class="aw-column"><div class="aw-column-title"><span class="aw-dot todo"></span> BACKLOG <b id="awBacklogN">0</b></div><div id="awBacklog" class="aw-task-list"></div></section><section class="aw-column"><div class="aw-column-title"><span class="aw-dot doing"></span> IN PROGRESS <b id="awDoingN">0</b></div><div id="awDoing" class="aw-task-list"></div></section><section class="aw-column"><div class="aw-column-title"><span class="aw-dot done"></span> COMPLETED <b id="awDoneN">0</b></div><div id="awDone" class="aw-task-list"></div></section></div>
+          <div class="aw-board-foot"><span id="awStatus" role="status">Projects and tasks are saved in this browser only.</span><button type="button" id="awReview">Prepare AI project review ↗</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="aw-pane" id="awBlueprintPane" hidden>
+      <div class="aw-blueprint-grid"><div class="aw-blueprint-form"><span class="cc-eyebrow">FROM IDEA TO BUILDABLE PLAN</span><h4>Product Blueprint Generator</h4><p>Build a structured starting brief for an app, website, AI tool or hackathon project.</p>
+        <label>PRODUCT / PROJECT NAME<input id="awBpName" maxlength="80" placeholder="e.g. AIRA AI"></label>
+        <label>PROBLEM TO SOLVE<textarea id="awBpProblem" rows="3" maxlength="600" placeholder="What problem does it solve?"></textarea></label>
+        <label>TARGET USERS<input id="awBpUsers" maxlength="180" placeholder="Who will use it?"></label>
+        <label>YOUR SOLUTION<textarea id="awBpSolution" rows="3" maxlength="600" placeholder="Describe your idea in simple words"></textarea></label>
+        <div class="aw-bp-row"><label>BLUEPRINT TYPE<select id="awBpType"><option value="MVP product specification">MVP specification</option><option value="User stories and acceptance criteria">User stories</option><option value="Technical architecture and build roadmap">Technical architecture</option><option value="Quality assurance and test plan">QA test plan</option><option value="Product launch and go-to-market plan">Launch strategy</option><option value="Pitch outline and product story">Pitch outline</option></select></label><label>DETAIL LEVEL<select id="awBpLevel"><option>Beginner-friendly</option><option>Professional</option><option>Technical / advanced</option></select></label></div>
+        <button type="button" id="awGenerate">✦ Generate blueprint</button>
+      </div><div class="aw-blueprint-output"><div class="aw-subhead"><b>GENERATED WORKING BRIEF</b><span id="awBpState">WAITING FOR INPUT</span></div><div id="awBpEmpty" class="aw-bp-empty"><span>✧</span><b>Your product blueprint appears here</b><p>Fill in your idea and generate a structured brief to review, copy or send to AIRA.</p></div><pre id="awBpPreview" hidden></pre><div class="aw-bp-actions"><button type="button" id="awBpCopy" disabled>Copy brief</button><button type="button" id="awBpSend" disabled>Continue with AIRA ↗</button></div></div></div>
+    </div>
+    <div class="aw-foot"><span>✦ WORKSPACE DATA STAYS IN THIS BROWSER</span><span>EXPORT A BACKUP ANYTIME</span></div>
+  </section>
+
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
@@ -680,6 +711,7 @@
 <script src="/static/cyber-arena.js?v=20261203-1"></script>
 <script src="/static/portfolio-forge.js?v=20261203-1"></script>
 <script src="/static/intelligence-core.js?v=20261203-1"></script>
+<script src="/static/aira-workbench.js?v=20261203-2"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
