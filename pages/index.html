@@ -72,6 +72,7 @@
       <button id="sideBtn" class="ghost icon sidebtn" type="button" aria-label="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
       <h1 id="viewTitle" class="view-title">Home</h1>
       <div class="actions">
+        <button id="openCommand" class="ghost command-open" type="button" aria-label="Open AIRA Command" title="Search all tools (Ctrl+K)">⌕ <span>Command</span> <kbd>Ctrl K</kbd></button>
         <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
         <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to light theme" data-testid="theme-toggle-button">☼</button>
         <button id="accountBtn" class="ghost" type="button">Log in</button>
@@ -341,6 +342,14 @@
   </form>
 </dialog>
 
+<dialog id="commandDialog" class="command-dialog" aria-label="AIRA Command">
+  <div class="command-head"><div><span class="command-mark">A</span><div><b>AIRA COMMAND</b><small>Universal workspace launcher</small></div></div><button type="button" id="commandClose" class="ghost icon" aria-label="Close command">×</button></div>
+  <label class="command-search"><span>⌕</span><input id="commandSearch" type="search" autocomplete="off" placeholder="Search tools, workspaces and actions..." aria-label="Search all AIRA tools"><kbd>ESC</kbd></label>
+  <div class="command-meta"><span>WORKSPACE MODULES</span><span id="commandCount">Loading tools</span></div>
+  <div id="commandResults" class="command-results" role="listbox" aria-label="AIRA tools"></div>
+  <div class="command-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Open module</span><span><kbd>Ctrl</kbd> + <kbd>K</kbd> Toggle</span></div>
+</dialog>
+
 <dialog id="previewDialog" class="dialog wide-dialog">
   <div class="pvbar"><span>Preview (runs in a safe sandbox)</span><button type="button" id="pvClose" class="ghost">Close</button></div>
   <div id="pvHolder" class="pvholder"></div>
@@ -356,6 +365,7 @@
 <script src="/static/hologram.js"></script>
 <script src="/static/guardian.js"></script>
 <script src="/static/dashboard.js?v=20261126-1603"></script>
+<script src="/static/command-center.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
