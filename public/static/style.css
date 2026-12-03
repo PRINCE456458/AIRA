@@ -1407,3 +1407,42 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 .command-foot span{display:flex;align-items:center;gap:4px}
 @media(max-width:600px){#shell .command-open{padding:7px 8px}#shell .command-open kbd{display:none}#commandDialog.command-dialog{border-radius:17px}.command-foot{gap:9px}.command-search{margin:11px 11px 10px}}
 @media(prefers-reduced-motion:no-preference){.command-result{transition:background .14s ease,border-color .14s ease}.command-mark{animation:commandPulse 3.5s ease-in-out infinite}@keyframes commandPulse{50%{box-shadow:0 0 32px rgba(157,78,221,.48)}}}
+
+
+/* AIRA Workspace OS — connected personal productivity layer */
+#shell .workspace-os{margin:24px 0;padding:clamp(17px,2.7vw,27px);border:1px solid rgba(177,143,255,.2);border-radius:20px;background:radial-gradient(ellipse at 4% 0%,rgba(128,83,196,.13),transparent 38%),linear-gradient(145deg,rgba(22,17,34,.98),rgba(10,9,16,.98));box-shadow:0 18px 50px rgba(0,0,0,.17)}
+#shell .workspace-os-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+#shell .workspace-os-head h3{margin:5px 0 4px;color:#f1eaff;font-size:clamp(19px,2.4vw,25px);letter-spacing:-.035em}
+#shell .workspace-os-head p{margin:0;color:#a99bb9;font-size:12px;line-height:1.6}
+#shell .workspace-refresh{flex:none;border:1px solid rgba(190,166,255,.22);border-radius:9px;padding:8px 11px;background:rgba(145,103,255,.08);color:#d9c8f4;font-size:11px;cursor:pointer}
+#shell .workspace-refresh:disabled{opacity:.5;cursor:wait}
+#shell .workspace-os-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#shell .workspace-stat{position:relative;display:flex;min-width:0;flex-direction:column;align-items:flex-start;padding:15px;border:1px solid rgba(190,166,255,.13);border-radius:14px;background:rgba(255,255,255,.025)}
+#shell .workspace-stat-icon{display:grid;place-items:center;width:30px;height:30px;margin-bottom:12px;border-radius:9px;background:rgba(145,103,255,.12);color:#c7a7ff;font-size:16px}
+#shell .workspace-stat-label{color:#a996c1;font-size:9px;font-weight:800;letter-spacing:.13em}
+#shell .workspace-stat>b{margin:4px 0 2px;color:#f3edff;font-size:29px;line-height:1.1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#shell .workspace-stat>small{min-height:29px;color:#92869f;font-size:10px;line-height:1.45}
+#shell .workspace-stat>a{margin-top:9px;color:#c5a8f6;font-size:10px;text-decoration:none}
+#shell .workspace-stat>a:hover{color:#fff}
+#shell .workspace-os-bottom{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(230px,.8fr);gap:12px;margin-top:12px}
+#shell .workspace-focus,#shell .workspace-shortcuts{min-width:0;padding:16px;border:1px solid rgba(190,166,255,.13);border-radius:14px;background:rgba(255,255,255,.02)}
+#shell .workspace-focus-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+#shell .workspace-focus h4,#shell .workspace-shortcuts h4{margin:4px 0 0;color:#eee7fa;font-size:14px}
+#shell .workspace-live-dot{color:#9bcdb5;font-size:8px;font-weight:800;letter-spacing:.1em}
+#shell .workspace-live-dot:before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#70c79a;box-shadow:0 0 9px rgba(112,199,154,.5)}
+#shell .workspace-actions{display:grid;gap:6px}
+#shell .workspace-action{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid rgba(190,166,255,.1);border-radius:10px;background:rgba(145,103,255,.035);color:#eee7fa;text-decoration:none}
+#shell .workspace-action:hover{border-color:rgba(190,166,255,.3);background:rgba(145,103,255,.09)}
+#shell .workspace-action-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+#shell .workspace-action-copy b{overflow:hidden;color:#e8def6;font-size:11px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+#shell .workspace-action-copy small{color:#9589a4;font-size:9px}
+#shell .workspace-action-tag{flex:none;color:#b99be9;font-size:8px;font-weight:800;letter-spacing:.08em}
+#shell .workspace-empty{margin:7px 2px;color:#a89bb7;font-size:11px;line-height:1.6}
+#shell .workspace-shortcuts{display:flex;flex-direction:column;align-items:stretch}
+#shell .workspace-shortcuts h4{margin-bottom:10px}
+#shell .workspace-shortcuts>a{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid rgba(190,166,255,.09);color:#d8c8ef;font-size:11px;text-decoration:none}
+#shell .workspace-shortcuts>a span{color:#8f829e;font-size:9px}
+#shell .workspace-shortcuts>a:hover{color:#fff}
+#shell .workspace-os-status{margin:12px 1px 0;color:#837792;font-size:9px}
+@media(max-width:760px){#shell .workspace-os-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#shell .workspace-os-bottom{grid-template-columns:1fr}}
+@media(max-width:440px){#shell .workspace-os{padding:14px}#shell .workspace-stat{padding:12px}#shell .workspace-stat>b{font-size:25px}#shell .workspace-os-head{align-items:flex-start}}
