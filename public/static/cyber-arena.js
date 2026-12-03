@@ -18,6 +18,11 @@ const missions=[
 ["Reply with questions","Respond to the sender asking them to prove they are legitimate.",false,"Not recommended. Avoid engaging with suspicious senders; verify independently."]
 ]}
 ];
+missions.push({category:"BACKUP & RECOVERY",title:"A routine backup check fails",story:"A scheduled backup report shows that the latest recovery point is incomplete. The service is still running, but the team needs a reliable recovery plan.",evidence:["Backup verification warning","Service currently available","Recovery readiness uncertain"],options:[
+["Follow the recovery checklist","Notify the responsible owner, verify the last known good backup and document recovery readiness.",true,"Correct. Validate recovery points, notify the owner and follow the documented continuity process."],
+["Assume the next backup will work","Dismiss the warning because the service is still online.",false,"Risky. Availability now does not prove recoverability. Backup health should be checked."],
+["Make unapproved changes","Change backup settings without review to force a quick success.",false,"Unsafe. Follow approved change controls so recovery data and service reliability are protected."]
+]});
 let mission=0,selected=-1,score=100,correct=0,report=[],reviewed=false;
 function start(){mission=0;selected=-1;score=100;correct=0;report=[];$("cyberArenaIntro").hidden=true;$("cyberArenaResult").hidden=true;$("cyberArenaGame").hidden=false;render();}
 function render(){
@@ -44,15 +49,15 @@ function finish(){
 $("cyberArenaGame").hidden=true;$("cyberArenaResult").hidden=false;$("cyberArenaMeter").style.width="100%";
 const rank=score>=90?"DEFENSE SPECIALIST":score>=65?"SECURITY ANALYST":score>=40?"SECURITY TRAINEE":"AWARENESS STARTER";
 $("cyberArenaRank").textContent=rank;$("cyberArenaSummary").textContent="You made "+correct+" of 4 safest choices and finished with "+score+"/100 defense points. "+(correct===4?"Excellent incident judgement. You prioritised verification, containment and privacy.":"Review the explanations below and remember: verify independently, limit exposure and follow approved incident procedures.");
-$("cyberArenaStats").replaceChildren();[["SAFE DECISIONS",correct+"/4"],["DEFENSE SCORE",score+"/100"],["INCIDENTS REVIEWED","3"]].forEach(([l,v])=>{const s=document.createElement("span"),b=document.createElement("b");s.textContent=l;b.textContent=v;s.append(b);$("cyberArenaStats").append(s);});
+$("cyberArenaStats").replaceChildren();[["SAFE DECISIONS",correct+"/4"],["DEFENSE SCORE",score+"/100"],["INCIDENTS REVIEWED",String(missions.length)]].forEach(([l,v])=>{const s=document.createElement("span"),b=document.createElement("b");s.textContent=l;b.textContent=v;s.append(b);$("cyberArenaStats").append(s);});
 }
 function debrief(){
-const prompt="Explain my fictional Cyber Defense Arena report as a beginner-friendly defensive cybersecurity mentor. Score: "+score+"/100. Safe choices: "+correct+"/3. Incident decisions: "+report.map((r,i)=>(i+1)+". "+r.incident+" — "+r.response+". "+r.explanation).join(" | ")+". Teach the defensive principles, identify one concept to revise, and give me a short safe practice checklist. Do not provide offensive instructions.";
+const prompt="Explain my fictional Cyber Defense Arena report as a beginner-friendly defensive cybersecurity mentor. Score: "+score+"/100. Safe choices: "+correct+"/"+missions.length+". Incident decisions: "+report.map((r,i)=>(i+1)+". "+r.incident+" — "+r.response+". "+r.explanation).join(" | ")+". Teach the defensive principles, identify one concept to revise, and give me a short safe practice checklist. Do not provide offensive instructions.";
 const input=document.querySelector("#input"),form=document.querySelector("#form");
-if(!input||!form){$("cyberArenaStatus").textContent="Open AIRA chat and use the debrief prompt from this button again.";return;}
-if(location.hash!=="#/chat"){location.hash="#/chat";setTimeout(()=>send(input,prompt),500);}else send(input,prompt);
+if(!input||!form){$("cyberArenaStatus").textContent="Open AIRA chat and paste your debrief prompt.";return;}
+if(location.hash!=="#/chat"){location.hash="#/chat";setTimeout(()=>send(prompt),500);}else send(prompt);
 }
-function send(input,prompt){const target=document.querySelector("#input");if(!target){$("cyberArenaStatus").textContent="Open AIRA chat and paste your debrief prompt.";return;}target.value=prompt;target.dispatchEvent(new Event("input",{bubbles:true}));target.focus();$("cyberArenaStatus").textContent="Debrief added to AIRA chat. Press Send when ready.";}
+function send(prompt){const target=document.querySelector("#input");if(!target){$("cyberArenaStatus").textContent="Open AIRA chat and paste your debrief prompt.";return;}target.value=prompt;target.dispatchEvent(new Event("input",{bubbles:true}));target.focus();$("cyberArenaStatus").textContent="Debrief added to AIRA chat. Press Send when ready.";}
 function init(){if(!$("cyberArenaStart"))return;$("cyberArenaStart").addEventListener("click",start);$("cyberArenaNext").addEventListener("click",confirm);$("cyberArenaAgain").addEventListener("click",()=>{$("cyberArenaResult").hidden=true;$("cyberArenaIntro").hidden=false;$("cyberArenaGame").hidden=true;});$("cyberArenaDebrief").addEventListener("click",debrief);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
