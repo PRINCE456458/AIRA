@@ -460,7 +460,42 @@
           <div class="flash-bottom"><span id="flashStatus" role="status">Build a small deck and practise active recall.</span><button type="button" id="flashClear" disabled>Clear deck</button></div>
         </div>
       </section>
-      </main>
+      
+      <section class="portfolio-forge" id="portfolioForge" aria-label="AIRA Portfolio Forge">
+        <div class="pf-head">
+          <div><span class="cc-eyebrow">CREATOR ECONOMY · PERSONAL BRAND SYSTEM</span><h3>Portfolio Forge <span>✦</span></h3><p>Turn your skills and projects into a polished portfolio. Edit the details, preview instantly, then export a standalone page.</p></div>
+          <div class="pf-stamp"><b>PF</b><small>LIVE STUDIO</small></div>
+        </div>
+        <div class="pf-workspace">
+          <form class="pf-editor" id="pfForm">
+            <div class="pf-editor-top"><span>01 / YOUR STORY</span><small>Changes update the preview live</small></div>
+            <label>YOUR NAME<input id="pfName" maxlength="60" placeholder="Your name" value="Your Name"></label>
+            <label>ROLE / HEADLINE<input id="pfRole" maxlength="100" placeholder="e.g. AI & Web Developer" value="AI & Web Developer"></label>
+            <label>SHORT INTRO<textarea id="pfAbout" rows="3" maxlength="500" placeholder="A short introduction...">I build thoughtful digital experiences and explore how AI can solve real problems.</textarea></label>
+            <div class="pf-divider"><span>02 / FEATURED PROJECT</span></div>
+            <label>PROJECT NAME<input id="pfProject" maxlength="80" placeholder="Project name" value="AIRA AI"></label>
+            <label>THE CHALLENGE<textarea id="pfChallenge" rows="2" maxlength="350" placeholder="What problem were you solving?">Making a personal AI workspace that brings useful tools into one clear experience.</textarea></label>
+            <label>YOUR APPROACH<textarea id="pfSolution" rows="2" maxlength="450" placeholder="What did you build or do?">Designed a modular interface and connected chat, study, creation and productivity experiences.</textarea></label>
+            <label>OUTCOME<textarea id="pfOutcome" rows="2" maxlength="350" placeholder="What changed or what did you learn?">A growing project that demonstrates product thinking, frontend development and iterative building.</textarea></label>
+            <label>TOOLS / SKILLS<input id="pfSkills" maxlength="180" value="Python · Flask · JavaScript · AI"></label>
+            <label>PUBLIC PROJECT LINK <small>(optional)</small><input id="pfLink" type="url" maxlength="300" placeholder="https://..."></label>
+            <div class="pf-editor-actions"><button type="button" id="pfSave">Save draft</button><button type="button" id="pfReset">Reset sample</button></div>
+            <p class="pf-status" id="pfStatus" role="status">Draft stays in this browser. Avoid adding private contact details.</p>
+          </form>
+          <div class="pf-preview-wrap">
+            <div class="pf-preview-bar"><span><i></i> LIVE PREVIEW</span><span>DESKTOP · RESPONSIVE</span></div>
+            <article class="pf-preview" id="pfPreview">
+              <div class="pf-preview-nav"><b id="pfPreviewBrand">YN<span>.</span></b><span>PORTFOLIO / 2026</span></div>
+              <div class="pf-preview-hero"><span class="pf-overline">INDEPENDENT CREATOR · TECHNOLOGY</span><h4 id="pfPreviewName">Your Name</h4><h5 id="pfPreviewRole">AI & Web Developer</h5><p id="pfPreviewAbout"></p><a id="pfPreviewCta" href="#portfolioForge">EXPLORE FEATURED WORK ↘</a></div>
+              <div class="pf-preview-project"><div class="pf-project-top"><span>SELECTED PROJECT / 001</span><span>CASE STUDY</span></div><h5 id="pfPreviewProject">AIRA AI</h5><div class="pf-case-grid"><div><small>THE CHALLENGE</small><p id="pfPreviewChallenge"></p></div><div><small>THE APPROACH</small><p id="pfPreviewSolution"></p></div><div><small>OUTCOME & LEARNING</small><p id="pfPreviewOutcome"></p></div></div><div class="pf-skill-row" id="pfPreviewSkills"></div><a class="pf-project-link" id="pfPreviewLink" href="#" target="_blank" rel="noopener noreferrer" hidden>VIEW PROJECT ↗</a></div>
+              <div class="pf-preview-foot"><span>BUILT WITH CURIOSITY.</span><span id="pfPreviewFooter">YOUR NAME · 2026</span></div>
+            </article>
+            <div class="pf-export-row"><span>YOUR STORY, READY TO SHARE.</span><button type="button" id="pfExport">Export portfolio HTML ↗</button><button type="button" id="pfAsk">Ask AIRA to improve my copy</button></div>
+          </div>
+        </div>
+        <div class="pf-foot"><span>✦ No account or server upload required</span><span>Exported page is a static HTML file</span></div>
+      </section>
+</main>
 
       <footer class="bottom">
         <div class="controls">
@@ -621,6 +656,7 @@
 <script src="/static/interview-gym.js?v=20261203-1"></script>
 <script src="/static/future-simulator.js?v=20261203-1"></script>
 <script src="/static/cyber-arena.js?v=20261203-1"></script>
+<script src="/static/portfolio-forge.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
