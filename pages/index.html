@@ -145,6 +145,19 @@
     </div>
     <div class="room-footer"><span id="roomStatus" role="status">Your room is saved locally on this device.</span><a href="#/hologram">Open full Avatar interface ↗</a></div>
   </section>
+  <section class="achievement-vault" id="achievementVault" aria-label="AIRA Achievement Vault">
+    <div class="vault-head"><div><span class="cc-eyebrow">YOUR PROGRESS · YOUR MILESTONES</span><h3>Achievement Vault <span>✧</span></h3><p>Every small step counts. Unlock badges as you learn, focus and build consistent habits.</p></div><div class="vault-summary"><b id="vaultUnlocked">0 / 6</b><small>BADGES UNLOCKED</small></div></div>
+    <div class="vault-progress"><span id="vaultProgress"></span></div>
+    <div class="vault-grid" id="vaultGrid" aria-live="polite">
+      <article class="vault-badge"><span>✦</span><b>First Spark</b><small>Earn your first 25 XP</small></article>
+      <article class="vault-badge"><span>◇</span><b>Quick Learner</b><small>Reach 100 XP</small></article>
+      <article class="vault-badge"><span>✧</span><b>Strategic Mind</b><small>Reach 250 XP</small></article>
+      <article class="vault-badge"><span>◷</span><b>Focus Builder</b><small>Complete 3 focus sessions</small></article>
+      <article class="vault-badge"><span>⌁</span><b>Habit Starter</b><small>Log 5 habit check-ins</small></article>
+      <article class="vault-badge"><span>♛</span><b>Consistency</b><small>Build a 3-day learning streak</small></article>
+    </div>
+    <div class="vault-foot"><span id="vaultNext">Your next milestone is waiting.</span><button type="button" id="vaultRefresh">Refresh progress ↻</button></div>
+  </section>
   <section class="ai-mission" id="aiMission" aria-label="AIRA AI Study Mission">
     <div class="ai-mission-head"><div><span class="cc-eyebrow">PERSONALIZED AI LEARNING</span><h3>AI Study Mission</h3><p>Tell AIRA what you need to learn. It will build a clear, step-by-step mission in your Study Helper chat.</p></div><span class="ai-mission-chip">✦ AI POWERED</span></div>
     <div class="ai-mission-grid">
@@ -486,6 +499,7 @@
 <script src="/static/ai-mission.js?v=20261203-1"></script>
 <script src="/static/neural-arena.js?v=20261203-1"></script>
 <script src="/static/creator-room.js?v=20261203-1"></script>
+<script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
