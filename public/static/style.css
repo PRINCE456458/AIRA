@@ -1534,3 +1534,35 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 #shell .daily-brief-foot button{padding:8px 11px;border:1px solid rgba(190,166,255,.18);border-radius:8px;background:rgba(255,255,255,.025);color:#d5c6e8;font-size:9px;font-weight:700;cursor:pointer}
 #shell .daily-brief-foot button:last-child{border-color:rgba(184,146,255,.4);background:rgba(128,83,196,.2);color:#f3eaff}
 @media(max-width:560px){#shell .daily-brief-head{flex-direction:column}#shell .daily-brief-foot{align-items:flex-start;flex-direction:column}#shell .daily-brief-foot>div{width:100%}#shell .daily-brief-foot button{flex:1}}
+
+
+/* AIRA Habit Tracker */
+#shell .habit-tracker{margin:22px 0;padding:clamp(17px,2.6vw,26px);border:1px solid rgba(177,143,255,.2);border-radius:20px;background:radial-gradient(ellipse at 95% 5%,rgba(128,83,196,.13),transparent 40%),linear-gradient(145deg,rgba(19,16,30,.98),rgba(9,9,15,.98))}
+#shell .habit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+#shell .habit-head h3{margin:5px 0 4px;color:#f1eaff;font-size:clamp(19px,2.4vw,25px);letter-spacing:-.035em}
+#shell .habit-head p{margin:0;color:#a99bb9;font-size:12px;line-height:1.6}
+#shell .habit-today{flex:none;padding:8px 10px;border:1px solid rgba(190,166,255,.17);border-radius:8px;color:#bba4dc;font-size:9px;font-weight:800;letter-spacing:.1em}
+#shell .habit-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0}
+#shell .habit-summary>div{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid rgba(190,166,255,.12);border-radius:11px;background:rgba(255,255,255,.025)}
+#shell .habit-summary b{color:#f3edff;font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}
+#shell .habit-summary span{color:#9d8eb1;font-size:8px;font-weight:800;letter-spacing:.1em}
+#shell .habit-list{display:grid;gap:8px}
+#shell .habit-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 12px;border:1px solid rgba(190,166,255,.13);border-radius:11px;background:rgba(255,255,255,.025)}
+#shell .habit-main{display:flex;align-items:center;gap:10px;min-width:0}
+#shell .habit-check{width:17px;height:17px;flex:none;accent-color:#a77aff}
+#shell .habit-name{min-width:0;overflow-wrap:anywhere;color:#eee7fa;font-size:12px}
+#shell .habit-item.is-done .habit-name{color:#a99bb9}
+#shell .habit-meta{display:flex;align-items:center;gap:9px}
+#shell .habit-streak{color:#bda5e2;font-size:9px;font-weight:700;white-space:nowrap}
+#shell .habit-week{display:flex;gap:3px}
+#shell .habit-day{width:8px;height:8px;border-radius:3px;background:rgba(255,255,255,.1)}
+#shell .habit-day.is-done{background:#9c79d4;box-shadow:0 0 8px rgba(156,121,212,.25)}
+#shell .habit-remove{border:0;background:transparent;color:#82758f;font-size:15px;cursor:pointer;padding:3px}
+#shell .habit-remove:hover{color:#e4c5ff}
+#shell .habit-add{display:flex;gap:8px;margin-top:12px}
+#shell .habit-add input{flex:1;min-width:0;padding:10px 12px;border:1px solid rgba(190,166,255,.17);border-radius:9px;outline:0;background:rgba(255,255,255,.03);color:#f1eaff;font:inherit;font-size:11px}
+#shell .habit-add button{padding:9px 12px;border:1px solid rgba(184,146,255,.4);border-radius:9px;background:linear-gradient(120deg,#8053c4,#56338c);color:white;font-size:10px;font-weight:700;cursor:pointer}
+#shell .habit-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#shell .habit-foot small{color:#91859f;font-size:9px;line-height:1.5}
+#shell .habit-foot button{flex:none;padding:7px 9px;border:1px solid rgba(190,166,255,.16);border-radius:8px;background:transparent;color:#b8a8ca;font-size:9px;cursor:pointer}
+@media(max-width:560px){#shell .habit-head{flex-direction:column}#shell .habit-item{grid-template-columns:minmax(0,1fr) auto;gap:7px}#shell .habit-meta{gap:5px}#shell .habit-week{gap:2px}#shell .habit-day{width:6px;height:6px}#shell .habit-add{flex-direction:column}#shell .habit-add button{min-height:38px}#shell .habit-foot{align-items:flex-start;flex-direction:column}}
