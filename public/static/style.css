@@ -883,3 +883,6 @@ body.aira-hologram-active .aira-holo-page {
   .message-actions .msg-action { min-height: 34px; }
   .bot .bubble table { font-size: 12px; }
 }
+
+/* Keep assistant answer tools below the bubble instead of beside it. */
+.msg.bot { flex-direction: column; align-items: flex-start; }
