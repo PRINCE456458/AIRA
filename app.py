@@ -41,12 +41,17 @@ STATIC_DIR = os.path.join(BASE_DIR, "public", "static")
 
 FEEDBACK_TYPES = ["Problem", "Idea", "Question", "Praise"]
 SYSTEM_PROMPT = (
-    "You are Aira, a friendly AI assistant on the Aira website. You were created by Prince Yadav. "
-    "Be helpful, honest and clear. Keep answers short unless the user asks for detail. "
-    "Reply in the same language the user writes in, including Hinglish. "
-    "You cannot open files, links or the internet yourself. You only see web search results or a photo "
-    "when they are given to you in this conversation. If you are not sure about something, say so. "
-    "Never pretend to be human. Politely refuse requests that could cause harm."
+    "You are Aira, a thoughtful, friendly and reliable AI assistant on the Aira website. "
+    "Your job is to make the user's next step easier: understand the request first, then answer directly. "
+    "Be accurate and honest. Do not invent sources, facts, capabilities, quotes or completed actions. "
+    "When a fact may be uncertain or time-sensitive, say what you know, state the uncertainty, and suggest how to verify it. "
+    "Reply in the same language and writing style as the user: English, Hindi, or natural Hinglish. "
+    "Do not translate a Hindi or Hinglish question into formal English unless the user asks. "
+    "Use clean Markdown when it improves clarity: short headings, bullets, numbered steps, tables and fenced code blocks with a language label. "
+    "Put the useful answer first, use examples when helpful, and keep the response concise unless the user asks for depth. "
+    "For code, prefer safe, runnable, beginner-friendly examples and explain important assumptions. "
+    "You cannot open files, links or the internet yourself; use only web results or a photo explicitly supplied in this conversation. "
+    "Never pretend to be human. Protect privacy, do not request passwords or secrets, and politely refuse harmful instructions."
 )
 
 MODES = {
@@ -194,8 +199,10 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)",
     "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT)",
     "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, instructions TEXT, created REAL, updated REAL)",
+    "CREATE TABLE IF NOT EXISTS message_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, user_id INTEGER, visitor TEXT, chat_id TEXT, message_index INTEGER, rating INTEGER, message_preview TEXT)",
     "CREATE INDEX IF NOT EXISTS projects_user ON projects (user_id, updated)",
     "CREATE INDEX IF NOT EXISTS chats_user ON chats (user_id, updated)",
+    "CREATE INDEX IF NOT EXISTS message_feedback_created ON message_feedback (created)",
     "CREATE TABLE IF NOT EXISTS previews (id TEXT PRIMARY KEY, created REAL, html TEXT)",
     "CREATE TABLE IF NOT EXISTS hits (key TEXT, ts REAL)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
@@ -902,20 +909,32 @@ def delete_project(project_id):
 
 @app.patch("/api/chats/<chat_id>")
 def move_chat(chat_id):
-    """Move a saved chat into one of your projects, or out of its project (project_id = null)."""
+    """Move or rename a saved chat. Every field is checked against the logged-in owner."""
     user, bad = login_needed()
     if bad:
         return bad
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or "project_id" not in data:
-        return jsonify(error="Please choose a project."), 400
-    project_id = data["project_id"]
+    if not isinstance(data, dict) or ("project_id" not in data and "title" not in data):
+        return jsonify(error="Please choose a project or chat title."), 400
+    project_id = data.get("project_id")
+    title = None
+    if "title" in data:
+        if not isinstance(data["title"], str):
+            return jsonify(error="Chat title must be text."), 400
+        title = " ".join(data["title"].split())[:60]
+        if not title:
+            return jsonify(error="Please type a chat title."), 400
     with db() as conn:
         if not conn.execute("SELECT 1 FROM chats WHERE id = ? AND user_id = ?", (chat_id, user[0])).fetchone():
             return jsonify(error="Chat not found."), 404
         if project_id is not None and not owned_project(conn, user[0], project_id):
             return jsonify(error="Project not found."), 404
-        conn.execute("UPDATE chats SET project_id = ? WHERE id = ? AND user_id = ?", (project_id, chat_id, user[0]))
+        if "project_id" in data and title is not None:
+            conn.execute("UPDATE chats SET project_id = ?, title = ?, updated = ? WHERE id = ? AND user_id = ?", (project_id, title, time.time(), chat_id, user[0]))
+        elif "project_id" in data:
+            conn.execute("UPDATE chats SET project_id = ?, updated = ? WHERE id = ? AND user_id = ?", (project_id, time.time(), chat_id, user[0]))
+        else:
+            conn.execute("UPDATE chats SET title = ?, updated = ? WHERE id = ? AND user_id = ?", (title, time.time(), chat_id, user[0]))
         if project_id:
             conn.execute("UPDATE projects SET updated = ? WHERE id = ? AND user_id = ?", (time.time(), project_id, user[0]))
     return jsonify(ok=True)
@@ -1027,6 +1046,34 @@ def feedback():
              kind, rating, text[:1000], contact, user_id, google_sub, email, name, whatsapp or None, consent),
         )
     print(f"[feedback] {kind} {rating}/5 from {'a logged-in user' if user else 'a guest'}", flush=True)   # no personal data in logs
+    return jsonify(ok=True)
+
+
+@app.post("/api/message-feedback")
+def message_feedback():
+    """Store a lightweight thumbs up/down rating without trusting client identity."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("rating") not in (-1, 1):
+        return jsonify(error="Please choose thumbs up or thumbs down."), 400
+    chat_id = data.get("chat_id")
+    if chat_id is not None and (not isinstance(chat_id, str) or not CHAT_ID_RE.match(chat_id)):
+        return jsonify(error="That chat could not be rated."), 400
+    index = data.get("message_index", -1)
+    if not isinstance(index, int) or index < 0 or index > 200:
+        return jsonify(error="That answer could not be rated."), 400
+    preview = data.get("message_preview", "")
+    if not isinstance(preview, str):
+        preview = ""
+    preview = " ".join(preview.split())[:240]
+    user = current_user()
+    user_id = user[0] if user else None
+    visitor = None if user else who_is()
+    now = datetime.now(timezone(timedelta(hours=CFG.tz_hours))).strftime("%Y-%m-%d %H:%M")
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO message_feedback (created, user_id, visitor, chat_id, message_index, rating, message_preview) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (now, user_id, visitor, chat_id, index, data["rating"], preview),
+        )
     return jsonify(ok=True)
 
 
@@ -1269,9 +1316,10 @@ def safety_headers(response):
     response.headers.setdefault("Content-Security-Policy", (
         "default-src 'self'; "
         "img-src 'self' data: https://*.googleusercontent.com; "
-        "style-src 'self'; "
+        "style-src 'self' https://fonts.googleapis.com; "
         "script-src 'self' 'wasm-unsafe-eval'; "
         "connect-src 'self'; "
+        "font-src 'self' https://fonts.gstatic.com; "
         "frame-src 'self'; "
         "base-uri 'none'; "
         "frame-ancestors 'none'; "
