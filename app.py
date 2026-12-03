@@ -24,7 +24,7 @@ import traceback
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from html import escape
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import requests
 
@@ -1065,6 +1065,8 @@ def message_feedback():
     if not isinstance(preview, str):
         preview = ""
     preview = " ".join(preview.split())[:240]
+    if too_many("mfb:" + who_is(), 60, 3600):
+        return jsonify(error="Too many ratings. Please try again later."), 429
     user = current_user()
     user_id = user[0] if user else None
     visitor = None if user else who_is()
@@ -1326,6 +1328,10 @@ def safety_headers(response):
         "form-action 'self'"
     ))
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Cache-Control"] = "no-store" if request.path.startswith("/api/") or request.path.startswith("/auth/") or request.path in ("/admin", "/status") else response.headers.get("Cache-Control", "public, max-age=0, must-revalidate")
     if getattr(g, "rid", None):
         response.headers["X-Request-Id"] = g.rid
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -1350,6 +1356,31 @@ def ensure_db():
 def prepare():
     g.rid = secrets.token_hex(4)
     g.t0 = time.time()
+
+    # Reject cross-site browser writes to API endpoints (CSRF / cross-origin abuse).
+    if request.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        fetch_site = request.headers.get("Sec-Fetch-Site", "").lower()
+        if fetch_site == "cross-site":
+            return jsonify(error="Cross-site requests are not allowed."), 403
+        origin = request.headers.get("Origin", "")
+        if origin:
+            try:
+                parsed_origin = urlsplit(origin)
+                if parsed_origin.scheme not in ("https", "http") or parsed_origin.netloc.lower() != request.host.lower():
+                    return jsonify(error="Request origin could not be verified."), 403
+            except ValueError:
+                return jsonify(error="Request origin could not be verified."), 403
+        elif fetch_site == "same-site":
+            # A sibling subdomain is not trusted to make authenticated writes.
+            referer = request.headers.get("Referer", "")
+            if not referer:
+                return jsonify(error="Request origin could not be verified."), 403
+            try:
+                if urlsplit(referer).netloc.lower() != request.host.lower():
+                    return jsonify(error="Request origin could not be verified."), 403
+            except ValueError:
+                return jsonify(error="Request origin could not be verified."), 403
+
     if request.path not in ("/", "/privacy", "/health", "/status") and not request.path.startswith("/static/"):
         ensure_db()
 
