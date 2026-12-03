@@ -116,6 +116,16 @@
       <a href="#/hologram"><span>◌</span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
     </div>
   </section>
+  <section class="ai-mission" id="aiMission" aria-label="AIRA AI Study Mission">
+    <div class="ai-mission-head"><div><span class="cc-eyebrow">PERSONALIZED AI LEARNING</span><h3>AI Study Mission</h3><p>Tell AIRA what you need to learn. It will build a clear, step-by-step mission in your Study Helper chat.</p></div><span class="ai-mission-chip">✦ AI POWERED</span></div>
+    <div class="ai-mission-grid">
+      <label>WHAT DO YOU WANT TO LEARN?<input id="missionTopic" maxlength="120" placeholder="e.g. Engineering Maths — Taylor series" autocomplete="off"></label>
+      <label>TIME AVAILABLE<select id="missionTime"><option value="30 minutes">30 minutes</option><option value="1 hour" selected>1 hour</option><option value="2 hours">2 hours</option><option value="3 days">3 days (spread across days)</option><option value="1 week">1 week</option></select></label>
+      <label>YOUR CURRENT LEVEL<select id="missionLevel"><option value="Beginner" selected>Beginner — start from basics</option><option value="Some basics">I know some basics</option><option value="Intermediate">Intermediate — need practice</option><option value="Revision">I know it — need revision</option></select></label>
+      <label>YOUR TARGET<select id="missionGoal"><option value="Understand the concepts clearly" selected>Understand the concepts</option><option value="Solve exam-style questions">Solve exam-style questions</option><option value="Prepare for a test">Prepare for a test</option><option value="Build practical skills">Build practical skills</option></select></label>
+    </div>
+    <div class="ai-mission-foot"><p id="missionStatus" role="status">AIRA will adapt the explanation, examples and practice to your level.</p><button type="button" id="missionLaunch">✦ Build my study mission <span>↗</span></button></div>
+  </section>
   <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
     <div class="workspace-os-head">
       <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
@@ -444,6 +454,7 @@
 <script src="/static/decision-lab.js?v=20261203-1"></script>
 <script src="/static/daily-brief.js?v=20261203-1"></script>
 <script src="/static/habit-tracker.js?v=20261203-1"></script>
+<script src="/static/ai-mission.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
