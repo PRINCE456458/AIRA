@@ -495,6 +495,28 @@
         </div>
         <div class="pf-foot"><span>✦ No account or server upload required</span><span>Exported page is a static HTML file</span></div>
       </section>
+
+      <section class="intelligence-core" id="intelligenceCore" aria-label="AIRA Intelligence Core">
+        <div class="ic-head"><div><span class="cc-eyebrow">AIRA SYSTEMS · INTELLIGENCE LAYER</span><h3>Intelligence Core <span>✦</span></h3><p>One mission interface for planning complex work. AIRA maps the task, recommends a specialist mode and prepares a reviewable execution brief.</p></div><div class="ic-core-mark"><span>AI</span><i></i><i></i><i></i></div></div>
+        <div class="ic-statusline"><span><i></i> CORE ONLINE · PLAN-THEN-ACT</span><span>YOU STAY IN CONTROL</span></div>
+        <div class="ic-grid">
+          <form class="ic-input-panel" id="icForm">
+            <div class="ic-panel-title"><b>01</b><span>DEFINE YOUR MISSION</span></div>
+            <label>WHAT DO YOU WANT AIRA TO ACHIEVE?<textarea id="icMission" rows="4" maxlength="1200" required placeholder="Example: Help me research an AI project idea, compare options and prepare a beginner-friendly implementation roadmap."></textarea></label>
+            <label>IMPORTANT CONTEXT <small>OPTIONAL</small><textarea id="icContext" rows="3" maxlength="800" placeholder="Deadline, skill level, tools, constraints..."></textarea></label>
+            <div class="ic-controls"><label>WORK STYLE<select id="icStyle"><option value="balanced">Balanced</option><option value="deep">Deep research</option><option value="fast">Quick outcome</option><option value="learn">Teach me as we go</option></select></label><label>COMPLEXITY<select id="icComplexity"><option value="standard">Standard</option><option value="advanced">Advanced</option><option value="beginner">Beginner-friendly</option></select></label></div>
+            <button class="ic-plan-btn" type="submit">✦ Analyse mission & build plan</button><p class="ic-note" id="icStatus" role="status">Nothing runs automatically. Review the plan before sending it to AIRA.</p>
+          </form>
+          <div class="ic-plan-panel"><div class="ic-panel-title"><b>02</b><span>MISSION BLUEPRINT</span><small id="icPlanState">AWAITING INPUT</small></div>
+            <div class="ic-empty" id="icEmpty"><div class="ic-empty-orb">✧</div><b>Your mission starts here</b><p>Describe an outcome. Intelligence Core will create a tailored workflow with checkpoints and a recommended AIRA mode.</p></div>
+            <div id="icPlan" hidden><div class="ic-recommend"><div><small>RECOMMENDED SPECIALIST</small><b id="icModeName">AIRA GENERAL</b><span id="icModeWhy"></span></div><span class="ic-mode-icon">◈</span></div><div class="ic-step-list" id="icSteps"></div>
+              <div class="ic-approval"><span><b>Human approval checkpoint</b><small>Review the mission brief before it enters chat.</small></span><label class="ic-approve-toggle"><input type="checkbox" id="icApprove"><span></span></label></div>
+              <button type="button" class="ic-execute-btn" id="icExecute" disabled>Approve plan & prepare in chat →</button>
+            </div>
+          </div>
+        </div>
+        <div class="ic-bottom"><span>✦ PLANNING LAYER · NOT AN AUTONOMOUS BACKEND AGENT</span><span>NO EXTERNAL ACTIONS WITHOUT YOUR CONFIRMATION</span></div>
+      </section>
 </main>
 
       <footer class="bottom">
@@ -657,6 +679,7 @@
 <script src="/static/future-simulator.js?v=20261203-1"></script>
 <script src="/static/cyber-arena.js?v=20261203-1"></script>
 <script src="/static/portfolio-forge.js?v=20261203-1"></script>
+<script src="/static/intelligence-core.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
