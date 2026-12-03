@@ -169,7 +169,22 @@
     <div class="ai-mission-foot"><p id="missionStatus" role="status">AIRA will adapt the explanation, examples and practice to your level.</p><button type="button" id="missionLaunch">✦ Build my study mission <span>↗</span></button></div>
   </section>
 
-  <section class="interview-gym" id="interviewGym" aria-label="AIRA Interview Gym">
+
+  <section class="future-sim" id="futureSimulator" aria-label="AIRA Future Simulator">
+    <div class="future-sim-head"><div><span class="cc-eyebrow">DECISIONS SHAPE THE OUTCOME</span><h3>Future Simulator <span>◈</span></h3><p>Enter a branching strategy simulation. Every decision changes your resources, reputation and final outcome.</p></div><div class="future-sim-mark"><span>SIM</span><b>01</b><small>LIVE SCENARIO</small></div></div>
+    <div class="future-sim-start" id="futureSimStart">
+      <label>CHOOSE YOUR SCENARIO<select id="futureSimScenario"><option value="startup">AI Startup: zero to launch</option><option value="creator">Tech Creator: build an audience</option><option value="hackathon">Hackathon: ship a winning prototype</option></select></label>
+      <div class="future-sim-brief" id="futureSimBrief">Build a useful AI product with limited time and resources. Balance speed, trust and product quality.</div>
+      <button type="button" id="futureSimBegin">▶ Start simulation</button>
+    </div>
+    <div class="future-sim-game" id="futureSimGame" hidden>
+      <div class="future-sim-hud"><div><small>MISSION PROGRESS</small><b id="futureSimRound">DECISION 1 / 4</b></div><div class="future-sim-bars"><span><small>💠 BUDGET</small><b id="futureSimBudget">70</b><i><em id="futureSimBudgetBar"></em></i></span><span><small>✦ TRUST</small><b id="futureSimTrust">50</b><i><em id="futureSimTrustBar"></em></i></span><span><small>⚡ MOMENTUM</small><b id="futureSimMomentum">50</b><i><em id="futureSimMomentumBar"></em></i></span></div></div>
+      <div class="future-sim-scene"><div class="future-sim-scene-top"><span id="futureSimPhase">PHASE 01 · THE FIRST MOVE</span><span id="futureSimDifficulty">STRATEGY MODE</span></div><h4 id="futureSimTitle">Your first decision</h4><p id="futureSimStory"></p><div class="future-sim-choices" id="futureSimChoices"></div><p class="future-sim-feedback" id="futureSimFeedback" role="status" aria-live="polite">Choose carefully. There is no perfect path — only trade-offs.</p><button type="button" id="futureSimNext" disabled>Lock decision & continue ↗</button></div>
+    </div>
+    <div class="future-sim-result" id="futureSimResult" hidden><div class="future-sim-result-top"><span>SIMULATION COMPLETE</span><b id="futureSimRank">STRATEGIST</b></div><h4 id="futureSimOutcome">Your future, built by your choices.</h4><p id="futureSimSummary"></p><div class="future-sim-final-stats" id="futureSimFinalStats"></div><div class="future-sim-actions"><button type="button" id="futureSimDebrief">✦ Ask AIRA to analyse my run</button><button type="button" id="futureSimReplay">↻ Run another simulation</button></div><p id="futureSimStatus" role="status">Your simulation stays in this browser unless you choose to send the debrief to AIRA.</p></div>
+    <div class="future-sim-foot"><span>✧ Interactive decision engine</span><span>Progress is temporary until you finish · No real money or accounts involved</span></div>
+  </section>
+\n  <section class="interview-gym" id="interviewGym" aria-label="AIRA Interview Gym">
     <div class="interview-head"><div><span class="cc-eyebrow">CAREER READINESS · PRACTICE MODE</span><h3>Interview Gym <span>◉</span></h3><p>Practise realistic interview questions with AIRA. Answer one at a time and get clear, supportive feedback.</p></div><div class="interview-mark">IG<span>✦</span></div></div>
     <div class="interview-grid">
       <label>ROLE / TARGET<input id="interviewRole" maxlength="100" placeholder="e.g. AI/ML student internship"></label>
@@ -589,7 +604,7 @@
 <script src="/static/snippet-vault.js?v=20261203-1"></script>
 <script src="/static/learning-analytics.js?v=20261203-1"></script>
 <script src="/static/flashcard-studio.js?v=20261203-1"></script>
-<script src="/static/interview-gym.js?v=20261203-1"></script>
+<script src="/static/interview-gym.js?v=20261203-1"></script>\n<script src="/static/future-simulator.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
