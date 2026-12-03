@@ -12,6 +12,9 @@
 <meta property="og:image" content="__ORIGIN__/static/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07030f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/style.css">
@@ -21,8 +24,8 @@
 <div id="scrim" class="scrim" hidden></div>
 <aside id="drawer" class="drawer" aria-label="Saved chats" hidden>
   <div class="drawer-head"><strong>Your chats</strong><button id="drawerClose" class="ghost icon" type="button" aria-label="Close">&times;</button></div>
-  <button id="drawerNew" class="primary wide" type="button">+ New chat</button>
-  <input id="chatSearch" class="chatsearch" type="search" placeholder="Search your chats..." maxlength="60" aria-label="Search your chats" hidden>
+  <button id="drawerNew" class="primary wide" type="button" data-testid="new-chat-button">+ New chat</button>
+  <input id="chatSearch" class="chatsearch" type="search" placeholder="Search your chats..." maxlength="60" aria-label="Search your chats" data-testid="chat-history-search-input" hidden>
   <p id="drawerGuest" class="muted">Log in to save your chats online and open them on any device.</p>
   <ul id="chatList" class="chatlist"></ul>
 </aside>
@@ -69,7 +72,8 @@
       <button id="sideBtn" class="ghost icon sidebtn" type="button" aria-label="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
       <h1 id="viewTitle" class="view-title">Home</h1>
       <div class="actions">
-        <button id="openFeedback" class="ghost" type="button">Feedback</button>
+        <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
+        <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to light theme" data-testid="theme-toggle-button">☼</button>
         <button id="accountBtn" class="ghost" type="button">Log in</button>
       </div>
     </header>
@@ -178,8 +182,8 @@
 
     <section id="view-chat" class="view chatview" aria-label="AI Chat">
       <div class="chatbar">
-        <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats">Chats</button>
-        <button id="newChat" class="ghost" type="button">New chat</button>
+        <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats" data-testid="chat-history-button">Chats</button>
+        <button id="newChat" class="ghost" type="button" data-testid="new-chat-button-top">New chat</button>
         <label class="projpick" id="projPick" hidden><span class="muted small">Project</span>
           <select id="projectSel" aria-label="Project for this chat"><option value="">No project</option></select>
         </label>
@@ -207,10 +211,12 @@
             <div class="feature"><b>Builder</b><span>Make a website</span></div>
           </div>
           <div class="chips" id="chips">
-            <button type="button" class="chip">Explain how the internet works in simple words</button>
-            <button type="button" class="chip">Write a short, funny birthday message for my friend</button>
-            <button type="button" class="chip">Give me a 3-day plan to learn Python basics</button>
-            <button type="button" class="chip">Mujhe ek acchi career advice do after 12th</button>
+            <button type="button" class="chip" data-prompt="Explain quantum computing in simple words with real-life examples" data-testid="suggested-task-card-explain"><span class="chip-kicker">STUDY</span><b>Explain a topic</b><small>Break down a difficult idea in simple words</small></button>
+            <button type="button" class="chip" data-prompt="Write a beginner-friendly Python script to scrape news headlines with error handling" data-testid="suggested-task-card-code"><span class="chip-kicker">CODER</span><b>Write clean code</b><small>Create a useful script with an explanation</small></button>
+            <button type="button" class="chip" data-prompt="Help me extract key action items and bullet notes from a document I will share" data-testid="suggested-task-card-document"><span class="chip-kicker">DOCUMENT</span><b>Summarize a PDF or note</b><small>Find the key points and action items</small></button>
+            <button type="button" class="chip" data-prompt="Create a 7-day revision schedule for my exams with 3 focused hours per day" data-testid="suggested-task-card-planner"><span class="chip-kicker">PLANNER</span><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
+            <button type="button" class="chip" data-prompt="Mujhe 12th ke baad AI aur software engineering me practical career plan batao" data-testid="suggested-task-card-hinglish"><span class="chip-kicker">HINGLISH</span><b>Career advice</b><small>Get a practical plan in Hinglish</small></button>
+            <button type="button" class="chip" data-prompt="Create a responsive dark landing page concept for a creative design agency" data-testid="suggested-task-card-builder"><span class="chip-kicker">BUILDER</span><b>Build a website concept</b><small>Turn an idea into a responsive page</small></button>
           </div>
         </section>
       </main>
@@ -225,9 +231,10 @@
           <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
         </div>
         <form id="form" class="composer" autocomplete="off">
-          <textarea id="input" rows="1" maxlength="2000" placeholder="Message Aira..." aria-label="Message"></textarea>
-          <button id="send" class="send" type="submit" aria-label="Send">Send</button>
-          <button id="stop" class="send stop" type="button" aria-label="Stop" hidden>Stop</button>
+          <textarea id="input" rows="1" maxlength="2000" placeholder="Message Aira..." aria-label="Message" data-testid="chat-message-input"></textarea>
+          <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">⌕</button>
+          <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button">Send</button>
+          <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button">Stop</button>
         </form>
         <p class="note">
           <span id="left"></span>
@@ -270,7 +277,7 @@
     <p id="fbStatus" class="status" role="status"></p>
     <div class="row">
       <button type="button" id="fbCancel" class="ghost">Close</button>
-      <button type="submit" id="fbSend" class="primary">Send</button>
+      <button type="submit" id="fbSend" class="primary" data-testid="feedback-submit-button">Send</button>
     </div>
   </form>
 </dialog>
@@ -339,7 +346,7 @@
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=core-chat-1"></script>
 <script src="/static/kit.js"></script>
 <script src="/static/views1.js?v=20261202-cloudflare-image"></script>
 <script src="/static/views2.js"></script>
