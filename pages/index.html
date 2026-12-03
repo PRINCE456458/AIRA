@@ -404,6 +404,21 @@
             <button type="button" class="chip" data-prompt="Create a responsive dark landing page concept for a creative design agency" data-testid="suggested-task-card-builder"><span class="chip-kicker">BUILDER</span><b>Build a website concept</b><small>Turn an idea into a responsive page</small></button>
           </div>
         </section>
+
+      <section class="flashcard-studio" id="flashcardStudio" aria-label="AIRA Flashcard Studio">
+        <div class="flash-head"><div><span class="cc-eyebrow">ACTIVE RECALL · SPACED PRACTICE</span><h3>Flashcard Studio <span>✦</span></h3><p>Turn notes into quick revision cards. Create, shuffle and practise at your own pace.</p></div><div class="flash-count"><b id="flashTotal">0</b><small>YOUR CARDS</small></div></div>
+        <form class="flash-create" id="flashForm">
+          <label>QUESTION / FRONT<textarea id="flashFront" rows="2" maxlength="500" required placeholder="e.g. What is the purpose of a diode?"></textarea></label>
+          <label>ANSWER / BACK<textarea id="flashBack" rows="3" maxlength="1200" required placeholder="Write a short, clear answer..."></textarea></label>
+          <div class="flash-form-foot"><small>Cards are saved only in this browser.</small><button type="submit">＋ Add flashcard</button></div>
+        </form>
+        <div class="flash-practice">
+          <div class="flash-practice-top"><div><span class="cc-eyebrow">PRACTICE DECK</span><b id="flashProgress">No cards yet</b></div><div class="flash-tools"><button type="button" id="flashShuffle" disabled>⇄ Shuffle</button><button type="button" id="flashExport" disabled>Export ↗</button></div></div>
+          <button type="button" class="flash-card" id="flashCard" aria-label="Reveal answer" disabled><span id="flashSide">QUESTION</span><strong id="flashText">Add your first card to begin</strong><small id="flashHint">Your question will appear here</small></button>
+          <div class="flash-actions"><button type="button" id="flashReveal" disabled>Reveal answer</button><button type="button" id="flashAgain" disabled>Study again</button><button type="button" id="flashKnown" disabled>Got it ✓</button><button type="button" id="flashNext" disabled>Next →</button></div>
+          <div class="flash-bottom"><span id="flashStatus" role="status">Build a small deck and practise active recall.</span><button type="button" id="flashClear" disabled>Clear deck</button></div>
+        </div>
+      </section>
       </main>
 
       <footer class="bottom">
@@ -561,6 +576,7 @@
 <script src="/static/prompt-forge.js?v=20261203-1"></script>
 <script src="/static/snippet-vault.js?v=20261203-1"></script>
 <script src="/static/learning-analytics.js?v=20261203-1"></script>
+<script src="/static/flashcard-studio.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
