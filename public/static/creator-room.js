@@ -17,13 +17,13 @@
     $("roomSceneName").textContent = rooms[prefs.room];
     root.querySelectorAll("[data-room]").forEach(b=>{const on=b.dataset.room===prefs.room;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});
     root.querySelectorAll("[data-light]").forEach(b=>{const on=b.dataset.light===prefs.light;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});
-    root.querySelectorAll("[data-avatar]").forEach(b=>{const on=b.dataset.avatar===prefs.avatar;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});
+    root.querySelectorAll("button[data-avatar]").forEach(b=>{const on=b.dataset.avatar===prefs.avatar;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",String(on));});
     try { localStorage.setItem(STORE,JSON.stringify(prefs)); } catch (_) {}
     $("roomStatus").textContent = "Room saved on this device · " + rooms[prefs.room].toLowerCase();
   };
   root.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>{prefs.room=b.dataset.room;apply();}));
   root.querySelectorAll("[data-light]").forEach(b=>b.addEventListener("click",()=>{prefs.light=b.dataset.light;apply();}));
-  root.querySelectorAll("[data-avatar]").forEach(b=>b.addEventListener("click",()=>{prefs.avatar=b.dataset.avatar;apply();}));
+  root.querySelectorAll("button[data-avatar]").forEach(b=>b.addEventListener("click",()=>{prefs.avatar=b.dataset.avatar;apply();}));
   function syncProfile(){
     let xp=0;
     try { const arena=JSON.parse(localStorage.getItem("aira_neural_arena_v1")||"{}");xp=Math.max(0,Number(arena.xp)||0); } catch(_){}
