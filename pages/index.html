@@ -372,6 +372,61 @@
     <div class="aw-foot"><span>✦ WORKSPACE DATA STAYS IN THIS BROWSER</span><span>EXPORT A BACKUP ANYTIME</span></div>
   </section>
 
+
+  <section class="aira-creator-suite" id="airaCreatorSuite" aria-label="AIRA Creator and Work Suite">
+    <div class="acs-head"><div><span class="cc-eyebrow">CREATE · ANALYSE · PLAN · GROW</span><h3>AIRA Creator Suite <span>✦</span></h3><p>Four practical workspaces for meetings, content planning, data exploration and career preparation.</p></div><span class="acs-local"><i></i> PRIVATE LOCAL TOOLS</span></div>
+    <div class="acs-tabs" role="tablist" aria-label="Creator Suite tools">
+      <button type="button" class="acs-tab is-active" data-acs-tab="meeting" role="tab" aria-selected="true">▤ Meeting Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="content" role="tab" aria-selected="false">◷ Content Calendar</button>
+      <button type="button" class="acs-tab" data-acs-tab="data" role="tab" aria-selected="false">▥ Data Lab</button>
+      <button type="button" class="acs-tab" data-acs-tab="career" role="tab" aria-selected="false">✧ Career Studio</button>
+    </div>
+    <div class="acs-pane" id="acsMeeting">
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">MEETING NOTES</div>
+          <label class="acs-field">Meeting title<input id="acsMeetingTitle" maxlength="100" placeholder="e.g. AIRA weekly planning"></label>
+          <label class="acs-field">Date<input id="acsMeetingDate" type="date"></label>
+          <label class="acs-field">Notes and discussion<textarea id="acsMeetingNotes" rows="8" maxlength="12000" placeholder="Write key points, decisions, questions and ideas..."></textarea></label>
+          <div class="acs-actions"><button type="button" id="acsMeetingSave">Save notes</button><button type="button" class="acs-secondary" id="acsMeetingClear">Clear</button></div><p class="acs-status" id="acsMeetingStatus" role="status">Notes stay in this browser until you export or clear them.</p>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">MEETING FOLLOW-THROUGH</div><h4>Turn notes into action</h4><p>Ask AIRA to organise your notes into a concise summary, decisions, owners, deadlines and follow-up questions. Review the prompt before sending.</p><div class="acs-mini-stats"><div><b id="acsMeetingWords">0</b><small>WORDS</small></div><div><b id="acsMeetingChars">0</b><small>CHARACTERS</small></div></div><button type="button" id="acsMeetingAsk" class="acs-main-btn">✦ Prepare meeting summary with AIRA</button><div class="acs-tip">AIRA will only receive the notes when you choose to send them from chat.</div></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsContent" hidden>
+      <div class="acs-grid acs-content-grid">
+        <div class="acs-card"><div class="acs-label">NEW CONTENT ITEM</div>
+          <form id="acsContentForm">
+            <label class="acs-field">Post / video idea<input id="acsContentTitle" maxlength="120" required placeholder="e.g. Explain neural networks simply"></label>
+            <div class="acs-two"><label class="acs-field">Platform<select id="acsContentPlatform"><option>Instagram</option><option>YouTube</option><option>LinkedIn</option><option>Blog</option><option>Other</option></select></label><label class="acs-field">Publish date<input id="acsContentDate" type="date"></label></div>
+            <label class="acs-field">Status<select id="acsContentStatus"><option>Idea</option><option>Planned</option><option>In progress</option><option>Published</option></select></label>
+            <label class="acs-field">Notes<textarea id="acsContentNotes" rows="3" maxlength="1000" placeholder="Hook, key points or call to action..."></textarea></label>
+            <button type="submit" class="acs-main-btn">＋ Add to calendar</button>
+          </form>
+        </div>
+        <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">YOUR CONTENT PIPELINE</div><h4 id="acsContentCount">0 content items</h4></div><button type="button" class="acs-small-btn" id="acsContentExport">Export JSON</button></div><div class="acs-content-list" id="acsContentList"><p class="acs-empty">Your content ideas will appear here.</p></div><p class="acs-status" id="acsContentStatus" role="status">Saved locally on this device.</p></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsData" hidden>
+      <div class="acs-data-intro"><div><div class="acs-label">BROWSER-BASED CSV EXPLORER</div><h4>Understand a dataset before you build a model.</h4><p>Load a CSV file to inspect its shape, missing values, columns and basic numeric summaries. The file is processed in your browser and is not uploaded.</p></div><label class="acs-upload">＋ Choose CSV file<input id="acsCsvFile" type="file" accept=".csv,text/csv"></label></div>
+      <div class="acs-data-stats"><div><small>ROWS</small><b id="acsRows">—</b></div><div><small>COLUMNS</small><b id="acsColumns">—</b></div><div><small>MISSING CELLS</small><b id="acsMissing">—</b></div><div><small>NUMERIC FIELDS</small><b id="acsNumeric">—</b></div></div>
+      <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">DATA PREVIEW</div><h4 id="acsFileName">No dataset loaded</h4></div><button type="button" class="acs-small-btn" id="acsDataClear">Clear dataset</button></div><div class="acs-table-wrap"><table class="acs-data-table"><thead id="acsTableHead"><tr><th>Upload a CSV to preview columns</th></tr></thead><tbody id="acsTableBody"><tr><td class="acs-empty">Your first rows will appear here.</td></tr></tbody></table></div><div class="acs-data-report" id="acsDataReport">Dataset insights will appear here.</div><p class="acs-status" id="acsDataStatus" role="status">CSV files are read locally. Very large files may take longer.</p></div>
+    </div>
+    <div class="acs-pane" id="acsCareer" hidden>
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">CAREER PROFILE</div>
+          <label class="acs-field">Your name<input id="acsCareerName" maxlength="80" placeholder="Your name"></label>
+          <label class="acs-field">Target role<input id="acsCareerRole" maxlength="100" placeholder="e.g. AI/ML Intern"></label>
+          <label class="acs-field">Education / current level<input id="acsCareerEducation" maxlength="160" placeholder="e.g. First-year B.Tech student"></label>
+          <label class="acs-field">Skills<textarea id="acsCareerSkills" rows="3" maxlength="1200" placeholder="Python, C, HTML, CSS..."></textarea></label>
+          <label class="acs-field">Projects and genuine experience<textarea id="acsCareerProjects" rows="5" maxlength="2500" placeholder="Describe projects, coursework, hackathons or practical work..."></textarea></label>
+          <label class="acs-field">What do you want to prepare?<select id="acsCareerGoal"><option>Resume summary</option><option>Internship application</option><option>Interview practice plan</option><option>Professional introduction</option><option>Skill gap analysis</option></select></label>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">AI CAREER PREPARATION</div><h4>Make your next step clearer.</h4><p>AIRA can help present your real skills clearly, identify learning gaps and prepare you for an internship or interview. It must not invent qualifications or achievements.</p><div class="acs-career-preview" id="acsCareerPreview">Your career preparation prompt will appear here after you generate it.</div><div class="acs-actions"><button type="button" id="acsCareerGenerate">Generate prompt</button><button type="button" class="acs-secondary" id="acsCareerCopy" disabled>Copy</button><button type="button" class="acs-secondary" id="acsCareerSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsCareerStatus" role="status">Your details remain in this browser unless you choose to send them to chat.</p></div>
+      </div>
+    </div>
+    <div class="acs-foot"><span>✦ FOUR NEW WORKSPACES</span><span>LOCAL-FIRST · NO NEW BACKEND REQUIRED</span></div>
+  </section>
+
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
@@ -712,6 +767,7 @@
 <script src="/static/portfolio-forge.js?v=20261203-1"></script>
 <script src="/static/intelligence-core.js?v=20261203-1"></script>
 <script src="/static/aira-workbench.js?v=20261203-2"></script>
+<script src="/static/aira-creator-suite.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
