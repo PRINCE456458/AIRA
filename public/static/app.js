@@ -58,32 +58,107 @@
     try { localStorage.setItem(STORE, JSON.stringify({ id: chatId, title: chatTitle, mode: modeSel.value, project: chatProject, messages: messages.slice(-KEEP) })); } catch (e) { /* ignore */ }
   }
 
-  // ---------- safe text formatting ----------
+  // ---------- safe Markdown rendering ----------
   const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   function inline(raw) {
     let html = escapeHtml(raw);
-    html = html.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-    html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     html = html.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g,
       '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    html = html.replace(/\x60([^\x60\n]+)\x60/g, "<code>$1</code>");
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+    html = html.replace(/(^|[^\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>");
     return html;
   }
 
-  function format(text) {
-    const parts = text.split("```");
-    let html = "";
-    parts.forEach((part, index) => {
-      if (index % 2 === 0) { html += inline(part); return; }
-      const m = part.match(/^([a-zA-Z0-9+#_-]*)\n/);
-      const lang = m ? m[1].toLowerCase() : "";
-      const body = (m ? part.slice(m[0].length) : part).replace(/\n$/, "");
-      const isHtml = lang === "html" || lang === "htm" || /^\s*<!doctype html|^\s*<html/i.test(body);
-      html += '<div class="codeblock"><div class="cbtn"><button class="copy" type="button">Copy</button>' +
-        (isHtml ? '<button class="prev" type="button">Preview</button><button class="dl" type="button">Download</button>' : "") +
-        "</div><pre><code>" + escapeHtml(body) + "</code></pre></div>";
+  function highlightCode(code, lang) {
+    const safe = escapeHtml(code);
+    const language = (lang || "").toLowerCase();
+    if (["html", "htm", "xml"].includes(language)) {
+      return safe
+        .replace(/(&lt;!--.*?--&gt;)/gs, '<span class="tok-comment">$1</span>')
+        .replace(/(&lt;\/?[\w:-]+)([\s\S]*?)(&gt;)/g, '<span class="tok-tag">$1</span>$2<span class="tok-tag">$3</span>')
+        .replace(/("[^"]*"|'[^']*')/g, '<span class="tok-string">$1</span>');
+    }
+    const words = language === "python"
+      ? "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield"
+      : "break case catch class const continue default do else export extends false finally for function if import in let new null return static super switch this throw true try typeof var void while async await public private protected int float double char bool string struct include define using namespace";
+    const keywords = new Set(words.split(/\s+/));
+    const token = /(\/\/[^\n]*|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60)|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b/g;
+    return safe.replace(token, (match, comment, string) => {
+      if (comment) return '<span class="tok-comment">' + comment + '</span>';
+      if (string) return '<span class="tok-string">' + string + '</span>';
+      if (/^\d/.test(match)) return '<span class="tok-number">' + match + '</span>';
+      if (keywords.has(match)) return '<span class="tok-keyword">' + match + '</span>';
+      return match;
     });
+  }
+
+  function format(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    let html = "", paragraph = [], i = 0;
+    const flush = () => {
+      if (paragraph.length) {
+        html += "<p>" + paragraph.map(inline).join("<br>") + "</p>";
+        paragraph = [];
+      }
+    };
+    const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((v) => v.trim());
+    const tableRule = (line) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^\s*$/.test(line)) { flush(); i++; continue; }
+      if (/^\x60{3}/.test(line.trim())) {
+        flush();
+        const lang = line.trim().slice(3).trim().split(/\s+/)[0].toLowerCase();
+        const code = [];
+        i++;
+        while (i < lines.length && !/^\x60{3}/.test(lines[i].trim())) code.push(lines[i++]);
+        if (i < lines.length) i++;
+        const body = code.join("\n");
+        const isHtml = ["html", "htm"].includes(lang) || /^\s*<!doctype html|^\s*<html/i.test(body);
+        html += '<div class="codeblock"><div class="cbtn"><span>' + escapeHtml(lang || "code") + '</span><button class="copy" type="button">Copy</button>' +
+          (isHtml ? '<button class="prev" type="button">Preview</button><button class="dl" type="button">Download</button>' : "") +
+          "</div><pre><code>" + highlightCode(body, lang) + "</code></pre></div>";
+        continue;
+      }
+      const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
+      if (heading) { flush(); const level = heading[1].length; html += "<h" + level + ">" + inline(heading[2].replace(/\s+#+\s*$/, "")) + "</h" + level + ">"; i++; continue; }
+      if (/^\s*(---+|___+|\*\*\*+)\s*$/.test(line)) { flush(); html += "<hr>"; i++; continue; }
+      if (i + 1 < lines.length && line.includes("|") && tableRule(lines[i + 1])) {
+        flush();
+        const headers = cells(line), rows = [];
+        i += 2;
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(cells(lines[i++]));
+        html += "<div class=\"md-table-wrap\"><table><thead><tr>" +
+          headers.map((c) => "<th>" + inline(c) + "</th>").join("") +
+          "</tr></thead><tbody>" +
+          rows.map((r) => "<tr>" + headers.map((_, j) => "<td>" + inline(r[j] || "") + "</td>").join("") + "</tr>").join("") +
+          "</tbody></table></div>";
+        continue;
+      }
+      if (/^\s*>/.test(line)) {
+        flush(); const quote = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ""));
+        html += "<blockquote>" + quote.map(inline).join("<br>") + "</blockquote>"; continue;
+      }
+      if (/^\s*[-*+]\s+/.test(line)) {
+        flush(); const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*+]\s+/, ""));
+        html += "<ul>" + items.map((v) => "<li>" + inline(v) + "</li>").join("") + "</ul>"; continue;
+      }
+      if (/^\s*\d+[.)]\s+/.test(line)) {
+        flush(); const items = [];
+        while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ""));
+        html += "<ol>" + items.map((v) => "<li>" + inline(v) + "</li>").join("") + "</ol>"; continue;
+      }
+      paragraph.push(line); i++;
+    }
+    flush();
     return html;
   }
 
