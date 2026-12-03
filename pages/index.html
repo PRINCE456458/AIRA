@@ -133,6 +133,27 @@
     </div>
     <p id="workspaceOSStatus" class="workspace-os-status" role="status"></p>
   </section>
+  <section class="focus-studio" id="focusStudio" aria-label="AIRA Focus Studio">
+    <div class="focus-studio-head">
+      <div><span class="cc-eyebrow">DEEP WORK MODE</span><h3>Focus Studio</h3><p>Choose a sprint, focus on one task, and build a steady study rhythm.</p></div>
+      <span class="focus-session-count" id="focusSessions">0 SESSIONS TODAY</span>
+    </div>
+    <div class="focus-studio-body">
+      <div class="focus-clock-wrap">
+        <div class="focus-clock" id="focusClock" role="timer" aria-live="off"><span id="focusTime">25:00</span><small id="focusPhase">FOCUS SPRINT</small></div>
+        <div class="focus-controls"><button type="button" class="focus-start" id="focusStart">Start focus</button><button type="button" class="focus-reset" id="focusReset">Reset</button></div>
+      </div>
+      <div class="focus-options">
+        <span class="focus-label">SPRINT LENGTH</span>
+        <div class="focus-presets" role="group" aria-label="Choose focus duration"><button type="button" data-minutes="25" class="is-selected" aria-pressed="true">25 min</button><button type="button" data-minutes="50" aria-pressed="false">50 min</button></div>
+        <span class="focus-label">YOUR FOCUS INTENTION</span>
+        <input id="focusIntention" type="text" maxlength="90" placeholder="e.g. Complete Engineering Maths practice" aria-label="Focus intention">
+        <p id="focusHint">One task. One sprint. No pressure to be perfect.</p>
+        <div class="focus-progress"><span id="focusProgress"></span></div>
+        <small class="focus-note">After a completed sprint, take a short screen break.</small>
+      </div>
+    </div>
+  </section>
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
@@ -383,7 +404,7 @@
 <script src="/static/guardian.js"></script>
 <script src="/static/dashboard.js?v=20261126-1603"></script>
 <script src="/static/command-center.js?v=20261203-1"></script>
-<script src="/static/workspace-os.js?v=20261203-1"></script>
+<script src="/static/workspace-os.js?v=20261203-1"></script>\n<script src="/static/focus-studio.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
