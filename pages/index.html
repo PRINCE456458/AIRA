@@ -380,6 +380,9 @@
       <button type="button" class="acs-tab" data-acs-tab="content" role="tab" aria-selected="false">◷ Content Calendar</button>
       <button type="button" class="acs-tab" data-acs-tab="data" role="tab" aria-selected="false">▥ Data Lab</button>
       <button type="button" class="acs-tab" data-acs-tab="career" role="tab" aria-selected="false">✧ Career Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="language" role="tab" aria-selected="false">文 Language Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="message" role="tab" aria-selected="false">✉ Message Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="qa" role="tab" aria-selected="false">✓ Website QA</button>
     </div>
     <div class="acs-pane" id="acsMeeting">
       <div class="acs-grid">
@@ -423,7 +426,38 @@
         </div>
         <div class="acs-card acs-output-card"><div class="acs-label">AI CAREER PREPARATION</div><h4>Make your next step clearer.</h4><p>AIRA can help present your real skills clearly, identify learning gaps and prepare you for an internship or interview. It must not invent qualifications or achievements.</p><div class="acs-career-preview" id="acsCareerPreview">Your career preparation prompt will appear here after you generate it.</div><div class="acs-actions"><button type="button" id="acsCareerGenerate">Generate prompt</button><button type="button" class="acs-secondary" id="acsCareerCopy" disabled>Copy</button><button type="button" class="acs-secondary" id="acsCareerSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsCareerStatus" role="status">Your details remain in this browser unless you choose to send them to chat.</p></div>
       </div>
+    </
+
+    <div class="acs-pane" id="acsLanguage" hidden>
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">LANGUAGE WORKSPACE</div>
+          <label class="acs-field">Text to work on<textarea id="acsLanguageText" rows="8" maxlength="8000" placeholder="Paste your text or write what you want to say..."></textarea></label>
+          <div class="acs-two"><label class="acs-field">Task<select id="acsLanguageTask"><option>Translate</option><option>Correct grammar</option><option>Rewrite naturally</option><option>Simplify and explain</option><option>Practice conversation</option></select></label><label class="acs-field">Target language<input id="acsLanguageTarget" value="English" maxlength="60"></label></div>
+          <div class="acs-two"><label class="acs-field">Tone<select id="acsLanguageTone"><option>Natural and simple</option><option>Professional</option><option>Friendly</option><option>Academic</option></select></label><label class="acs-field">Explanation<select id="acsLanguageLevel"><option>Simple explanation</option><option>Only final result</option><option>Detailed learning notes</option></select></label></div>
+          <button type="button" class="acs-main-btn" id="acsLanguageBuild">✦ Prepare language prompt</button>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">LEARN WHILE YOU COMMUNICATE</div><h4>Make your words clearer.</h4><p>Use AIRA to translate, polish or practise. For learning tasks, request corrections with short explanations and a natural spoken version.</p><div class="acs-career-preview" id="acsLanguagePreview">Your language prompt will appear here.</div><div class="acs-actions"><button type="button" class="acs-secondary" id="acsLanguageCopy" disabled>Copy</button><button type="button" id="acsLanguageSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsLanguageStatus" role="status">Check names, dates and specialist terminology after translation.</p></div>
+      </div>
     </div>
+    <div class="acs-pane" id="acsMessage" hidden>
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">MESSAGE BRIEF</div>
+          <label class="acs-field">What are you writing?<select id="acsMessageType"><option>Email</option><option>Internship application</option><option>College request</option><option>Professional follow-up</option><option>Social message</option><option>Project update</option></select></label>
+          <label class="acs-field">Who will receive it?<input id="acsMessageTo" maxlength="120" placeholder="e.g. College faculty / internship coordinator"></label>
+          <label class="acs-field">Main purpose<textarea id="acsMessagePurpose" rows="3" maxlength="1000" placeholder="Explain what you need to communicate..."></textarea></label>
+          <label class="acs-field">Important details<textarea id="acsMessageDetails" rows="5" maxlength="2500" placeholder="Dates, context, questions or points to include..."></textarea></label>
+          <div class="acs-two"><label class="acs-field">Tone<select id="acsMessageTone"><option>Polite and clear</option><option>Formal</option><option>Friendly</option><option>Confident and concise</option></select></label><label class="acs-field">Length<select id="acsMessageLength"><option>Short</option><option>Medium</option><option>Detailed</option></select></label></div>
+          <button type="button" class="acs-main-btn" id="acsMessageBuild">✦ Build message prompt</button>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">DRAFT WITH AIRA</div><h4>Say it clearly and respectfully.</h4><p>AIRA will draft the message for you to review. It will not send emails or messages automatically.</p><div class="acs-career-preview" id="acsMessagePreview">Your message prompt will appear here.</div><div class="acs-actions"><button type="button" class="acs-secondary" id="acsMessageCopy" disabled>Copy</button><button type="button" id="acsMessageSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsMessageStatus" role="status">Review names, recipient details and facts before sending anywhere.</p></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsQa" hidden>
+      <div class="acs-data-intro"><div><div class="acs-label">MANUAL WEBSITE QUALITY REVIEW</div><h4>Run a thoughtful pre-launch checklist.</h4><p>Mark each area based on your own tests. This is a guided checklist, not an automated security or performance scan.</p></div><button type="button" class="acs-small-btn" id="acsQaExport">Export QA report</button></div>
+      <div class="acs-data-stats"><div><small>CHECKED</small><b id="acsQaChecked">0 / 12</b></div><div><small>PASS</small><b id="acsQaPass">0</b></div><div><small>NEEDS WORK</small><b id="acsQaNeeds">0</b></div><div><small>NOT CHECKED</small><b id="acsQaPending">12</b></div></div>
+      <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">QUALITY GATES</div><h4>Website readiness checklist</h4></div><button type="button" class="acs-small-btn" id="acsQaReset">Reset checklist</button></div><div class="acs-qa-list" id="acsQaList"></div><div class="acs-qa-progress"><span id="acsQaProgress"></span></div><p class="acs-status" id="acsQaStatus" role="status">Your checklist is saved locally on this device.</p></div>
+    </div>
+div>
     <div class="acs-foot"><span>✦ FOUR NEW WORKSPACES</span><span>LOCAL-FIRST · NO NEW BACKEND REQUIRED</span></div>
   </section>
 
