@@ -193,10 +193,62 @@
     return bubble;
   }
 
+  async function rateAnswer(index, rating, button) {
+    if (!messages[index] || messages[index].role !== "assistant") return;
+    button.disabled = true;
+    const r = await api("/api/message-feedback", "POST", {
+      rating, chat_id: chatId, message_index: index, message_preview: messages[index].content.slice(0, 240)
+    });
+    button.disabled = false;
+    if (!r.ok) { button.title = r.data.error || "Could not send feedback"; return; }
+    button.parentElement.querySelectorAll("[data-rating]").forEach((b) => b.classList.toggle("active", Number(b.dataset.rating) === rating));
+    button.title = "Thanks for the feedback";
+  }
+
+  async function regenerateAt(index) {
+    if (busy || !messages[index] || messages[index].role !== "assistant") return;
+    let userIndex = index - 1;
+    while (userIndex >= 0 && messages[userIndex].role !== "user") userIndex--;
+    if (userIndex < 0) return;
+    const prompt = messages[userIndex].content || "";
+    if (prompt.startsWith("(photo)")) {
+      alert("Photo answers cannot be regenerated after the original photo has left the composer. Please attach the photo again.");
+      return;
+    }
+    if (!confirm("Regenerate this answer? Later messages in this chat will be removed.")) return;
+    messages = messages.slice(0, userIndex);
+    saveLocal();
+    showAll();
+    await ask(prompt);
+  }
+
+  function attachAnswerActions(bubble, index) {
+    if (!bubble || !bubble.parentElement || bubble.parentElement.querySelector(".message-actions")) return;
+    const row = bubble.parentElement, actions = document.createElement("div");
+    actions.className = "message-actions";
+    const regen = document.createElement("button");
+    regen.type = "button"; regen.className = "msg-action"; regen.textContent = "Regenerate";
+    regen.disabled = !messages[index - 1] || messages[index - 1].role !== "user" || messages[index - 1].content.startsWith("(photo)");
+    regen.addEventListener("click", () => regenerateAt(index));
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "msg-action"; up.dataset.rating = "1"; up.textContent = "👍";
+    up.setAttribute("aria-label", "Helpful answer");
+    up.addEventListener("click", () => rateAnswer(index, 1, up));
+    const down = document.createElement("button");
+    down.type = "button"; down.className = "msg-action"; down.dataset.rating = "-1"; down.textContent = "👎";
+    down.setAttribute("aria-label", "Not helpful");
+    down.addEventListener("click", () => rateAnswer(index, -1, down));
+    actions.append(regen, up, down);
+    row.appendChild(actions);
+  }
+
   function showAll() {
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
     welcome.hidden = messages.length > 0;
-    messages.forEach((m) => addMessage(m.role, m.content));
+    messages.forEach((m, index) => {
+      const bubble = addMessage(m.role, m.content);
+      if (m.role === "assistant") attachAnswerActions(bubble, index);
+    });
     if (messages.length) scrollDown(true); else chat.scrollTop = 0;
     markCurrent();
   }
@@ -296,6 +348,7 @@
     addMessage("user", text || "Describe this photo.", null, photo);
     input.value = ""; autosize(); clearPhoto(); pinned = true;
 
+    const answerIndex = messages.length;
     const bubble = addMessage("assistant", "");
     bubble.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
     setBusy(true);
@@ -329,10 +382,17 @@
       answer += decoder.decode();
       bubble.innerHTML = format(answer);
       if (answer.startsWith("⚠")) { bubble.parentElement.classList.add("error"); messages.pop(); }
-      else messages.push({ role: "assistant", content: answer });
+      else {
+        messages.push({ role: "assistant", content: answer });
+        attachAnswerActions(bubble, answerIndex);
+      }
     } catch (error) {
       if (error.name === "AbortError") {
-        if (answer) { answer += " (stopped)"; bubble.innerHTML = format(answer); messages.push({ role: "assistant", content: answer }); }
+        if (answer) {
+          bubble.innerHTML = format(answer);
+          messages.push({ role: "assistant", content: answer });
+          attachAnswerActions(bubble, answerIndex);
+        }
         else { bubble.parentElement.remove(); messages.pop(); }
       } else {
         bubble.parentElement.classList.add("error");
@@ -408,7 +468,7 @@
     drawList();
   }
   function makeChatTitle(text) {
-    const clean = String(text || "").replace(/^\\(photo\\)\\s*/i, "").replace(/\\s+/g, " ").trim();
+    const clean = String(text || "").replace(/^\(photo\)\s*/i, "").replace(/\s+/g, " ").trim();
     if (!clean) return "New chat";
     const words = clean.split(" ");
     let title = words.slice(0, 7).join(" ");
