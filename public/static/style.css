@@ -1375,3 +1375,35 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 #shell .builder-refine-row textarea{min-height:78px}
 #shell .builder-refine-row button{min-height:42px}
 @media(max-width:640px){#shell .builder-fields{grid-template-columns:1fr}#shell .builder-toolbar{align-items:flex-start;flex-direction:column}#shell .builder-refine-row{grid-template-columns:1fr}#shell .builder-refine-row button{width:100%}#shell .builder-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#shell .builder-source{min-height:280px}}
+
+
+/* AIRA Command — universal keyboard-first workspace launcher */
+#shell .command-open{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:7px 10px;color:#ded1f6}
+#shell .command-open kbd{font-size:9px;color:#a99abb;border:1px solid rgba(190,166,255,.2);border-radius:5px;padding:2px 5px}
+#commandDialog.command-dialog{width:min(620px,calc(100vw - 24px));max-width:none;max-height:min(690px,calc(100dvh - 32px));padding:0;overflow:hidden;border:1px solid rgba(181,143,255,.3);border-radius:20px;background:linear-gradient(155deg,#171124 0%,#0c0913 75%);color:#f3edff;box-shadow:0 28px 100px rgba(0,0,0,.65),0 0 70px rgba(125,73,210,.15)}
+#commandDialog.command-dialog::backdrop{background:rgba(3,2,8,.76);backdrop-filter:blur(9px)}
+.command-head{display:flex;align-items:center;justify-content:space-between;padding:17px 18px 14px;border-bottom:1px solid rgba(190,166,255,.12)}
+.command-head>div{display:flex;align-items:center;gap:11px}
+.command-mark{display:grid;place-items:center;width:35px;height:35px;border:1px solid rgba(199,157,255,.5);border-radius:11px;background:radial-gradient(circle at 40% 25%,#a77aff,#54258f 70%);box-shadow:0 0 25px rgba(157,78,221,.25);font-weight:800;color:#fff}
+.command-head b{display:block;font-size:11px;letter-spacing:.16em;color:#e9dcff}
+.command-head small{display:block;margin-top:2px;font-size:10px;color:#9888ad}
+.command-search{display:flex;align-items:center;gap:12px;margin:14px 16px 12px;padding:0 13px;height:52px;border:1px solid rgba(190,166,255,.22);border-radius:13px;background:rgba(255,255,255,.035);color:#c6a8ff}
+.command-search>span{font-size:23px}
+.command-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f7f0ff;font:14px/1.4 inherit}
+.command-search input::placeholder{color:#82748f}
+.command-search kbd,.command-foot kbd{border:1px solid rgba(190,166,255,.2);border-radius:5px;padding:3px 6px;color:#a99bb9;font-size:9px}
+.command-meta{display:flex;justify-content:space-between;padding:0 19px 8px;color:#a98ecb;font-size:9px;font-weight:800;letter-spacing:.15em}
+.command-meta span+span{font-weight:600;letter-spacing:.04em;color:#80738e}
+.command-results{max-height:min(430px,calc(100dvh - 260px));overflow:auto;padding:0 9px 10px}
+.command-result{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;margin:2px 0;border:1px solid transparent;border-radius:11px;background:transparent;color:#eee7fa;text-align:left;cursor:pointer}
+.command-result:hover,.command-result.is-active{border-color:rgba(170,127,255,.22);background:linear-gradient(90deg,rgba(126,76,190,.2),rgba(126,76,190,.06))}
+.command-result-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid rgba(190,166,255,.16);border-radius:10px;background:rgba(145,103,255,.1);color:#c7a7ff;font-size:17px}
+.command-result-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.command-result-copy b{font-size:12px;font-weight:700}
+.command-result-copy small{font-size:10px;color:#9f92b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.command-result-arrow{color:#9885b5;font-size:15px}
+.command-empty{padding:35px 15px;text-align:center;color:#a99bb9;font-size:12px}
+.command-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;padding:11px 12px;border-top:1px solid rgba(190,166,255,.12);color:#8e819f;font-size:9px}
+.command-foot span{display:flex;align-items:center;gap:4px}
+@media(max-width:600px){#shell .command-open{padding:7px 8px}#shell .command-open kbd{display:none}#commandDialog.command-dialog{border-radius:17px}.command-foot{gap:9px}.command-search{margin:11px 11px 10px}}
+@media(prefers-reduced-motion:no-preference){.command-result{transition:background .14s ease,border-color .14s ease}.command-mark{animation:commandPulse 3.5s ease-in-out infinite}@keyframes commandPulse{50%{box-shadow:0 0 32px rgba(157,78,221,.48)}}}
