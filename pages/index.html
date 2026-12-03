@@ -168,6 +168,29 @@
     </div>
     <div class="ai-mission-foot"><p id="missionStatus" role="status">AIRA will adapt the explanation, examples and practice to your level.</p><button type="button" id="missionLaunch">✦ Build my study mission <span>↗</span></button></div>
   </section>
+  <section class="prompt-forge" id="promptForge" aria-label="AIRA Prompt Forge">
+    <div class="forge-head"><div><span class="cc-eyebrow">THINK BETTER · BUILD BETTER</span><h3>Prompt Forge <span>✧</span></h3><p>Turn a rough idea into a clear, detailed prompt — then send it straight to AIRA.</p></div><div class="forge-mark">P<span>F</span></div></div>
+    <div class="forge-presets" role="group" aria-label="Prompt templates">
+      <button type="button" class="is-active" data-forge-template="general" aria-pressed="true">✦ General</button>
+      <button type="button" data-forge-template="study" aria-pressed="false">▤ Study</button>
+      <button type="button" data-forge-template="coding" aria-pressed="false">⌘ Coding</button>
+      <button type="button" data-forge-template="research" aria-pressed="false">⌕ Research</button>
+      <button type="button" data-forge-template="creative" aria-pressed="false">✧ Creative</button>
+    </div>
+    <div class="forge-layout">
+      <div class="forge-inputs">
+        <label>WHAT DO YOU WANT AIRA TO DO?<textarea id="forgeTask" rows="3" maxlength="700" placeholder="e.g. Explain how neural networks learn, with a simple real-world example"></textarea></label>
+        <label>ADD CONTEXT <span>OPTIONAL</span><textarea id="forgeContext" rows="2" maxlength="500" placeholder="Your level, project details, constraints, or what you have tried…"></textarea></label>
+        <div class="forge-selects">
+          <label>DETAIL LEVEL<select id="forgeDepth"><option value="Concise">Concise</option><option value="Balanced" selected>Balanced</option><option value="Detailed">Detailed</option></select></label>
+          <label>OUTPUT FORMAT<select id="forgeFormat"><option value="Clear sections and bullet points" selected>Structured notes</option><option value="Step-by-step numbered instructions">Step by step</option><option value="A comparison table where useful">Comparison table</option><option value="Examples followed by practice questions">Examples + practice</option><option value="A polished final draft">Polished draft</option></select></label>
+        </div>
+        <button type="button" id="forgeGenerate" class="forge-generate">✦ Forge my prompt <span>↗</span></button>
+      </div>
+      <div class="forge-output-wrap"><div class="forge-output-head"><span>YOUR READY-TO-USE PROMPT</span><small id="forgeWordCount">0 WORDS</small></div><textarea id="forgeOutput" rows="12" readonly placeholder="Your improved prompt will appear here…"></textarea><div class="forge-output-actions"><button type="button" id="forgeCopy" disabled>Copy prompt</button><button type="button" id="forgeSend" disabled>Send to AIRA ↗</button></div></div>
+    </div>
+    <p class="forge-status" id="forgeStatus" role="status" aria-live="polite">Choose a template, describe your idea, and forge a stronger prompt. Nothing is sent until you press Send to AIRA.</p>
+  </section>
   <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
     <div class="workspace-os-head">
       <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
@@ -499,6 +522,7 @@
 <script src="/static/ai-mission.js?v=20261203-1"></script>
 <script src="/static/neural-arena.js?v=20261203-1"></script>
 <script src="/static/creator-room.js?v=20261203-1"></script>
+<script src="/static/prompt-forge.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
 <script src="static/vision.js"></script>
