@@ -168,6 +168,18 @@
     </div>
     <div class="ai-mission-foot"><p id="missionStatus" role="status">AIRA will adapt the explanation, examples and practice to your level.</p><button type="button" id="missionLaunch">✦ Build my study mission <span>↗</span></button></div>
   </section>
+
+  <section class="interview-gym" id="interviewGym" aria-label="AIRA Interview Gym">
+    <div class="interview-head"><div><span class="cc-eyebrow">CAREER READINESS · PRACTICE MODE</span><h3>Interview Gym <span>◉</span></h3><p>Practise realistic interview questions with AIRA. Answer one at a time and get clear, supportive feedback.</p></div><div class="interview-mark">IG<span>✦</span></div></div>
+    <div class="interview-grid">
+      <label>ROLE / TARGET<input id="interviewRole" maxlength="100" placeholder="e.g. AI/ML student internship"></label>
+      <label>INTERVIEW TYPE<select id="interviewType"><option value="Mixed HR and technical">Mixed HR + technical</option><option value="HR and personal introduction">HR / personal introduction</option><option value="Technical fundamentals">Technical fundamentals</option><option value="Project discussion">Project discussion</option><option value="Behavioural and teamwork">Behavioural / teamwork</option></select></label>
+      <label>DIFFICULTY<select id="interviewLevel"><option value="Beginner-friendly">Beginner-friendly</option><option value="Intermediate">Intermediate</option><option value="Challenging">Challenging</option></select></label>
+      <label>QUESTION COUNT<select id="interviewCount"><option value="5">5 questions · quick practice</option><option value="10" selected>10 questions · full session</option><option value="15">15 questions · deep practice</option></select></label>
+    </div>
+    <label class="interview-extra">OPTIONAL CONTEXT<textarea id="interviewContext" rows="2" maxlength="500" placeholder="Add your skills, project, course or job description..."></textarea></label>
+    <div class="interview-foot"><p id="interviewStatus" role="status">AIRA will act as an interviewer, ask one question at a time and review your answers.</p><button type="button" id="interviewStart">✦ Start mock interview ↗</button></div>
+  </section>
   <section class="prompt-forge" id="promptForge" aria-label="AIRA Prompt Forge">
     <div class="forge-head"><div><span class="cc-eyebrow">THINK BETTER · BUILD BETTER</span><h3>Prompt Forge <span>✧</span></h3><p>Turn a rough idea into a clear, detailed prompt — then send it straight to AIRA.</p></div><div class="forge-mark">P<span>F</span></div></div>
     <div class="forge-presets" role="group" aria-label="Prompt templates">
@@ -577,6 +589,7 @@
 <script src="/static/snippet-vault.js?v=20261203-1"></script>
 <script src="/static/learning-analytics.js?v=20261203-1"></script>
 <script src="/static/flashcard-studio.js?v=20261203-1"></script>
+<script src="/static/interview-gym.js?v=20261203-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
