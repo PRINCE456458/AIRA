@@ -18,10 +18,10 @@ const missions=[
 ["Reply with questions","Respond to the sender asking them to prove they are legitimate.",false,"Not recommended. Avoid engaging with suspicious senders; verify independently."]
 ]}
 ];
-let mission=0,selected=-1,score=100,correct=0,report=[];
+let mission=0,selected=-1,score=100,correct=0,report=[],reviewed=false;
 function start(){mission=0;selected=-1;score=100;correct=0;report=[];$("cyberArenaIntro").hidden=true;$("cyberArenaResult").hidden=true;$("cyberArenaGame").hidden=false;render();}
 function render(){
-const m=missions[mission];selected=-1;
+const m=missions[mission];selected=-1;reviewed=false;
 $("cyberArenaMission").textContent="INCIDENT "+String(mission+1).padStart(2,"0")+" / 04";
 $("cyberArenaThreat").textContent="THREAT LEVEL · "+(mission===0?"ELEVATED":mission===1?"HIGH":"CONTROLLED");
 $("cyberArenaScore").textContent="DEFENSE SCORE · "+score;
@@ -33,18 +33,18 @@ $("cyberArenaFeedback").textContent="Select the safest defensive response.";$("c
 }
 function choose(i){selected=i;Array.from($("cyberArenaOptions").children).forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));$("cyberArenaFeedback").textContent="Selected: "+missions[mission].options[i][0]+". Confirm to review the security reasoning.";$("cyberArenaNext").disabled=false;}
 function confirm(){
-if(selected<0)return;const m=missions[mission],o=m.options[selected];if(o[2])correct++;else score=Math.max(0,score-25);
+if(selected<0)return;const next=$("cyberArenaNext");
+if(!reviewed){const m=missions[mission],o=m.options[selected];if(o[2])correct++;else score=Math.max(0,score-25);
 report.push({incident:m.title,response:o[0],correct:o[2],explanation:o[3]});
 $("cyberArenaFeedback").textContent=(o[2]?"✓ Good defensive decision. ":"△ Learning point. ")+o[3];
-$("cyberArenaScore").textContent="DEFENSE SCORE · "+score;
-const next=$("cyberArenaNext");next.disabled=true;next.textContent=mission===3?"Review complete":"Next incident ↗";
-next.onclick=()=>{mission++;if(mission<missions.length)render();else finish();};
+$("cyberArenaScore").textContent="DEFENSE SCORE · "+score;reviewed=true;next.disabled=false;next.textContent=mission===3?"Finish review ↗":"Next incident ↗";return;}
+mission++;if(mission<missions.length)render();else finish();
 }
 function finish(){
 $("cyberArenaGame").hidden=true;$("cyberArenaResult").hidden=false;$("cyberArenaMeter").style.width="100%";
 const rank=score>=90?"DEFENSE SPECIALIST":score>=65?"SECURITY ANALYST":score>=40?"SECURITY TRAINEE":"AWARENESS STARTER";
-$("cyberArenaRank").textContent=rank;$("cyberArenaSummary").textContent="You made "+correct+" of 3 safest choices and finished with "+score+"/100 defense points. "+(correct===3?"Excellent incident judgement. You prioritised verification, containment and privacy.":"Review the explanations below and remember: verify independently, limit exposure and follow approved incident procedures.");
-$("cyberArenaStats").replaceChildren();[["SAFE DECISIONS",correct+"/3"],["DEFENSE SCORE",score+"/100"],["INCIDENTS REVIEWED","3"]].forEach(([l,v])=>{const s=document.createElement("span"),b=document.createElement("b");s.textContent=l;b.textContent=v;s.append(b);$("cyberArenaStats").append(s);});
+$("cyberArenaRank").textContent=rank;$("cyberArenaSummary").textContent="You made "+correct+" of 4 safest choices and finished with "+score+"/100 defense points. "+(correct===4?"Excellent incident judgement. You prioritised verification, containment and privacy.":"Review the explanations below and remember: verify independently, limit exposure and follow approved incident procedures.");
+$("cyberArenaStats").replaceChildren();[["SAFE DECISIONS",correct+"/4"],["DEFENSE SCORE",score+"/100"],["INCIDENTS REVIEWED","3"]].forEach(([l,v])=>{const s=document.createElement("span"),b=document.createElement("b");s.textContent=l;b.textContent=v;s.append(b);$("cyberArenaStats").append(s);});
 }
 function debrief(){
 const prompt="Explain my fictional Cyber Defense Arena report as a beginner-friendly defensive cybersecurity mentor. Score: "+score+"/100. Safe choices: "+correct+"/3. Incident decisions: "+report.map((r,i)=>(i+1)+". "+r.incident+" — "+r.response+". "+r.explanation).join(" | ")+". Teach the defensive principles, identify one concept to revise, and give me a short safe practice checklist. Do not provide offensive instructions.";
