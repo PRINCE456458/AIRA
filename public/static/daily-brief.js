@@ -19,7 +19,7 @@
     const percent = total ? Math.round(done / total * 100) : 0;
     $("#dailyProgressLabel").textContent = done + " of " + total + " completed";
     $("#dailyProgressPercent").textContent = percent + "%";
-    $("#dailyProgressBar").style.width = percent + "%";
+    window.AiraProgress($("#dailyProgressBar"), percent);
     checks.forEach((box, i) => box.closest(".daily-priority").classList.toggle("is-done", box.checked));
   };
   const save = () => {
