@@ -725,8 +725,13 @@ def phone_verify():
     phone = "+" + digits
     with db() as conn:
         known_phone = conn.execute("SELECT id FROM users WHERE phone = ?", (phone,)).fetchone()
-    if not known_phone and (not EMAIL_RE.match(email) or len(email) > 120):
-        return jsonify(error="Enter a valid email address for your new AIRA account and login alerts."), 400
+    if not known_phone:
+        if not EMAIL_RE.match(email) or len(email) > 120:
+            return jsonify(error="Enter a valid email address for your new AIRA account and login alerts."), 400
+        with db() as conn:
+            email_taken = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        if email_taken:
+            return jsonify(error="This email already has an account. Use its existing sign-in method."), 409
     if too_many("otp-verify:" + who_is(), 12, 900) or too_many("otp-verify-phone:" + digits, 8, 900):
         return jsonify(error="Too many verification attempts. Please wait."), 429
     authkey = os.environ.get("MSG91_AUTH_KEY", "").strip()
