@@ -835,7 +835,8 @@ body.aira-hologram-active .aira-holo-page {
 
 
 /* AIRA Design System v1 — UI/UX Pro Max generated direction, adapted for AIRA */
-@font-face{font-family:"Fira Sans";src:url("/static/fonts/fira-sans-regular.ttf") format("truetype");font-style:normal;font-weight:400 900;font-display:swap}
+@font-face{font-family:"Fira Sans";src:url("/static/fonts/fira-sans-regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Fira Sans";src:url("/static/fonts/fira-sans-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
 @font-face{font-family:"Fira Code";src:url("/static/fonts/fira-code-variable.ttf") format("truetype");font-style:normal;font-weight:300 700;font-display:swap}
 :root{
   --color-primary:#7C3AED;--color-on-primary:#FFFFFF;--color-secondary:#A78BFA;
