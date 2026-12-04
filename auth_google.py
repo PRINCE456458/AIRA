@@ -333,6 +333,7 @@ def register(A):
             claims = verify_id_token(id_token, saved["n"])
             with A.db() as conn:
                 user_id = save_google_user(conn, claims)
+            A.send_login_notice(claims["email"])
         except AuthError as error:
             print("[google] sign-in refused: %s %s" % (error.code, error.detail), flush=True)
             return _fail(error.code if error.code in ERROR_TEXT else "token")
