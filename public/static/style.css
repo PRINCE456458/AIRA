@@ -2035,3 +2035,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   #shell .cc-suggestion{transition:none}
   #shell .cc-suggestion:hover{transform:none}
 }
+
+
+/* Keep the four first-run prompts within the phone's first viewport */
+#shell .cc-hero{min-height:300px;padding:30px clamp(24px,4vw,42px)}
+@media(max-width:520px){
+  #shell .cc-hero{min-height:0;padding:16px 14px 20px}
+  #shell .cc-hero h3{margin:8px 0;font-size:clamp(26px,7.6vw,30px);line-height:1.04}
+  #shell .cc-hero-copy p{margin:8px 0 0;font-size:12px;line-height:1.45}
+  #shell .cc-hero-actions{grid-template-columns:1.2fr 1fr;gap:6px;margin-top:12px}
+  #shell .cc-primary{grid-column:auto;min-height:44px;padding:0 9px;font-size:11px}
+  #shell .cc-secondary{min-height:44px;padding:0 9px;font-size:11px}
+  #shell .cc-text-action{display:none}
+  #shell .cc-hero-foot{display:none}
+  #shell .cc-start-here{margin:14px 0 20px}
+  #shell .cc-start-head{margin-bottom:8px}
+  #shell .cc-start-head h3{font-size:17px}
+  #shell .cc-start-head p{font-size:11px}
+  #shell .cc-suggestion{min-height:88px;padding:9px;gap:4px}
+  #shell .cc-suggestion small{font-size:9px}
+}
