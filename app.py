@@ -715,13 +715,18 @@ def phone_send():
 def phone_verify():
     data = request.get_json(silent=True) or {}
     raw = str(data.get("phone", ""))[:24]
-    digits = re.sub(r"\\D", "", raw)
+    digits = re.sub(r"\D", "", raw)
     if len(digits) == 10:
         digits = "91" + digits
     otp = str(data.get("otp", "")).strip()
     email = str(data.get("email", "")).strip().lower()
     if len(digits) != 12 or not digits.startswith("91") or not re.fullmatch(r"\d{6}", otp):
         return jsonify(error="Enter your mobile number and the 6-digit OTP."), 400
+    phone = "+" + digits
+    with db() as conn:
+        known_phone = conn.execute("SELECT id FROM users WHERE phone = ?", (phone,)).fetchone()
+    if not known_phone and (not EMAIL_RE.match(email) or len(email) > 120):
+        return jsonify(error="Enter a valid email address for your new AIRA account and login alerts."), 400
     if too_many("otp-verify:" + who_is(), 12, 900) or too_many("otp-verify-phone:" + digits, 8, 900):
         return jsonify(error="Too many verification attempts. Please wait."), 429
     authkey = os.environ.get("MSG91_AUTH_KEY", "").strip()
