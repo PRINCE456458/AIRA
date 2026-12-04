@@ -1993,3 +1993,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #shell .analytics-day i[data-level="1"]{height:4px}
 
 .chat-scroll-bottom[hidden]{display:none}
+
+/* Preserve native hidden-state semantics even when component styles set display */
+[hidden]{display:none!important}
