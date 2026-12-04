@@ -80,11 +80,11 @@
   };
   let active = null, round = 0, selected = -1, totals = {budget:70,trust:50,momentum:50}, decisions = [];
   const clamp = n => Math.max(0,Math.min(100,n));
-  function setBar(id,value){$(id).textContent=value;$("futureSim"+id.replace("futureSim","")+"Bar").style.width=value+"%";}
+  function setBar(id,value){$(id).textContent=value;window.AiraProgress($("futureSim"+id.replace("futureSim","")+"Bar"),value);}
   function updateHud(){
     [["Budget","budget"],["Trust","trust"],["Momentum","momentum"]].forEach(([label,key])=>{
       $("futureSim"+label).textContent=totals[key];
-      $("futureSim"+label+"Bar").style.width=totals[key]+"%";
+      window.AiraProgress($("futureSim"+label+"Bar"),totals[key]);
     });
   }
   function start(){
