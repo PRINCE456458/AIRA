@@ -5,8 +5,16 @@
   const PREFS = "aira_prefs_v1";
   const KEEP = 40;
 
-  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input");
+  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input"), scrollBottom = $("#scrollBottom");
   const sendBtn = $("#send"), stopBtn = $("#stop"), leftEl = $("#left");
+  window.AiraProgress = (element, value) => { if (!element) return; const n = Math.max(0, Math.min(100, Number(value) || 0)); element.classList.add("aira-progress-fill"); element.dataset.progress = String(Math.round(n / 5) * 5); };
+  if (scrollBottom && chat) {
+    const updateScrollButton = () => { scrollBottom.hidden = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 180; };
+    chat.addEventListener("scroll", updateScrollButton, { passive: true });
+    scrollBottom.addEventListener("click", () => chat.scrollTo({ top: chat.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  }
+  const homeFeedback = $("#homeFeedback");
+  if (homeFeedback) homeFeedback.addEventListener("click", () => $("#openFeedback").click());
   const modeSel = $("#mode"), searchOn = $("#searchOn"), searchWrap = $("#searchWrap");
   const attachBtn = $("#attachBtn"), fileInput = $("#fileInput"), thumbWrap = $("#thumbWrap"), thumb = $("#thumb");
 
@@ -158,8 +166,6 @@
   previewDialog.addEventListener("close", () => pvHolder.replaceChildren());
 
   function setBusy(flag) { busy = flag; sendBtn.hidden = flag; stopBtn.hidden = !flag; }
-  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
-  input.addEventListener("input", autosize);
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
@@ -501,7 +507,7 @@
       }
     } catch (e) { /* storage may be blocked */ }
   }
-  if (location.protocol === "file:") $("#nofile").style.display = "block";
+  if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
     get state() {
