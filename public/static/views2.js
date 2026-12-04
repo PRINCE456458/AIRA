@@ -155,7 +155,7 @@
           const d = items.filter((t) => t.done).length, head = el("div", "plan-head");
           head.appendChild(el("b", "", tag)); head.appendChild(el("span", "muted small", d + " of " + items.length + " done"));
           head.appendChild(button("Delete plan", "ghost small", async () => { if (confirm("Delete the plan \"" + tag + "\" and all its tasks?")) { await call("/api/tasks?tag=" + encodeURIComponent(tag), "DELETE"); loadPlans(); } }));
-          const bar = el("div", "bar"); const fill = el("span"); fill.style.width = Math.round((d / items.length) * 100) + "%"; bar.appendChild(fill);
+          const bar = el("div", "bar"); const fill = el("span"); window.AiraProgress(fill, Math.round((d / items.length) * 100)); bar.appendChild(fill);
           const ul = el("ul", "tasks");
           items.slice().sort((a, b) => a.due.localeCompare(b.due)).forEach((t) => {
             const li = el("li", "task" + (t.done ? " done" : "")), cb = input("checkbox"); cb.checked = t.done; cb.setAttribute("aria-label", "Mark done");
@@ -197,7 +197,7 @@
         const max = Math.max(1, ...Object.values(r.data.by_category));
         Object.entries(r.data.by_category).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
           const line = el("div", "catline"); line.appendChild(el("span", "", k));
-          const bar = el("div", "bar"), fill = el("span"); fill.style.width = Math.round((v / max) * 100) + "%"; bar.appendChild(fill); line.appendChild(bar);
+          const bar = el("div", "bar"), fill = el("span"); window.AiraProgress(fill, Math.round((v / max) * 100)); bar.appendChild(fill); line.appendChild(bar);
           line.appendChild(el("b", "", v.toLocaleString())); bars.appendChild(line);
         });
         if (!r.data.expenses.length) { ul.appendChild(empty("No expenses in this month.")); return; }
