@@ -406,7 +406,8 @@
     notify();
     if (leftEl.textContent) leftText(email ? userPerDay : perDay);
   }
-  $("#accountBtn").addEventListener("click", () => {
+  $("#accountBtn").addEventListener("click", (event) => {
+    event.preventDefault();
     if (user) {
       $("#accountName").textContent = me.name || user.split("@")[0];
       $("#accountEmail").textContent = user;
@@ -417,7 +418,7 @@
       $("#delLabel").textContent = usesPassword ? "To delete your account and all saved chats, type your password:" : "To delete your account and all saved data, type your email address:";
       $("#delPass").type = usesPassword ? "password" : "email"; $("#delPass").autocomplete = usesPassword ? "current-password" : "off";
       $("#accountStatus").textContent = ""; $("#delPass").value = ""; openDialog(accountDialog);
-    } else { setAuthMode(false); showAuthError(""); openDialog(authDialog); }
+    } else { window.location.assign("/login"); }
   });
   $("#authSwitch").addEventListener("click", () => setAuthMode(!signupMode));
   $("#authCancel").addEventListener("click", () => authDialog.close());
