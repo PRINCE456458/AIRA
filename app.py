@@ -627,6 +627,7 @@ def signup():
             user_id = cursor.lastrowid
     except sqlite3.IntegrityError:
         return jsonify(error="That email already has an account. Please log in."), 400
+    send_login_notice(email)
     return start_session(jsonify(ok=True, email=email), user_id)
 
 
@@ -686,7 +687,7 @@ def send_login_notice(email):
 def phone_send():
     data = request.get_json(silent=True) or {}
     raw = str(data.get("phone", ""))[:24]
-    digits = re.sub(r"\\D", "", raw)
+    digits = re.sub(r"\D", "", raw)
     if len(digits) == 10:
         digits = "91" + digits
     if len(digits) != 12 or not digits.startswith("91"):
@@ -719,7 +720,7 @@ def phone_verify():
         digits = "91" + digits
     otp = str(data.get("otp", "")).strip()
     email = str(data.get("email", "")).strip().lower()
-    if len(digits) != 12 or not digits.startswith("91") or not re.fullmatch(r"\\d{6}", otp):
+    if len(digits) != 12 or not digits.startswith("91") or not re.fullmatch(r"\d{6}", otp):
         return jsonify(error="Enter your mobile number and the 6-digit OTP."), 400
     if too_many("otp-verify:" + who_is(), 12, 900) or too_many("otp-verify-phone:" + digits, 8, 900):
         return jsonify(error="Too many verification attempts. Please wait."), 429
