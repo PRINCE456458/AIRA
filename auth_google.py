@@ -273,7 +273,7 @@ def is_admin(user_id):
 
 # ------------------------------------------------------------------ routes
 def _fail(code):
-    resp = redirect("/?auth_error=" + code + "#/home")
+    resp = redirect("/login?auth_error=" + code)
     resp.delete_cookie(STATE_COOKIE, path="/auth")
     resp.headers["Cache-Control"] = "no-store"
     return resp
