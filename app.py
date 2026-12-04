@@ -1318,10 +1318,10 @@ def safety_headers(response):
     response.headers.setdefault("Content-Security-Policy", (
         "default-src 'self'; "
         "img-src 'self' data: https://*.googleusercontent.com; "
-        "style-src 'self' https://fonts.googleapis.com; "
+        "style-src 'self'; "
         "script-src 'self' 'wasm-unsafe-eval'; "
         "connect-src 'self'; "
-        "font-src 'self' https://fonts.gstatic.com; "
+        "font-src 'self'; "
         "frame-src 'self'; "
         "base-uri 'none'; "
         "frame-ancestors 'none'; "
