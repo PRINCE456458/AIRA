@@ -8,7 +8,7 @@
   document.body.prepend(canvas);
   let active = false;
   function updateVisibility() {
-    const route = (location.hash.match(/^#\\/(\\w+)/) || [])[1] || 'home';
+    const route = location.hash.slice(2).split('/')[0] || 'home';
     active = route === 'home' && !document.hidden;
     canvas.hidden = !active;
     if (active && !reduceMotion) {
