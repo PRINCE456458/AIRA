@@ -5,19 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AIRA — Your Personal AI Workspace</title>
 <meta name="description" content="AIRA is your personal AI workspace for thinking, creating, learning and getting things done.">
-<meta property="og:title" content="Aira - your free AI assistant">
-<meta property="og:description" content="Chat with Aira, a friendly free AI assistant. Ask anything, in English or Hinglish.">
+<meta property="og:title" content="AIRA — Your Personal AI Workspace">
+<meta property="og:description" content="Think, learn, create and get things done with your personal AI workspace.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="__ORIGIN__/">
 <meta property="og:image" content="__ORIGIN__/static/og.png">
+<meta property="og:site_name" content="AIRA AI">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#07030f">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="twitter:title" content="AIRA — Your Personal AI Workspace">
+<meta name="twitter:description" content="Think, learn, create and get things done with your personal AI workspace.">
+<meta name="twitter:image" content="__ORIGIN__/static/og.png">
+<meta name="theme-color" content="#0b0911">
+<link rel="manifest" href="/static/site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css?v=aira-premium-dark-20261203">
+<link rel="stylesheet" href="/static/style.css?v=aira-visual-polish-1">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -81,15 +85,15 @@
 
     <section id="view-home" class="view page-wrap command-home" hidden aria-label="AIRA Command Center">
   <div class="cc-topline">
-    <div><span class="cc-eyebrow">PERSONAL ARTIFICIAL INTELLIGENCE</span><h2 id="homeHello">Welcome to AIRA</h2><p>One intelligence. Seven connected modules. Your command center.</p></div>
+    <div><span class="cc-eyebrow">PERSONAL ARTIFICIAL INTELLIGENCE</span><h2 id="homeHello">Welcome to AIRA</h2><p>One place to think, learn, create and get things done.</p></div>
     <div class="cc-live"><i></i><span>CORE SYSTEM ONLINE</span><small> AIRA / 01</small></div>
   </div>
   <section class="cc-hero">
     <div class="cc-hero-copy">
       <span class="cc-kicker">YOUR AI COMMAND CENTER</span>
-      <h3>What shall we<br><em>work on today?</em></h3>
-      <p>Your personal AI system for thinking, seeing, remembering, speaking, creating and protecting.</p>
-      <div class="cc-hero-actions"><a class="cc-primary" href="#/chat">✦ Talk to AIRA</a><a class="cc-secondary" href="#/hologram">Open Avatar ↗</a></div>
+      <h3>Think, learn and create <em>with AIRA.</em></h3>
+      <p>Your personal AI workspace for everyday questions, study and projects.</p>
+      <div class="cc-hero-actions"><a class="cc-primary" href="#/chat">Try AIRA without logging in ↗</a><a class="cc-secondary" href="#cc-tools">Explore tools</a><button id="homeFeedback" class="cc-text-action" type="button">Feedback</button><a id="instaLink" class="cc-social-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Follow on Instagram ↗</a></div>
     </div>
     <div class="cc-core-art" aria-hidden="true"><div class="cc-core-ring ring-a"></div><div class="cc-core-ring ring-b"></div><div class="cc-core-orb"><span>A</span></div><div class="cc-core-caption">AIRA CORE <small>INTELLIGENCE ENGINE</small></div></div>
     <div class="cc-hero-foot"><span>● NEURAL INTERFACE ACTIVE</span><span>SECURE SESSION</span></div>
@@ -116,6 +120,9 @@
       <a href="#/hologram"><span>◌</span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
     </div>
   </section>
+  <details class="cc-workspace-details">
+    <summary><span>Personal workspaces</span><small>Open to access your trackers, studios and labs</small></summary>
+    <div class="cc-workspace-grid">
   <section class="neural-arena" id="neuralArena" aria-label="AIRA Neural Arena daily challenge">
     <div class="arena-top"><div><span class="cc-eyebrow">DAILY BRAIN QUEST</span><h3>Neural Arena <span>✦</span></h3><p>One quick challenge a day. Solve it, earn XP, and level up your thinking.</p></div><div class="arena-level"><small>YOUR LEVEL</small><b id="arenaLevel">1</b><span id="arenaXp">0 XP</span></div></div>
     <div class="arena-stats"><div><small>DAILY RUN</small><b id="arenaProgress">0 / 3</b></div><div><small>TOTAL XP</small><b id="arenaTotal">0</b></div><div><small>BEST STREAK</small><b id="arenaStreak">0 days</b></div><div><small>RANK</small><b id="arenaRank">ROOKIE</b></div></div>
@@ -426,7 +433,7 @@
         </div>
         <div class="acs-card acs-output-card"><div class="acs-label">AI CAREER PREPARATION</div><h4>Make your next step clearer.</h4><p>AIRA can help present your real skills clearly, identify learning gaps and prepare you for an internship or interview. It must not invent qualifications or achievements.</p><div class="acs-career-preview" id="acsCareerPreview">Your career preparation prompt will appear here after you generate it.</div><div class="acs-actions"><button type="button" id="acsCareerGenerate">Generate prompt</button><button type="button" class="acs-secondary" id="acsCareerCopy" disabled>Copy</button><button type="button" class="acs-secondary" id="acsCareerSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsCareerStatus" role="status">Your details remain in this browser unless you choose to send them to chat.</p></div>
       </div>
-    </
+    </div>
 
     <div class="acs-pane" id="acsLanguage" hidden>
       <div class="acs-grid">
@@ -457,16 +464,17 @@
       <div class="acs-data-stats"><div><small>CHECKED</small><b id="acsQaChecked">0 / 12</b></div><div><small>PASS</small><b id="acsQaPass">0</b></div><div><small>NEEDS WORK</small><b id="acsQaNeeds">0</b></div><div><small>NOT CHECKED</small><b id="acsQaPending">12</b></div></div>
       <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">QUALITY GATES</div><h4>Website readiness checklist</h4></div><button type="button" class="acs-small-btn" id="acsQaReset">Reset checklist</button></div><div class="acs-qa-list" id="acsQaList"></div><div class="acs-qa-progress"><span id="acsQaProgress"></span></div><p class="acs-status" id="acsQaStatus" role="status">Your checklist is saved locally on this device.</p></div>
     </div>
-div>
-    <div class="acs-foot"><span>✦ FOUR NEW WORKSPACES</span><span>LOCAL-FIRST · NO NEW BACKEND REQUIRED</span></div>
+    <div class="acs-foot"><span>✦ SEVEN WORKSPACES</span><span>LOCAL-FIRST · NO NEW BACKEND REQUIRED</span></div>
   </section>
 
+    </div>
+  </details>
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
   </div>
   <section class="cc-panel cc-capabilities"><div class="cc-panel-head"><div><span class="cc-eyebrow">CAPABILITY STATUS</span><h3>Connected services</h3></div><span class="cc-panel-tag">SYSTEM CHECK</span></div><ul id="capList" class="caps"></ul></section>
-  <section class="cc-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">QUICK ACCESS</span><h3>All AIRA tools</h3></div></div><div id="toolCards" class="cards"></div></section>
+  <section class="cc-tools" id="cc-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">QUICK ACCESS</span><h3>All AIRA tools</h3></div></div><div id="toolCards" class="cards"></div></section>
   <footer class="cc-footer"><span>AIRA AI · YOUR PERSONAL AI</span><span>BUILT TO THINK, CREATE & ASSIST</span></footer>
 </section>
 
@@ -561,11 +569,12 @@ div>
             <button type="button" class="chip" data-prompt="Write a beginner-friendly Python script to scrape news headlines with error handling" data-testid="suggested-task-card-code"><span class="chip-kicker">CODER</span><b>Write clean code</b><small>Create a useful script with an explanation</small></button>
             <button type="button" class="chip" data-prompt="Help me extract key action items and bullet notes from a document I will share" data-testid="suggested-task-card-document"><span class="chip-kicker">DOCUMENT</span><b>Summarize a PDF or note</b><small>Find the key points and action items</small></button>
             <button type="button" class="chip" data-prompt="Create a 7-day revision schedule for my exams with 3 focused hours per day" data-testid="suggested-task-card-planner"><span class="chip-kicker">PLANNER</span><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
-            <button type="button" class="chip" data-prompt="Mujhe 12th ke baad AI aur software engineering me practical career plan batao" data-testid="suggested-task-card-hinglish"><span class="chip-kicker">HINGLISH</span><b>Career advice</b><small>Get a practical plan in Hinglish</small></button>
-            <button type="button" class="chip" data-prompt="Create a responsive dark landing page concept for a creative design agency" data-testid="suggested-task-card-builder"><span class="chip-kicker">BUILDER</span><b>Build a website concept</b><small>Turn an idea into a responsive page</small></button>
+            
           </div>
         </section>
 
+      <details class="chat-workspace-details">
+        <summary>More learning and creation workspaces</summary>
       <section class="flashcard-studio" id="flashcardStudio" aria-label="AIRA Flashcard Studio">
         <div class="flash-head"><div><span class="cc-eyebrow">ACTIVE RECALL · SPACED PRACTICE</span><h3>Flashcard Studio <span>✦</span></h3><p>Turn notes into quick revision cards. Create, shuffle and practise at your own pace.</p></div><div class="flash-count"><b id="flashTotal">0</b><small>YOUR CARDS</small></div></div>
         <form class="flash-create" id="flashForm">
@@ -637,7 +646,9 @@ div>
         </div>
         <div class="ic-bottom"><span>✦ PLANNING LAYER · NOT AN AUTONOMOUS BACKEND AGENT</span><span>NO EXTERNAL ACTIONS WITHOUT YOUR CONFIRMATION</span></div>
       </section>
+      </details>
 </main>
+      <button id="scrollBottom" class="chat-scroll-bottom" type="button" aria-label="Scroll to latest message" hidden>↓ Latest</button>
 
       <footer class="bottom">
         <div class="controls">
@@ -658,7 +669,6 @@ div>
           <span id="left"></span>
           Aira is an AI and can make mistakes. Don't share passwords or private details.
           <a href="/privacy">Privacy</a>
-          <a id="instaLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Instagram</a>
         </p>
       </footer>
     </section>
@@ -772,7 +782,7 @@ div>
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
-<script src="/static/app.js?v=core-chat-1"></script>
+<script src="/static/app.js?v=aira-visual-polish-1"></script>
 <script src="/static/kit.js"></script>
 <script src="/static/views1.js?v=20261202-cloudflare-image"></script>
 <script src="/static/views2.js"></script>
@@ -781,7 +791,7 @@ div>
 <script src="/static/builder.js?v=20261203-tools"></script>
 <script src="/static/hologram.js"></script>
 <script src="/static/guardian.js"></script>
-<script src="/static/dashboard.js?v=20261126-1603"></script>
+<script src="/static/dashboard.js?v=aira-visual-polish-1"></script>
 <script src="/static/command-center.js?v=20261203-1"></script>
 <script src="/static/workspace-os.js?v=20261203-1"></script>
 <script src="/static/focus-studio.js?v=20261203-1"></script>
@@ -801,7 +811,7 @@ div>
 <script src="/static/portfolio-forge.js?v=20261203-1"></script>
 <script src="/static/intelligence-core.js?v=20261203-1"></script>
 <script src="/static/aira-workbench.js?v=20261203-2"></script>
-<script src="/static/aira-creator-suite.js?v=20261203-2"></script>
+<script src="/static/aira-creator-suite.js?v=aira-visual-polish-1"></script>
 <script src="/static/goal-orbit.js?v=20261203-1"></script>
 <script src="/static/achievement-vault.js?v=20261203-1"></script>
 <script src="/static/projects.js"></script>
