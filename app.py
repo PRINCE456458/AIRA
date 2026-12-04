@@ -207,7 +207,7 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS hits (key TEXT, ts REAL)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
 ]
-USER_COLUMNS = {"google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0"}
+USER_COLUMNS = {"google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
@@ -239,6 +239,7 @@ def migrate(conn):
     add_columns(conn, "users", USER_COLUMNS)
     add_columns(conn, "feedback", FEEDBACK_COLUMNS)
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users (phone)")
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_user ON feedback (user_id)")
     batch(conn, [(sql, ()) for sql in features.SCHEMA])   # Phase 3 tables (library, documents, tasks, expenses, memory, settings)
 
@@ -644,7 +645,117 @@ def login():
     good = check_password(password, row[1] if row else hash_password("x"))
     if not row or not good or not row[1]:      # accounts made with Google have no password at all
         return jsonify(error="Wrong email or password."), 400
-    return start_session(jsonify(ok=True, email=email), row[0])
+    response = jsonify(ok=True, email=email)
+    send_login_notice(email)
+    return start_session(response, row[0])
+
+
+def send_login_notice(email):
+    """Send a best-effort login alert. Authentication must never fail if email is unavailable."""
+    api_key = os.environ.get("RESEND_API_KEY", "").strip()
+    sender = os.environ.get("AIRA_EMAIL_FROM", "").strip()
+    if not api_key or not sender or not email or not EMAIL_RE.match(email):
+        return False
+    payload = {
+        "from": sender,
+        "to": [email],
+        "subject": "Thanks for logging in to AIRA AI",
+        "html": (
+            "<div style='font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#211a2d'>"
+            "<h2 style='color:#7545c5'>Welcome back to AIRA AI</h2>"
+            "<p>Thanks for logging in to AIRA AI.</p>"
+            "<p>Your AIRA account was just used to sign in. If this was you, no action is needed.</p>"
+            "<p>If you do not recognise this activity, secure your account and contact AIRA support.</p>"
+            "<p style='color:#766d82;font-size:12px'>AIRA AI · Your Personal AI Workspace</p></div>"
+        )
+    }
+    try:
+        reply = requests.post("https://api.resend.com/emails",
+            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+            json=payload, timeout=(5, 12))
+        if reply.status_code not in (200, 201):
+            print("[mail] login notice was not accepted (HTTP %s)" % reply.status_code, flush=True)
+            return False
+        return True
+    except requests.exceptions.RequestException as error:
+        print("[mail] login notice request failed: %s" % type(error).__name__, flush=True)
+        return False
+
+
+@app.post("/api/phone/send")
+def phone_send():
+    data = request.get_json(silent=True) or {}
+    raw = str(data.get("phone", ""))[:24]
+    digits = re.sub(r"\\D", "", raw)
+    if len(digits) == 10:
+        digits = "91" + digits
+    if len(digits) != 12 or not digits.startswith("91"):
+        return jsonify(error="Enter a valid 10-digit Indian mobile number."), 400
+    authkey = os.environ.get("MSG91_AUTH_KEY", "").strip()
+    template = os.environ.get("MSG91_OTP_TEMPLATE_ID", "").strip()
+    if not authkey or not template:
+        return jsonify(error="Phone login is not configured yet. Please use Google login."), 503
+    if too_many("otp-send:" + who_is(), 5, 900) or too_many("otp-phone:" + digits, 3, 900):
+        return jsonify(error="Too many OTP requests. Please wait 15 minutes."), 429
+    try:
+        reply = requests.post("https://control.msg91.com/api/v5/otp",
+            params={"template_id": template, "mobile": digits, "otp_length": 6, "otp_expiry": 5, "realTimeResponse": 1},
+            headers={"authkey": authkey, "Content-Type": "application/json"},
+            json={}, timeout=(5, 12))
+        result = reply.json() if reply.content else {}
+    except (requests.exceptions.RequestException, ValueError):
+        return jsonify(error="Could not send OTP right now. Please try again."), 502
+    if reply.status_code != 200 or result.get("type") != "success":
+        return jsonify(error="SMS provider could not send the OTP. Check the MSG91 setup."), 502
+    return jsonify(ok=True, message="OTP sent. Check your SMS.")
+
+
+@app.post("/api/phone/verify")
+def phone_verify():
+    data = request.get_json(silent=True) or {}
+    raw = str(data.get("phone", ""))[:24]
+    digits = re.sub(r"\\D", "", raw)
+    if len(digits) == 10:
+        digits = "91" + digits
+    otp = str(data.get("otp", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    if len(digits) != 12 or not digits.startswith("91") or not re.fullmatch(r"\\d{6}", otp):
+        return jsonify(error="Enter your mobile number and the 6-digit OTP."), 400
+    if too_many("otp-verify:" + who_is(), 12, 900) or too_many("otp-verify-phone:" + digits, 8, 900):
+        return jsonify(error="Too many verification attempts. Please wait."), 429
+    authkey = os.environ.get("MSG91_AUTH_KEY", "").strip()
+    if not authkey:
+        return jsonify(error="Phone login is not configured yet."), 503
+    try:
+        reply = requests.get("https://control.msg91.com/api/v5/otp/verify",
+            params={"otp": otp, "mobile": digits},
+            headers={"authkey": authkey}, timeout=(5, 12))
+        result = reply.json() if reply.content else {}
+    except (requests.exceptions.RequestException, ValueError):
+        return jsonify(error="Could not verify the OTP right now."), 502
+    if reply.status_code != 200 or result.get("type") != "success":
+        return jsonify(error="That OTP is incorrect or expired. Please try again."), 400
+
+    phone = "+" + digits
+    with db() as conn:
+        row = conn.execute("SELECT id, email FROM users WHERE phone = ?", (phone,)).fetchone()
+        if row:
+            user_id, account_email = row[0], row[1]
+        else:
+            if not EMAIL_RE.match(email) or len(email) > 120:
+                return jsonify(error="First-time phone login needs a valid email address for account alerts."), 400
+            existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+            if existing:
+                return jsonify(error="This email already has an account. Sign in with Google or your existing login first."), 409
+            try:
+                cursor = conn.execute(
+                    "INSERT INTO users (email, pw, created, phone, phone_verified, name) VALUES (?, '', ?, ?, 1, ?)",
+                    (email, today(), phone, "AIRA user"))
+                user_id, account_email = cursor.lastrowid, email
+            except sqlite3.IntegrityError:
+                return jsonify(error="This phone number is already linked to an account. Please log in again."), 409
+    send_login_notice(account_email)
+    return start_session(jsonify(ok=True, email=account_email), user_id)
 
 
 @app.post("/api/logout")
@@ -1206,6 +1317,11 @@ def index():
     with open(os.path.join(PAGES_DIR, "index.html"), encoding="utf-8") as f:
         page = f.read().replace("__ORIGIN__", request.url_root.rstrip("/"))
     return Response(page, mimetype="text/html")
+
+
+@app.get("/login")
+def login_page():
+    return send_from_directory(PAGES_DIR, "login.html")
 
 
 @app.get("/privacy")
