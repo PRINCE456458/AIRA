@@ -9,7 +9,7 @@
   const sendBtn = $("#send"), stopBtn = $("#stop"), leftEl = $("#left");
   window.AiraProgress = (element, value) => { if (!element) return; const n = Math.max(0, Math.min(100, Number(value) || 0)); element.classList.add("aira-progress-fill"); element.dataset.progress = String(Math.round(n / 5) * 5); };
   if (scrollBottom && chat) {
-    const updateScrollButton = () => { scrollBottom.hidden = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 180; };
+    const updateScrollButton = () => { scrollBottom.hidden = !chat.querySelector(".msg") || chat.scrollHeight - chat.scrollTop - chat.clientHeight < 180; };
     chat.addEventListener("scroll", updateScrollButton, { passive: true });
     scrollBottom.addEventListener("click", () => chat.scrollTo({ top: chat.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   }
