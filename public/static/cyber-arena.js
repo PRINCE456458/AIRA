@@ -30,7 +30,7 @@ const m=missions[mission];selected=-1;reviewed=false;
 $("cyberArenaMission").textContent="INCIDENT "+String(mission+1).padStart(2,"0")+" / 04";
 $("cyberArenaThreat").textContent="THREAT LEVEL · "+(mission===0?"ELEVATED":mission===1?"HIGH":"CONTROLLED");
 $("cyberArenaScore").textContent="DEFENSE SCORE · "+score;
-$("cyberArenaMeter").style.width=(mission/4*100)+"%";
+window.AiraProgress($("cyberArenaMeter"),mission/4*100);
 $("cyberArenaCategory").textContent=m.category;$("cyberArenaTitle").textContent=m.title;$("cyberArenaStory").textContent=m.story;
 $("cyberArenaEvidence").replaceChildren();m.evidence.forEach(v=>{const s=document.createElement("span");s.textContent="◈ "+v;$("cyberArenaEvidence").append(s);});
 $("cyberArenaOptions").replaceChildren();m.options.forEach((o,i)=>{const b=document.createElement("button");b.type="button";b.className="cyber-arena-option";b.setAttribute("aria-pressed","false");const t=document.createElement("b"),d=document.createElement("span");t.textContent=String.fromCharCode(65+i)+". "+o[0];d.textContent=o[1];b.append(t,d);b.addEventListener("click",()=>choose(i));$("cyberArenaOptions").append(b);});
@@ -46,7 +46,7 @@ $("cyberArenaScore").textContent="DEFENSE SCORE · "+score;reviewed=true;next.di
 mission++;if(mission<missions.length)render();else finish();
 }
 function finish(){
-$("cyberArenaGame").hidden=true;$("cyberArenaResult").hidden=false;$("cyberArenaMeter").style.width="100%";
+$("cyberArenaGame").hidden=true;$("cyberArenaResult").hidden=false;window.AiraProgress($("cyberArenaMeter"),100);
 const rank=score>=90?"DEFENSE SPECIALIST":score>=65?"SECURITY ANALYST":score>=40?"SECURITY TRAINEE":"AWARENESS STARTER";
 $("cyberArenaRank").textContent=rank;$("cyberArenaSummary").textContent="You made "+correct+" of 4 safest choices and finished with "+score+"/100 defense points. "+(correct===4?"Excellent incident judgement. You prioritised verification, containment and privacy.":"Review the explanations below and remember: verify independently, limit exposure and follow approved incident procedures.");
 $("cyberArenaStats").replaceChildren();[["SAFE DECISIONS",correct+"/4"],["DEFENSE SCORE",score+"/100"],["INCIDENTS REVIEWED",String(missions.length)]].forEach(([l,v])=>{const s=document.createElement("span"),b=document.createElement("b");s.textContent=l;b.textContent=v;s.append(b);$("cyberArenaStats").append(s);});
