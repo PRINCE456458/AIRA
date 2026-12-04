@@ -1,19 +1,22 @@
 :root {
-  --bg: #0b0911;
-  --panel: #15121d;
-  --text: #f4f1fa;
-  --muted: #b5adc2;
-  --line: rgba(188, 172, 222, .18);
-  --accent: #9f83e8;
-  --accent2: #c4b4f3;
-  --accent-hover: #b39bf0;
+  --bg: #09080f;
+  --panel: #12101b;
+  --text: #f2effa;
+  --muted: #b7afc5;
+  --line: rgba(190,166,255,.16);
+  --accent: #9b70ff;
+  --accent2: #c3a6ff;
+  --accent-hover: #b18cff;
   --accent-text: #ffffff;
-  --user: #59458f;
-  --user-text: #ffffff;
-  --bot: #17141f;
-  --code: #09080e;
-  --code-text: #f0edf7;
-  --danger: #ff7f98;
+  --user: #281d3d;
+  --user-text: #f5efff;
+  --bot: rgba(24,19,35,.82);
+  --code: #100d18;
+  --code-text: #e7dcff;
+  --danger: #ff718b;
+  --aira-glow: rgba(153,100,255,.18);
+  --side: 244px;
+  --side-small: 76px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -38,9 +41,10 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: radial-gradient(1000px 520px at 15% -10%, rgba(123,44,191,.45), transparent 60%), radial-gradient(800px 480px at 100% 0%, rgba(199,125,255,.18), transparent 60%), var(--bg);
-  background-attachment: fixed; color: var(--text);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font-sans);
+  letter-spacing: -.012em;
   -webkit-text-size-adjust: 100%;
 }
 .app { display: flex; flex-direction: column; height: 100dvh; max-width: 820px; margin: 0 auto; }
@@ -275,7 +279,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-
 .feature[hidden] { display: none; }
 
 /* ---------- dashboard ---------- */
-:root { --side: 264px; --side-small: 76px; }
+
 .shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: 100dvh; transition: grid-template-columns .2s; }
 .shell.collapsed { grid-template-columns: var(--side-small) minmax(0, 1fr); }
 .main { display: flex; flex-direction: column; min-width: 0; height: 100dvh; }
@@ -869,36 +873,9 @@ body.aira-hologram-active .aira-holo-page {
    AIRA PREMIUM DARK REDESIGN
    Visual layer only: keeps existing routes, IDs and features.
    ========================================================= */
-:root {
-  --bg: #080710;
-  --panel: rgba(19, 16, 34, .82);
-  --text: #f7f4ff;
-  --muted: #aaa4bd;
-  --line: rgba(167, 119, 255, .19);
-  --accent: #a879ff;
-  --accent2: #c4a1ff;
-  --accent-hover: #bd96ff;
-  --accent-text: #10091e;
-  --user: linear-gradient(135deg, #7540d5, #a66af5);
-  --user-text: #fff;
-  --bot: rgba(28, 23, 46, .9);
-  --code: #100d1b;
-  --code-text: #f1eaff;
-  --danger: #ff6b91;
-  --aira-glow: rgba(153, 100, 255, .22);
-  color-scheme: dark;
-}
+
 html { scroll-behavior: smooth; }
-body {
-  color: var(--text);
-  background:
-    radial-gradient(900px 520px at 8% -12%, rgba(111, 57, 194, .23), transparent 65%),
-    radial-gradient(700px 480px at 100% 8%, rgba(69, 88, 180, .13), transparent 68%),
-    radial-gradient(600px 420px at 50% 110%, rgba(119, 64, 190, .10), transparent 70%),
-    #080710;
-  font-family: Inter, "Plus Jakarta Sans", sans-serif;
-  letter-spacing: -.012em;
-}
+
 ::selection { background: rgba(168, 121, 255, .35); color: #fff; }
 * { scrollbar-color: rgba(168,121,255,.35) transparent; scrollbar-width: thin; }
 button, input, textarea, select { font-family: inherit; }
@@ -1317,9 +1294,7 @@ input::placeholder, textarea::placeholder { color: #756d85; }
 
 
 /* AIRA Dark Aurora design system — Phase 1 */
-:root{color-scheme:dark;--bg:#09080f;--panel:#12101b;--text:#f2effa;--muted:#aaa2bb;--line:rgba(190,166,255,.16);--accent:#9b70ff;--accent2:#c3a6ff;--accent-hover:#b18cff;--accent-text:#fff;--user:#281d3d;--user-text:#f5efff;--bot:rgba(24,19,35,.82);--danger:#ff718b}
-html,body{background:#09080f!important;color:#f2effa!important}
-body{background:radial-gradient(900px 520px at 12% -12%,rgba(115,66,190,.22),transparent 62%),radial-gradient(780px 460px at 100% 0%,rgba(79,55,145,.16),transparent 60%),#09080f!important;color:#f2effa!important}
+
 .shell{background:transparent!important}.sidebar{background:rgba(15,12,23,.96)!important;border-right:1px solid rgba(190,166,255,.13)!important;box-shadow:none!important}
 .side-brand strong,.view-title,.topbar h1{color:#f4efff!important}.side-brand .tag,.side-label,.muted,.small,.side-foot{color:#a69bbd!important}
 .side-nav .nav-item,.side-nav button,.side-nav a,.side-link{color:#c5bbd8!important}
@@ -1809,7 +1784,7 @@ pre,code{background:#100d18!important;color:#e7dcff!important;border-color:rgba(
 
 /* AIRA Visual Polish System — shared tokens and accessible responsive defaults */
 html,body{width:100%;max-width:100%;overflow-x:clip}
-body{background:var(--bg)!important;background-image:none!important;background-attachment:initial!important;color:var(--text);font-family:var(--font-sans)}
+
 .shell,.main,.view,.page-wrap,.chatview{min-width:0;max-width:100%}
 .shell{width:100%;overflow:hidden}
 .main{overflow-x:clip}
@@ -1996,3 +1971,68 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 /* Preserve native hidden-state semantics even when component styles set display */
 [hidden]{display:none!important}
+
+
+/* AIRA Visual Polish — shared, CSP-safe design rules */
+.aira-particle-field{position:fixed;inset:0;display:block;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.42}
+#shell .cc-topline{margin-bottom:18px}
+#shell .cc-topline h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.035em}
+#shell .cc-topline p{color:#b7afc5}
+#shell .cc-hero{min-height:340px;padding:clamp(26px,4vw,48px);background:#12101a;border-color:rgba(190,166,255,.16);box-shadow:var(--shadow-card)}
+#shell .cc-hero-copy{position:relative;z-index:2}
+#shell .cc-hero h3 em{color:#c3a6ff;text-shadow:none}
+#shell .cc-hero-copy p{color:#b7afc5}
+#shell .cc-eyebrow,#shell .cc-kicker{color:#c3a6ff;font-size:10px;letter-spacing:.14em}
+#shell .cc-section-note,#shell .cc-module-status,#shell .cc-launch{color:#b7afc5;font-size:9px}
+#shell .cc-live{color:#c3a6ff}
+#shell .cc-module-icon .ic,#shell .cc-quick-grid a>span .ic{width:19px;height:19px;stroke-width:1.8}
+#shell .cc-module-icon{display:grid;place-items:center}
+#shell .cc-quick-grid a>span{display:grid;place-items:center}
+#shell .cc-start-here{margin:20px 0 28px}
+#shell .cc-start-head{margin-bottom:11px}
+#shell .cc-start-head h3{margin:5px 0 4px;color:#f2effa;font-size:clamp(18px,2.2vw,22px);letter-spacing:-.025em}
+#shell .cc-start-head p{margin:0;color:#b7afc5;font-size:13px;line-height:1.55}
+#shell .cc-suggestions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#shell .cc-suggestion{display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:14px;border:1px solid rgba(190,166,255,.16);border-radius:14px;background:#12101a;color:#f2effa;text-align:left;cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+#shell .cc-suggestion:hover{border-color:rgba(195,166,255,.42);background:#171321;transform:translateY(-1px)}
+#shell .cc-suggestion:focus-visible{outline:2px solid #c3a6ff;outline-offset:3px}
+#shell .cc-suggestion-kicker{color:#c3a6ff;font-size:9px;font-weight:800;letter-spacing:.13em}
+#shell .cc-suggestion b{font-size:13px;line-height:1.35}
+#shell .cc-suggestion small{color:#b7afc5;font-size:11px;line-height:1.45}
+#shell .cc-social-link{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid rgba(190,166,255,.2);border-radius:10px;color:#d9cdf1;text-decoration:none}
+#shell .login-gate{width:min(100%,720px);min-height:220px;margin:clamp(24px,8vh,84px) auto;padding:clamp(22px,4vw,36px);display:flex;flex-direction:column;justify-content:center;gap:10px;border:1px solid rgba(190,166,255,.18);border-radius:18px;background:#12101a;box-shadow:var(--shadow-card)}
+#shell .login-gate h2,#shell .login-gate h3{margin:0;color:#f2effa;font-size:clamp(20px,3vw,28px);letter-spacing:-.03em}
+#shell .login-gate p{max-width:58ch;color:#b7afc5;font-size:14px;line-height:1.7}
+#shell .login-gate .primary{align-self:flex-start;min-height:48px;padding:0 18px}
+@media(max-width:899px){
+  :root{--side:264px}
+  #shell .cc-hero{min-height:0}
+  #shell .cc-suggestions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  #shell .topbar .view-title{font-size:0;flex:1;min-width:0}
+  #shell .topbar .view-title::after{content:"AIRA";display:inline-block;color:#f2effa;font-size:14px;font-weight:750;letter-spacing:.04em}
+  #shell .topbar .actions{gap:4px}
+  #shell .topbar .actions .ghost{padding-inline:8px}
+  #shell .cc-topline{gap:7px;margin-bottom:12px}
+  #shell .cc-topline h2{font-size:25px}
+  #shell .cc-topline p{font-size:13px}
+  #shell .cc-live{padding:7px 9px;font-size:8px}
+  #shell .cc-hero{padding:19px 16px 48px;border-radius:16px}
+  #shell .cc-hero h3{max-width:17ch;font-size:clamp(29px,8.2vw,34px);line-height:1.08}
+  #shell .cc-hero-copy p{max-width:34ch;font-size:13px}
+  #shell .cc-core-art{width:108px;height:108px;right:8px;top:8px;opacity:.1;transform:scale(.72);transform-origin:top right}
+  #shell .cc-core-caption{display:none}
+  #shell .cc-hero-foot{left:16px;right:16px;bottom:12px;font-size:7px;letter-spacing:.1em}
+  #shell .cc-hero-actions{gap:7px;margin-top:16px}
+  #shell .cc-suggestions{gap:8px}
+  #shell .cc-suggestion{min-height:104px;padding:11px;border-radius:12px}
+  #shell .cc-suggestion b{font-size:12px}
+  #shell .cc-suggestion small{font-size:10px}
+  #shell .login-gate{min-height:190px;margin:20px auto;padding:20px}
+  #shell .login-gate .primary{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  #shell .cc-suggestion{transition:none}
+  #shell .cc-suggestion:hover{transform:none}
+}
