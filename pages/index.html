@@ -98,26 +98,35 @@
     <div class="cc-core-art" aria-hidden="true"><div class="cc-core-ring ring-a"></div><div class="cc-core-ring ring-b"></div><div class="cc-core-orb"><span>A</span></div><div class="cc-core-caption">AIRA CORE <small>INTELLIGENCE ENGINE</small></div></div>
     <div class="cc-hero-foot"><span>● NEURAL INTERFACE ACTIVE</span><span>SECURE SESSION</span></div>
   </section>
+  <section class="cc-start-here" aria-label="Quick start suggestions">
+    <div class="cc-start-head"><div><span class="cc-eyebrow">START WITH A PROMPT</span><h3>What would you like to do?</h3><p>Choose a starting point. Your prompt will open in chat for you to review.</p></div></div>
+    <div class="cc-suggestions" id="homeSuggestions">
+      <button type="button" class="cc-suggestion" data-mode="study" data-home-prompt="Explain quantum computing in simple words with real-life examples. Start from basics and give one everyday example."><span class="cc-suggestion-kicker">STUDY</span><b>Explain a topic</b><small>Break a difficult idea into simple steps</small></button>
+      <button type="button" class="cc-suggestion" data-mode="coder" data-home-prompt="Write a beginner-friendly Python script to organize files by type. Explain each part and include safe error handling."><span class="cc-suggestion-kicker">CODING</span><b>Write clean code</b><small>Build a useful script with explanations</small></button>
+      <button type="button" class="cc-suggestion" data-mode="study" data-home-prompt="Help me extract key points, important terms, and action items from the document I share. Do not invent information."><span class="cc-suggestion-kicker">DOCUMENTS</span><b>Summarize a PDF or note</b><small>Find key points and action items</small></button>
+      <button type="button" class="cc-suggestion" data-mode="study" data-home-prompt="Create a realistic 7-day revision schedule with 3 focused hours per day. Include breaks and practice."><span class="cc-suggestion-kicker">PLANNING</span><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
+    </div>
+  </section>
   <div class="cc-section-head"><div><span class="cc-eyebrow">SYSTEM OVERVIEW</span><h3>Intelligence modules</h3></div><span class="cc-section-note">SELECT A MODULE TO LAUNCH</span></div>
-  <div class="cc-modules">
-    <a class="cc-module cc-module-featured" href="#/chat"><span class="cc-module-icon">✧</span><span class="cc-module-status">● ACTIVE</span><b>Aira Brain</b><p>Central AI reasoning, chat and problem solving.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/vision"><span class="cc-module-icon">◉</span><span class="cc-module-status">● READY</span><b>Aira Vision</b><p>Camera and visual understanding tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/memory"><span class="cc-module-icon">⌘</span><span class="cc-module-status">● READY</span><b>Aira Memory</b><p>Long-term notes that can inform your AI chats.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/voice"><span class="cc-module-icon">♫</span><span class="cc-module-status">● READY</span><b>Aira Voice</b><p>Speak to AIRA and hear spoken replies.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/write"><span class="cc-module-icon">⌁</span><span class="cc-module-status">● READY</span><b>Aira Studio</b><p>Writing, images, documents and research tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/guardian"><span class="cc-module-icon">⬡</span><span class="cc-module-status">● BROWSER CHECK</span><b>Aira Guardian</b><p>Browser privacy and permission checks.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/hologram"><span class="cc-module-icon">◌</span><span class="cc-module-status">● READY</span><b>Aira Avatar</b><p>Interactive 3D holographic personality.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+  <div class="cc-modules" id="cc-tools">
+    <a class="cc-module cc-module-featured" href="#/chat"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-brain"/></svg></span><span class="cc-module-status">● ACTIVE</span><b>Aira Brain</b><p>Central AI reasoning, chat and problem solving.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/vision"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Vision</b><p>Camera and visual understanding tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/memory"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Memory</b><p>Long-term notes that can inform your AI chats.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/voice"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Voice</b><p>Speak to AIRA and hear spoken replies.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/write"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Studio</b><p>Writing, images, documents and research tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/guardian"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg></span><span class="cc-module-status">● BROWSER CHECK</span><b>Aira Guardian</b><p>Browser privacy and permission checks.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/hologram"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Avatar</b><p>Interactive 3D holographic personality.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
   </div>
   <section class="cc-quick-launch">
     <div class="cc-section-head"><div><span class="cc-eyebrow">COMMAND DECK</span><h3>Quick launch</h3></div><span class="cc-section-note">YOUR MOST USED MODULES</span></div>
     <div class="cc-quick-grid">
-      <a href="#/chat"><span>✦</span><b>Talk to AIRA</b><small>Open the central brain</small></a>
-      <a href="#/vision"><span>◉</span><b>Open Vision</b><small>Understand a visual scene</small></a>
-      <a href="#/voice"><span>♫</span><b>Voice console</b><small>Speak or listen</small></a>
-      <a href="#/memory"><span>⌘</span><b>Memory vault</b><small>Manage saved knowledge</small></a>
-      <a href="#/write"><span>⌁</span><b>Open Studio</b><small>Create and write</small></a>
-      <a href="#/guardian"><span>⬡</span><b>Guardian scan</b><small>Review browser signals</small></a>
-      <a href="#/hologram"><span>◌</span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
+      <a href="#/chat"><span><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><b>Talk to AIRA</b><small>Open the central brain</small></a>
+      <a href="#/vision"><span><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span><b>Open Vision</b><small>Understand a visual scene</small></a>
+      <a href="#/voice"><span><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span><b>Voice console</b><small>Speak or listen</small></a>
+      <a href="#/memory"><span><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><b>Memory vault</b><small>Manage saved knowledge</small></a>
+      <a href="#/write"><span><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><b>Open Studio</b><small>Create and write</small></a>
+      <a href="#/guardian"><span><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg></span><b>Guardian scan</b><small>Review browser signals</small></a>
+      <a href="#/hologram"><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
     </div>
   </section>
   <details class="cc-workspace-details">
