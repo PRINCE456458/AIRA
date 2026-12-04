@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0911">
+<title>Log in to AIRA AI</title>
+<meta name="description" content="Sign in to your AIRA AI workspace.">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/login.css?v=aira-auth-1">
+</head>
+<body>
+<main class="auth-page">
+  <a class="auth-brand" href="/" aria-label="AIRA home"><img src="/static/logo.svg" alt="" width="38" height="38"><span>AIRA <small>YOUR PERSONAL AI</small></span></a>
+  <section class="auth-card" aria-labelledby="authHeading">
+    <div class="auth-eyebrow"><span></span> SECURE ACCOUNT ACCESS</div>
+    <h1 id="authHeading">Welcome back.</h1>
+    <p class="auth-intro">Sign in to continue to your personal AI workspace.</p>
+
+    <a class="google-button" href="/auth/google">
+      <svg viewBox="0 0 18 18" width="19" height="19" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2045c0-.638-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.2086 1.125-.8427 2.0782-1.7959 2.7164v2.2581h2.9087c1.7018-1.5668 2.6836-3.874 2.6836-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.4673-.806 5.9564-2.1805l-2.9087-2.2581c-.8059.54-1.8368.859-3.0477.859-2.3441 0-4.3282-1.5831-5.0359-3.7104H.9573v2.3318C2.4382 15.9832 5.4818 18 9 18z"/><path fill="#FBBC05" d="M3.9641 10.71c-.18-.54-.2823-1.1168-.2823-1.71s.1023-1.17.2823-1.71V4.9582H.9573C.3477 6.1731 0 7.5477 0 9s.3477 2.8268.9573 4.0418L3.9641 10.71z"/><path fill="#EA4335" d="M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5813-2.5814C13.4632.8918 11.426 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.9641 7.29C4.6718 5.1627 6.6559 3.5795 9 3.5795z"/></svg>
+      <span>Continue with Google</span>
+    </a>
+
+    <div class="auth-divider"><span>OR CONTINUE WITH PHONE</span></div>
+    <form id="phoneForm" novalidate>
+      <label for="phone">Mobile number</label>
+      <div class="phone-field"><span>🇮🇳 +91</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" required></div>
+      <label for="email">Email address <small>(needed for new accounts and login alerts)</small></label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com">
+      <div id="otpBlock" hidden>
+        <label for="otp">6-digit verification code</label>
+        <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP">
+      </div>
+      <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+      <button id="sendOtp" class="auth-primary" type="button">Send OTP</button>
+      <button id="verifyOtp" class="auth-primary" type="submit" hidden>Verify &amp; log in</button>
+    </form>
+
+    <button id="passwordToggle" class="text-action" type="button">Use email and password instead</button>
+    <form id="passwordForm" hidden novalidate>
+      <label for="passwordEmail">Email</label>
+      <input id="passwordEmail" type="email" autocomplete="email" maxlength="120" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="100" required>
+      <p id="passwordMessage" class="auth-message" role="status" aria-live="polite"></p>
+      <button class="auth-primary" type="submit">Log in</button>
+    </form>
+    <p class="auth-legal">By continuing, you agree to use AIRA responsibly. Your login is protected by verified sign-in.</p>
+  </section>
+  <a class="back-home" href="/">← Back to AIRA</a>
+</main>
+<script src="/static/login.js?v=aira-auth-1"></script>
+</body>
+</html>
