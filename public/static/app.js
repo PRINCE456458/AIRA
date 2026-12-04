@@ -242,10 +242,16 @@
     controller = new AbortController();
     let answer = "";
     try {
+      // Always request the live same-origin chat endpoint; do not reuse a cached response.
+      const requestTimer = setTimeout(() => { if (controller) controller.abort(); }, 45000);
       const res = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+        signal: controller.signal,
         body: JSON.stringify({ messages: sendList, mode: modeSel.value, search: searchOn.checked && features.search, image: photo || undefined, project_id: chatProject || undefined }),
-      });
+      }).finally(() => clearTimeout(requestTimer));
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!res.ok) {
@@ -273,7 +279,11 @@
     } catch (error) {
       if (error.name === "AbortError") {
         if (answer) { answer += " (stopped)"; bubble.innerHTML = format(answer); messages.push({ role: "assistant", content: answer }); }
-        else { bubble.parentElement.remove(); messages.pop(); }
+        else {
+          bubble.parentElement.classList.add("error");
+          bubble.textContent = "AIRA did not respond within 45 seconds. Please try again. If this keeps happening, the server or AI provider is not responding.";
+          messages.pop();
+        }
       } else {
         bubble.parentElement.classList.add("error");
         bubble.textContent = "Could not reach Aira. Check your internet and try again.";
