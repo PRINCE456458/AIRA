@@ -2005,7 +2005,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #shell .login-gate p{max-width:58ch;color:#b7afc5;font-size:14px;line-height:1.7}
 #shell .login-gate .primary{align-self:flex-start;min-height:48px;padding:0 18px}
 @media(max-width:899px){
-  :root{--side:264px}
   #shell .cc-hero{min-height:0}
   #shell .cc-suggestions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
