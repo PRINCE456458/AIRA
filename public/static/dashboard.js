@@ -206,12 +206,12 @@
     if (!usage) {
       text.textContent = "Not available right now";
       note.textContent = "Usage could not be loaded. Chat still works.";
-      bar.style.width = "0%";
+      window.AiraProgress(bar, 0);
       return;
     }
     text.textContent = usage.left + " of " + usage.limit + " messages left";
     const pct = Math.min(100, Math.round((usage.used / Math.max(usage.limit, 1)) * 100));
-    bar.style.width = pct + "%";
+    window.AiraProgress(bar, pct);
     $("#usageBarWrap").setAttribute("aria-valuenow", String(pct));
     note.textContent = usage.loggedIn ? "Logged-in accounts get a higher daily limit. It resets every day." : "Log in for a higher daily limit. It resets every day.";
   }
