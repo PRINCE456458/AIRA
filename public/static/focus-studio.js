@@ -12,7 +12,7 @@
   try { sessions = Number(localStorage.getItem(todayKey()) || 0); } catch (_) {}
   function paint() {
     time.textContent = String(Math.floor(remaining / 60)).padStart(2,"0") + ":" + String(remaining % 60).padStart(2,"0");
-    progress.style.width = ((minutes * 60 - remaining) / (minutes * 60) * 100) + "%";
+    window.AiraProgress(progress, ((minutes * 60 - remaining) / (minutes * 60) * 100));
     $("focusSessions").textContent = sessions + (sessions === 1 ? " SESSION TODAY" : " SESSIONS TODAY");
   }
   function stop() { if (timer) clearInterval(timer); timer = null; }
