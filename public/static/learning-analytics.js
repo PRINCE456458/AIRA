@@ -21,7 +21,7 @@
     $("analyticsXp").textContent=d.xp.toLocaleString();$("analyticsFocus").textContent=d.focusTotal.toLocaleString();$("analyticsHabits").textContent=d.checkins.toLocaleString();$("analyticsStreak").textContent=d.streak+" day"+(d.streak===1?"":"s");
     $("analyticsFocusTotal").textContent=d.focusTotal+" SESSION"+(d.focusTotal===1?"":"S");
     $("analyticsFocusBars").innerHTML=d.days.map(x=>{const height=Math.max(3,Math.round(x.count/Math.max(1,...d.days.map(y=>y.count))*76));return '<div class="analytics-day" title="'+dateKey(x.date)+': '+x.count+' sessions"><b>'+x.count+'</b><i style="height:'+height+'px"></i><small>'+x.date.toLocaleDateString(undefined,{weekday:"short"}).slice(0,2)+'</small></div>';}).join("");
-    $("analyticsHabitRate").textContent=d.habitRate+"%";$("analyticsHabitMeter").style.width=d.habitRate+"%";
+    $("analyticsHabitRate").textContent=d.habitRate+"%";window.AiraProgress($("analyticsHabitMeter"),d.habitRate);
     $("analyticsHabitNote").textContent=d.habitCount?d.recentHabitDone+" check-ins across "+d.habitCount+" tracked habit"+(d.habitCount===1?"":"s")+" in the last 7 days.":"Add a habit in Habit Tracker to see your routine activity.";
     let insight="Your progress is built one small step at a time.";
     if(d.focusTotal>=5)insight="Strong focus rhythm: "+d.focusTotal+" completed sessions in the last seven days.";
