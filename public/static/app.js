@@ -17,6 +17,17 @@
   if (homeFeedback) homeFeedback.addEventListener("click", () => $("#openFeedback").click());
   const modeSel = $("#mode"), searchOn = $("#searchOn"), searchWrap = $("#searchWrap");
   const attachBtn = $("#attachBtn"), fileInput = $("#fileInput"), thumbWrap = $("#thumbWrap"), thumb = $("#thumb");
+  const homeSuggestions = $("#homeSuggestions");
+  if (homeSuggestions) homeSuggestions.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-home-prompt]");
+    if (!card) return;
+    const requestedMode = card.dataset.mode || "aira";
+    if ([...modeSel.options].some((option) => option.value === requestedMode)) modeSel.value = requestedMode;
+    input.value = card.dataset.homePrompt || "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    location.hash = "#/chat";
+    input.focus({ preventScroll: true });
+  });
 
   let messages = [];
   let chatId = newId();
