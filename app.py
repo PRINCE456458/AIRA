@@ -1453,8 +1453,8 @@ def _dashboard_response(initial_view="home", project_id=""):
 @app.get("/workspace")
 @app.get("/app")
 def workspace_page():
-    """Open the full AIRA workspace without replacing the public landing page."""
-    return _dashboard_response()
+    """The legacy dashboard entry is retired; send visitors to the public AIRA experience."""
+    return redirect("/", code=302)
 
 
 TOOL_ROUTES = {
