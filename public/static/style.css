@@ -2092,3 +2092,31 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .autoheal-incident{display:grid;gap:5px}
 .autoheal-incident b{font-size:12px;overflow-wrap:anywhere}
 .autoheal-incident small{color:var(--muted);overflow-wrap:anywhere}
+
+
+/* Compact reactive AIRA avatar in the chat toolbar */
+.chatbar{align-items:center;min-height:62px}
+.chat-avatar{position:relative;display:flex;align-items:center;gap:10px;min-width:122px;height:46px;padding:4px 12px 4px 5px;border:1px solid rgba(177,139,255,.25);border-radius:999px;background:linear-gradient(120deg,rgba(38,23,62,.92),rgba(15,12,24,.94));overflow:hidden;isolation:isolate}
+.chat-avatar:before{content:"";position:absolute;inset:-40%;z-index:-1;background:radial-gradient(circle at 22% 50%,rgba(139,92,246,.3),transparent 48%);opacity:.8}
+.chat-avatar-head{position:relative;display:block;flex:none;width:36px;height:36px;border:1px solid rgba(214,190,255,.72);border-radius:48% 48% 44% 44%;background:linear-gradient(145deg,#c4b5fd 0%,#7650c8 48%,#25143e 100%);box-shadow:inset 0 -5px 10px rgba(13,5,27,.45),0 0 16px rgba(139,92,246,.35)}
+.chat-avatar-head:before{content:"";position:absolute;left:4px;right:4px;top:-2px;height:14px;border-radius:60% 60% 25% 25%;background:linear-gradient(90deg,#e9d5ff,#8b5cf6);opacity:.9}
+.chat-avatar-eye{position:absolute;top:16px;width:4px;height:3px;border-radius:50%;background:#f4eaff;box-shadow:0 0 5px #fff}
+.chat-avatar-eye.eye-a{left:9px}.chat-avatar-eye.eye-b{right:9px}
+.chat-avatar-mouth{position:absolute;left:50%;bottom:7px;width:7px;height:2px;transform:translateX(-50%);border-radius:0 0 6px 6px;background:#f0dfff;transition:height .12s ease,width .12s ease}
+.chat-avatar-orbit{position:absolute;left:4px;top:4px;width:38px;height:38px;border:1px solid rgba(196,181,253,.35);border-radius:50%;pointer-events:none}
+.chat-avatar-orbit-a{transform:scaleX(1.34) rotate(-25deg)}
+.chat-avatar-orbit-b{transform:scaleX(1.34) rotate(25deg);border-color:rgba(192,38,211,.3)}
+.chat-avatar-copy{display:grid;gap:2px;line-height:1}
+.chat-avatar-copy b{font-size:10px;letter-spacing:.13em;color:#f4edff}
+.chat-avatar-copy small{font-size:8px;letter-spacing:.12em;color:#b9a5e7}
+.chat-avatar[data-state="talking"]{border-color:rgba(192,132,252,.75);box-shadow:0 0 18px rgba(139,92,246,.2)}
+.chat-avatar[data-state="talking"] .chat-avatar-mouth{width:9px;height:6px;animation:aira-mouth-talk .22s ease-in-out infinite alternate}
+.chat-avatar[data-state="talking"] .chat-avatar-orbit-a{animation:aira-orbit-spin 3s linear infinite}
+.chat-avatar[data-state="talking"] .chat-avatar-head{animation:aira-head-talk .7s ease-in-out infinite alternate}
+.chat-avatar[data-state="typing"]{border-color:rgba(167,139,250,.62)}
+.chat-avatar[data-state="typing"] .chat-avatar-orbit-b{animation:aira-orbit-spin 5s linear infinite reverse}
+@keyframes aira-mouth-talk{from{transform:translateX(-50%) scaleY(.55)}to{transform:translateX(-50%) scaleY(1.25)}}
+@keyframes aira-head-talk{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
+@keyframes aira-orbit-spin{to{transform:scaleX(1.34) rotate(335deg)}}
+@media(max-width:899px){.chatbar{gap:7px;flex-wrap:wrap}.chat-avatar{order:-1;min-width:112px;height:42px}.chat-avatar-head{width:32px;height:32px}.chat-avatar-orbit{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.chat-avatar *{animation:none!important;transition:none!important}}
