@@ -217,6 +217,8 @@ BASE_SQL = [
     "CREATE INDEX IF NOT EXISTS message_feedback_created ON message_feedback (created)",
     "CREATE TABLE IF NOT EXISTS previews (id TEXT PRIMARY KEY, created REAL, html TEXT)",
     "CREATE TABLE IF NOT EXISTS hits (key TEXT, ts REAL)",
+    "CREATE TABLE IF NOT EXISTS autoheal_incidents (id TEXT PRIMARY KEY, created REAL, kind TEXT, message TEXT, stack TEXT, page TEXT, user_agent TEXT, status INTEGER)",
+    "CREATE INDEX IF NOT EXISTS autoheal_created ON autoheal_incidents (created)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
 ]
 USER_COLUMNS = {"google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
@@ -571,6 +573,70 @@ def builder_check():
         return jsonify(ok=True, language="json", diagnostics=[], summary="JSON syntax is valid.")
     return jsonify(ok=None, language=language or "unknown", diagnostics=[],
                    summary="No deterministic parser is configured for this language. Use the AI review, then run the project's own tests.")
+
+@app.post("/api/autoheal/report")
+def autoheal_report():
+    """Accept privacy-minimized browser error telemetry; never accepts source code or page content."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Invalid incident report."), 400
+    kind = str(data.get("kind") or "browser_error")[:32]
+    if kind not in ("browser_error", "promise_rejection", "resource_error", "csp_violation"):
+        return jsonify(error="Unsupported incident type."), 400
+    message = str(data.get("message") or "Browser error")[:500]
+    stack = str(data.get("stack") or "")[:1400]
+    page = str(data.get("page") or "/")[:120].split("?", 1)[0].split("#", 1)[0]
+    if not page.startswith("/") or page.startswith("//"):
+        page = "/"
+    user_agent = request.headers.get("User-Agent", "")[:180]
+    status_code = data.get("status")
+    try:
+        status_code = int(status_code) if status_code is not None else None
+        if status_code is not None and not 400 <= status_code <= 599:
+            status_code = None
+    except (TypeError, ValueError):
+        status_code = None
+    try:
+        if too_many("autoheal:" + who_is(), 20, 300):
+            return jsonify(error="Incident reporting is temporarily rate limited."), 429
+        ensure_db()
+        incident_id = secrets.token_hex(8)
+        with db() as conn:
+            conn.execute(
+                "INSERT INTO autoheal_incidents (id, created, kind, message, stack, page, user_agent, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (incident_id, time.time(), kind, diag.redact(message)[:500], diag.redact(stack)[:1400], page, user_agent, status_code)
+            )
+            conn.execute("DELETE FROM autoheal_incidents WHERE created < ?", (time.time() - 14 * 86400,))
+        return jsonify(ok=True, incident_id=incident_id), 202
+    except Exception as error:
+        diag.log("warn", "autoheal_report_failed", category=diag.classify(error), message=str(error))
+        return jsonify(error="Incident could not be recorded."), 503
+
+
+@app.get("/api/autoheal/overview")
+def autoheal_overview():
+    """Owner-only health snapshot and recent sanitized browser incidents."""
+    refusal = admin_gate(True)
+    if refusal:
+        return refusal
+    try:
+        ensure_db()
+        rows = run_status(False)
+        with db() as conn:
+            incidents = conn.execute(
+                "SELECT id, created, kind, message, page, status FROM autoheal_incidents ORDER BY created DESC LIMIT 30"
+            ).fetchall()
+        return jsonify(
+            ok=True,
+            checks=[{"name": name, "state": "ok" if state is True else "issue" if state is False else "info", "detail": detail} for name, state, detail in rows],
+            incidents=[{"id": row[0], "created": row[1], "kind": row[2], "message": row[3], "page": row[4], "status": row[5]} for row in incidents],
+            repair_mode="diagnose_only",
+            note="Automatic code changes are disabled until a dedicated GitHub App/installation token and isolated test runner are configured."
+        )
+    except Exception as error:
+        diag.log("error", "autoheal_overview_failed", category=diag.classify(error), message=str(error))
+        return jsonify(error="Could not load the Auto-Heal overview."), 503
+
 
 @app.errorhandler(Exception)
 def unexpected(error):
