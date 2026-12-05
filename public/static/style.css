@@ -2078,3 +2078,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #shell .repair-pills span{padding:6px 9px;border:1px solid rgba(190,166,255,.16);border-radius:999px;color:#d8cfea;font-size:10px}
 @media(max-width:850px){#shell .repair-grid{grid-template-columns:1fr}}
 @media(max-width:640px){#shell .repair-code{min-height:240px}#shell .repair-actions>*{flex:1 1 100%}}
+
+
+/* AIRA Auto-Heal Engine */
+.autoheal-card{margin:18px 0;min-width:0}
+.autoheal-results{display:grid;gap:9px;margin-top:12px}
+.autoheal-check,.autoheal-incident{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);min-width:0}
+.autoheal-check{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center}
+.autoheal-check> b{font-size:10px;letter-spacing:.08em}
+.autoheal-check.ok>b{color:#65d6a4}.autoheal-check.issue>b{color:#ff9b9b}.autoheal-check.info>b{color:#bba7ff}
+.autoheal-check p,.autoheal-incident p{grid-column:1/-1;margin:3px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.autoheal-results h3{margin:14px 0 2px;font-size:15px}
+.autoheal-incident{display:grid;gap:5px}
+.autoheal-incident b{font-size:12px;overflow-wrap:anywhere}
+.autoheal-incident small{color:var(--muted);overflow-wrap:anywhere}
