@@ -339,7 +339,7 @@ def register(A):
             return _fail(error.code if error.code in ERROR_TEXT else "token")
         except ValueError:
             return _fail("google")
-        resp = redirect("/#/home")
+        resp = redirect("/workspace#/home")
         resp.delete_cookie(STATE_COOKIE, path="/auth")
         resp.headers["Cache-Control"] = "no-store"
         return A.start_session(resp, user_id)
