@@ -1,0 +1,16 @@
+/* AIRA standalone tool pages: dedicated URL, focused workspace, no dashboard navigation. */
+body.aira-standalone-page{background:#07050d;color:#f3edff}
+body.aira-standalone-page #sidebar,body.aira-standalone-page #sideScrim,body.aira-standalone-page .topbar{display:none!important}
+body.aira-standalone-page .shell{display:block!important;min-height:100vh;background:transparent}
+body.aira-standalone-page .main{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important;min-height:100vh}
+.aira-toolbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;min-height:68px;padding:12px clamp(16px,4vw,52px);border-bottom:1px solid rgba(167,139,250,.17);background:rgba(7,5,13,.88);backdrop-filter:blur(18px)}
+.aira-toolbrand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;text-decoration:none;letter-spacing:.02em}
+.aira-toolbrand b{color:#a78bfa}
+.aira-toolback{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #30234c;border-radius:12px;color:#ddd1ff;text-decoration:none}
+.aira-toolname{margin-left:auto;color:#cfc3ec;font-size:.9rem;font-weight:650}
+.aira-tool-login{border:1px solid #5b3c88;border-radius:11px;padding:9px 14px;color:#fff;text-decoration:none;font-size:.88rem}
+body.aira-standalone-page .main>.view{width:min(1120px,100%);max-width:1120px;margin:0 auto;padding:clamp(22px,4vw,52px) clamp(16px,4vw,36px) 80px;min-height:calc(100vh - 68px)}
+body.aira-standalone-page #view-chat{width:100%;max-width:100%;height:calc(100vh - 68px);min-height:520px;padding:18px clamp(12px,3vw,36px) 20px;overflow:hidden}
+body.aira-standalone-page #view-chat .chat{max-width:980px;margin-inline:auto}
+body.aira-standalone-page .view-title{display:none}
+@media(max-width:640px){.aira-toolbar{min-height:60px;padding:10px 14px}.aira-toolname{font-size:.82rem}body.aira-standalone-page .main>.view{padding:20px 14px 60px}body.aira-standalone-page #view-chat{height:calc(100dvh - 60px);min-height:460px;padding:10px 8px 12px}}
