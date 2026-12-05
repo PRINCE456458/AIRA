@@ -1445,6 +1445,12 @@ def index():
     return Response(page, mimetype="text/html")
 
 
+@app.get("/welcome")
+def welcome_page():
+    """Serve the optional 3D intro without replacing the existing dashboard at /."""
+    return send_from_directory(STATIC_DIR, "landing3d.html")
+
+
 @app.get("/login")
 def login_page():
     return send_from_directory(PAGES_DIR, "login.html")
