@@ -176,7 +176,15 @@
   $("#pvClose").addEventListener("click", () => previewDialog.close());
   previewDialog.addEventListener("close", () => pvHolder.replaceChildren());
 
-  function setBusy(flag) { busy = flag; sendBtn.hidden = flag; stopBtn.hidden = !flag; }
+  function setBusy(flag) {
+    busy = flag;
+    sendBtn.hidden = flag;
+    stopBtn.hidden = !flag;
+    document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
+  }
+  input.addEventListener("input", () => {
+    document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
+  });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
