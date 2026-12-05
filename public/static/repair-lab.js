@@ -39,6 +39,39 @@
       ["Error diagnosis","Multi-file review","Python & JSON checks","Security review","Test generation","Safe patch workflow"].forEach(x => pills.append(el("span","",x)));
       hero.append(pills);
 
+      const monitor = card("AUTO-HEAL ENGINE","Live browser error collection and owner-only service health checks.");
+      monitor.classList.add("repair-card","autoheal-card");
+      const monitorTop = el("div","repair-actions");
+      const scan = button("↻ Scan AIRA health","primary");
+      const monitorStatus = status();
+      const monitorOutput = el("div","autoheal-results");
+      monitorOutput.append(el("p","muted","Browser errors are collected automatically while AIRA is open. Run a scan to review service health."));
+      monitorTop.append(scan);
+      monitor.append(monitorTop,monitorStatus,monitorOutput);
+      scan.addEventListener("click",async() => {
+        scan.disabled = true; scan.textContent = "Scanning...";
+        say(monitorStatus,"Checking configured services and recent browser incidents...");
+        monitorOutput.replaceChildren();
+        try {
+          const response = await fetch("/api/autoheal/overview",{cache:"no-store",credentials:"same-origin",headers:{"Accept":"application/json"}});
+          const data = await response.json().catch(()=>({}));
+          if (!response.ok) throw new Error(data.error || (response.status===403 ? "Owner access is required. Set ADMIN_EMAIL and sign in with that Google account." : "Health scan failed."));
+          (data.checks||[]).forEach(item => {
+            const row=el("div","autoheal-check "+item.state);
+            row.append(el("b","",item.state.toUpperCase()),el("span","",item.name),el("p","",item.detail));
+            monitorOutput.append(row);
+          });
+          monitorOutput.append(el("h3","","Recent browser incidents"));
+          if (!(data.incidents||[]).length) monitorOutput.append(el("p","muted","No browser incidents have been recorded yet."));
+          (data.incidents||[]).forEach(item => {
+            const row=el("div","autoheal-incident");
+            row.append(el("b","",item.kind+" · "+new Date(item.created*1000).toLocaleString()),el("p","",item.message),el("small","",item.page+(item.status?" · HTTP "+item.status:"")));
+            monitorOutput.append(row);
+          });
+          say(monitorStatus,data.note || "Health scan complete. Review each finding before taking action.");
+        } catch(error) { say(monitorStatus,error.message || "Health scan failed.",true); }
+        finally { scan.disabled=false; scan.textContent="↻ Scan AIRA health"; }
+      });
       const grid = el("div","repair-grid");
       const left = card("1. Project input","Paste code, upload text-based source files, or import a file from a public GitHub repository.");
       left.classList.add("repair-card");
@@ -70,7 +103,7 @@
       const workflow = el("div","repair-notice","Recommended workflow: keep a backup → review the diagnosis → apply only the required patch → run your project's tests → verify the preview → commit when you are satisfied.");
       right.append(output,outActions,outStatus,workflow);
       grid.append(left,right);
-      root.append(hero,grid);
+      root.append(hero,monitor,grid);
 
       let selectedFiles = [], controller = null;
       code.addEventListener("input",() => { if (selectedFiles.length) selectedFiles = []; });
