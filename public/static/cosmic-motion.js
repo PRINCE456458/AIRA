@@ -5,8 +5,21 @@
   const canvas = document.createElement('canvas');
   canvas.className = 'aira-particle-field';
   canvas.setAttribute('aria-hidden', 'true');
-  Object.assign(canvas.style, {position:'fixed', inset:'0', width:'100%', height:'100%', zIndex:'0', pointerEvents:'none'});
   document.body.prepend(canvas);
+  let active = false;
+  function updateVisibility() {
+    const route = location.hash.slice(2).split('/')[0] || 'home';
+    active = route === 'home' && !document.hidden;
+    canvas.hidden = !active;
+    if (active && !reduceMotion) {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    } else if (!active) {
+      cancelAnimationFrame(raf);
+    } else {
+      draw();
+    }
+  }
   const ctx = canvas.getContext('2d', {alpha:true});
   if (!ctx) return;
 
@@ -25,6 +38,7 @@
     }));
   }
   function draw() {
+    if (!active || document.hidden) return;
     ctx.clearRect(0,0,width,height);
     const linkDistance = width < 600 ? 82 : 118;
     for (let i=0;i<particles.length;i++) {
@@ -51,14 +65,13 @@
         }
       }
     }
-    if (!reduceMotion) raf=requestAnimationFrame(draw);
+    if (active && !reduceMotion) raf=requestAnimationFrame(draw);
   }
   window.addEventListener('resize', resize, {passive:true});
   window.addEventListener('pointermove', e => {pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;}, {passive:true});
   window.addEventListener('pointerleave', () => {pointer.active=false;}, {passive:true});
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancelAnimationFrame(raf);
-    else if (!reduceMotion) { cancelAnimationFrame(raf); raf=requestAnimationFrame(draw); }
-  });
-  resize(); draw();
+  window.addEventListener('hashchange', updateVisibility);
+  document.addEventListener('visibilitychange', updateVisibility);
+  resize();
+  updateVisibility();
 })();

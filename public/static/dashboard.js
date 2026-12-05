@@ -2,8 +2,8 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const NAV = [
-    [null, [["home", "Command Center", "i-home"], ["chat", "Aira Brain", "i-chat"], ["projects", "Projects", "i-folder"]]],
-    ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
+    [null, [["home", "Command Center", "i-home"], ["chat", "Aira Brain", "i-chat"], ["life", "Life Solver", "i-star"], ["agents", "Agent Hub", "i-brain"], ["projects", "Projects", "i-folder"]]],
+    ["Create", [["write", "Aira Studio", "i-pen"], ["builder", "App Builder", "i-brain"], ["repair", "Repair Lab", "i-cog"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
     ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
    ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
@@ -11,6 +11,10 @@
   const VIEWS = {};
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   const TOOL_INFO = {
+    life: "Get practical, step-by-step help with everyday real-world problems.",
+    agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
+    builder: "Create, preview, edit and download a responsive website with AI.",
+    repair: "Diagnose errors, review code, run safe checks and prepare repair patches.",
     write: "Blogs, emails, captions, rewriting and grammar fixes.",
     image: "Turn a description into a picture.",
     voice: "Speak to type, or hear text read aloud.",
@@ -38,6 +42,7 @@
     coder: ["Coder", "Beginner-friendly code with simple explanations."],
     friend: ["Friend", "A warm, casual chat when you just want to talk."],
     builder: ["Website builder", "Describe a site, then preview or download it."],
+    repair: ["Builder Lab", "Debug code, inspect logs and prepare safe fixes."],
   };
 
   const el = (tag, cls, text) => {
@@ -203,12 +208,12 @@
     if (!usage) {
       text.textContent = "Not available right now";
       note.textContent = "Usage could not be loaded. Chat still works.";
-      bar.style.width = "0%";
+      window.AiraProgress(bar, 0);
       return;
     }
     text.textContent = usage.left + " of " + usage.limit + " messages left";
     const pct = Math.min(100, Math.round((usage.used / Math.max(usage.limit, 1)) * 100));
-    bar.style.width = pct + "%";
+    window.AiraProgress(bar, pct);
     $("#usageBarWrap").setAttribute("aria-valuenow", String(pct));
     note.textContent = usage.loggedIn ? "Logged-in accounts get a higher daily limit. It resets every day." : "Log in for a higher daily limit. It resets every day.";
   }

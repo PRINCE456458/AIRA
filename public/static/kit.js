@@ -98,6 +98,7 @@
   function needLogin(root, what) {
     root.replaceChildren();
     const c = card(what, "You need a free account for this. Your work is saved to your account, so only you can see it.");
+    c.classList.add("login-gate");
     c.appendChild(button("Log in or sign up", "primary", () => document.querySelector("#accountBtn").click()));
     root.appendChild(c);
     return false;

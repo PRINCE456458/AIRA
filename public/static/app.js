@@ -5,10 +5,29 @@
   const PREFS = "aira_prefs_v1";
   const KEEP = 40;
 
-  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input");
+  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input"), scrollBottom = $("#scrollBottom");
   const sendBtn = $("#send"), stopBtn = $("#stop"), leftEl = $("#left");
+  window.AiraProgress = (element, value) => { if (!element) return; const n = Math.max(0, Math.min(100, Number(value) || 0)); element.classList.add("aira-progress-fill"); element.dataset.progress = String(Math.round(n / 5) * 5); };
+  if (scrollBottom && chat) {
+    const updateScrollButton = () => { scrollBottom.hidden = !chat.querySelector(".msg") || chat.scrollHeight - chat.scrollTop - chat.clientHeight < 180; };
+    chat.addEventListener("scroll", updateScrollButton, { passive: true });
+    scrollBottom.addEventListener("click", () => chat.scrollTo({ top: chat.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  }
+  const homeFeedback = $("#homeFeedback");
+  if (homeFeedback) homeFeedback.addEventListener("click", () => $("#openFeedback").click());
   const modeSel = $("#mode"), searchOn = $("#searchOn"), searchWrap = $("#searchWrap");
   const attachBtn = $("#attachBtn"), fileInput = $("#fileInput"), thumbWrap = $("#thumbWrap"), thumb = $("#thumb");
+  const homeSuggestions = $("#homeSuggestions");
+  if (homeSuggestions) homeSuggestions.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-home-prompt]");
+    if (!card) return;
+    const requestedMode = card.dataset.mode || "aira";
+    if ([...modeSel.options].some((option) => option.value === requestedMode)) modeSel.value = requestedMode;
+    input.value = card.dataset.homePrompt || "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    location.hash = "#/chat";
+    input.focus({ preventScroll: true });
+  });
 
   let messages = [];
   let chatId = newId();
@@ -157,9 +176,15 @@
   $("#pvClose").addEventListener("click", () => previewDialog.close());
   previewDialog.addEventListener("close", () => pvHolder.replaceChildren());
 
-  function setBusy(flag) { busy = flag; sendBtn.hidden = flag; stopBtn.hidden = !flag; }
-  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
-  input.addEventListener("input", autosize);
+  function setBusy(flag) {
+    busy = flag;
+    sendBtn.hidden = flag;
+    stopBtn.hidden = !flag;
+    document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
+  }
+  input.addEventListener("input", () => {
+    document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
+  });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
@@ -225,10 +250,16 @@
     controller = new AbortController();
     let answer = "";
     try {
+      // Always request the live same-origin chat endpoint; do not reuse a cached response.
+      const requestTimer = setTimeout(() => { if (controller) controller.abort(); }, 45000);
       const res = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+        signal: controller.signal,
         body: JSON.stringify({ messages: sendList, mode: modeSel.value, search: searchOn.checked && features.search, image: photo || undefined, project_id: chatProject || undefined }),
-      });
+      }).finally(() => clearTimeout(requestTimer));
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!res.ok) {
@@ -256,7 +287,11 @@
     } catch (error) {
       if (error.name === "AbortError") {
         if (answer) { answer += " (stopped)"; bubble.innerHTML = format(answer); messages.push({ role: "assistant", content: answer }); }
-        else { bubble.parentElement.remove(); messages.pop(); }
+        else {
+          bubble.parentElement.classList.add("error");
+          bubble.textContent = "AIRA did not respond within 45 seconds. Please try again. If this keeps happening, the server or AI provider is not responding.";
+          messages.pop();
+        }
       } else {
         bubble.parentElement.classList.add("error");
         bubble.textContent = "Could not reach Aira. Check your internet and try again.";
@@ -389,7 +424,8 @@
     notify();
     if (leftEl.textContent) leftText(email ? userPerDay : perDay);
   }
-  $("#accountBtn").addEventListener("click", () => {
+  $("#accountBtn").addEventListener("click", (event) => {
+    event.preventDefault();
     if (user) {
       $("#accountName").textContent = me.name || user.split("@")[0];
       $("#accountEmail").textContent = user;
@@ -400,7 +436,7 @@
       $("#delLabel").textContent = usesPassword ? "To delete your account and all saved chats, type your password:" : "To delete your account and all saved data, type your email address:";
       $("#delPass").type = usesPassword ? "password" : "email"; $("#delPass").autocomplete = usesPassword ? "current-password" : "off";
       $("#accountStatus").textContent = ""; $("#delPass").value = ""; openDialog(accountDialog);
-    } else { setAuthMode(false); showAuthError(""); openDialog(authDialog); }
+    } else { window.location.assign("/login"); }
   });
   $("#authSwitch").addEventListener("click", () => setAuthMode(!signupMode));
   $("#authCancel").addEventListener("click", () => authDialog.close());
@@ -501,7 +537,7 @@
       }
     } catch (e) { /* storage may be blocked */ }
   }
-  if (location.protocol === "file:") $("#nofile").style.display = "block";
+  if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
     get state() {

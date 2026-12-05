@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aira AI — Your AI creative studio</title>
+<meta name="description" content="Chat, write, create images, research, study and organise projects with AIRA AI — your personal AI creative studio.">
+<meta property="og:title" content="Aira AI — Your AI creative studio">
+<meta property="og:description" content="Chat, write, create images, research and organise projects in one AI studio.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#07050d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/landing3d.css?v=20261205-original-site">
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script defer src="/static/landing3d.js?v=20261205-original-site"></script>
+</head>
+<body>
+<div id="load"><span>Waking up Aira…</span><div><i id="bar"></i></div></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<nav><a class="logo" href="/">Aira <b>AI</b></a><span><a href="#tools">Tools</a><a href="#cta">Get started</a><a class="nav-workspace" href="/workspace">Workspace ↗</a></span></nav>
+<main>
+<section id="hero"><div class="copy"><span class="tag">✦ Free to use · Your personal AI studio</span><h1>Meet <span>Aira</span>,<br>your AI creative studio</h1><p class="lead">Chat, write, design images, research and organise your projects — all in one place, with an assistant that helps turn ideas into action.</p><a class="btn" href="/chat">Start chatting</a><a class="btn ghost" href="#tools">Explore tools</a></div><div class="hero-hint">SCROLL TO EXPLORE ↓</div></section>
+<section id="tools"><div class="copy"><span class="tag">Everything in one studio</span><h2>One assistant, <span>many powers</span></h2><p class="lead">Pick a tool and Aira gets to work. Every tool opens in its own page.</p></div>
+<div class="tool-group"><h3>Create &amp; Build</h3><div class="grid">
+<a class="card" href="/chat"><i>💬</i><h3>AI Chat</h3><p>Ask anything and get clear answers.</p></a>
+<a class="card" href="/writing"><i>✍️</i><h3>Writing Studio</h3><p>Essays, emails, captions and rewriting.</p></a>
+<a class="card" href="/image"><i>🎨</i><h3>Image Studio</h3><p>Turn creative ideas into visuals.</p></a>
+<a class="card" href="/builder"><i>🧩</i><h3>App Builder</h3><p>Build, preview and refine websites.</p></a>
+<a class="card" href="/repair"><i>🛠️</i><h3>Repair Lab</h3><p>Inspect errors and prepare safe fixes.</p></a>
+<a class="card" href="/voice"><i>🎙️</i><h3>Aira Voice</h3><p>Voice input and read-aloud tools.</p></a>
+<a class="card" href="/files"><i>📄</i><h3>PDF &amp; DOCX Creator</h3><p>Create documents from your content.</p></a>
+<a class="card" href="/agents"><i>🤖</i><h3>Agent Hub</h3><p>Use focused AI helpers for different tasks.</p></a>
+</div></div>
+<div class="tool-group"><h3>Learn &amp; Explore</h3><div class="grid">
+<a class="card" href="/research"><i>🔎</i><h3>Research</h3><p>Explore topics and review source-backed results.</p></a>
+<a class="card" href="/pdf"><i>📚</i><h3>PDF &amp; Notes</h3><p>Work with documents and keep notes.</p></a>
+<a class="card" href="/study-planner"><i>🗓️</i><h3>Study Planner</h3><p>Turn study goals into a practical plan.</p></a>
+<a class="card" href="/vision"><i>👁️</i><h3>Aira Vision</h3><p>Explore visual and camera tools.</p></a>
+<a class="card" href="/toolbox"><i>🧰</i><h3>Toolbox</h3><p>Calculators, timers and handy utilities.</p></a>
+<a class="card" href="/life"><i>✨</i><h3>Life Solver</h3><p>Get structured help with everyday decisions.</p></a>
+</div></div>
+<div class="tool-group"><h3>Organise &amp; Personalise</h3><div class="grid">
+<a class="card" href="/projects"><i>🗂️</i><h3>Projects</h3><p>Keep chats, instructions and ideas together.</p></a>
+<a class="card" href="/tasks"><i>☑️</i><h3>Tasks</h3><p>Track tasks and due dates.</p></a>
+<a class="card" href="/reminders"><i>🔔</i><h3>Reminders</h3><p>Keep important follow-ups visible.</p></a>
+<a class="card" href="/expenses"><i>💳</i><h3>Expenses</h3><p>Organise spending and categories.</p></a>
+<a class="card" href="/library"><i>🗃️</i><h3>Library</h3><p>Find saved notes and files.</p></a>
+<a class="card" href="/memory"><i>🧠</i><h3>Aira Memory</h3><p>Manage information you choose to save.</p></a>
+<a class="card" href="/settings"><i>⚙️</i><h3>Settings</h3><p>Manage your AIRA preferences and data.</p></a>
+<a class="card" href="/guardian"><i>🛡️</i><h3>AIRA Guardian</h3><p>Review browser privacy and security signals.</p></a>
+<a class="card" href="/hologram"><i>🪄</i><h3>Aira Avatar</h3><p>Open the interactive avatar experience.</p></a>
+<a class="card" href="/pro"><i>⭐</i><h3>Plan &amp; Limits</h3><p>Review your plan and usage limits.</p></a>
+<a class="card" href="/help"><i>❔</i><h3>Help &amp; Support</h3><p>Find help and share feedback.</p></a>
+</div></div>
+</section>
+<section id="cta"><div class="copy"><span class="tag">Ready when you are</span><h2>Ready to <span>try Aira?</span></h2><p class="lead">No complicated setup. Open your workspace, choose a tool and start creating.</p><a class="btn" href="/workspace">Open Aira Workspace</a></div></section>
+</main><footer>© 2026 Aira AI · 3D character model by Quaternius (CC0)</footer>
+</body></html>
