@@ -1440,14 +1440,52 @@ def public_config():
 
 @app.get("/")
 def index():
+    """The original AIRA 3D creative-studio website is the public first page."""
+    return send_from_directory(STATIC_DIR, "landing3d.html")
+
+
+def _dashboard_response(initial_view="home", project_id=""):
     with open(os.path.join(PAGES_DIR, "index.html"), encoding="utf-8") as f:
         page = f.read().replace("__ORIGIN__", request.url_root.rstrip("/"))
     return Response(page, mimetype="text/html")
 
 
+@app.get("/workspace")
+@app.get("/app")
+def workspace_page():
+    """Open the full AIRA workspace without replacing the public landing page."""
+    return _dashboard_response()
+
+
+TOOL_ROUTES = {
+    "chat": "chat", "writing": "write", "write": "write", "image": "image",
+    "research": "research", "pdf": "docs", "docs": "docs", "projects": "projects",
+    "life": "life", "agents": "agents", "builder": "builder", "repair": "repair",
+    "voice": "voice", "files": "files", "planner": "planner", "study-planner": "planner",
+    "tasks": "tasks", "reminders": "reminders", "expenses": "expenses",
+    "library": "library", "memory": "memory", "toolbox": "toolbox",
+    "vision": "vision", "hologram": "hologram", "guardian": "guardian",
+    "settings": "settings", "pro": "pro", "help": "help"
+}
+
+
+@app.get("/<path:tool_path>")
+def tool_page(tool_path):
+    """Serve the existing AIRA workspace on a clean, dedicated URL for each tool."""
+    parts = [part for part in tool_path.strip("/").split("/") if part]
+    if not parts or parts[0] not in TOOL_ROUTES:
+        return Response("Page not found", status=404, mimetype="text/plain")
+    if parts[0] == "projects" and len(parts) > 1:
+        if not re.fullmatch(r"[a-f0-9]{16}", parts[1]):
+            return Response("Page not found", status=404, mimetype="text/plain")
+    elif len(parts) > 1:
+        return Response("Page not found", status=404, mimetype="text/plain")
+    return _dashboard_response(TOOL_ROUTES[parts[0]], parts[1] if len(parts) > 1 else "")
+
+
 @app.get("/welcome")
 def welcome_page():
-    """Serve the optional 3D intro without replacing the existing dashboard at /."""
+    """Backward-compatible alias for the original AIRA landing page."""
     return send_from_directory(STATIC_DIR, "landing3d.html")
 
 
