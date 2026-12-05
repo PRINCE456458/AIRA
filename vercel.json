@@ -12,7 +12,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "script-src 'self' 'wasm-unsafe-eval';"
+          "value": "script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net;"
         },
         {
           "key": "Strict-Transport-Security",
