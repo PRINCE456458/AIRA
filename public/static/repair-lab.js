@@ -8,7 +8,7 @@
     ["tests","Generate tests"],["refactor","Refactor safely"],["readme","Create README / documentation"]
   ];
   const LANGUAGES = [["auto","Auto detect"],["python","Python"],["javascript","JavaScript"],["typescript","TypeScript"],["html","HTML"],["css","CSS"],["json","JSON"],["java","Java"],["c","C"],["cpp","C++"],["sql","SQL"],["other","Other"]];
-  const MAX_TOTAL = 50000;
+  const MAX_TOTAL = 10000;
   const SECRET_NAME = /(^|\/)(\.env(?:\.|$)|.*(?:secret|credential|private[-_]?key|id_rsa).*)/i;
 
   function parseGithubUrl(value) {
@@ -52,13 +52,13 @@
       const upload = input("file",{accept:".py,.js,.jsx,.ts,.tsx,.html,.css,.json,.java,.c,.cpp,.h,.hpp,.sql,.md,.txt,.yml,.yaml,.toml",multiple:"multiple"});
       const code = textarea(18,{maxlength:String(MAX_TOTAL),placeholder:"Paste your code here, or upload one or more source files. Do not include passwords, API keys, .env files or private tokens."});
       code.className = "repair-code";
-      const logs = textarea(5,{maxlength:"12000",placeholder:"Paste the exact error message, traceback, browser console output or build log (optional)."});
+      const logs = textarea(5,{maxlength:"3000",placeholder:"Paste the exact error message, traceback, browser console output or build log (optional)."});
       logs.className = "repair-code repair-log";
       const warning = el("p","repair-notice","Privacy & safety: source text is sent to AIRA's configured AI provider for analysis. Remove secrets and personal data first. AIRA will suggest changes; it will not execute your code or overwrite your files.");
       const run = button("✦ Analyze & prepare fix","primary"), check = button("Run safe syntax check","ghost");
       const actions = el("div","repair-actions"); actions.append(run,check);
       const inputStatus = status();
-      left.append(top,field("Import from GitHub (public files only)",githubRow),field("Upload source files",upload,"Up to 8 text files; 50 KB total. Secret-like filenames are blocked."),field("Source code",code),field("Error / logs",logs),warning,actions,inputStatus);
+      left.append(top,field("Import from GitHub (public files only)",githubRow),field("Upload source files",upload,"Up to 8 text files; 10 KB total. Secret-like filenames are blocked."),field("Source code",code),field("Error / logs",logs),warning,actions,inputStatus);
 
       const right = card("2. Diagnosis & repair plan","Review the proposed changes before copying them into your project.");
       right.classList.add("repair-card");
@@ -73,6 +73,7 @@
       root.append(hero,grid);
 
       let selectedFiles = [], controller = null;
+      code.addEventListener("input",() => { if (selectedFiles.length) selectedFiles = []; });
       function setBusy(on,label) {
         run.disabled = on; check.disabled = on; githubImport.disabled = on;
         run.textContent = on ? (label || "Working...") : "✦ Analyze & prepare fix";
@@ -83,9 +84,9 @@
         let total = 0, loaded = [];
         for (const file of picked) {
           if (SECRET_NAME.test(file.name)) throw new Error("A secret-like file name was blocked. Never upload .env, credentials or private keys.");
-          if (file.size > 20000) throw new Error(file.name+" is larger than 20 KB. Split it into smaller files.");
+          if (file.size > 20000) throw new Error(file.name+" is larger than 10 KB. Split it into smaller files.");
           total += file.size;
-          if (total > MAX_TOTAL) throw new Error("The selected files exceed the 50 KB total limit.");
+          if (total > MAX_TOTAL) throw new Error("The selected files exceed the 10 KB total limit.");
           const text = await file.text();
           if (text.includes("\u0000")) throw new Error(file.name+" does not look like a text source file.");
           loaded.push({name:file.name,content:text});
@@ -162,7 +163,7 @@
         const source=code.value.trim(), taskName=task.options[task.selectedIndex].text;
         say(inputStatus,""); say(outStatus,""); output.textContent="";
         if(source.length<5) return say(inputStatus,"Paste code or upload a source file first.",true);
-        if(source.length>MAX_TOTAL) return say(inputStatus,"Keep the combined source under 50 KB.",true);
+        if(source.length>MAX_TOTAL) return say(inputStatus,"Keep the combined source under 10 KB.",true);
         const files=selectedFiles.length?selectedFiles:[{name:fileName.value.trim()||"source."+extension(language.value),content:source}];
         const fileContext=files.map(f=>"FILE: "+f.name+"\n"+f.content).join("\n\n");
         const prompt=[
