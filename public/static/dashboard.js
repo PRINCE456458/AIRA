@@ -140,7 +140,7 @@
     try {
     const m = location.hash.match(/^#\/(\w+)(?:\/([a-f0-9]{16}))?/) || [];
     const name = m[1];
-    const view = VIEWS[name] ? name : "home";
+    const view = VIEWS[name] ? name : "chat";
     current = view;
     document.body.classList.toggle("aira-hologram-active", view === "hologram");
     const mod = (window.AiraViews || {})[view];
