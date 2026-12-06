@@ -2529,3 +2529,121 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
   #view-projects #projCards .mode-card { transition:none; }
   #view-projects #projCards .mode-card:hover { transform:none; }
 }
+
+
+/* Unified finishing pass for every tool workspace (chat, overview and projects keep their own layouts). */
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) {
+  width:100%;
+  max-width:1180px;
+  margin-inline:auto;
+  padding:clamp(18px,2.8vw,32px) clamp(14px,2.4vw,28px) 48px;
+  color:#eee9f5;
+  --tool-panel:#15121d;
+  --tool-panel-soft:#191622;
+  --tool-line:rgba(190,166,235,.15);
+  --tool-muted:#a49bad;
+  --tool-accent:#a78bfa;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) > h1,
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) > h2,
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) > header h1,
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) > header h2 {
+  color:#f7f2ff;
+  letter-spacing:-.04em;
+  line-height:1.15;
+  font-size:clamp(24px,3vw,32px);
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) h3 {
+  color:#f0eaf8;
+  letter-spacing:-.025em;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) p {
+  line-height:1.65;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card,.repair-card,.builder-workspace,.settings-card,.section-card) {
+  border:1px solid var(--tool-line);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(27,23,37,.98),rgba(17,15,23,.98));
+  box-shadow:0 10px 30px rgba(0,0,0,.12);
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(.muted,.sub,.hint,.description,.helper-text,small) {
+  color:var(--tool-muted);
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select) {
+  min-height:42px;
+  border:1px solid rgba(190,166,235,.2);
+  border-radius:11px;
+  background:#0e0c14;
+  color:#f0eaf8;
+  padding:10px 12px;
+  accent-color:#9b78ed;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) textarea {
+  min-height:96px;
+  resize:vertical;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(input,textarea,select):focus-visible {
+  outline:2px solid rgba(167,139,250,.65);
+  outline-offset:2px;
+  border-color:transparent;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(button,.button,[role="button"]) {
+  border-radius:11px;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease,filter .16s ease;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(button,.button,[role="button"]):focus-visible,
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) a:focus-visible {
+  outline:2px solid #b69aff;
+  outline-offset:3px;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(button.primary,.primary,button[type="submit"]) {
+  border-color:transparent;
+  background:linear-gradient(110deg,#7950df,#a04fca);
+  color:#fff;
+  box-shadow:0 7px 20px rgba(121,80,223,.17);
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(button.primary,.primary,button[type="submit"]):hover {
+  filter:brightness(1.1);
+  transform:translateY(-1px);
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(pre,code,.code,.builder-source,.repair-code) {
+  border-color:rgba(190,166,235,.16);
+  border-radius:12px;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(table) {
+  width:100%;
+  border-collapse:collapse;
+  overflow:hidden;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(th,td) {
+  border-color:rgba(190,166,235,.13);
+  padding:10px 12px;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) details {
+  border:1px solid rgba(190,166,235,.14);
+  border-radius:12px;
+  background:rgba(255,255,255,.025);
+  padding:12px 14px;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) summary {
+  color:#e8def8;
+  cursor:pointer;
+}
+.main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(.grid,.cards,.tool-grid,.agent-grid,.life-grid) {
+  gap:12px;
+}
+@media(max-width:700px) {
+  .main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) {
+    padding:16px 12px 32px;
+  }
+  .main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card,.repair-card,.builder-workspace,.settings-card,.section-card) {
+    border-radius:13px;
+  }
+  .main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select) {
+    max-width:100%;
+    font-size:16px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(button,.button,[role="button"]) { transition:none; }
+}
