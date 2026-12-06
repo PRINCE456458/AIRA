@@ -248,7 +248,7 @@
     if (!text && !photo) return;
     const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
-    const sendList = messages.slice(-12).map((m) => ({ role: m.role, content: m.content }));
+    const sendList = messages.slice(-16).map((m) => ({ role: m.role, content: m.content }));
     sendList[sendList.length - 1].content = text;   // the server gets the real text; the photo goes separately
     addMessage("user", text || "Describe this photo.", null, photo);
     input.value = ""; autosize(); clearPhoto(); pinned = true;
