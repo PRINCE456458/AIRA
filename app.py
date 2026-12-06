@@ -137,8 +137,9 @@ class Config:
         self.per_minute = _int("PER_MINUTE", 8)
         self.per_day = _int("PER_DAY", 40)
         self.global_day = _int("GLOBAL_PER_DAY", 1500)
-        self.max_tokens = _int("MAX_TOKENS", 700)
+        self.max_tokens = _int("MAX_TOKENS", 1600)
         self.history = _int("HISTORY_MESSAGES", 12)
+        self.reasoning_effort = e("AI_REASONING_EFFORT", "medium").lower()
         self.max_chars = _int("MAX_MESSAGE_CHARS", 2000)
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
         self.trust_proxy = e("TRUST_PROXY") == "1" or bool(os.environ.get("VERCEL"))
@@ -417,10 +418,20 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
     headers = {"Content-Type": "application/json"}
     if CFG.api_key:
         headers["Authorization"] = "Bearer " + CFG.api_key
+    selected_model = model or CFG.model
     payload = {
-        "model": model or CFG.model, "stream": True, "max_tokens": max_tokens or CFG.max_tokens, "temperature": 0.7,
+        "model": selected_model, "stream": True, "temperature": 0.7,
         "messages": [{"role": "system", "content": system}] + messages,
     }
+    if selected_model.startswith("openai/gpt-oss-"):
+        # Groq GPT-OSS supports explicit reasoning effort and completion-token limits.
+        # Keep internal reasoning out of the user-facing stream.
+        payload["max_completion_tokens"] = max_tokens or CFG.max_tokens
+        effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
+        payload["reasoning_effort"] = effort
+        payload["include_reasoning"] = False
+    else:
+        payload["max_tokens"] = max_tokens or CFG.max_tokens
     try:
         reply = requests.post(CFG.base_url + "/chat/completions", headers=headers, json=payload,
                               stream=True, timeout=(8, 60))
@@ -1515,6 +1526,9 @@ def run_status(test_ai):
         add("AI address (AI_BASE_URL)", False, "Missing. Example: https://api.groq.com/openai/v1")
     add("AI model (AI_MODEL)", bool(CFG.model),
         (CFG.model + "  <- check every letter. Example: llama-3.3-70b-versatile") if CFG.model else "Missing. Example: llama-3.3-70b-versatile")
+    if CFG.model.startswith("openai/gpt-oss-"):
+        effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
+        add("AI reasoning effort", None, effort + " (GPT-OSS)")
     add("AI key (AI_API_KEY)", bool(CFG.api_key),
         f"set ({len(CFG.api_key)} characters)" if CFG.api_key else "Missing (Ollama on your laptop does not need one)")
     if CFG.turso_url:
