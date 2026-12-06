@@ -258,9 +258,15 @@
     setBusy(true);
     controller = new AbortController();
     let answer = "";
+    let requestTimer = null;
+    let timedOut = false;
     try {
+      // Keep the timeout active until the entire streamed answer has finished.
+      requestTimer = setTimeout(() => {
+        timedOut = true;
+        if (controller) controller.abort();
+      }, 45000);
       // Always request the live same-origin chat endpoint; do not reuse a cached response.
-      const requestTimer = setTimeout(() => { if (controller) controller.abort(); }, 45000);
       const res = await fetch("/api/chat", {
         method: "POST",
         cache: "no-store",
@@ -268,7 +274,7 @@
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
         signal: controller.signal,
         body: JSON.stringify({ messages: sendList, mode: modeSel.value, search: searchOn.checked && features.search, image: photo || undefined, project_id: chatProject || undefined }),
-      }).finally(() => clearTimeout(requestTimer));
+      });
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!res.ok) {
@@ -295,10 +301,15 @@
       else messages.push({ role: "assistant", content: answer });
     } catch (error) {
       if (error.name === "AbortError") {
-        if (answer) { answer += " (stopped)"; bubble.innerHTML = format(answer); messages.push({ role: "assistant", content: answer }); }
-        else {
+        if (answer) {
+          answer += timedOut ? " (response timed out)" : " (stopped)";
+          bubble.innerHTML = format(answer);
+          messages.push({ role: "assistant", content: answer });
+        } else {
           bubble.parentElement.classList.add("error");
-          bubble.textContent = "AIRA did not respond within 45 seconds. Please try again. If this keeps happening, the server or AI provider is not responding.";
+          bubble.textContent = timedOut
+            ? "AIRA did not finish responding within 45 seconds. Please try again."
+            : "Response stopped.";
           messages.pop();
         }
       } else {
@@ -307,6 +318,7 @@
         messages.pop();
       }
     } finally {
+      if (requestTimer) clearTimeout(requestTimer);
       setBusy(false); controller = null; saveLocal(); saveRemote(); input.focus(); notify();
     }
   }
