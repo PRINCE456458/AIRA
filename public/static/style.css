@@ -2269,3 +2269,23 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 @media(prefers-reduced-motion:reduce) {
   .aira-new-chat,#view-chat .chip { transition:none; }
 }
+
+
+/* AIRA navigation and accessibility polish */
+.sidebar { min-height:100dvh; min-width:0; }
+.side-nav { min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(183,154,255,.22) transparent; }
+.side-nav::-webkit-scrollbar { width:5px; }
+.side-nav::-webkit-scrollbar-thumb { background:rgba(183,154,255,.22); border-radius:99px; }
+.side-label { padding:0 9px; margin-top:19px; font-size:9px; font-weight:750; letter-spacing:.15em; text-transform:uppercase; }
+.nav-item { position:relative; min-width:0; transition:background .16s ease,color .16s ease,border-color .16s ease; }
+.nav-item:focus-visible,.aira-new-chat:focus-visible,.side-collapse:focus-visible { outline:2px solid #b79aff; outline-offset:2px; }
+.nav-item.active { background:linear-gradient(90deg,rgba(139,92,246,.19),rgba(139,92,246,.07)); border-color:rgba(183,154,255,.17); }
+.nav-item.active:before { content:""; position:absolute; left:-1px; top:8px; bottom:8px; width:2px; border-radius:0 3px 3px 0; background:#b79aff; }
+.nav-item.active .ic { color:#d3c0ff; }
+@media(max-width:899px) {
+  .sidebar { min-height:100dvh; padding-bottom:max(14px,env(safe-area-inset-bottom)); }
+  .side-nav { padding-bottom:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nav-item { transition:none; }
+}
