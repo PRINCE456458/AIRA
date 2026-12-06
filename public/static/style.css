@@ -2410,3 +2410,122 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
   .drawer { width:min(340px,90vw); }
   .drawer .chatlist .del { opacity:.85; }
 }
+
+
+/* Projects workspace: clearer overview cards and focused project detail. */
+#view-projects { padding-top:clamp(18px,3vw,34px); }
+#view-projects #projList > .head {
+  align-items:center;
+  padding:clamp(18px,3vw,26px);
+  margin-bottom:18px;
+  border:1px solid rgba(167,139,250,.18);
+  border-radius:18px;
+  background:radial-gradient(ellipse at 95% 0%,rgba(139,92,246,.13),transparent 48%),#13111a;
+}
+#view-projects #projList > .head h3,
+#view-projects #projDetail > .card h3 {
+  margin:0 0 7px;
+  color:#f4f0fa;
+  font-size:clamp(20px,2.4vw,25px);
+  letter-spacing:-.035em;
+}
+#view-projects #projList > .head p { max-width:560px; margin:0; line-height:1.6; color:#a59eae; }
+#view-projects #projNew {
+  min-height:42px;
+  padding:0 17px;
+  border-radius:12px;
+  white-space:nowrap;
+  background:linear-gradient(110deg,#7950df,#9a55cf);
+  box-shadow:0 8px 24px rgba(117,74,205,.2);
+}
+#view-projects #projNew:hover { filter:brightness(1.1); transform:translateY(-1px); }
+#view-projects #projCards { grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr)); gap:12px; }
+#view-projects #projCards .mode-card {
+  position:relative;
+  min-height:112px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:18px;
+  padding:18px;
+  overflow:hidden;
+  border:1px solid rgba(167,139,250,.16);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(30,25,42,.96),rgba(17,15,23,.98));
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+#view-projects #projCards .mode-card::before {
+  content:"";
+  position:absolute;
+  top:0;
+  left:18px;
+  width:34px;
+  height:2px;
+  border-radius:2px;
+  background:linear-gradient(90deg,#9b7af5,#d17be8);
+}
+#view-projects #projCards .mode-card b {
+  color:#f2edf9;
+  font-size:16px;
+  font-weight:650;
+  overflow-wrap:anywhere;
+}
+#view-projects #projCards .mode-card span { color:#a39bab; font-size:12px; }
+#view-projects #projCards .mode-card:hover {
+  transform:translateY(-2px);
+  border-color:rgba(178,145,255,.42);
+  background:linear-gradient(145deg,rgba(39,30,57,.98),rgba(20,17,28,.98));
+}
+#view-projects #projGuest,
+#view-projects #projEmpty {
+  padding:18px 20px;
+  border:1px solid rgba(167,139,250,.15);
+  border-radius:14px;
+  background:#15121c;
+  color:#b7afc1;
+  line-height:1.6;
+}
+#view-projects #projLimit { color:#8f879a; margin:4px 2px 18px; }
+#view-projects #projDetail > .card {
+  padding:clamp(18px,3vw,26px);
+  margin-top:14px;
+  border:1px solid rgba(167,139,250,.16);
+  border-radius:16px;
+  background:linear-gradient(145deg,#171420,#111018);
+}
+#view-projects #projDetail .instr {
+  padding:13px 15px;
+  border-left:2px solid #9874ec;
+  border-radius:0 10px 10px 0;
+  background:rgba(139,92,246,.07);
+  color:#c9c1d3;
+  line-height:1.65;
+}
+#view-projects #projDetail .row { gap:9px; flex-wrap:wrap; }
+#view-projects #pdChats { display:grid; gap:7px; padding:0; list-style:none; }
+#view-projects .projchat {
+  padding:7px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:11px;
+  background:rgba(255,255,255,.025);
+}
+#view-projects .projchat .recent-item {
+  min-height:40px;
+  border:0;
+  background:transparent;
+  color:#e6e0ed;
+}
+#view-projects .projchat .recent-item:hover { background:rgba(139,92,246,.1); }
+#view-projects .projchat .ghost { white-space:nowrap; }
+#view-projects .back { color:#bba5f4; text-decoration:none; }
+#view-projects .back:hover { color:#e4d8ff; }
+@media(max-width:520px) {
+  #view-projects #projList > .head { align-items:stretch; }
+  #view-projects #projNew { width:100%; }
+  #view-projects .projchat { align-items:stretch; flex-direction:column; }
+  #view-projects .projchat .ghost { align-self:flex-start; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #view-projects #projCards .mode-card { transition:none; }
+  #view-projects #projCards .mode-card:hover { transform:none; }
+}
