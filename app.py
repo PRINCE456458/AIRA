@@ -1630,6 +1630,22 @@ def safety_headers(response):
         "frame-ancestors 'none'; "
         "form-action 'self'"
     ))
+    # The public 3D landing page intentionally loads a pinned Three.js build
+    # and Google Fonts. Keep these exceptions limited to the two landing routes;
+    # the authenticated workspace retains the stricter self-only policy.
+    if request.path in ("/", "/welcome"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "img-src 'self' data: https://*.googleusercontent.com; "
+            "style-src 'self' https://fonts.googleapis.com; "
+            "script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/three@0.128.0/; "
+            "connect-src 'self'; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "frame-src 'self'; "
+            "base-uri 'none'; "
+            "frame-ancestors 'none'; "
+            "form-action 'self'"
+        )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
