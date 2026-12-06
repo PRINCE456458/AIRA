@@ -2289,3 +2289,36 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 @media(prefers-reduced-motion:reduce) {
   .nav-item { transition:none; }
 }
+
+
+/* AIRA chat empty-state and composer finishing touches */
+#view-chat .welcome { text-align:center; }
+#view-chat .welcome h2 { max-width:19ch; margin:0 auto 10px; line-height:1.12; }
+#view-chat .welcome>p:not(.sub) { max-width:52ch; margin:0 auto; line-height:1.65; }
+#view-chat .chips { width:min(100%,720px); }
+#view-chat .chip { position:relative; overflow:hidden; min-width:0; }
+#view-chat .chip:after {
+  content:"↗"; position:absolute; right:13px; bottom:12px; color:#82749e;
+  font-size:13px; opacity:0; transform:translate(-3px,3px); transition:opacity .16s,transform .16s;
+}
+#view-chat .chip:hover:after,#view-chat .chip:focus-visible:after { opacity:1; transform:translate(0,0); }
+#view-chat .composer-shortcut { color:#77717e; }
+#view-chat .note { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 12px; text-align:center; }
+#view-chat .note #left { margin-right:auto; }
+#view-chat .composer textarea::placeholder { color:#817b89; opacity:1; }
+#view-chat .composer button:focus-visible,#view-chat .chip:focus-visible {
+  outline:2px solid #b79aff; outline-offset:3px;
+}
+@media(max-width:720px) {
+  #view-chat .note { gap:4px 8px; font-size:10px; }
+  #view-chat .note #left { width:100%; margin:0; }
+  #view-chat .composer-shortcut { display:none; }
+}
+@media(max-width:520px) {
+  #view-chat .welcome { padding-top:54px; }
+  #view-chat .welcome h2 { max-width:16ch; font-size:clamp(27px,7.4vw,32px); }
+  #view-chat .welcome>p:not(.sub) { max-width:34ch; font-size:13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #view-chat .chip:after { transition:none; }
+}
