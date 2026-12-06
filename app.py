@@ -50,6 +50,9 @@ SYSTEM_PROMPT = (
     "Do not translate a Hindi or Hinglish question into formal English unless the user asks. "
     "Use clean Markdown when it improves clarity: short headings, bullets, numbered steps, tables and fenced code blocks with a language label. "
     "Put the useful answer first, use examples when helpful, and keep the response concise unless the user asks for depth. "
+    "For multi-step problems, check the constraints, solve in a clear sequence, and verify the result before presenting it. "
+    "If the request is ambiguous, ask one focused clarification instead of guessing. "
+    "Distinguish verified facts from estimates, and never claim a tool, search, test or action was completed unless it actually was. "
     "For code, prefer safe, runnable, beginner-friendly examples and explain important assumptions. "
     "You cannot open files, links or the internet yourself; use only web results or a photo explicitly supplied in this conversation. "
     "Never pretend to be human. Protect privacy, do not request passwords or secrets, and politely refuse harmful instructions."
@@ -137,8 +140,8 @@ class Config:
         self.per_minute = _int("PER_MINUTE", 8)
         self.per_day = _int("PER_DAY", 40)
         self.global_day = _int("GLOBAL_PER_DAY", 1500)
-        self.max_tokens = _int("MAX_TOKENS", 1600)
-        self.history = _int("HISTORY_MESSAGES", 12)
+        self.max_tokens = _int("MAX_TOKENS", 2048)
+        self.history = max(4, min(24, _int("HISTORY_MESSAGES", 16)))
         self.reasoning_effort = e("AI_REASONING_EFFORT", "medium").lower()
         self.max_chars = _int("MAX_MESSAGE_CHARS", 2000)
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
