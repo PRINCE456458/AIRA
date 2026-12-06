@@ -340,6 +340,14 @@
   function openDrawer() { drawer.hidden = false; scrim.hidden = false; }
   function closeDrawer() { drawer.hidden = true; scrim.hidden = true; }
   $("#menuBtn").addEventListener("click", openDrawer);
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openDrawer();
+      const search = $("#chatSearch");
+      if (!search.hidden) window.setTimeout(() => search.focus(), 0);
+    }
+  });
   $("#drawerClose").addEventListener("click", closeDrawer);
   scrim.addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
