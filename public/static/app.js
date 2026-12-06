@@ -182,7 +182,16 @@
     stopBtn.hidden = !flag;
     document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
   }
+  function autosize() {
+    input.style.height = "auto";
+    const cssMax = Number.parseFloat(getComputedStyle(input).maxHeight);
+    const maxHeight = Number.isFinite(cssMax) ? cssMax : 180;
+    const nextHeight = Math.min(input.scrollHeight, maxHeight);
+    input.style.height = nextHeight + "px";
+    input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
+  }
   input.addEventListener("input", () => {
+    autosize();
     document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
   });
   input.addEventListener("keydown", (e) => {
