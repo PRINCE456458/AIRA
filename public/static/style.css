@@ -2719,3 +2719,35 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 @media (prefers-reduced-motion: reduce) {
   .message-actions button { transition: none; }
 }
+
+
+/* Lightweight answer feedback controls */
+.answer-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 3px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.answer-rating button {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.answer-rating button:hover:not(:disabled),
+.answer-rating button:focus-visible {
+  border-color: var(--accent2);
+  background: rgba(139,92,246,.13);
+  outline: none;
+}
+.answer-rating button:disabled { opacity: .55; cursor: default; }
+.answer-rating[data-submitted] button { opacity: .4; }
+.answer-rating[data-submitted] button.selected { opacity: 1; background: rgba(139,92,246,.2); border-color: var(--accent2); }
