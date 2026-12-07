@@ -1896,7 +1896,7 @@ def run_status(test_ai):
             tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()}
         ms = round((time.time() - started) * 1000)
         add("Database", bool(CFG.turso_url) or not os.environ.get("VERCEL"), mode + " - connected")
-        needed = {"users", "sessions", "chats", "projects", "feedback", "usage", "items", "docs", "tasks", "expenses", "memories", "settings"}
+        needed = {"users", "sessions", "chats", "projects", "feedback", "usage", "items", "docs", "tasks", "expenses", "memories", "settings", "workflows"}
         missing = sorted(needed - tables)
         add("Database tables", not missing, "all present" if not missing else "missing: " + ", ".join(missing) + " (they are created automatically on the next request; if this stays, send me this line)")
         add("Database speed", ms < 400, f"two round trips took {ms} ms" + ("" if ms < 400 else ". Slow: put the Turso database in the region closest to your Vercel functions (Vercel default is Washington DC, iad1)."))
