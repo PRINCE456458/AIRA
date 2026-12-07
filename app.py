@@ -541,6 +541,48 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
         reply.close()
 
 
+
+def conversation_context_guidance(messages, latest_text):
+    """Give the model deterministic rules for resolving follow-ups and topic changes."""
+    if not isinstance(messages, list) or not messages:
+        return ""
+    latest = (latest_text or "").strip().lower()
+    prior = messages[:-1]
+    recent = [m for m in prior[-8:] if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
+    if not recent:
+        return ""
+
+    followup_pattern = (
+        r"^(next|continue|go on|more|again|same|do it|do that|make it better|"
+        r"improve it|what about it|and then|why|how|which one|that one|this one|"
+        r"ye|yeh|isko|usko|isse|usse|iska|uska|aur|aage|agla|agla step|"
+        r"phir|fir|same karo|karo|kar do|batao|samjhao|kyu|kaise)[.!? ]*$"
+    )
+    is_short_followup = len(latest) <= 90 and bool(re.match(followup_pattern, latest))
+    switch_pattern = r"\b(new topic|different topic|unrelated|change topic|forget that|leave it|instead|ab dusra|alag topic|naya topic)\b"
+    is_topic_switch = bool(re.search(switch_pattern, latest))
+
+    if is_topic_switch:
+        return (
+            "\n\nConversation focus rule: The latest user message explicitly changes topic. "
+            "Answer the new request on its own. Do not force the previous topic, project, or task into it; "
+            "retain only clearly relevant stable constraints."
+        )
+    if is_short_followup:
+        return (
+            "\n\nFollow-up resolution rule: The latest user message is a short continuation. "
+            "Resolve words such as 'this', 'that', 'it', 'same', 'next', 'ye', 'isko' and 'usko' "
+            "from the immediately preceding relevant user/assistant turns. Continue the active task "
+            "rather than treating the short message as a brand-new subject. If two referents are plausible, "
+            "ask one focused clarification instead of guessing."
+        )
+    return (
+        "\n\nConversation focus rule: Treat the latest user message as the current task. "
+        "Use earlier turns only to resolve references and preserve relevant constraints. "
+        "If the latest message clearly introduces a different subject, switch cleanly and do not blend "
+        "unrelated earlier tasks into the answer."
+    )
+
 def adaptive_task_guidance(text, mode_id="aira"):
     """Add a small, deterministic task lens when the latest request clearly signals one."""
     if mode_id != "aira" or not isinstance(text, str) or not text.strip():
@@ -604,6 +646,7 @@ def chat():
     question = messages[-1]["content"] or "Describe this picture."
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += adaptive_task_guidance(question, mode_id)
+    system += conversation_context_guidance(messages, question)
     if project and (project[1] or "").strip():
         system += ("\n\nThe user is working in a project called \"" + project[0] + "\". "
                    "Follow these project instructions from the user in every answer, unless they ask for something harmful:\n"
