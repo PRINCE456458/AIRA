@@ -95,16 +95,27 @@
         if (u_mode > 2.5) base = mix(base,vec3(0.12,0.95,0.88),0.42);
         float faceFront = smoothstep(0.18,0.43,q.z);
         float eyeGlow = exp(-abs(q.y-0.54)*85.0) * exp(-abs(abs(q.x)-0.225)*23.0) * faceFront;
+        float iris = exp(-abs(q.y-0.54)*34.0) * exp(-abs(abs(q.x)-0.225)*52.0) * faceFront;
+        float pupil = exp(-abs(q.y-0.54)*24.0) * exp(-abs(abs(q.x)-0.225)*105.0) * faceFront;
+        float brow = exp(-abs(q.y-0.655)*34.0) * exp(-abs(abs(q.x)-0.225)*25.0) * faceFront;
+        float cheek = exp(-abs(q.y-0.22)*15.0) * exp(-abs(abs(q.x)-0.37)*17.0) * faceFront;
         float noseGlow = exp(-abs(q.x)*22.0) * exp(-abs(q.y-0.29)*28.0) * faceFront;
         float mouthMove = u_mode > 2.5 ? 0.025*sin(u_time*12.0) : 0.0;
         float mouthGlow = exp(-abs(q.y-(0.075+mouthMove))*95.0) * exp(-abs(q.x)*13.0) * faceFront;
         float hairEdge = smoothstep(0.2,0.9,q.y) * 0.12;
+        float hairStrands = (0.5+0.5*sin(q.x*92.0+q.y*31.0+sin(q.y*15.0)*3.0)) * smoothstep(0.18,0.72,q.y) * 0.12;
+        float collar = exp(-abs(q.y+0.78)*22.0) * smoothstep(0.15,0.8,abs(q.x)) * 0.22;
         color = base * (0.22 + diffuse*0.62) * bands * scan;
         color += vec3(0.15,0.65,1.0) * rim * 1.15;
-        color += vec3(0.22,0.9,1.0) * eyeGlow * 1.7;
+        color += vec3(0.22,0.9,1.0) * eyeGlow * 1.35;
+        color += vec3(0.55,0.9,1.0) * iris * 0.65;
+        color -= vec3(0.025,0.08,0.16) * pupil * 0.8;
+        color += vec3(0.72,0.48,1.0) * brow * 0.42;
+        color += vec3(0.18,0.55,1.0) * cheek * 0.24;
         color += vec3(0.48,0.65,1.0) * noseGlow * 0.34;
         color += vec3(0.35,0.9,1.0) * mouthGlow * (0.7 + 0.4*sin(u_time*8.0));
-        color += vec3(0.5,0.22,1.0) * hairEdge;
+        color += vec3(0.5,0.22,1.0) * (hairEdge + hairStrands);
+        color += vec3(0.1,0.72,0.95) * collar;
         color += vec3(0.04,0.3,0.75) * (0.4 + 0.3*sin(q.y*38.0+u_time*2.0));
         color *= 1.0 + 0.08*sin(u_time*2.2);
       }
@@ -156,7 +167,7 @@
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.25 : 1.6);
       width = Math.max(1, Math.round(rect.width * ratio));
       height = Math.max(1, Math.round(rect.height * ratio));
       if (canvas.width !== width || canvas.height !== height) {
