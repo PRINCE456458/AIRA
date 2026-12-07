@@ -103,9 +103,10 @@
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
     if (stage.tool === "research" || stage.tool === "writing") {
       const endpoint = stage.tool === "research" ? "/api/research" : "/api/write";
+      const stageContext = stage.task + (prior ? "\\n\\nEarlier workflow findings (verify before reuse): " + prior : "");
       const body = stage.tool === "research"
-        ? {query: workflow.goal.slice(0, 200)}
-        : {task:"article", tone:"friendly", length:"medium", topic:(workflow.goal + (prior ? "\\n\\nEarlier workflow findings: " + prior : "")).slice(0, 580)};
+        ? {query: stageContext.slice(0, 200)}
+        : {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)};
       fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
         .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
         .then(result => {
