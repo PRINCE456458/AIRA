@@ -447,7 +447,7 @@
         }
         botRow.classList.add("error");
         bubble.textContent = reason;
-        messages.pop();
+        if (isCurrentChat()) messages.pop();
         offerRetry();
         return;
       }
@@ -465,7 +465,7 @@
       if (!answer.trim()) {
         botRow.classList.add("error");
         bubble.textContent = "AIRA returned an empty answer. Please try again.";
-        messages.pop();
+        if (isCurrentChat()) messages.pop();
         offerRetry();
       } else {
         bubble.innerHTML = format(answer);
@@ -474,7 +474,7 @@
           messages.pop();
           offerRetry();
         } else {
-          messages.push({ role: "assistant", content: answer });
+          if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
           taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
           if (answer.includes("\n\n⚠ The answer was cut off:")) {
             botRow.classList.add("error");
@@ -483,6 +483,7 @@
         }
       }
     } catch (error) {
+      if (!isCurrentChat()) return;
       if (error.name === "AbortError") {
         if (answer) {
           answer += timedOut ? " (response timed out)" : " (stopped)";
@@ -497,7 +498,7 @@
           bubble.textContent = timedOut
             ? "AIRA did not finish responding within 45 seconds."
             : "Response stopped.";
-          messages.pop();
+          if (isCurrentChat()) messages.pop();
           if (timedOut) offerRetry();
         }
       } else {
