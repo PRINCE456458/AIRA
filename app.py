@@ -606,7 +606,7 @@ def adaptive_task_guidance(text, mode_id="aira"):
          "Treat this as a planning task. Convert the goal into realistic, prioritized actions, account for stated time and resource constraints, and include a simple first step. Avoid unrealistic promises."),
         ("troubleshooting", r"\b(not working|does not work|doesn't work|failed|failure|broken|issue|problem|fix|repair|why is|keeps crashing|not responding|error)\b",
          "Treat this as troubleshooting. Restate the symptom, separate facts from hypotheses, rank likely causes, and suggest the safest minimal diagnostic step before larger changes."),
-        ("comparison", r"\b(compare|comparison|versus|vs|pros and cons|better than)\b",
+        ("comparison", r"\b(compare|comparison|versus|vs|pros and cons|better than|difference between)\b",
          "Treat this as a comparison. Use consistent criteria, explain trade-offs, and make a conditional recommendation only when the user's priorities are clear."),
         ("research", r"\b(research|latest|current|today|recent|news|statistics|source|citation|policy|price|availability|release date)\b",
          "Treat this as factual research. Distinguish facts, assumptions, estimates and unknowns. Never invent citations or current details; state when current verification is needed."),
