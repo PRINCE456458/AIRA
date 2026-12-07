@@ -306,14 +306,23 @@
       const name = input("text", { maxlength: "40", placeholder: "What should Aira call you?" }); name.value = s.name;
       const modes = (K.app().state.modes || []).map((m) => [m.id, m.label]);
       const mode = select(modes.length ? modes : [["aira", "General"]], s.default_mode);
+      const length = select([["concise", "Concise"], ["balanced", "Balanced"], ["detailed", "Detailed"]], s.answer_length || "balanced");
+      const explanation = select([["simple", "Simple / beginner-friendly"], ["balanced", "Adaptive"], ["advanced", "Technical / advanced"]], s.explanation_style || "simple");
+      const format = select([["automatic", "Automatic"], ["bullets", "Bullet points"], ["paragraphs", "Paragraphs"], ["steps", "Numbered steps"]], s.response_format || "automatic");
       const mem = input("checkbox"); mem.checked = s.memory_on; const ml = el("label", "switch"); ml.append(mem, document.createTextNode(" Let Aira use my Memory in chats"));
       const msg = status(), save = button("Save settings", "primary");
       save.addEventListener("click", () => busy(save, "Saving...", async () => {
-        const res = await call("/api/settings", "PUT", { name: name.value, default_mode: mode.value, memory_on: mem.checked });
+        const res = await call("/api/settings", "PUT", {
+          name: name.value, default_mode: mode.value, memory_on: mem.checked,
+          answer_length: length.value, explanation_style: explanation.value, response_format: format.value
+        });
         if (!res.ok) { say(msg, res.data.error || "Could not save.", true); return; }
-        K.app().setMode(mode.value); say(msg, "Saved.");
+        K.app().setMode(mode.value); say(msg, "Preferences saved.");
       }));
-      c.append(el("p", "muted", "Logged in as " + (r.ok ? r.data.email : K.user())), field("Your name", name), field("Mode for new chats", mode), ml, save, msg);
+      c.append(el("p", "muted", "Logged in as " + (r.ok ? r.data.email : K.user())),
+        field("Your name", name), field("Mode for new chats", mode),
+        field("Answer length", length), field("Explanation style", explanation),
+        field("Response format", format), ml, save, msg);
       const d = card("Your data", "Download a copy of everything Aira has saved for you, or remove your local copy.");
       const exp = el("a", "ghost linkbtn", "Download my data (JSON)"); exp.href = "/api/export"; exp.download = "aira-my-data.json";
       const row = el("div", "row left"); row.append(exp, button("Clear the chat saved in this browser", "ghost", () => { K.app().newChat(); toast("Cleared"); }));
