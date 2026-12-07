@@ -192,7 +192,7 @@
           : { text: userMessage, photo: null, mode: modeSel.value, search: searchOn.checked && features.search, projectId: chatProject };
         messages = messages.slice(0, userIndex);
         rows.slice(userIndex).forEach((item) => item.remove());
-        persistMessageEdit();
+        saveLocal();
         ask(userMessage, request);
       });
       actions.appendChild(regenerate);
