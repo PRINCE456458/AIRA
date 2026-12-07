@@ -2770,3 +2770,6 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 }
 .drawer-export:hover, .drawer-export:focus-visible { border-color: var(--accent2); outline: none; }
 .chatsearch:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+
+.recovery-notice { display: block; margin: 5px auto; max-width: 720px; color: var(--accent); font-size: 12px; line-height: 1.4; }
+.recovery-notice[hidden] { display: none; }
