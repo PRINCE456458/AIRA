@@ -715,7 +715,7 @@ def turnstile_status():
 
 
 def verify_turnstile(data):
-    """Verify Cloudflare Turnstile tokens server-side. Missing/invalid config fails closed."""
+    """Verify Turnstile server-side; partial configuration fails closed, both keys absent leaves legacy limits active."""
     site_key = os.environ.get("TURNSTILE_SITE_KEY", "").strip()
     secret_key = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
     if not site_key and not secret_key:
