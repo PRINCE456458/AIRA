@@ -508,7 +508,7 @@
       }
     } finally {
       if (requestTimer) clearTimeout(requestTimer);
-      window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed" } }));
+      window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
       setBusy(false); controller = null; saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify();
     }
   }
