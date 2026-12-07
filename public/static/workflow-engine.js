@@ -3,20 +3,28 @@
   const $ = (s) => document.querySelector(s);
   const form = $("#form"), input = $("#input"), chat = $("#chat");
   const intel = $("#aira-intelligence");
-  if (!form || !input || !chat || !intel || $("#aira-workflow-engine")) return;
+  if (!form || !input || !chat || !intel) return;
 
   const HISTORY_KEY = "aira_workflow_history_v1";
-  const panel = document.createElement("section");
-  panel.id = "aira-workflow-engine";
-  panel.className = "aira-workflow";
-  panel.setAttribute("aria-label", "AIRA workflow engine");
-  panel.innerHTML = '<div class="aw-head"><div><span class="aw-kicker">AIRA WORKFLOW ENGINE</span><h3>Plan · Connect · Complete</h3><p>Break a multi-part goal into stages. Review each stage before it runs.</p></div><span class="aw-status" id="awStatus">IDLE</span></div>' +
-    '<label class="aw-label" for="awMission">YOUR WORKFLOW GOAL</label><textarea id="awMission" rows="2" maxlength="1200" placeholder="Example: Research beginner AI project ideas, compare the best options and create a learning roadmap."></textarea>' +
-    '<div class="aw-actions"><button type="button" id="awBuild">Build workflow</button><button type="button" id="awApprove" disabled>Approve plan</button></div>' +
-    '<div id="awPlan" class="aw-plan" hidden><div class="aw-plan-head"><b>WORKFLOW STAGES</b><span id="awCount"></span></div><ol id="awStages"></ol>' +
-    '<div class="aw-controls"><button type="button" id="awRun" disabled>Run next stage →</button><button type="button" id="awRunAll" disabled>Run all stages</button><button type="button" id="awPause" disabled>Pause</button><button type="button" id="awResume" hidden>Resume</button><button type="button" id="awRetry" hidden>Retry stage</button><button type="button" id="awCancel" disabled>Cancel workflow</button></div>' +
-    '<p class="aw-note" id="awNote" role="status">Review the stages, then approve the workflow.</p></div>' +
-    '<div class="aw-history"><b>RECENT WORKFLOWS</b><ol id="awHistory"></ol></div>';
+  // Reuse any earlier inline panel instead of aborting initialization.
+  // Move it to body so it cannot occupy space in the chat layout.
+  let panel = $("#aira-workflow-engine");
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.id = "aira-workflow-engine";
+    panel.className = "aira-workflow";
+    panel.setAttribute("aria-label", "AIRA workflow engine");
+    panel.innerHTML = '<div class="aw-head"><div><span class="aw-kicker">AIRA WORKFLOW ENGINE</span><h3>Plan · Connect · Complete</h3><p>Break a multi-part goal into stages. Review each stage before it runs.</p></div><span class="aw-status" id="awStatus">IDLE</span></div>' +
+      '<label class="aw-label" for="awMission">YOUR WORKFLOW GOAL</label><textarea id="awMission" rows="2" maxlength="1200" placeholder="Example: Research beginner AI project ideas, compare the best options and create a learning roadmap."></textarea>' +
+      '<div class="aw-actions"><button type="button" id="awBuild">Build workflow</button><button type="button" id="awApprove" disabled>Approve plan</button></div>' +
+      '<div id="awPlan" class="aw-plan" hidden><div class="aw-plan-head"><b>WORKFLOW STAGES</b><span id="awCount"></span></div><ol id="awStages"></ol>' +
+      '<div class="aw-controls"><button type="button" id="awRun" disabled>Run next stage →</button><button type="button" id="awRunAll" disabled>Run all stages</button><button type="button" id="awPause" disabled>Pause</button><button type="button" id="awResume" hidden>Resume</button><button type="button" id="awRetry" hidden>Retry stage</button><button type="button" id="awCancel" disabled>Cancel workflow</button></div>' +
+      '<p class="aw-note" id="awNote" role="status">Review the stages, then approve the workflow.</p></div>' +
+      '<div class="aw-history"><b>RECENT WORKFLOWS</b><ol id="awHistory"></ol></div>';
+  } else {
+    panel.classList.add("aira-workflow");
+    panel.setAttribute("aria-label", "AIRA workflow engine");
+  }
   panel.hidden = true;
   panel.setAttribute("aria-hidden", "true");
   const launcher = document.createElement("button");
