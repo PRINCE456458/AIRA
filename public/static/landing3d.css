@@ -16,3 +16,8 @@ nav a{margin-left:0}
 .reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}
 #tools .tool-group:nth-of-type(2){transition-delay:.06s}#tools .tool-group:nth-of-type(3){transition-delay:.12s}
 @media(prefers-reduced-motion:reduce){.reveal-on-scroll,.reveal-on-scroll.is-visible{opacity:1;transform:none;transition:none}}
+
+/* Accessible page reading progress, kept above the fixed navigation. */
+.scroll-progress{position:fixed;z-index:8;top:0;left:0;width:100%;height:3px;background:#ffffff12;pointer-events:none}
+.scroll-progress span{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));transform:scaleX(0);transform-origin:left center;will-change:transform;box-shadow:0 0 12px #8b5cf688}
+@media(prefers-reduced-motion:reduce){.scroll-progress span{box-shadow:none}}
