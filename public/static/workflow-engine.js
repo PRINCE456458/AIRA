@@ -52,19 +52,40 @@
     });
     if (!history.length) { const li = document.createElement("li"); li.textContent = "Completed and cancelled workflow summaries will appear here."; list.append(li); }
   }
+  function routeTool(value) {
+    const key = String(value || "").toLowerCase().replace(/[^a-z]/g, "");
+    if (/research|search|evidence/.test(key)) return "research";
+    if (/writing|studio|draft|document/.test(key)) return "writing";
+    if (/builder|build|app/.test(key)) return "builder";
+    if (/study|learn|coach/.test(key)) return "study";
+    return "chat";
+  }
+  function normalizeStages(source, goal) {
+    if (!Array.isArray(source)) return [];
+    return source.slice(0, 6).filter(x => x && typeof x === "object").map((x, i) => ({
+      name: clean(x.name || ("Stage " + (i + 1))).slice(0, 80),
+      tool: routeTool(x.tool),
+      task: clean(x.task).slice(0, 900),
+      status: ["pending", "running", "completed", "failed"].includes(x.status) ? x.status : "pending",
+      output: clean(x.output || ""),
+      depends_on: i ? [i - 1] : [],
+      success_criteria: clean(x.success_criteria || "Return a usable result, state limitations and do not claim unperformed actions.").slice(0, 240)
+    })).filter(x => x.name && x.task);
+  }
   function makeStages(goal) {
     const t = goal.toLowerCase();
-    const research = /research|latest|current|compare|options|sources|facts|ideas/.test(t);
-    const writing = /write|draft|report|presentation|roadmap|plan|document|summary|proposal/.test(t);
-    const build = /build|create|develop|website|app|prototype|code|project/.test(t);
-    const study = /learn|study|exam|revision|practice|course/.test(t);
+    const research = /research|latest|current|compare|options|sources|facts|ideas|review|analyse|analyze/.test(t);
+    const writing = /write|draft|report|presentation|roadmap|plan|document|summary|proposal|create a post/.test(t);
+    const build = /build|create|develop|website|app|prototype|code|project|implement/.test(t);
+    const study = /learn|study|exam|revision|practice|course|teach|explain/.test(t);
     const stages = [];
-    if (research) stages.push({name:"Research & evidence", tool:"Research", task:"Find reliable information relevant to the goal. Separate verified facts from assumptions, compare sources and note uncertainty."});
-    if (build) stages.push({name:"Design the solution", tool:"AIRA Chat / App Builder", task:"Turn the goal and previous findings into a clear solution design, requirements and an implementation outline. Do not claim to have changed files or deployed anything."});
-    if (study) stages.push({name:"Learning breakdown", tool:"Study Planner", task:"Create a beginner-friendly learning sequence with concepts, practice and review checkpoints."});
-    if (writing) stages.push({name:"Create the deliverable", tool:"Aira Studio", task:"Prepare the requested written deliverable using the goal and previous stage results. Make it ready to use."});
-    stages.push({name:"Review & quality check", tool:"AIRA Chat", task:"Review all previous stage results against the original goal. Identify gaps, correct inconsistencies and provide a concise final deliverable with next actions."});
-    return stages.slice(0, 5);
+    if (research) stages.push({name:"Research & evidence", tool:"research", task:"Find reliable information relevant to the goal. Separate verified facts from assumptions, compare sources and note uncertainty."});
+    if (build) stages.push({name:"Build specification", tool:"builder", task:"Turn the goal and previous findings into a clear solution and create a safe, self-contained prototype where appropriate. Do not claim deployment or file changes."});
+    if (study) stages.push({name:"Learning breakdown", tool:"study", task:"Create a beginner-friendly learning module with concepts, a worked example, practice and self-check questions."});
+    if (writing) stages.push({name:"Create the deliverable", tool:"writing", task:"Prepare the requested written deliverable using the goal and previous stage results. Make it ready to use."});
+    if (!stages.length) stages.push({name:"Understand & solve", tool:"chat", task:"Break the goal into clear requirements and produce the requested solution, explaining assumptions."});
+    stages.push({name:"Review & quality check", tool:"chat", task:"Review every previous result against the original goal. Identify gaps, correct inconsistencies and provide a concise final deliverable with next actions."});
+    return normalizeStages(stages.slice(0, 5), goal);
   }
   function draw() {
     const list = $id("awStages"); list.replaceChildren();
@@ -73,7 +94,7 @@
       const head = document.createElement("div"); head.className = "aw-stage-head";
       const name = document.createElement("b"); name.textContent = (i + 1) + ". " + stage.name;
       const status = document.createElement("span"); status.textContent = stage.status.toUpperCase();
-      const tool = document.createElement("small"); tool.textContent = stage.tool;
+      const tool = document.createElement("small"); tool.textContent = "AIRA " + String(stage.tool || "chat").toUpperCase() + (stage.depends_on && stage.depends_on.length ? " · depends on previous stage" : " · first stage");
       head.append(name, status); li.append(head, tool); if (stage.output) { const preview = document.createElement("p"); preview.className = "aw-stage-output"; preview.textContent = stage.output.slice(0, 420) + (stage.output.length > 420 ? "…" : ""); li.append(preview); } list.append(li);
     });
     $id("awCount").textContent = workflow.stages.filter(x => x.status === "completed").length + " / " + workflow.stages.length + " complete";
@@ -95,8 +116,8 @@
     try {
       const response=await fetch("/api/workflows",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({goal})});
       const data=await response.json().catch(()=>({}));
-      if(response.ok && Array.isArray(data.stages)){serverWorkflowId=data.id;workflow={id:data.id,title:data.title,goal:data.goal,stages:data.stages,approved:false,status:"awaiting approval",current:-1};}
-      else if(response.status===401){serverWorkflowId=null;workflow={id:Date.now().toString(36),title:goal.slice(0,90),goal,stages:makeStages(goal).map(x=>({...x,status:"pending",output:""})),approved:false,status:"awaiting approval",current:-1};}
+      if(response.ok && Array.isArray(data.stages)){const normalized=normalizeStages(data.stages,goal);if(normalized.length<2){note("AIRA returned an incomplete plan. Please simplify the goal and try again.");return;}serverWorkflowId=data.id;workflow={id:data.id,title:data.title,goal:data.goal,stages:normalized,approved:false,status:"awaiting approval",current:-1};}
+      else if(response.status===401){serverWorkflowId=null;workflow={id:Date.now().toString(36),title:goal.slice(0,90),goal,stages:makeStages(goal),approved:false,status:"awaiting approval",current:-1};}
       else {note(data.error||"Could not create a server workflow.");return;}
       draw();note(serverWorkflowId?"AI-generated plan saved to your account. Review it, then approve.":"Guest mode: local fallback plan ready; sign in for AI planning and cloud history.");
     } catch(_){note("Could not reach the server. Check your connection.");}
@@ -114,6 +135,8 @@
     const index = workflow.stages.findIndex(x => x.status !== "completed");
     if (index < 0) return;
     const stage = workflow.stages[index];
+    const unmet = (stage.depends_on || []).filter(dep => !workflow.stages[dep] || workflow.stages[dep].status !== "completed" || !workflow.stages[dep].output);
+    if (unmet.length) { note("This stage is waiting for verified output from the previous stage."); return; }
     if (stage.status === "failed") { note("Retry the failed stage first."); return; }
     workflow.current = index; stage.status = "running"; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"running",stage_index:index,stage_status:"running"})}).catch(()=>{}); running = true; awaiting = true; workflow.status = "running";
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
@@ -124,7 +147,7 @@
       const endpoint = toolName === "builder" || toolName === "study" ? "/api/workflow-stage" : (toolName === "research" ? "/api/research" : "/api/write");
       const stageContext = "Original goal: " + workflow.goal + "\nStage task: " + stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
       const body = toolName === "research"
-        ? {query: (workflow.goal.slice(0, 125) + " " + stage.task.slice(0, 75)).trim().slice(0, 200)}
+        ? {query: (workflow.goal + "\\nStage task: " + stage.task + (prior ? "\\nPrevious findings to verify: " + prior : "")).slice(0, 2000)}
         : toolName === "writing"
           ? {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)}
           : {tool:toolName, goal:workflow.goal, task:stage.task, context:prior.slice(0, 4500)};
@@ -191,7 +214,7 @@
     const local = history.find(x => x.id === id);
     if (local && !/^[a-f0-9]{16}$/.test(id) && Array.isArray(local.stages)) {
       serverWorkflowId = null;
-      workflow = {id:local.id,title:local.title,goal:local.goal || local.title,stages:local.stages.map(x=>({...x})),approved:!!local.approved,status:local.status || "approved",current:local.stages.findIndex(x=>x.status==="running")};
+      workflow = {id:local.id,title:local.title,goal:local.goal || local.title,stages:normalizeStages(local.stages,local.goal || local.title),approved:!!local.approved,status:local.status || "approved",current:local.stages.findIndex(x=>x.status==="running")};
       running=false; awaiting=false; paused=workflow.status==="paused"; $id("awMission").value=workflow.goal; draw();
       note("Guest workflow restored from this browser. Cloud sync is available after sign-in."); return;
     }
@@ -200,7 +223,7 @@
       const data=await response.json().catch(()=>({}));
       if(!response.ok || !Array.isArray(data.stages)){note(data.error||"Could not restore this workflow.");return;}
       serverWorkflowId=data.id;
-      workflow={id:data.id,title:data.title,goal:data.goal,stages:data.stages,approved:["approved","running","paused","needs attention"].includes(data.status),status:data.status,current:data.stages.findIndex(x=>x.status==="running")};
+      workflow={id:data.id,title:data.title,goal:data.goal,stages:normalizeStages(data.stages,data.goal),approved:["approved","running","paused","needs attention"].includes(data.status),status:data.status,current:data.stages.findIndex(x=>x.status==="running")};
       running=false;awaiting=false;paused=data.status==="paused";
       $id("awMission").value=data.goal;draw();note("Saved workflow restored. Review its progress and continue.");
     } catch (_) { note("Could not load the saved workflow."); }
