@@ -33,3 +33,9 @@ nav a[aria-current="location"]::after{content:"";display:block;height:2px;margin
 .back-to-top:hover{background:linear-gradient(120deg,var(--p),var(--p2))}
 @media(max-width:700px){.back-to-top{right:15px;bottom:calc(15px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.back-to-top{transition:none}}
+
+
+/* Search and filter the public tool directory. */
+.tool-search{width:min(680px,88vw);margin:28px auto 12px;position:relative;z-index:2}.tool-search label{display:block;margin-bottom:8px;color:var(--tx);font-size:.9rem;font-weight:600}.tool-search input{width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--line);border-radius:13px;background:#110c1f;color:var(--tx);font:inherit;outline:none;box-shadow:0 8px 28px #0003}.tool-search input::placeholder{color:#897da9}.tool-search input:focus{border-color:var(--p);box-shadow:0 0 0 3px #8b5cf633}.tool-search p,.tool-search-empty{margin-top:9px;color:var(--mut);font-size:.82rem}.tool-search-empty{text-align:center;padding:24px}.tool-group[hidden],.card[hidden],.tool-search-empty[hidden]{display:none!important}
+@media(max-width:700px){.tool-search{width:100%;margin:22px auto 10px}.tool-search input{min-height:46px}}
+@media(prefers-reduced-motion:reduce){.tool-search input{scroll-behavior:auto}}
