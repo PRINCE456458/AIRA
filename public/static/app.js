@@ -376,7 +376,7 @@
     lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
-    const sendList = messages.slice(-16).map((m) => ({ role: m.role, content: m.content }));
+    const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
     sendList[sendList.length - 1].content = text;
     const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
     const userRow = userBubble.parentElement;
