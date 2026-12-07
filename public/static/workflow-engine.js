@@ -31,7 +31,24 @@
       const li = document.createElement("li");
       const title = document.createElement("button"); title.type = "button"; title.textContent = item.title; title.addEventListener("click", () => restoreWorkflow(item.id));
       const status = document.createElement("b"); status.textContent = item.status;
-      li.append(title, status); list.append(li);
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Delete";
+      remove.setAttribute("aria-label", "Delete workflow " + item.title);
+      remove.addEventListener("click", async (event) => {
+        event.preventDefault(); event.stopPropagation();
+        if (item.id && /^[a-f0-9]{16}$/.test(item.id)) {
+          try {
+            const response = await fetch("/api/workflows/" + item.id, {method:"DELETE",credentials:"same-origin"});
+            if (!response.ok) { note("Could not delete this saved workflow. Sign in and try again."); return; }
+          } catch (_) { note("Could not reach the server to delete this workflow."); return; }
+        }
+        const index = history.findIndex(x => x.id === item.id);
+        if (index >= 0) history.splice(index, 1);
+        if (serverWorkflowId === item.id) { serverWorkflowId = null; workflow = null; running = false; awaiting = false; autoRun = false; }
+        saveHistory(); renderHistory();
+        if (workflow) draw(); else { $id("awPlan").hidden = true; $id("awStatus").textContent = "IDLE"; }
+        note("Workflow removed from history.");
+      });
+      li.append(title, status, remove); list.append(li);
     });
     if (!history.length) { const li = document.createElement("li"); li.textContent = "Completed and cancelled workflow summaries will appear here."; list.append(li); }
   }
