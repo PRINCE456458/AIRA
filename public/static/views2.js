@@ -323,7 +323,7 @@
 
       // Security Center: show only server-confirmed protection state and offer account-wide revocation.
       const security = card("Security Center", "Review AIRA's account protections and sign out every active session.");
-      const protection = await call("/api/auth/protection");
+      const posture = await call("/api/security/status");
       const checks = el("div", "security-check-list");
       const addCheck = (label, detail, active) => {
         const item = el("div", "security-check");
@@ -334,13 +334,26 @@
         item.append(dot, copy);
         checks.appendChild(item);
       };
-      addCheck("Secure account sessions", "Session cookies are HttpOnly and protected with SameSite settings.", true);
-      addCheck("Failed-login protection", "Repeated incorrect passwords trigger a temporary sign-in pause.", true);
-      addCheck("Cross-site request checks", "Browser write requests are checked against their origin.", true);
-      addCheck("Cloudflare Turnstile", protection.ok && protection.data.turnstile_enabled
-        ? "Bot verification is enabled on sign-in and account endpoints."
-        : "Not enabled yet. The site owner must configure both Turnstile keys in Vercel.",
-        !!(protection.ok && protection.data.turnstile_enabled));
+      if (!posture.ok) {
+        addCheck("Security status unavailable", posture.data.error || "Could not load your account security status.", false);
+      } else {
+        const p = posture.data;
+        addCheck("Secure account sessions",
+          "HttpOnly: " + (p.session_cookie.httponly ? "Yes" : "No") +
+          " · Secure: " + (p.session_cookie.secure ? "Yes" : "No") +
+          " · SameSite: " + p.session_cookie.same_site, !!(p.session_cookie.httponly && p.session_cookie.secure));
+        addCheck("Failed-login protection",
+          p.failed_login_lockout.enabled
+            ? "Temporary pause after " + p.failed_login_lockout.threshold + " failed attempts within 15 minutes."
+            : "Not enabled.", !!p.failed_login_lockout.enabled);
+        addCheck("Cross-site request checks", p.cross_site_write_checks ? "Cross-site browser writes are rejected." : "Not enabled.", !!p.cross_site_write_checks);
+        addCheck("Security response headers", p.security_headers ? "Content Security Policy and browser security headers are active." : "Not enabled.", !!p.security_headers);
+        addCheck("Request size limit", p.request_size_limit_bytes ? "Maximum request size: " + Math.round(p.request_size_limit_bytes / 1024 / 1024) + " MB." : "No request size limit reported.", !!p.request_size_limit_bytes);
+        addCheck("Cloudflare Turnstile",
+          p.turnstile_enabled ? "Bot verification is enabled on authentication endpoints." : "Not enabled yet. Configure both Turnstile keys in Vercel.",
+          !!p.turnstile_enabled);
+        addCheck("Active sessions", "Your account currently has " + p.session_count + " active session(s).", true);
+      }
       const sessionMsg = status();
       const revoke = button("Sign out all devices", "danger", async () => {
         if (!confirm("Sign out AIRA on every device, including this one? You will need to log in again.")) return;
