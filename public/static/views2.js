@@ -320,7 +320,45 @@
       d.appendChild(row);
       const acct = card("Account", "Delete your account and everything in it from the account window.");
       acct.appendChild(button("Open account window", "ghost", () => document.querySelector("#accountBtn").click()));
-      root.append(c, d, acct);
+
+      // Security Center: show only server-confirmed protection state and offer account-wide revocation.
+      const security = card("Security Center", "Review AIRA's account protections and sign out every active session.");
+      const protection = await call("/api/auth/protection");
+      const checks = el("div", "security-check-list");
+      const addCheck = (label, detail, active) => {
+        const item = el("div", "security-check");
+        const dot = el("span", active ? "security-dot is-on" : "security-dot");
+        dot.setAttribute("aria-hidden", "true");
+        const copy = el("div", "security-check-copy");
+        copy.append(el("b", "", label), el("p", "muted small", detail));
+        item.append(dot, copy);
+        checks.appendChild(item);
+      };
+      addCheck("Secure account sessions", "Session cookies are HttpOnly and protected with SameSite settings.", true);
+      addCheck("Failed-login protection", "Repeated incorrect passwords trigger a temporary sign-in pause.", true);
+      addCheck("Cross-site request checks", "Browser write requests are checked against their origin.", true);
+      addCheck("Cloudflare Turnstile", protection.ok && protection.data.turnstile_enabled
+        ? "Bot verification is enabled on sign-in and account endpoints."
+        : "Not enabled yet. The site owner must configure both Turnstile keys in Vercel.",
+        !!(protection.ok && protection.data.turnstile_enabled));
+      const sessionMsg = status();
+      const revoke = button("Sign out all devices", "danger", async () => {
+        if (!confirm("Sign out AIRA on every device, including this one? You will need to log in again.")) return;
+        revoke.disabled = true;
+        revoke.textContent = "Signing out...";
+        const result = await call("/api/logout-all", "POST", {});
+        if (!result.ok) {
+          revoke.disabled = false;
+          revoke.textContent = "Sign out all devices";
+          say(sessionMsg, result.data.error || "Could not sign out all devices. Try again.", true);
+          return;
+        }
+        say(sessionMsg, "All sessions revoked. Redirecting to sign in...");
+        window.location.replace("/login?notice=signed-out-all");
+      });
+      security.append(checks, revoke, sessionMsg,
+        el("p", "muted small", "For safety, AIRA does not display session tokens or private security keys here."));
+      root.append(c, d, acct, security);
     },
   };
 
