@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/landing3d.css?v=20261207-tool-search">
+<link rel="stylesheet" href="/static/landing3d.css?v=20261207-tool-filters">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script defer src="/static/landing3d.js?v=20261207-tool-search"></script>
+<script defer src="/static/landing3d.js?v=20261207-tool-filters"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -26,7 +26,7 @@
 <main id="main">
 <section id="hero"><div class="copy"><span class="tag">✦ Free to use · Your personal AI studio</span><h1>Meet <span>Aira</span>,<br>your AI creative studio</h1><p class="lead">Chat, write, design images, research and organise your projects — all in one place, with an assistant that helps turn ideas into action.</p><a class="btn" href="/chat">Start chatting</a><a class="btn ghost" href="#tools">Explore tools</a></div><div class="hero-hint">SCROLL TO EXPLORE ↓</div></section>
 <section id="tools"><div class="copy"><span class="tag">Everything in one studio</span><h2>One assistant, <span>many powers</span></h2><p class="lead">Pick a tool and Aira gets to work. Every tool opens in its own page.</p></div>
-<div class="tool-search"><label for="toolSearch">Find a tool</label><input id="toolSearch" type="search" placeholder="Search chat, research, planner…" autocomplete="off" aria-describedby="toolSearchStatus"><p id="toolSearchStatus" role="status" aria-live="polite">Showing all 25 tools</p></div><p id="toolSearchEmpty" class="tool-search-empty" hidden>No matching tools. Try another search.</p>
+<div class="tool-search"><label for="toolSearch">Find a tool</label><input id="toolSearch" type="search" placeholder="Search chat, research, planner…" autocomplete="off" aria-describedby="toolSearchStatus"><div class="tool-filters" role="group" aria-label="Filter tools by category"><button type="button" class="tool-filter active" data-filter="all" aria-pressed="true">All</button><button type="button" class="tool-filter" data-filter="create" aria-pressed="false">Create &amp; Build</button><button type="button" class="tool-filter" data-filter="learn" aria-pressed="false">Learn &amp; Explore</button><button type="button" class="tool-filter" data-filter="organise" aria-pressed="false">Organise</button></div><p id="toolSearchStatus" role="status" aria-live="polite">Showing all 25 tools</p></div><p id="toolSearchEmpty" class="tool-search-empty" hidden>No matching tools. Try another search.</p>
 <div class="tool-group"><h3>Create &amp; Build</h3><div class="grid">
 <a class="card" href="/chat"><i>💬</i><h3>AI Chat</h3><p>Ask anything and get clear answers.</p></a>
 <a class="card" href="/writing"><i>✍️</i><h3>Writing Studio</h3><p>Essays, emails, captions and rewriting.</p></a>
