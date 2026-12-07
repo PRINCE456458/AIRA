@@ -2751,3 +2751,22 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 .answer-rating button:disabled { opacity: .55; cursor: default; }
 .answer-rating[data-submitted] button { opacity: .4; }
 .answer-rating[data-submitted] button.selected { opacity: 1; background: rgba(139,92,246,.2); border-color: var(--accent2); }
+
+
+/* Saved conversation management */
+.chatlist li { align-items: stretch; }
+.chatlist .rename, .chatlist .del {
+  flex: 0 0 34px; width: 34px; min-width: 34px;
+  border-radius: 9px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.chatlist .rename:hover { color: var(--text); border-color: var(--accent2); }
+.chatlist .rename:disabled { opacity: .5; }
+.drawer-export {
+  width: 100%; margin: 8px 0; padding: 9px 11px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(139,92,246,.08); color: var(--text);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.drawer-export:hover, .drawer-export:focus-visible { border-color: var(--accent2); outline: none; }
+.chatsearch:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
