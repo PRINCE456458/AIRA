@@ -48,16 +48,24 @@
 
   // ---------- small helpers ----------
   async function api(path, method, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch(path, {
         method: method || "GET",
-        headers: body ? { "Content-Type": "application/json" } : {},
-        body: body ? JSON.stringify(body) : undefined,
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: controller.signal,
+        headers: { "Accept": "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, status: res.status, data };
     } catch (e) {
-      return { ok: false, status: 0, data: { error: "Could not reach the server. Check your internet." } };
+      const timedOut = e && e.name === "AbortError";
+      return { ok: false, status: timedOut ? 408 : 0, data: { error: timedOut ? "AIRA took too long to respond. Please try again." : "Could not reach AIRA. Check your internet connection." } };
+    } finally {
+      clearTimeout(timeout);
     }
   }
   function readPrefs() { try { return JSON.parse(localStorage.getItem(PREFS) || "{}") || {}; } catch (e) { return {}; } }
