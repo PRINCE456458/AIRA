@@ -24,7 +24,7 @@
   let workflow = null, running = false, paused = false, awaiting = false;
 
   const saveHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-8))); } catch (_) {} };
-  const clean = (s) => String(s || "").replace(/[<>]/g, "").trim().slice(0, 1200);
+  const clean = (s) => String(s || "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").trim().slice(0, 1200);
   function renderHistory() {
     const list = $id("awHistory"); list.replaceChildren();
     history.slice(-4).reverse().forEach(item => {
