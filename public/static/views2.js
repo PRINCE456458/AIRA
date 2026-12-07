@@ -310,10 +310,14 @@
       const explanation = select([["simple", "Simple / beginner-friendly"], ["balanced", "Adaptive"], ["advanced", "Technical / advanced"]], s.explanation_style || "simple");
       const format = select([["automatic", "Automatic"], ["bullets", "Bullet points"], ["paragraphs", "Paragraphs"], ["steps", "Numbered steps"]], s.response_format || "automatic");
       const mem = input("checkbox"); mem.checked = s.memory_on; const ml = el("label", "switch"); ml.append(mem, document.createTextNode(" Let Aira use my Memory in chats"));
+      const learn = input("checkbox"); learn.checked = s.feedback_learning === true;
+      const ll = el("label", "switch");
+      ll.append(learn, document.createTextNode(" Let Aira use my answer ratings to adapt future replies"));
+      const learnNote = el("p", "muted small", "Optional and off by default. Aira uses only your thumbs-up/down totals by chat mode after at least 3 ratings. Message text, chat IDs and message positions are not stored with these ratings. Ratings are kept for up to 90 days.");
       const msg = status(), save = button("Save settings", "primary");
       save.addEventListener("click", () => busy(save, "Saving...", async () => {
         const res = await call("/api/settings", "PUT", {
-          name: name.value, default_mode: mode.value, memory_on: mem.checked,
+          name: name.value, default_mode: mode.value, memory_on: mem.checked, feedback_learning: learn.checked,
           answer_length: length.value, explanation_style: explanation.value, response_format: format.value
         });
         if (!res.ok) { say(msg, res.data.error || "Could not save.", true); return; }
@@ -322,7 +326,7 @@
       c.append(el("p", "muted", "Logged in as " + (r.ok ? r.data.email : K.user())),
         field("Your name", name), field("Mode for new chats", mode),
         field("Answer length", length), field("Explanation style", explanation),
-        field("Response format", format), ml, save, msg);
+        field("Response format", format), ml, ll, learnNote, save, msg);
       const d = card("Your data", "Download a copy of everything Aira has saved for you, or remove your local copy.");
       const exp = el("a", "ghost linkbtn", "Download my data (JSON)"); exp.href = "/api/export"; exp.download = "aira-my-data.json";
       const row = el("div", "row left"); row.append(exp, button("Clear the chat saved in this browser", "ghost", () => { K.app().newChat(); toast("Cleared"); }));
