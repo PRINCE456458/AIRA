@@ -707,6 +707,38 @@ def current_user():
         ).fetchone()
 
 
+def turnstile_status():
+    """Public widget config only; the secret key never leaves the server."""
+    site_key = os.environ.get("TURNSTILE_SITE_KEY", "").strip()
+    secret_key = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+    return bool(site_key and secret_key), site_key if site_key and secret_key else ""
+
+
+def verify_turnstile(data):
+    """Verify Cloudflare Turnstile tokens server-side. Missing/invalid config fails closed."""
+    site_key = os.environ.get("TURNSTILE_SITE_KEY", "").strip()
+    secret_key = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+    if not site_key and not secret_key:
+        return None  # Existing login protections remain active until the owner enables Turnstile.
+    if not site_key or not secret_key:
+        return "Security verification is not configured correctly. Please contact the site owner."
+    token = data.get("turnstile_token", "") if isinstance(data, dict) else ""
+    if not isinstance(token, str) or not token or len(token) > 2048:
+        return "Complete the security check, then try again."
+    try:
+        reply = requests.post(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            data={"secret": secret_key, "response": token, "remoteip": request.remote_addr or ""},
+            timeout=(3, 6),
+        )
+        result = reply.json() if reply.status_code == 200 else {}
+    except (requests.exceptions.RequestException, ValueError):
+        return "Security check is temporarily unavailable. Please try again."
+    if not result.get("success"):
+        return "Security check expired or failed. Please complete it again."
+    return None
+
+
 def too_many(key, limit, seconds):
     """True when this key already tried `limit` times in the last `seconds`. Otherwise records the try."""
     now = time.time()
@@ -738,8 +770,18 @@ def credentials():
     return email, password if isinstance(password, str) else ""
 
 
+@app.get("/api/auth/protection")
+def auth_protection():
+    enabled, site_key = turnstile_status()
+    return jsonify(turnstile_enabled=enabled, site_key=site_key), 200, {"Cache-Control": "no-store"}
+
+
 @app.post("/api/signup")
 def signup():
+    data = request.get_json(silent=True) or {}
+    security_error = verify_turnstile(data)
+    if security_error:
+        return jsonify(error=security_error), 403
     if not auth_google.password_login_enabled():
         return jsonify(error="Please use Continue with Google to log in."), 403
     email, password = credentials()
@@ -762,6 +804,10 @@ def signup():
 
 @app.post("/api/login")
 def login():
+    data = request.get_json(silent=True) or {}
+    security_error = verify_turnstile(data)
+    if security_error:
+        return jsonify(error=security_error), 403
     if not auth_google.password_login_enabled():
         return jsonify(error="Please use Continue with Google to log in."), 403
     email, password = credentials()
@@ -815,6 +861,9 @@ def send_login_notice(email):
 @app.post("/api/phone/send")
 def phone_send():
     data = request.get_json(silent=True) or {}
+    security_error = verify_turnstile(data)
+    if security_error:
+        return jsonify(error=security_error), 403
     raw = str(data.get("phone", ""))[:24]
     digits = re.sub(r"\D", "", raw)
     if len(digits) == 10:
@@ -843,6 +892,9 @@ def phone_send():
 @app.post("/api/phone/verify")
 def phone_verify():
     data = request.get_json(silent=True) or {}
+    security_error = verify_turnstile(data)
+    if security_error:
+        return jsonify(error=security_error), 403
     raw = str(data.get("phone", ""))[:24]
     digits = re.sub(r"\D", "", raw)
     if len(digits) == 10:
@@ -1630,6 +1682,20 @@ def safety_headers(response):
         "frame-ancestors 'none'; "
         "form-action 'self'"
     ))
+    # Turnstile is loaded only on the login page; other app routes keep a self-only CSP.
+    if request.path == "/login":
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "img-src 'self' data: https://*.googleusercontent.com; "
+            "style-src 'self'; "
+            "script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; "
+            "connect-src 'self' https://challenges.cloudflare.com; "
+            "font-src 'self'; "
+            "frame-src 'self' https://challenges.cloudflare.com; "
+            "base-uri 'none'; "
+            "frame-ancestors 'none'; "
+            "form-action 'self'"
+        )
     # The public 3D landing page intentionally loads a pinned Three.js build
     # and Google Fonts. Keep these exceptions limited to the two landing routes;
     # the authenticated workspace retains the stricter self-only policy.
