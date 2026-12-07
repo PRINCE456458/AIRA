@@ -315,7 +315,7 @@
       const stopButton = page.querySelector("#holoStop");
       const sendButton = page.querySelector("#holoSend");
       const conversation = [];
-      let interviewMode = false, sending = false, recognition = null, listening = false;
+      let interviewMode = false, sending = false, recognition = null, listening = false, requestController = null;
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const setTalkStatus = value => { talkStatus.textContent = value; };
       const addLine = (role, value) => {
@@ -364,7 +364,10 @@
         conversation.push({role:"user",content:question});
         if (conversation.length > 12) conversation.splice(0, conversation.length - 12);
         const answerLine = addLine("assistant", "AIRA is thinking…");
-        sending = true; sendButton.disabled = true; micButton.disabled = true;
+        sending = true; requestController = new AbortController();
+        const requestTimeout = window.setTimeout(() => { if (requestController) requestController.abort(); }, 60000);
+        sendButton.disabled = true; micButton.disabled = true;
+        stopButton.hidden = false; stopButton.disabled = false; stopButton.textContent = "Stop response";
         setTalkStatus("THINKING");
         stateLabel.textContent = "Thinking";
         if (renderer) renderer.setMode(2);
@@ -372,6 +375,8 @@
           const response = await fetch("/api/chat", {
             method:"POST",
             headers:{"Content-Type":"application/json"},
+            signal:requestController.signal,
+            cache:"no-store",
             body:JSON.stringify({
               mode:"aira",
               messages: interviewMode
@@ -405,11 +410,19 @@
             if (renderer) renderer.setMode(0);
           }
         } catch (error) {
-          answerLine.textContent = error.message || "Connection problem. Please try again.";
-          setTalkStatus("CONNECTION ISSUE");
+          if (error && error.name === "AbortError") {
+            answerLine.textContent = answerLine.textContent === "AIRA is thinking…" ? "Response stopped." : answerLine.textContent + "\\n\\n(Response stopped.)";
+            setTalkStatus("RESPONSE STOPPED");
+          } else {
+            answerLine.textContent = error.message || "Connection problem. Please try again.";
+            setTalkStatus("CONNECTION ISSUE");
+          }
           if (renderer) renderer.setMode(0);
         } finally {
+          window.clearTimeout(requestTimeout);
+          requestController = null;
           sending = false; sendButton.disabled = false; micButton.disabled = false;
+          stopButton.hidden = true; stopButton.disabled = false; stopButton.textContent = "Stop AIRA speaking";
           chatInput.focus();
         }
       }
@@ -419,7 +432,18 @@
         chatInput.value = "";
         askAira(value);
       });
-      stopButton.addEventListener("click", stopSpeaking);
+      stopButton.addEventListener("click", () => {
+        if (sending && requestController) {
+          setTalkStatus("STOPPING RESPONSE");
+          stopButton.disabled = true;
+          requestController.abort();
+          return;
+        }
+        stopSpeaking();
+        setTalkStatus("READY");
+        stateLabel.textContent = "Idle";
+        if (renderer) renderer.setMode(0);
+      });
       interviewButton.addEventListener("click", () => {
         interviewMode = !interviewMode;
         interviewButton.classList.toggle("active", interviewMode);
