@@ -67,6 +67,8 @@
         <button id="verifyOtp" class="auth-primary" type="submit" hidden>Verify &amp; log in</button>
       </form>
 
+      <div id="turnstileWidget" class="turnstile-widget" hidden></div>
+      <p id="securityStatus" class="security-status" role="status" aria-live="polite"></p>
       <button id="passwordToggle" class="text-action" type="button">Log in with email and password</button>
       <form id="passwordForm" hidden novalidate>
         <label for="passwordEmail">Email address</label>
@@ -81,6 +83,6 @@
     <div class="auth-bottom"><a href="/">← Back to AIRA</a><span>Secure sign-in</span></div>
   </section>
 </main>
-<script src="/static/login.js?v=aira-auth-2"></script>
+<script src="/static/login.js?v=aira-auth-3"></script>
 </body>
 </html>
