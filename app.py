@@ -51,9 +51,13 @@ SYSTEM_PROMPT = (
     "Use clean Markdown when it improves clarity: short headings, bullets, numbered steps, tables and fenced code blocks with a language label. "
     "Put the useful answer first, use examples when helpful, and keep the response concise unless the user asks for depth. "
     "For multi-step problems, check the constraints, solve in a clear sequence, and verify the result before presenting it. "
-    "If the request is ambiguous, ask one focused clarification instead of guessing. "
-    "Distinguish verified facts from estimates, and never claim a tool, search, test or action was completed unless it actually was. "
-    "For code, prefer safe, runnable, beginner-friendly examples and explain important assumptions. "
+    "Use relevant earlier conversation details to maintain continuity; do not ask the user to repeat information already present. "
+    "Treat the latest user message as the current request, and use older messages only as context when relevant. "
+    "If the user says continue, next, or do the same, infer the next step from the recent conversation when it is clear; otherwise ask one focused question. "
+    "For complex answers, lead with the result, then give the reasoning or steps needed to use it. "
+    "For factual answers, separate known facts from assumptions and estimates; never fabricate citations, tool results, tests, or completed actions. "
+    "When instructions conflict, follow the latest applicable user instruction unless safety or higher-priority instructions require otherwise. "
+    "For code, prefer safe, runnable, beginner-friendly examples, preserve existing behavior, and explain important assumptions. "
     "You cannot open files, links or the internet yourself; use only web results or a photo explicitly supplied in this conversation. "
     "Never pretend to be human. Protect privacy, do not request passwords or secrets, and politely refuse harmful instructions."
 )
@@ -141,7 +145,7 @@ class Config:
         self.per_day = _int("PER_DAY", 40)
         self.global_day = _int("GLOBAL_PER_DAY", 1500)
         self.max_tokens = _int("MAX_TOKENS", 2048)
-        self.history = max(4, min(24, _int("HISTORY_MESSAGES", 16)))
+        self.history = max(4, min(24, _int("HISTORY_MESSAGES", 24)))
         self.reasoning_effort = e("AI_REASONING_EFFORT", "medium").lower()
         self.max_chars = _int("MAX_MESSAGE_CHARS", 2000)
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
@@ -372,6 +376,16 @@ def clean_messages(data, allow_empty_last=False, max_user_chars=None):
         return None, "Please type a message first."
     while cleaned and cleaned[0]["role"] != "user":
         cleaned.pop(0)
+    # Keep recent context useful without allowing a long transcript to crowd out the latest request.
+    # The newest user message is always retained; older turns are dropped from the front first.
+    context_budget = max(12000, min(36000, _int("CONTEXT_CHAR_BUDGET", 28000)))
+    total_chars = sum(len(item["content"]) for item in cleaned)
+    while len(cleaned) > 2 and total_chars > context_budget:
+        removed = cleaned.pop(0)
+        total_chars -= len(removed["content"])
+        if cleaned and cleaned[0]["role"] == "assistant":
+            removed = cleaned.pop(0)
+            total_chars -= len(removed["content"])
     return cleaned, ""
 
 
