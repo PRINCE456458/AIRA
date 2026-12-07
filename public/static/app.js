@@ -3,9 +3,11 @@
   const $ = (selector) => document.querySelector(selector);
   const STORE = "aira_chat_v2";
   const PREFS = "aira_prefs_v1";
+  const DRAFT_STORE = "aira_chat_draft_v1";
+  const PENDING_STORE = "aira_chat_pending_v1";
   const KEEP = 40;
 
-  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input"), scrollBottom = $("#scrollBottom");
+  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input"), scrollBottom = $("#scrollBottom"), recoveryNotice = $("#recoveryNotice");
   const sendBtn = $("#send"), stopBtn = $("#stop"), leftEl = $("#left");
   window.AiraProgress = (element, value) => { if (!element) return; const n = Math.max(0, Math.min(100, Number(value) || 0)); element.classList.add("aira-progress-fill"); element.dataset.progress = String(Math.round(n / 5) * 5); };
   if (scrollBottom && chat) {
@@ -74,6 +76,41 @@
   }
   function saveLocal() {
     try { localStorage.setItem(STORE, JSON.stringify({ id: chatId, mode: modeSel.value, project: chatProject, messages: messages.slice(-KEEP) })); } catch (e) { /* ignore */ }
+  }
+  function saveDraft() {
+    try {
+      if (input.value) localStorage.setItem(DRAFT_STORE, JSON.stringify({ id: chatId, text: input.value.slice(0, 2000) }));
+      else clearDraft();
+    } catch (e) { /* storage may be blocked */ }
+  }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_STORE); } catch (e) { /* storage may be blocked */ } }
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_STORE) || "null");
+      if (draft && draft.id === chatId && typeof draft.text === "string") {
+        input.value = draft.text.slice(0, 2000);
+        autosize();
+      } else clearDraft();
+    } catch (e) { clearDraft(); }
+  }
+  function markPendingRequest() {
+    try { localStorage.setItem(PENDING_STORE, JSON.stringify({ id: chatId, at: Date.now() })); } catch (e) { /* storage may be blocked */ }
+  }
+  function clearPendingRequest(requestId) {
+    try {
+      const pending = JSON.parse(localStorage.getItem(PENDING_STORE) || "null");
+      if (!requestId || (pending && pending.id === requestId)) localStorage.removeItem(PENDING_STORE);
+    } catch (e) { /* storage may be blocked */ }
+  }
+  function restoreInterruptedNotice() {
+    try {
+      const pending = JSON.parse(localStorage.getItem(PENDING_STORE) || "null");
+      if (pending && pending.id === chatId && recoveryNotice) {
+        recoveryNotice.textContent = "Your previous response was interrupted. Your chat is saved; resend the last message if you still need an answer.";
+        recoveryNotice.hidden = false;
+      }
+      if (pending && pending.id === chatId) clearPendingRequest(chatId);
+    } catch (e) { /* storage may be blocked */ }
   }
 
   // ---------- safe text formatting ----------
@@ -307,6 +344,7 @@
   }
   input.addEventListener("input", () => {
     autosize();
+    saveDraft();
     document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
   });
   input.addEventListener("keydown", (e) => {
@@ -378,6 +416,9 @@
     lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
+    saveLocal();
+    markPendingRequest();
+    clearDraft();
     const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
     sendList[sendList.length - 1].content = text;
     // Preserve a compact reminder of older user topics when a long chat exceeds the normal window.
@@ -514,6 +555,7 @@
       }
     } finally {
       if (requestTimer) clearTimeout(requestTimer);
+      if (isCurrentChat()) clearPendingRequest(requestChatId);
       if (isCurrentChat()) window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
       setBusy(false);
       if (controller === requestController) controller = null;
@@ -526,7 +568,9 @@
 
   function newChat() {
     if (busy && controller) controller.abort();
-    chatId = newId(); chatProject = null; messages = []; clearPhoto(); saveLocal(); showAll(); closeDrawer(); input.focus(); notify();
+    chatId = newId(); chatProject = null; messages = []; input.value = ""; autosize(); clearDraft(); clearPendingRequest();
+    if (recoveryNotice) { recoveryNotice.hidden = true; recoveryNotice.textContent = ""; }
+    clearPhoto(); saveLocal(); showAll(); closeDrawer(); input.focus(); notify();
   }
   $("#newChat").addEventListener("click", newChat);
   $("#drawerNew").addEventListener("click", newChat);
@@ -630,6 +674,8 @@
     const r = await api("/api/chats/" + id);
     if (!r.ok) { alert(r.data.error || "Could not open that chat."); return; }
     chatId = id; messages = r.data.messages; chatProject = r.data.project_id || null;
+    input.value = ""; autosize(); clearDraft(); clearPendingRequest();
+    if (recoveryNotice) { recoveryNotice.hidden = true; recoveryNotice.textContent = ""; }
     if ([...modeSel.options].some((o) => o.value === r.data.mode)) modeSel.value = r.data.mode;
     updatePlaceholder(); saveLocal(); showAll(); closeDrawer(); notify();
   }
@@ -779,7 +825,7 @@
     attachBtn.hidden = !features.image;
     if (local) { chatId = local.id; messages = local.messages; chatProject = local.project; }
     setUser(meRes.ok ? meRes.data.email : null, meRes.ok ? meRes.data : null);
-    updatePlaceholder(); showAll(); paintStars();
+    updatePlaceholder(); showAll(); restoreDraft(); restoreInterruptedNotice(); paintStars();
     if (user) loadList(); else drawList();
     input.focus();
     // Coming back from Google: show a friendly message if it failed, keep the chat if it worked.
