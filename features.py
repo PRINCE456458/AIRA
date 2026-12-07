@@ -480,7 +480,10 @@ def register(A):
         raw, err = ai_text(user[0], system, "Goal: "+goal+(("\nContext: "+context) if context else ""), 900)
         if err: return err
         try:
-            parsed=json.loads(raw); source=parsed.get("stages") if isinstance(parsed,dict) else None
+            cleaned = raw.strip()
+            if cleaned.startswith("```"):
+                cleaned = re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", cleaned, flags=re.I).strip()
+            parsed=json.loads(cleaned); source=parsed.get("stages") if isinstance(parsed,dict) else None
             if not isinstance(source,list): raise ValueError()
             stages=[]
             for item in source[:6]:
@@ -496,6 +499,15 @@ def register(A):
             conn.execute("INSERT INTO workflows (id,user_id,title,goal,plan,status,created,updated) VALUES (?,?,?,?,?,?,?,?)",
                          (wid,user[0],title,goal,json.dumps(stages,ensure_ascii=False),"awaiting approval",now,now))
         return jsonify(id=wid,title=title,goal=goal,stages=stages,status="awaiting approval"),201
+
+    @app.delete("/api/workflows/<workflow_id>")
+    def delete_workflow(workflow_id):
+        user,error=_user()
+        if error: return error
+        if not ID_RE.match(workflow_id): return jsonify(error="Workflow not found."),404
+        with _db() as conn:
+            changed=conn.execute("DELETE FROM workflows WHERE id=? AND user_id=?",(workflow_id,user[0])).rowcount
+        return jsonify(ok=True) if changed else (jsonify(error="Workflow not found."),404)
 
     @app.get("/api/workflows")
     def list_workflows():
