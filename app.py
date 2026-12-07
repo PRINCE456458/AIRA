@@ -50,6 +50,8 @@ SYSTEM_PROMPT = (
     "Do not translate a Hindi or Hinglish question into formal English unless the user asks. "
     "Use clean Markdown when it improves clarity: short headings, bullets, numbered steps, tables and fenced code blocks with a language label. "
     "Put the useful answer first, use examples when helpful, and keep the response concise unless the user asks for depth. "
+    "Interpret the whole request rather than reacting to isolated keywords. Do not repeat the question as filler or add generic introductions. "
+    "For short or incomplete prompts, use recent conversation context when the reference is clear; otherwise ask one focused question. "
     "For multi-step problems, identify constraints, solve in a clear sequence, check calculations and verify the result before presenting it. "
     "Before sending an answer, silently review it for relevance, completeness, factual support, clarity, and consistency with the user's exact request. Fix obvious gaps before responding; never show private reasoning or claim a numeric quality score. "
     "Answer every requested part and respect requested format, length, language, level and constraints. If a key detail is missing, ask one focused question rather than inventing it. "
@@ -612,8 +614,10 @@ def adaptive_task_guidance(text, mode_id="aira"):
          "Treat this as factual research. Distinguish facts, assumptions, estimates and unknowns. Never invent citations or current details; state when current verification is needed."),
         ("decision", r"\b(should i|which should|recommend|recommendation|worth it|choose|decision|buy or|apply for)\b",
          "Treat this as a decision. Identify criteria, explain benefits and risks, and make recommendations conditional on those criteria."),
-        ("study", r"\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does)\b",
-         "Treat this as a learning request. Start with a plain-language explanation, define unfamiliar terms, use one small relevant example, and finish with a compact recap. Avoid unrelated advanced material."),
+        ("writing", r"\b(draft|write|rewrite|rephrase|email|caption|essay|paragraph|application|letter|blog|grammar|translate)\b|\b(likh do|likho|rewrite kar|translate karo)\b",
+         "Treat this as a writing task. Produce the requested usable draft first, preserve the user's intended meaning, match the audience and requested tone, and keep commentary outside the draft."),
+        ("study", r"\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does|short note|exam answer)\b|\b(samjhao|samjha do|batao|kya hota|kaise kaam|antar|farak|exam ke liye|simple bhasha|asaan shabdo|answer likh)\b|(?:समझाओ|समझा दो|बताओ|क्या होता|कैसे काम|अंतर|फर्क|लिखो|हल करो)",
+         "Treat this as a learning request. Answer the exact question first. For exam-style answers, use a clear definition followed by only the syllabus-relevant points; add a small example only when it helps. Explain difficult terms simply, preserve requested answer length, and do not invent extra syllabus content."),
     ]
     for _name, pattern, guidance in profiles:
         if re.search(pattern, sample):
@@ -654,6 +658,17 @@ def output_quality_guidance(text, mode_id="aira"):
         rules.append("Honor an explicit brevity request; do not add a long preamble or an unnecessary recap.")
     if re.search(r"\b(detail|detailed|in depth|deep dive|full explanation)\b", sample):
         rules.append("When depth is explicitly requested, cover the important parts with examples without padding or restating points.")
+    if re.search(r"\b(exam|assignment|viva|syllabus|short note|exam answer)\b|\b(samjhao|batao|exam ke liye|answer likh)\b|(?:समझाओ|बताओ|लिखो)", sample):
+        rules.append(
+            "For study and exam answers, answer the exact question first. Keep the wording easy to learn and reproduce, "
+            "use a definition plus relevant points when suitable, respect the requested marks/length, and do not add "
+            "unrequested advanced topics. Include a diagram only when it is requested or genuinely necessary."
+        )
+    if re.search(r"\b(translate|translation|meaning of|in hindi|in english)\b|\b(anuvad|matlab batao)\b|(?:अनुवाद|मतलब बताओ)", sample):
+        rules.append(
+            "For translation or meaning requests, preserve the original meaning and tone. Give the translation directly; "
+            "add explanation only if the user asks or a phrase has an important ambiguity."
+        )
     if not rules:
         rules.append(
             "Choose the simplest useful format for the task. Use headings only when they improve navigation, "
