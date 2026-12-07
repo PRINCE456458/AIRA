@@ -14,7 +14,7 @@ import sys
 import time
 import zipfile
 import zlib
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from xml.sax.saxutils import escape as xml_escape
 
 import requests
