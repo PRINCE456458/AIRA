@@ -2647,3 +2647,22 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 @media(prefers-reduced-motion:reduce) {
   .main > .view:not(#view-chat):not(#view-home):not(#view-projects):not(#view-help) :is(button,.button,[role="button"]) { transition:none; }
 }
+
+
+/* Premium AIRA avatar stage and facial fallback details */
+.aira-holo-scene{background:radial-gradient(ellipse at 50% 53%,rgba(50,103,230,.12),transparent 42%),radial-gradient(ellipse at 50% 88%,rgba(147,75,255,.16),transparent 36%)}
+.aira-holo-orbit{border-color:rgba(114,164,255,.25);box-shadow:0 0 58px rgba(67,115,255,.12),inset 0 0 55px rgba(114,73,255,.1)}
+.aira-holo-orbit-b{border-color:rgba(190,126,255,.24);box-shadow:0 0 36px rgba(167,94,255,.1),inset 0 0 35px rgba(114,73,255,.1)}
+.aira-holo-canvas{filter:drop-shadow(0 0 22px rgba(67,171,255,.18))}
+.aira-holo-name b{background:linear-gradient(90deg,#e3d3ff,#83eaff 55%,#c9a6ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.aira-holo-state{background:linear-gradient(110deg,rgba(112,74,230,.1),rgba(38,160,192,.07))}
+.aira-holo-state-dot{box-shadow:0 0 8px #54f5c2,0 0 18px rgba(84,245,194,.55)}
+.aira-holo-modes button:focus-visible,.aira-holo-exit:focus-visible,.aira-holo-talk button:focus-visible,.aira-holo-input-row input:focus-visible{outline:2px solid #8bdfff;outline-offset:3px}
+.aira-holo-talk{backdrop-filter:blur(12px)}
+.aira-holo-line.assistant{border:1px solid rgba(97,210,235,.12)}
+.aira-holo-line.user{border:1px solid rgba(154,121,255,.16)}
+.aira-holo-fallback{filter:drop-shadow(0 0 34px rgba(65,172,255,.42))}
+.aira-holo-fallback-head:after{content:"";position:absolute;left:20%;right:20%;top:43%;height:2px;background:linear-gradient(90deg,transparent,#a5f7ff,transparent);box-shadow:0 0 12px #5ceaff}
+.aira-holo-fallback-shoulders:after{content:"";position:absolute;left:50%;top:18%;width:34%;height:44%;transform:translateX(-50%);border-left:1px solid rgba(146,225,255,.55);border-right:1px solid rgba(146,225,255,.55);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);background:linear-gradient(90deg,transparent,rgba(126,222,255,.16),transparent)}
+@media(max-width:650px){.aira-holo-scene{min-height:205px}.aira-holo-orbit{width:min(78%,360px)}.aira-holo-orbit-b{width:min(62%,285px)}}
+@media(prefers-reduced-motion:reduce){.aira-holo-canvas{filter:none}}
