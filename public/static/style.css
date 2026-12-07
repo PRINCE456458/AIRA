@@ -2666,3 +2666,22 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 .aira-holo-fallback-shoulders:after{content:"";position:absolute;left:50%;top:18%;width:34%;height:44%;transform:translateX(-50%);border-left:1px solid rgba(146,225,255,.55);border-right:1px solid rgba(146,225,255,.55);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);background:linear-gradient(90deg,transparent,rgba(126,222,255,.16),transparent)}
 @media(max-width:650px){.aira-holo-scene{min-height:205px}.aira-holo-orbit{width:min(78%,360px)}.aira-holo-orbit-b{width:min(62%,285px)}}
 @media(prefers-reduced-motion:reduce){.aira-holo-canvas{filter:none}}
+
+
+/* AIRA chat recovery action */
+.retry-response {
+  align-self: flex-start;
+  margin: 5px 0 2px 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent2);
+  border-radius: 10px;
+  background: rgba(139, 92, 246, .12);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.retry-response:hover { background: rgba(139, 92, 246, .22); }
+.retry-response:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.retry-response:disabled { opacity: .55; cursor: wait; }
