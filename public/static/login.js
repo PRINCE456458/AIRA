@@ -6,17 +6,65 @@
   const message = $("authMessage"), send = $("sendOtp"), verify = $("verifyOtp");
   const changeNumber = $("changeNumber");
   let otpSent = false;
+  let turnstileEnabled = false;
+  let turnstileWidgetId = null;
+  let turnstileToken = "";
 
   async function post(url, data) {
-    const response = await fetch(url, {
+    const payload = {...data};
+    if (turnstileEnabled) {
+      if (!turnstileToken) throw new Error("Complete the security check before continuing.");
+      payload.turnstile_token = turnstileToken;
+      turnstileToken = "";
+    }
+    let response;
+    try {
+      response = await fetch(url, {
       method: "POST",
       credentials: "same-origin",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(data)
-    });
-    let body = {};
-    try { body = await response.json(); } catch (_) {}
-    return {ok: response.ok, body};
+      body: JSON.stringify(payload)
+      });
+      let body = {};
+      try { body = await response.json(); } catch (_) {}
+      return {ok: response.ok, body};
+    } finally {
+      if (turnstileEnabled && window.turnstile && turnstileWidgetId !== null) {
+        turnstileToken = "";
+        window.turnstile.reset(turnstileWidgetId);
+      }
+    }
+  }
+  async function setupSecurityCheck() {
+    try {
+      const response = await fetch("/api/auth/protection", {credentials:"same-origin", cache:"no-store"});
+      const config = await response.json();
+      if (!response.ok || !config.turnstile_enabled || !config.site_key) return;
+      turnstileEnabled = true;
+      const widget = $("turnstileWidget");
+      const status = $("securityStatus");
+      widget.hidden = false;
+      status.textContent = "Complete the security check to continue.";
+      const render = () => {
+        if (!window.turnstile || turnstileWidgetId !== null) return;
+        turnstileWidgetId = window.turnstile.render(widget, {
+          sitekey: config.site_key,
+          callback: (token) => { turnstileToken = token; status.textContent = "Security check completed."; status.classList.remove("error"); },
+          "expired-callback": () => { turnstileToken = ""; status.textContent = "Security check expired. Please complete it again."; },
+          "error-callback": () => { turnstileToken = ""; status.textContent = "Security check could not load. Refresh and try again."; status.classList.add("error"); }
+        });
+      };
+      if (window.turnstile) return render();
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.onload = render;
+      script.onerror = () => { status.textContent = "Security check failed to load. Refresh and try again."; status.classList.add("error"); };
+      document.head.appendChild(script);
+    } catch (_) {
+      // Keep existing authentication available if the public feature-config endpoint is temporarily unavailable.
+    }
   }
   function say(node, text, bad) {
     node.textContent = text || "";
@@ -112,6 +160,8 @@
       busy(button, false, "");
     }
   });
+
+  setupSecurityCheck();
 
   const params = new URLSearchParams(location.search);
   const authError = params.get("auth_error");
