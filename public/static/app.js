@@ -196,6 +196,42 @@
         ask(userMessage, request);
       });
       actions.appendChild(regenerate);
+
+      const ratingWrap = document.createElement("span");
+      ratingWrap.className = "answer-rating";
+      ratingWrap.setAttribute("role", "group");
+      ratingWrap.setAttribute("aria-label", "Rate this answer");
+      [["1", "Helpful", "👍"], ["-1", "Not helpful", "👎"]].forEach(([value, label, symbol]) => {
+        const rate = document.createElement("button");
+        rate.type = "button";
+        rate.className = "rate-answer";
+        rate.dataset.rating = value;
+        rate.textContent = symbol;
+        rate.setAttribute("aria-label", label);
+        rate.title = label;
+        rate.addEventListener("click", async () => {
+          if (rate.disabled) return;
+          const messageIndex = [...chat.querySelectorAll(".msg")].indexOf(row);
+          if (messageIndex < 0) return;
+          ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+          const result = await api("/api/message-feedback", "POST", {
+            chat_id: chatId,
+            message_index: messageIndex,
+            rating: Number(value),
+            message_preview: String(text || "").slice(0, 240)
+          });
+          if (result.ok) {
+            ratingWrap.dataset.submitted = value;
+            rate.classList.add("selected");
+            ratingWrap.setAttribute("aria-label", "Thanks for rating this answer");
+          } else {
+            ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+            rate.title = result.data.error || "Could not save rating. Try again.";
+          }
+        });
+        ratingWrap.appendChild(rate);
+      });
+      actions.appendChild(ratingWrap);
     }
     row.appendChild(actions);
     if (role !== "user") {
