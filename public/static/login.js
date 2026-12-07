@@ -4,6 +4,7 @@
   const phoneForm = $("phoneForm"), passwordForm = $("passwordForm");
   const phone = $("phone"), email = $("email"), otp = $("otp");
   const message = $("authMessage"), send = $("sendOtp"), verify = $("verifyOtp");
+  const changeNumber = $("changeNumber");
   let otpSent = false;
 
   async function post(url, data) {
@@ -30,6 +31,22 @@
     button.textContent = active ? label : (button.dataset.label || button.textContent);
   }
 
+  phone.addEventListener("input", () => { phone.value = phone.value.replace(/\\D/g, "").slice(0, 10); });
+  phone.addEventListener("keydown", (event) => { if (event.key === "Enter" && !otpSent) { event.preventDefault(); send.click(); } });
+
+  changeNumber.addEventListener("click", () => {
+    otpSent = false;
+    otp.value = "";
+    $("otpBlock").hidden = true;
+    changeNumber.hidden = true;
+    verify.hidden = true;
+    send.hidden = false;
+    send.disabled = false;
+    send.textContent = send.dataset.label || "Continue with phone";
+    say(message, "You can edit your mobile number and request a new code.", false);
+    phone.focus();
+  });
+
   send.addEventListener("click", async () => {
     const number = normalizedPhone();
     if (!/^\d{10}$/.test(number)) return say(message, "Enter a valid 10-digit Indian mobile number.", true);
@@ -40,6 +57,7 @@
       if (!result.ok) throw new Error(result.body.error || "Could not send OTP.");
       otpSent = true;
       $("otpBlock").hidden = false;
+      changeNumber.hidden = false;
       send.hidden = true;
       verify.hidden = false;
       otp.focus();
