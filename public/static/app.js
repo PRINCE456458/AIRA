@@ -241,51 +241,94 @@
   });
 
   // ---------- sending ----------
-  async function ask(text) {
+  async function ask(text, retryRequest) {
     if (busy) return;
-    text = text.trim();
-    const photo = attached;
+    text = String(text || "").trim();
+    const photo = retryRequest ? retryRequest.photo : attached;
+    if (retryRequest) {
+      modeSel.value = retryRequest.mode;
+      searchOn.checked = !!retryRequest.search;
+      chatProject = retryRequest.projectId || null;
+      updatePlaceholder();
+    }
     if (!text && !photo) return;
+    const request = retryRequest || {
+      text, photo, mode: modeSel.value,
+      search: searchOn.checked && features.search,
+      projectId: chatProject
+    };
+    const historyLength = messages.length;
     const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
     const sendList = messages.slice(-16).map((m) => ({ role: m.role, content: m.content }));
-    sendList[sendList.length - 1].content = text;   // the server gets the real text; the photo goes separately
-    addMessage("user", text || "Describe this photo.", null, photo);
+    sendList[sendList.length - 1].content = text;
+    const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
+    const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); pinned = true;
 
     const bubble = addMessage("assistant", "");
+    const botRow = bubble.parentElement;
     bubble.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
+    const offerRetry = () => {
+      if (botRow.querySelector(".retry-response")) return;
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "retry-response";
+      retry.textContent = "Try again";
+      retry.setAttribute("aria-label", "Retry the last AIRA message");
+      retry.addEventListener("click", () => {
+        retry.disabled = true;
+        messages = messages.slice(0, historyLength);
+        userRow.remove();
+        botRow.remove();
+        ask(request.text, request);
+      });
+      botRow.appendChild(retry);
+    };
+
     setBusy(true);
     controller = new AbortController();
     let answer = "";
     let requestTimer = null;
     let timedOut = false;
     try {
-      // Keep the timeout active until the entire streamed answer has finished.
       requestTimer = setTimeout(() => {
         timedOut = true;
         if (controller) controller.abort();
       }, 45000);
-      // Always request the live same-origin chat endpoint; do not reuse a cached response.
       const res = await fetch("/api/chat", {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
         signal: controller.signal,
-        body: JSON.stringify({ messages: sendList, mode: modeSel.value, search: searchOn.checked && features.search, image: photo || undefined, project_id: chatProject || undefined }),
+        body: JSON.stringify({
+          messages: sendList, mode: request.mode, search: request.search,
+          image: photo || undefined, project_id: request.projectId || undefined
+        }),
       });
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!res.ok) {
         let reason = "Something went wrong. Please try again.";
         try { reason = (await res.json()).error || reason; } catch (e) { /* not JSON */ }
-        if (res.status === 404 && chatProject) { chatProject = null; saveLocal(); notify(); reason = "That project is no longer available, so this chat is now outside any project. Please send your message again."; }
-        bubble.parentElement.classList.add("error");
+        if (res.status === 404 && request.projectId) {
+          chatProject = null;
+          request.projectId = null;
+          saveLocal(); notify();
+          reason = "That project is no longer available. You can retry this message outside the project.";
+        } else if (res.status === 429) {
+          reason += " Your message has not been lost; try again when the limit resets.";
+        } else if (res.status >= 500) {
+          reason = "AIRA's AI service is temporarily unavailable. " + reason;
+        }
+        botRow.classList.add("error");
         bubble.textContent = reason;
         messages.pop();
+        offerRetry();
         return;
       }
+      if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
       for (;;) {
@@ -296,26 +339,48 @@
         scrollDown(false);
       }
       answer += decoder.decode();
-      bubble.innerHTML = format(answer);
-      if (answer.startsWith("⚠")) { bubble.parentElement.classList.add("error"); messages.pop(); }
-      else messages.push({ role: "assistant", content: answer });
+      if (!answer.trim()) {
+        botRow.classList.add("error");
+        bubble.textContent = "AIRA returned an empty answer. Please try again.";
+        messages.pop();
+        offerRetry();
+      } else {
+        bubble.innerHTML = format(answer);
+        if (answer.startsWith("⚠")) {
+          botRow.classList.add("error");
+          messages.pop();
+          offerRetry();
+        } else {
+          messages.push({ role: "assistant", content: answer });
+          if (answer.includes("\n\n⚠ The answer was cut off:")) {
+            botRow.classList.add("error");
+            offerRetry();
+          }
+        }
+      }
     } catch (error) {
       if (error.name === "AbortError") {
         if (answer) {
           answer += timedOut ? " (response timed out)" : " (stopped)";
           bubble.innerHTML = format(answer);
           messages.push({ role: "assistant", content: answer });
+          if (timedOut) {
+            botRow.classList.add("error");
+            offerRetry();
+          }
         } else {
-          bubble.parentElement.classList.add("error");
+          botRow.classList.add("error");
           bubble.textContent = timedOut
-            ? "AIRA did not finish responding within 45 seconds. Please try again."
+            ? "AIRA did not finish responding within 45 seconds."
             : "Response stopped.";
           messages.pop();
+          if (timedOut) offerRetry();
         }
       } else {
-        bubble.parentElement.classList.add("error");
-        bubble.textContent = "Could not reach Aira. Check your internet and try again.";
+        botRow.classList.add("error");
+        bubble.textContent = error.message || "Could not reach AIRA. Check your internet and try again.";
         messages.pop();
+        offerRetry();
       }
     } finally {
       if (requestTimer) clearTimeout(requestTimer);
