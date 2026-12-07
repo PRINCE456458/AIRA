@@ -21,7 +21,7 @@
 
   const $id = (id) => document.getElementById(id);
   const history = (() => { try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); return Array.isArray(v) ? v.slice(-8) : []; } catch (_) { return []; } })();
-  let workflow = null, running = false, paused = false, awaiting = false;
+  let workflow = null, running = false, paused = false, awaiting = false, serverWorkflowId = null;
 
   const saveHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-8))); } catch (_) {} };
   const clean = (s) => String(s || "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").trim().slice(0, 1200);
@@ -71,15 +71,22 @@
   }
   function note(message) { $id("awNote").textContent = message; }
 
-  $id("awBuild").addEventListener("click", () => {
-    const goal = clean($id("awMission").value);
-    if (!goal) { note("Pehle apna workflow goal likho."); return; }
-    workflow = { id: Date.now().toString(36), title: goal.slice(0, 90), goal, stages: makeStages(goal).map(x => ({...x, status:"pending", output:""})), approved:false, status:"awaiting approval", current:-1 };
-    draw(); note("Plan ready. Stage order check karo, phir Approve plan dabao.");
+  $id("awBuild").addEventListener("click", async () => {
+    const goal=clean($id("awMission").value); if(!goal){note("Pehle apna workflow goal likho.");return;}
+    $id("awBuild").disabled=true; note("AIRA is understanding your goal and creating a connected plan...");
+    try {
+      const response=await fetch("/api/workflows",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({goal})});
+      const data=await response.json().catch(()=>({}));
+      if(response.ok && Array.isArray(data.stages)){serverWorkflowId=data.id;workflow={id:data.id,title:data.title,goal:data.goal,stages:data.stages,approved:false,status:"awaiting approval",current:-1};}
+      else if(response.status===401){serverWorkflowId=null;workflow={id:Date.now().toString(36),title:goal.slice(0,90),goal,stages:makeStages(goal).map(x=>({...x,status:"pending",output:""})),approved:false,status:"awaiting approval",current:-1};}
+      else {note(data.error||"Could not create a server workflow.");return;}
+      draw();note(serverWorkflowId?"AI-generated plan saved to your account. Review it, then approve.":"Guest mode: local fallback plan ready; sign in for AI planning and cloud history.");
+    } catch(_){note("Could not reach the server. Check your connection.");}
+    finally{$id("awBuild").disabled=false;}
   });
   $id("awApprove").addEventListener("click", () => {
     if (!workflow) return;
-    workflow.approved = true; workflow.status = "approved";
+    workflow.approved = true; workflow.status = "approved";\n    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"approved"})}).catch(()=>{});
     note("Workflow approved. Har stage ko alag se run karna hoga; AIRA result ko next stage mein pass karega.");
     draw();
   });
@@ -89,7 +96,7 @@
     if (index < 0) return;
     const stage = workflow.stages[index];
     if (stage.status === "failed") { note("Retry the failed stage first."); return; }
-    workflow.current = index; stage.status = "running"; running = true; awaiting = true; workflow.status = "running";
+    workflow.current = index; stage.status = "running"; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"running",stage_index:index,stage_status:"running"})}).catch(()=>{}); running = true; awaiting = true; workflow.status = "running";
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
     const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
@@ -116,7 +123,7 @@
   });
   $id("awCancel").addEventListener("click", () => {
     if (!workflow) return;
-    workflow.status = "cancelled"; running = false; paused = false; awaiting = false;
+    workflow.status = "cancelled"; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"cancelled"})}).catch(()=>{}); running = false; paused = false; awaiting = false;
     history.push({title:workflow.title,status:"cancelled",stages:workflow.stages.length}); saveHistory();
     note("Workflow cancelled. No further stages will run."); draw(); renderHistory();
   });
@@ -128,7 +135,7 @@
     const stage = workflow.stages[workflow.current];
     if (!stage) return;
     stage.status = status;
-    stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";
+    stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";\n    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
     running = false; awaiting = false;
     if (paused) { workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
     else if (status === "failed") { workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
