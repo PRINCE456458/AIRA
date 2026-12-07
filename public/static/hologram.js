@@ -32,7 +32,9 @@
     }
     float scene(vec3 world, out vec3 local) {
       float sway = sin(u_time * 0.7) * 0.025;
-      local = rotX(-u_pointer.y * 0.22) * rotY(-u_pointer.x * 0.48) * world;
+      float idlePitch = sin(u_time*0.23)*0.025;
+      float idleYaw = sin(u_time*0.31)*0.035;
+      local = rotX(-(u_pointer.y + idlePitch) * 0.22) * rotY(-(u_pointer.x + idleYaw) * 0.48) * world;
       vec3 p = local;
       p.y -= sway;
       float head = ellipsoid(p - vec3(0.0, 0.48, 0.0), vec3(0.59, 0.78, 0.47));
@@ -96,6 +98,9 @@
         float faceFront = smoothstep(0.18,0.43,q.z);
         float blinkPhase = abs(fract(u_time*0.19+0.13)-0.94);
         float blink = smoothstep(0.006,0.035,blinkPhase);
+        float listenPulse = u_mode > 0.5 && u_mode < 1.5 ? (0.72 + 0.28*sin(u_time*5.5)) : 0.0;
+        float thinkPulse = u_mode > 1.5 && u_mode < 2.5 ? (0.5 + 0.5*sin(u_time*3.2)) : 0.0;
+        float earSignal = exp(-abs(q.y-0.37)*28.0) * exp(-abs(abs(q.x)-0.57)*22.0) * faceFront;
         float eyeGlow = exp(-abs(q.y-0.54)*85.0) * exp(-abs(abs(q.x)-0.225)*23.0) * faceFront * blink;
         float iris = exp(-abs(q.y-0.54)*34.0) * exp(-abs(abs(q.x)-0.225)*52.0) * faceFront * blink;
         float pupil = exp(-abs(q.y-0.54)*24.0) * exp(-abs(abs(q.x)-0.225)*105.0) * faceFront * blink;
@@ -118,6 +123,8 @@
         color += vec3(0.35,0.9,1.0) * mouthGlow * (0.7 + 0.4*sin(u_time*8.0));
         color += vec3(0.5,0.22,1.0) * (hairEdge + hairStrands);
         color += vec3(0.1,0.72,0.95) * collar;
+        color += vec3(0.12,0.9,1.0) * earSignal * listenPulse * 0.9;
+        color += vec3(0.72,0.35,1.0) * (exp(-abs(q.y-0.67)*24.0) * exp(-abs(abs(q.x)-0.48)*18.0) * faceFront) * thinkPulse * 0.5;
         color += vec3(0.04,0.3,0.75) * (0.4 + 0.3*sin(q.y*38.0+u_time*2.0));
         color *= 1.0 + 0.08*sin(u_time*2.2);
       }
@@ -483,12 +490,17 @@
       const onRoute = event => {
         if (event.detail && event.detail.view !== "hologram") cleanup();
       };
+      const onEscape = event => {
+        if (event.key === "Escape") { event.preventDefault(); location.hash = "#/home"; }
+      };
+      document.addEventListener("keydown", onEscape);
       function cleanup() {
         if (disposed) return;
         disposed = true;
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
         document.removeEventListener("aira:route", onRoute);
+        document.removeEventListener("keydown", onEscape);
         window.removeEventListener("pagehide", cleanup);
       }
       document.addEventListener("aira:route", onRoute);
