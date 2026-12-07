@@ -13,3 +13,53 @@
 .aw-launcher:hover,.aw-launcher.is-open{border-color:#c4a7ff;background:linear-gradient(145deg,#7042b7,#28153e)}
 .aw-launcher:focus-visible{outline:2px solid #c4a7ff;outline-offset:3px}
 @media(max-width:640px){.aira-workflow{right:62px;width:calc(100vw - 78px);max-height:78vh;padding:10px}.aw-launcher{right:9px;width:42px;height:46px}}
+
+
+/* Side-drawer launcher: keep Workflow Engine out of the chat flow. */
+.aira-workflow[hidden] { display: none !important; }
+.aira-workflow {
+  position: fixed;
+  z-index: 1200;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  width: min(420px, calc(100vw - 36px));
+  max-height: min(78vh, 760px);
+  overflow: auto;
+  margin: 0;
+  box-shadow: 0 22px 70px rgba(0,0,0,.55);
+}
+.aw-launcher {
+  position: fixed;
+  z-index: 1201;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(196,167,255,.5);
+  border-radius: 15px;
+  background: linear-gradient(135deg,#8b5cf6,#c026d3);
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(139,92,246,.35);
+  font-size: 23px;
+  cursor: pointer;
+}
+.aw-launcher:hover { filter: brightness(1.12); }
+.aw-launcher:focus-visible { outline: 2px solid #e9d5ff; outline-offset: 3px; }
+.aw-launcher.is-open { right: min(454px, calc(100vw - 54px)); }
+@media (max-width: 640px) {
+  .aira-workflow {
+    top: auto;
+    right: 10px;
+    bottom: 72px;
+    transform: none;
+    width: calc(100vw - 20px);
+    max-height: min(72vh, 620px);
+    padding: 12px;
+  }
+  .aw-launcher { right: 12px; top: auto; bottom: 14px; transform: none; }
+  .aw-launcher.is-open { right: 12px; }
+}
