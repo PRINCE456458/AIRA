@@ -10,3 +10,9 @@
 nav span{display:flex;align-items:center;gap:8px}
 nav a{margin-left:0}
 @media(max-width:700px){nav span{gap:8px}nav a.nav-tools,nav a.nav-workspace{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;margin:0;font-size:.82rem;border:1px solid var(--line);border-radius:9px;background:#110c1fbb;color:var(--tx)}nav a.nav-cta{display:none}nav .logo{font-size:1.15rem}}
+
+/* Subtle scroll reveal; content remains visible when motion is reduced or JS is unavailable. */
+.reveal-on-scroll{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}
+#tools .tool-group:nth-of-type(2){transition-delay:.06s}#tools .tool-group:nth-of-type(3){transition-delay:.12s}
+@media(prefers-reduced-motion:reduce){.reveal-on-scroll,.reveal-on-scroll.is-visible{opacity:1;transform:none;transition:none}}
