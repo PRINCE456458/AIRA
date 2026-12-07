@@ -2773,3 +2773,19 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 
 .recovery-notice { display: block; margin: 5px auto; max-width: 720px; color: var(--accent); font-size: 12px; line-height: 1.4; }
 .recovery-notice[hidden] { display: none; }
+
+
+/* Chat Markdown rendering */
+#view-chat .bubble h2,#view-chat .bubble h3,#view-chat .bubble h4{margin:14px 0 7px;line-height:1.35;font-weight:750;color:#f3edfF}
+#view-chat .bubble h2{font-size:1.12rem}
+#view-chat .bubble h3{font-size:1.04rem}
+#view-chat .bubble h4{font-size:.98rem}
+#view-chat .bubble p{margin:5px 0 9px}
+#view-chat .bubble ul,#view-chat .bubble ol{margin:6px 0 10px;padding-left:24px}
+#view-chat .bubble li{margin:3px 0;padding-left:2px}
+#view-chat .bubble blockquote{margin:8px 0;padding:7px 12px;border-left:3px solid #8b5cf6;background:rgba(139,92,246,.08);border-radius:0 8px 8px 0}
+#view-chat .bubble hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:12px 0}
+#view-chat .md-table-wrap{max-width:100%;overflow-x:auto;margin:10px 0}
+#view-chat .md-table{border-collapse:collapse;width:100%;font-size:.92em}
+#view-chat .md-table th,#view-chat .md-table td{border:1px solid rgba(255,255,255,.14);padding:7px 9px;text-align:left;vertical-align:top}
+#view-chat .md-table th{background:rgba(139,92,246,.14);font-weight:700}
