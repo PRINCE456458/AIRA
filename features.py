@@ -488,9 +488,15 @@ def register(A):
             stages=[]
             for item in source[:6]:
                 if not isinstance(item,dict): continue
-                tool=item.get("tool") if item.get("tool") in ("research","writing","builder","study","chat") else "chat"
+                raw_tool=str(item.get("tool") or "chat").strip().lower()
+                aliases={"search":"research","evidence":"research","studio":"writing","draft":"writing","app builder":"builder","build":"builder","learning":"study","coach":"study","general":"chat"}
+                tool=aliases.get(raw_tool,raw_tool)
+                if tool not in ("research","writing","builder","study","chat"): tool="chat"
                 name=_text(item.get("name"),80); task=_multiline(item.get("task"),900)
-                if name and task: stages.append({"name":name,"tool":tool,"task":task,"status":"pending","output":""})
+                if name and task:
+                    stages.append({"name":name,"tool":tool,"task":task,"status":"pending","output":"",
+                                   "depends_on":[len(stages)-1] if stages else [],
+                                   "success_criteria":_text(item.get("success_criteria"),240) or "Return a usable result, state limitations and do not claim unperformed actions."})
             if not 2 <= len(stages) <= 6: raise ValueError()
         except (ValueError,TypeError,json.JSONDecodeError):
             return jsonify(error="AIRA could not create a valid workflow plan. Simplify the goal and try again."), 502
