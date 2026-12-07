@@ -119,16 +119,19 @@
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
     const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
-    if (stage.tool === "research" || stage.tool === "writing") {
-      const endpoint = stage.tool === "research" ? "/api/research" : "/api/write";
+    if (["research", "writing", "builder", "study"].includes(String(stage.tool).toLowerCase())) {
+      const toolName = String(stage.tool).toLowerCase();
+      const endpoint = toolName === "builder" || toolName === "study" ? "/api/workflow-stage" : (toolName === "research" ? "/api/research" : "/api/write");
       const stageContext = "Original goal: " + workflow.goal + "\nStage task: " + stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
-      const body = stage.tool === "research"
+      const body = toolName === "research"
         ? {query: (workflow.goal.slice(0, 125) + " " + stage.task.slice(0, 75)).trim().slice(0, 200)}
-        : {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)};
+        : toolName === "writing"
+          ? {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)}
+          : {tool:toolName, goal:workflow.goal, task:stage.task, context:prior.slice(0, 4500)};
       fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
         .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
         .then(result => {
-          const output = stage.tool === "research" ? result.data.answer : result.data.text;
+          const output = toolName === "research" ? result.data.answer : (toolName === "builder" || toolName === "study" ? result.data.output : result.data.text);
           window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:result.ok && output ? "completed":"failed",answer:output || result.data.error || "The connected tool did not return a result."}}));
         })
         .catch(() => window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:"failed",answer:"Could not reach the connected workflow tool."}})));
