@@ -106,6 +106,7 @@ def _settings(uid):
         "name": _text(data.get("name"), 40),
         "default_mode": data.get("default_mode") if data.get("default_mode") in _A.MODES else "aira",
         "memory_on": data.get("memory_on", True) is not False,
+        "feedback_learning": data.get("feedback_learning", False) is True,
         "answer_length": data.get("answer_length") if data.get("answer_length") in ("concise", "balanced", "detailed") else "balanced",
         "explanation_style": data.get("explanation_style") if data.get("explanation_style") in ("simple", "balanced", "advanced") else "simple",
         "response_format": data.get("response_format") if data.get("response_format") in ("automatic", "bullets", "paragraphs", "steps") else "automatic",
@@ -136,6 +137,31 @@ def memory_prompt(uid):
             "steps": "When giving instructions, prefer numbered step-by-step guidance.",
         }[settings["response_format"]]
         parts.append("User response preferences: " + " ".join((length_guidance, explanation_guidance, format_guidance)))
+        if settings["feedback_learning"]:
+            # Use only coarse aggregate ratings, never message text or chat history.
+            with _db() as conn:
+                rows = conn.execute(
+                    "SELECT task_type, COUNT(*), SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END), "
+                    "SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END) "
+                    "FROM message_feedback WHERE user_id = ? AND created >= ? "
+                    "GROUP BY task_type HAVING COUNT(*) >= 3",
+                    (uid, (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d %H:%M")),
+                ).fetchall()
+            for task_type, total, positive, negative in rows:
+                if not task_type or task_type == "aira":
+                    continue
+                positive, negative = int(positive or 0), int(negative or 0)
+                if negative >= positive + 2:
+                    parts.append(
+                        f"Optional feedback preference for {task_type} mode, based on {total} recent ratings: "
+                        "be especially careful to clarify the task, check completeness, and make the answer easier to use. "
+                        "This is a weak signal, not a fixed user preference; follow the current request."
+                    )
+                elif positive >= negative + 3:
+                    parts.append(
+                        f"Optional feedback signal for {task_type} mode: the recent response style has generally been helpful. "
+                        "Keep the current level of clarity while still adapting to the latest request."
+                    )
         if settings["memory_on"]:
             with _db() as conn:
                 rows = conn.execute("SELECT text FROM memories WHERE user_id = ? ORDER BY created DESC LIMIT ?", (uid, LIMITS["memories"])).fetchall()
@@ -1068,6 +1094,8 @@ def register(A):
             current["default_mode"] = data["default_mode"]
         if "memory_on" in data:
             current["memory_on"] = data["memory_on"] is True
+        if "feedback_learning" in data:
+            current["feedback_learning"] = data["feedback_learning"] is True
         choices = {
             "answer_length": ("concise", "balanced", "detailed"),
             "explanation_style": ("simple", "balanced", "advanced"),
