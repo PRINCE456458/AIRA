@@ -135,10 +135,65 @@
   }
 
   function format(text) {
-    const parts = text.split("```");
+    const fence = String.fromCharCode(96).repeat(3);
+    const parts = String(text || "").split(fence);
     let html = "";
+    const renderMarkdown = (raw) => {
+      const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+      let out = "", list = "", tableRows = [];
+      const closeList = () => {
+        if (list) { out += list === "ol" ? "</ol>" : "</ul>"; list = ""; }
+      };
+      const flushTable = () => {
+        if (!tableRows.length) return;
+        const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "")
+          .split("|").map((cell) => cell.trim());
+        const rows = tableRows.map(cells);
+        const hasHeader = rows.length > 1 && rows[1].every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+        out += '<div class="md-table-wrap"><table class="md-table">';
+        rows.forEach((row, index) => {
+          if (hasHeader && index === 1) return;
+          const tag = hasHeader && index === 0 ? "th" : "td";
+          out += "<tr>" + row.map((cell) => "<" + tag + ">" + inline(cell) + "</" + tag + ">").join("") + "</tr>";
+        });
+        out += "</table></div>";
+        tableRows = [];
+      };
+      for (const original of lines) {
+        const line = original.replace(/^\\(?=#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s)/, "");
+        if (/^\s*\|.*\|\s*$/.test(line)) {
+          closeList(); tableRows.push(line); continue;
+        }
+        flushTable();
+        const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+        if (heading) {
+          closeList();
+          const level = Math.min(heading[1].length + 1, 6);
+          out += "<h" + level + ">" + inline(heading[2]) + "</h" + level + ">";
+          continue;
+        }
+        if (/^\s{0,3}(---+|___+|\*\*\*+)\s*$/.test(line)) {
+          closeList(); out += "<hr>"; continue;
+        }
+        const quote = line.match(/^\s{0,3}>\s?(.*)$/);
+        if (quote) { closeList(); out += "<blockquote>" + inline(quote[1]) + "</blockquote>"; continue; }
+        const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+        const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        if (bullet || numbered) {
+          const wanted = numbered ? "ol" : "ul";
+          if (list !== wanted) { closeList(); list = wanted; out += "<" + list + ">"; }
+          out += "<li>" + inline((bullet || numbered)[1]) + "</li>";
+          continue;
+        }
+        closeList();
+        if (!line.trim()) continue;
+        out += "<p>" + inline(line) + "</p>";
+      }
+      flushTable(); closeList();
+      return out;
+    };
     parts.forEach((part, index) => {
-      if (index % 2 === 0) { html += inline(part); return; }
+      if (index % 2 === 0) { html += renderMarkdown(part); return; }
       const m = part.match(/^([a-zA-Z0-9+#_-]*)\n/);
       const lang = m ? m[1].toLowerCase() : "";
       const body = (m ? part.slice(m[0].length) : part).replace(/\n$/, "");
