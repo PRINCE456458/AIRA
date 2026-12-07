@@ -17,7 +17,31 @@
     '<div class="aw-controls"><button type="button" id="awRun" disabled>Run next stage →</button><button type="button" id="awRunAll" disabled>Run all stages</button><button type="button" id="awPause" disabled>Pause</button><button type="button" id="awResume" hidden>Resume</button><button type="button" id="awRetry" hidden>Retry stage</button><button type="button" id="awCancel" disabled>Cancel workflow</button></div>' +
     '<p class="aw-note" id="awNote" role="status">Review the stages, then approve the workflow.</p></div>' +
     '<div class="aw-history"><b>RECENT WORKFLOWS</b><ol id="awHistory"></ol></div>';
-  intel.after(panel);
+  panel.hidden = true;
+  panel.setAttribute("aria-hidden", "true");
+  const launcher = document.createElement("button");
+  launcher.type = "button";
+  launcher.id = "awLauncher";
+  launcher.className = "aw-launcher";
+  launcher.textContent = "◈";
+  launcher.setAttribute("aria-label", "Open AIRA Workflow Engine");
+  launcher.setAttribute("aria-controls", "aira-workflow-engine");
+  launcher.setAttribute("aria-expanded", "false");
+  launcher.title = "Workflow Engine";
+  document.body.append(launcher);
+  document.body.append(panel);
+  function setPanelOpen(open) {
+    panel.hidden = !open;
+    panel.setAttribute("aria-hidden", String(!open));
+    launcher.setAttribute("aria-expanded", String(open));
+    launcher.setAttribute("aria-label", open ? "Close AIRA Workflow Engine" : "Open AIRA Workflow Engine");
+    launcher.title = open ? "Close Workflow Engine" : "Open Workflow Engine";
+    launcher.classList.toggle("is-open", open);
+  }
+  launcher.addEventListener("click", () => setPanelOpen(panel.hidden));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !panel.hidden) setPanelOpen(false);
+  });
 
   const $id = (id) => document.getElementById(id);
   const history = (() => { try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); return Array.isArray(v) ? v.slice(-8) : []; } catch (_) { return []; } })();
