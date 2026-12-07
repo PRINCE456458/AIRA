@@ -72,6 +72,22 @@
   let workflow = null, running = false, paused = false, awaiting = false, autoRun = false, serverWorkflowId = null;
 
   const saveHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-8))); } catch (_) {} };
+  function saveWorkflowSnapshot(statusOverride) {
+    if (!workflow || !workflow.id) return;
+    const snapshot = {
+      id: workflow.id,
+      title: workflow.title || workflow.goal || "Untitled workflow",
+      goal: workflow.goal || "",
+      status: statusOverride || workflow.status || "awaiting approval",
+      approved: !!workflow.approved,
+      stages: workflow.stages.map(stage => ({...stage}))
+    };
+    const index = history.findIndex(item => item.id === snapshot.id);
+    if (index >= 0) history[index] = snapshot;
+    else history.push(snapshot);
+    while (history.length > 8) history.shift();
+    saveHistory();
+  }
   const clean = (s) => String(s || "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").trim().slice(0, 4000);
   function renderHistory() {
     const list = $id("awHistory"); list.replaceChildren();
@@ -116,7 +132,9 @@
       task: clean(x.task).slice(0, 900),
       status: ["pending", "running", "completed", "failed"].includes(x.status) ? x.status : "pending",
       output: clean(x.output || ""),
-      depends_on: i ? [i - 1] : [],
+      depends_on: Array.isArray(x.depends_on)
+        ? x.depends_on.filter(dep => Number.isInteger(dep) && dep >= 0 && dep < i).slice(0, 5)
+        : (i ? [i - 1] : []),
       success_criteria: clean(x.success_criteria || "Return a usable result, state limitations and do not claim unperformed actions.").slice(0, 240)
     })).filter(x => x.name && x.task);
   }
@@ -167,6 +185,7 @@
       if(response.ok && Array.isArray(data.stages)){const normalized=normalizeStages(data.stages,goal);if(normalized.length<2){note("AIRA returned an incomplete plan. Please simplify the goal and try again.");return;}serverWorkflowId=data.id;workflow={id:data.id,title:data.title,goal:data.goal,stages:normalized,approved:false,status:"awaiting approval",current:-1};}
       else if(response.status===401){serverWorkflowId=null;workflow={id:Date.now().toString(36),title:goal.slice(0,90),goal,stages:makeStages(goal),approved:false,status:"awaiting approval",current:-1};}
       else {note(data.error||"Could not create a server workflow.");return;}
+      saveWorkflowSnapshot("awaiting approval");
       draw();note(serverWorkflowId?"AI-generated plan saved to your account. Review it, then approve.":"Guest mode: local fallback plan ready; sign in for AI planning and cloud history.");
     } catch(_){note("Could not reach the server. Check your connection.");}
     finally{$id("awBuild").disabled=false;}
@@ -174,6 +193,7 @@
   $id("awApprove").addEventListener("click", () => {
     if (!workflow) return;
     workflow.approved = true; workflow.status = "approved";
+    saveWorkflowSnapshot("approved");
     if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"approved"})}).catch(()=>{});
     note("Workflow approved. Run next stage manually, ya Run all stages se safe sequential execution start karo.");
     draw();
@@ -186,7 +206,9 @@
     const unmet = (stage.depends_on || []).filter(dep => !workflow.stages[dep] || workflow.stages[dep].status !== "completed" || !workflow.stages[dep].output);
     if (unmet.length) { note("This stage is waiting for verified output from the previous stage."); return; }
     if (stage.status === "failed") { note("Retry the failed stage first."); return; }
-    workflow.current = index; stage.status = "running"; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"running",stage_index:index,stage_status:"running"})}).catch(()=>{}); running = true; awaiting = true; workflow.status = "running";
+    workflow.current = index; stage.status = "running"; running = true; awaiting = true; workflow.status = "running";
+    saveWorkflowSnapshot("running");
+    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"running",stage_index:index,stage_status:"running"})}).catch(()=>{});
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
     const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
@@ -228,12 +250,14 @@
     const failed = workflow.stages.find(x => x.status === "failed");
     if (!failed) return;
     failed.status = "pending"; workflow.status = "approved"; paused = false;
+    saveWorkflowSnapshot("approved");
     note("Failed stage reset. Run next stage to retry."); draw();
   });
   $id("awCancel").addEventListener("click", () => {
     if (!workflow) return;
     workflow.status = "cancelled"; autoRun = false; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"cancelled"})}).catch(()=>{}); running = false; paused = false; awaiting = false;
-    history.push({id:serverWorkflowId || workflow.id,title:workflow.title,goal:workflow.goal,status:"cancelled",stages:workflow.stages.map(x=>({...x})),approved:true}); saveHistory();
+    workflow.approved = true;
+    saveWorkflowSnapshot("cancelled");
     note("Workflow cancelled. No further stages will run."); draw(); renderHistory();
   });
   window.addEventListener("aira:task-status", (event) => {
@@ -245,7 +269,6 @@
     if (!stage) return;
     stage.status = status;
     stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";
-    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
     running = false; awaiting = false;
     if (paused) { autoRun = false; workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
     else if (status === "failed") { autoRun = false; workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
@@ -253,6 +276,8 @@
       workflow.status = "completed"; history.push({id:serverWorkflowId || workflow.id,title:workflow.title,goal:workflow.goal,status:"completed",stages:workflow.stages.map(x=>({...x})),approved:true}); saveHistory();
       note("All stages completed. Final review is ready in the chat.");
     } else { workflow.status = "approved"; note(autoRun ? "Stage complete. Starting the next approved stage..." : "Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
+    saveWorkflowSnapshot(workflow.status);
+    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
     draw(); renderHistory();
     if (autoRun && workflow.status === "approved") setTimeout(() => { if (autoRun && !paused && workflow && workflow.status === "approved") runStage(); }, 350);
   });
@@ -282,7 +307,12 @@
       if(!response.ok)return;
       const data=await response.json();
       if(!Array.isArray(data.workflows))return;
-      history.splice(0,history.length,...data.workflows.map(x=>({id:x.id,title:x.title,status:x.status,stages:0})));
+      const remoteItems = data.workflows.map(x => ({id:x.id,title:x.title,status:x.status,stages:0}));
+      const remoteIds = new Set(remoteItems.map(x => x.id));
+      const localOnly = history.filter(x => !remoteIds.has(x.id) && Array.isArray(x.stages));
+      history.splice(0,history.length,...localOnly,...remoteItems);
+      while (history.length > 8) history.shift();
+      saveHistory();
       renderHistory();
     } catch (_) {}
   }
