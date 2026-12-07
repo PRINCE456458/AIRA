@@ -32,7 +32,7 @@
   let messages = [];
   let chatId = newId();
   let chatProject = null;     // id of the project this chat belongs to (logged-in only)
-  let busy = false, controller = null, pinned = true;
+  let busy = false, controller = null, pinned = true, lastRequest = null;
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
   let features = { search: false, image: false };
@@ -109,6 +109,38 @@
   function scrollDown(force) { if (force || pinned) chat.scrollTop = chat.scrollHeight; }
   chat.addEventListener("scroll", () => { pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; });
 
+  function refreshMessageActions() {
+    const rows = [...chat.querySelectorAll(".msg")];
+    rows.forEach((row) => {
+      const actions = row.querySelector(".message-actions");
+      if (actions) actions.hidden = true;
+    });
+    if (busy || !messages.length || rows.length !== messages.length) return;
+    const lastIndex = messages.length - 1;
+    if (messages[lastIndex].role !== "assistant" || lastIndex < 1) return;
+    const assistantRow = rows[lastIndex];
+    const userIndex = lastIndex - 1;
+    if (messages[userIndex].role !== "user") return;
+    const userRow = rows[userIndex];
+    const edit = userRow.querySelector(".edit-message");
+    const regenerate = assistantRow.querySelector(".regenerate-message");
+    if (edit && !messages[userIndex].content.startsWith("(photo) ")) edit.closest(".message-actions").hidden = false;
+    if (regenerate && !messages[userIndex].content.startsWith("(photo) ")) regenerate.closest(".message-actions").hidden = false;
+  }
+
+  async function persistMessageEdit() {
+    saveLocal();
+    if (messages.length) {
+      await saveRemote();
+    } else {
+      if (user) await api("/api/chats/" + chatId, "DELETE");
+      chatId = newId();
+      saveLocal();
+      if (user) loadList();
+    }
+    notify();
+  }
+
   function addMessage(role, text, extra, pic) {
     welcome.hidden = true;
     const row = document.createElement("div");
@@ -120,6 +152,52 @@
       bubble.appendChild(document.createTextNode(text));
     } else { bubble.innerHTML = format(text); }
     row.appendChild(bubble);
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+    actions.hidden = true;
+    if (role === "user") {
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "edit-message";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => {
+        const rows = [...chat.querySelectorAll(".msg")];
+        const index = rows.indexOf(row);
+        if (index < 0 || !messages[index] || messages[index].role !== "user") return;
+        const content = messages[index].content.replace(/^\(photo\)\s*/, "");
+        messages = messages.slice(0, index);
+        rows.slice(index).forEach((item) => item.remove());
+        input.value = content;
+        autosize();
+        persistMessageEdit();
+        input.focus();
+        welcome.hidden = messages.length > 0;
+      });
+      actions.appendChild(edit);
+    } else {
+      const regenerate = document.createElement("button");
+      regenerate.type = "button";
+      regenerate.className = "regenerate-message";
+      regenerate.textContent = "Regenerate";
+      regenerate.addEventListener("click", () => {
+        if (busy) return;
+        const rows = [...chat.querySelectorAll(".msg")];
+        const assistantIndex = rows.indexOf(row);
+        const userIndex = assistantIndex - 1;
+        if (assistantIndex < 1 || !messages[userIndex] || messages[userIndex].role !== "user") return;
+        const userMessage = messages[userIndex].content;
+        if (userMessage.startsWith("(photo) ")) return;
+        const request = lastRequest && lastRequest.text === userMessage
+          ? { ...lastRequest }
+          : { text: userMessage, photo: null, mode: modeSel.value, search: searchOn.checked && features.search, projectId: chatProject };
+        messages = messages.slice(0, userIndex);
+        rows.slice(userIndex).forEach((item) => item.remove());
+        persistMessageEdit();
+        ask(userMessage, request);
+      });
+      actions.appendChild(regenerate);
+    }
+    row.appendChild(actions);
     if (role !== "user") {
       const copy = document.createElement("button");
       copy.type = "button"; copy.className = "copyall"; copy.textContent = "Copy answer";
@@ -140,6 +218,7 @@
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
     welcome.hidden = messages.length > 0;
     messages.forEach((m) => addMessage(m.role, m.content));
+    refreshMessageActions();
     if (messages.length) scrollDown(true); else chat.scrollTop = 0;
     markCurrent();
   }
@@ -258,6 +337,7 @@
       projectId: chatProject
     };
     const historyLength = messages.length;
+    lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
     const sendList = messages.slice(-16).map((m) => ({ role: m.role, content: m.content }));
@@ -384,7 +464,7 @@
       }
     } finally {
       if (requestTimer) clearTimeout(requestTimer);
-      setBusy(false); controller = null; saveLocal(); saveRemote(); input.focus(); notify();
+      setBusy(false); controller = null; saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify();
     }
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
