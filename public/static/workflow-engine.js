@@ -38,18 +38,34 @@
   launcher.title = "Workflow Engine";
   document.body.append(launcher);
   document.body.append(panel);
-  function setPanelOpen(open) {
+  function setPanelOpen(open, restoreFocus = true) {
     panel.hidden = !open;
     panel.setAttribute("aria-hidden", String(!open));
     launcher.setAttribute("aria-expanded", String(open));
     launcher.setAttribute("aria-label", open ? "Close AIRA Workflow Engine" : "Open AIRA Workflow Engine");
     launcher.title = open ? "Close Workflow Engine" : "Open Workflow Engine";
     launcher.classList.toggle("is-open", open);
+    if (open) {
+      requestAnimationFrame(() => {
+        const firstControl = panel.querySelector("textarea:not([disabled]), button:not([disabled]), input:not([disabled]), select:not([disabled])");
+        if (firstControl) firstControl.focus({ preventScroll: true });
+      });
+    } else if (restoreFocus) {
+      launcher.focus({ preventScroll: true });
+    }
   }
   launcher.addEventListener("click", () => setPanelOpen(panel.hidden));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !panel.hidden) setPanelOpen(false);
+    if (event.key === "Escape" && !panel.hidden) {
+      event.preventDefault();
+      setPanelOpen(false);
+    }
   });
+  // Clicking the workspace outside the drawer closes it without blocking the click.
+  document.addEventListener("pointerdown", event => {
+    if (panel.hidden || panel.contains(event.target) || launcher.contains(event.target)) return;
+    setPanelOpen(false, false);
+  }, true);
 
   const $id = (id) => document.getElementById(id);
   const history = (() => { try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); return Array.isArray(v) ? v.slice(-8) : []; } catch (_) { return []; } })();
