@@ -547,24 +547,23 @@ def adaptive_task_guidance(text, mode_id="aira"):
 
     # Keep the classifier conservative: only specialize on clear task vocabulary.
     profiles = [
-        ("code", r"\\b(code|coding|program|programming|debug|bug|error|compile|syntax|function|variable|loop|html|css|javascript|python|\bc\s+language\b|sql|api|github|vercel)\\b",
-         "Treat this as a programming task. First identify the requested outcome and the user's apparent skill level from the request. Prefer the smallest correct solution, preserve their existing stack and features, explain important changes simply, and clearly label code that has not been run or tested."),
-        ("math", r"\\b(math|mathematics|calculate|calculation|solve|equation|integral|differentiate|derivative|matrix|probability|percentage|formula|numerical)\\b",
-         "Treat this as a mathematics task. Show the method in ordered steps, keep symbols and units consistent, verify arithmetic independently, and make the final result easy to find. If the question is ambiguous, state the assumption."),
-        ("study", r"\\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does)\\b",
-         "Treat this as a learning request. Start with a plain-language explanation, define unfamiliar terms, use one small relevant example, and finish with a compact recap. Do not overwhelm the learner with unrelated advanced material."),
-        ("writing", r"\\b(write|draft|rewrite|rephrase|polish|proofread|email|letter|caption|script|resume|cover letter|description|paragraph)\\b",
-         "Treat this as a writing task. Produce a complete, ready-to-use draft in the requested format and voice. Keep any explanation outside the draft, and do not invent personal details or claims."),
-        ("research", r"\\b(research|latest|current|today|recent|compare|comparison|sources|citation|statistics|news|update)\\b",
-         "Treat this as a research or comparison task. Separate verified information from interpretation, identify dates and important limitations, and never fabricate sources. If current evidence is not supplied, be explicit about what still needs verification."),
-        ("planning", r"\\b(plan|schedule|roadmap|routine|strategy|organize|organise|steps to|goal|timeline|prepare for)\\b",
+        ("code", r"\b(code|coding|program|programming|debug|bug|error|compile|syntax|function|variable|loop|html|css|javascript|python|c language|sql|api|github|vercel)\b",
+         "Treat this as a programming task. Identify the requested outcome and apparent skill level. Prefer the smallest correct solution, preserve the existing stack and features, explain important changes simply, and clearly label code that has not been run or tested."),
+        ("math", r"\b(math|mathematics|calculate|calculation|solve|equation|integral|differentiate|derivative|matrix|probability|percentage|formula|numerical)\b",
+         "Treat this as a mathematics task. Show the method in ordered steps, keep symbols and units consistent, verify arithmetic, and make the final result easy to find. State assumptions if the question is ambiguous."),
+        ("study", r"\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does)\b",
+         "Treat this as a learning request. Start with a plain-language explanation, define unfamiliar terms, use one small relevant example, and finish with a compact recap. Avoid unrelated advanced material."),
+        ("writing", r"\b(write|draft|rewrite|rephrase|polish|proofread|email|letter|caption|script|resume|cover letter|description|paragraph)\b",
+         "Treat this as a writing task. Produce a complete, ready-to-use draft in the requested format and voice. Keep explanation outside the draft, and do not invent personal details or claims."),
+        ("research", r"\b(research|latest|current|today|recent|compare|comparison|sources|citation|statistics|news|update)\b",
+         "Treat this as a research or comparison task. Separate verified information from interpretation, identify dates and limitations, and never fabricate sources. If current evidence is not supplied, say what needs verification."),
+        ("planning", r"\b(plan|schedule|roadmap|routine|strategy|organize|organise|steps to|goal|timeline|prepare for)\b",
          "Treat this as a planning task. Convert the goal into realistic, prioritized actions, account for stated time and resource constraints, and include a simple first step. Avoid unrealistic promises."),
     ]
     for _name, pattern, guidance in profiles:
         if re.search(pattern, sample):
-            return "\\n\\nAdaptive task guidance (based only on the latest message): " + guidance
+            return "\n\nAdaptive task guidance (based only on the latest message): " + guidance
     return ""
-
 
 @app.post("/api/chat")
 def chat():
