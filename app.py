@@ -659,7 +659,7 @@ def output_quality_guidance(text, mode_id="aira"):
             "Choose the simplest useful format for the task. Use headings only when they improve navigation, "
             "avoid duplicate conclusions, and do not force a table or a long recap into a simple answer."
         )
-    return "\\n\\nOutput quality contract (apply only where relevant): " + " ".join(rules)
+    return "\n\nOutput quality contract (apply only where relevant): " + " ".join(rules)
 
 @app.post("/api/chat")
 def chat():
