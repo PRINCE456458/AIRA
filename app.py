@@ -757,7 +757,7 @@ def start_session(response, user_id):
     with db() as conn:
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
     response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
-                        samesite="Lax", secure=CFG.trust_proxy)
+                        samesite="Lax", secure=(CFG.trust_proxy or request.is_secure), path="/")
     return response
 
 
@@ -957,7 +957,8 @@ def logout():
         with db() as conn:
             conn.execute("DELETE FROM sessions WHERE token = ?", (token_hash(token),))
     response = jsonify(ok=True)
-    response.delete_cookie("aira_session")
+    response.delete_cookie("aira_session", path="/", httponly=True,
+                          samesite="Lax", secure=(CFG.trust_proxy or request.is_secure))
     return response
 
 
@@ -1720,6 +1721,12 @@ def safety_headers(response):
     if getattr(g, "rid", None):
         response.headers["X-Request-Id"] = g.rid
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), payment=(), usb=()"
+    response.headers["X-DNS-Prefetch-Control"] = "off"
+    response.headers["Origin-Agent-Cluster"] = "?1"
+    # HSTS is sent only on HTTPS; do not force HTTP during local development.
+    if request.is_secure or CFG.trust_proxy:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 
