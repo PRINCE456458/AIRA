@@ -1,0 +1,142 @@
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const form = $("#form"), input = $("#input"), chat = $("#chat");
+  const intel = $("#aira-intelligence");
+  if (!form || !input || !chat || !intel || $("#aira-workflow-engine")) return;
+
+  const HISTORY_KEY = "aira_workflow_history_v1";
+  const panel = document.createElement("section");
+  panel.id = "aira-workflow-engine";
+  panel.className = "aira-workflow";
+  panel.setAttribute("aria-label", "AIRA workflow engine");
+  panel.innerHTML = '<div class="aw-head"><div><span class="aw-kicker">AIRA WORKFLOW ENGINE</span><h3>Plan · Connect · Complete</h3><p>Break a multi-part goal into stages. Review each stage before it runs.</p></div><span class="aw-status" id="awStatus">IDLE</span></div>' +
+    '<label class="aw-label" for="awMission">YOUR WORKFLOW GOAL</label><textarea id="awMission" rows="2" maxlength="1200" placeholder="Example: Research beginner AI project ideas, compare the best options and create a learning roadmap."></textarea>' +
+    '<div class="aw-actions"><button type="button" id="awBuild">Build workflow</button><button type="button" id="awApprove" disabled>Approve plan</button></div>' +
+    '<div id="awPlan" class="aw-plan" hidden><div class="aw-plan-head"><b>WORKFLOW STAGES</b><span id="awCount"></span></div><ol id="awStages"></ol>' +
+    '<div class="aw-controls"><button type="button" id="awRun" disabled>Run next stage →</button><button type="button" id="awPause" disabled>Pause</button><button type="button" id="awResume" hidden>Resume</button><button type="button" id="awRetry" hidden>Retry stage</button><button type="button" id="awCancel" disabled>Cancel workflow</button></div>' +
+    '<p class="aw-note" id="awNote" role="status">Review the stages, then approve the workflow.</p></div>' +
+    '<div class="aw-history"><b>RECENT WORKFLOWS</b><ol id="awHistory"></ol></div>';
+  intel.after(panel);
+
+  const $id = (id) => document.getElementById(id);
+  const history = (() => { try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); return Array.isArray(v) ? v.slice(-8) : []; } catch (_) { return []; } })();
+  let workflow = null, running = false, paused = false, awaiting = false;
+
+  const saveHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-8))); } catch (_) {} };
+  const clean = (s) => String(s || "").replace(/[<>]/g, "").trim().slice(0, 1200);
+  function renderHistory() {
+    const list = $id("awHistory"); list.replaceChildren();
+    history.slice(-4).reverse().forEach(item => {
+      const li = document.createElement("li");
+      const title = document.createElement("span"); title.textContent = item.title;
+      const status = document.createElement("b"); status.textContent = item.status;
+      li.append(title, status); list.append(li);
+    });
+    if (!history.length) { const li = document.createElement("li"); li.textContent = "Completed and cancelled workflow summaries will appear here."; list.append(li); }
+  }
+  function makeStages(goal) {
+    const t = goal.toLowerCase();
+    const research = /research|latest|current|compare|options|sources|facts|ideas/.test(t);
+    const writing = /write|draft|report|presentation|roadmap|plan|document|summary|proposal/.test(t);
+    const build = /build|create|develop|website|app|prototype|code|project/.test(t);
+    const study = /learn|study|exam|revision|practice|course/.test(t);
+    const stages = [];
+    if (research) stages.push({name:"Research & evidence", tool:"Research", task:"Find reliable information relevant to the goal. Separate verified facts from assumptions, compare sources and note uncertainty."});
+    if (build) stages.push({name:"Design the solution", tool:"AIRA Chat / App Builder", task:"Turn the goal and previous findings into a clear solution design, requirements and an implementation outline. Do not claim to have changed files or deployed anything."});
+    if (study) stages.push({name:"Learning breakdown", tool:"Study Planner", task:"Create a beginner-friendly learning sequence with concepts, practice and review checkpoints."});
+    if (writing) stages.push({name:"Create the deliverable", tool:"Aira Studio", task:"Prepare the requested written deliverable using the goal and previous stage results. Make it ready to use."});
+    stages.push({name:"Review & quality check", tool:"AIRA Chat", task:"Review all previous stage results against the original goal. Identify gaps, correct inconsistencies and provide a concise final deliverable with next actions."});
+    return stages.slice(0, 5);
+  }
+  function draw() {
+    const list = $id("awStages"); list.replaceChildren();
+    workflow.stages.forEach((stage, i) => {
+      const li = document.createElement("li"); li.className = "aw-stage " + stage.status;
+      const head = document.createElement("div"); head.className = "aw-stage-head";
+      const name = document.createElement("b"); name.textContent = (i + 1) + ". " + stage.name;
+      const status = document.createElement("span"); status.textContent = stage.status.toUpperCase();
+      const tool = document.createElement("small"); tool.textContent = stage.tool;
+      head.append(name, status); li.append(head, tool); list.append(li);
+    });
+    $id("awCount").textContent = workflow.stages.filter(x => x.status === "completed").length + " / " + workflow.stages.length + " complete";
+    $id("awPlan").hidden = false;
+    $id("awApprove").disabled = workflow.approved;
+    $id("awRun").disabled = !workflow.approved || running || paused || workflow.stages.every(x => x.status === "completed") || workflow.stages.some(x => x.status === "failed");
+    $id("awPause").disabled = !running;
+    $id("awResume").hidden = !paused;
+    $id("awRetry").hidden = !workflow.stages.some(x => x.status === "failed") || running;
+    $id("awCancel").disabled = workflow.status === "completed" || workflow.status === "cancelled";
+    $id("awStatus").textContent = workflow.status.toUpperCase();
+  }
+  function note(message) { $id("awNote").textContent = message; }
+
+  $id("awBuild").addEventListener("click", () => {
+    const goal = clean($id("awMission").value);
+    if (!goal) { note("Pehle apna workflow goal likho."); return; }
+    workflow = { id: Date.now().toString(36), title: goal.slice(0, 90), goal, stages: makeStages(goal).map(x => ({...x, status:"pending", output:""})), approved:false, status:"awaiting approval", current:-1 };
+    draw(); note("Plan ready. Stage order check karo, phir Approve plan dabao.");
+  });
+  $id("awApprove").addEventListener("click", () => {
+    if (!workflow) return;
+    workflow.approved = true; workflow.status = "approved";
+    note("Workflow approved. Har stage ko alag se run karna hoga; AIRA result ko next stage mein pass karega.");
+    draw();
+  });
+  function runStage() {
+    if (!workflow || !workflow.approved || running || paused) return;
+    const index = workflow.stages.findIndex(x => x.status !== "completed");
+    if (index < 0) return;
+    const stage = workflow.stages[index];
+    if (stage.status === "failed") { note("Retry the failed stage first."); return; }
+    workflow.current = index; stage.status = "running"; running = true; awaiting = true; workflow.status = "running";
+    const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
+    const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
+    stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
+    input.value = prompt.slice(0, 1950); input.dispatchEvent(new Event("input", {bubbles:true}));
+    form.requestSubmit();
+  }
+  $id("awRun").addEventListener("click", runStage);
+  $id("awPause").addEventListener("click", () => {
+    if (!workflow || !running) return;
+    paused = true; workflow.status = "pause requested";
+    note("Current response ko Stop button se rok sakte ho. Pause next stage ko hold karega.");
+    draw();
+  });
+  $id("awResume").addEventListener("click", () => {
+    paused = false; if (workflow) workflow.status = "approved";
+    note("Workflow resumed. Run next stage to continue."); draw();
+  });
+  $id("awRetry").addEventListener("click", () => {
+    if (!workflow) return;
+    const failed = workflow.stages.find(x => x.status === "failed");
+    if (!failed) return;
+    failed.status = "pending"; workflow.status = "approved"; paused = false;
+    note("Failed stage reset. Run next stage to retry."); draw();
+  });
+  $id("awCancel").addEventListener("click", () => {
+    if (!workflow) return;
+    workflow.status = "cancelled"; running = false; paused = false; awaiting = false;
+    history.push({title:workflow.title,status:"cancelled",stages:workflow.stages.length}); saveHistory();
+    note("Workflow cancelled. No further stages will run."); draw(); renderHistory();
+  });
+  window.addEventListener("aira:task-status", (event) => {
+    if (!workflow || !awaiting) return;
+    const status = event.detail && event.detail.status;
+    if (status === "running") return;
+    if (status !== "completed" && status !== "failed") return;
+    const stage = workflow.stages[workflow.current];
+    if (!stage) return;
+    stage.status = status;
+    stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";
+    running = false; awaiting = false;
+    if (paused) { workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
+    else if (status === "failed") { workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
+    else if (workflow.stages.every(x => x.status === "completed")) {
+      workflow.status = "completed"; history.push({title:workflow.title,status:"completed",stages:workflow.stages.length}); saveHistory();
+      note("All stages completed. Final review is ready in the chat.");
+    } else { workflow.status = "approved"; note("Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
+    draw(); renderHistory();
+  });
+  renderHistory();
+})();
