@@ -231,7 +231,7 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)",
     "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT)",
     "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, instructions TEXT, created REAL, updated REAL)",
-    "CREATE TABLE IF NOT EXISTS message_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, user_id INTEGER, visitor TEXT, chat_id TEXT, message_index INTEGER, rating INTEGER, message_preview TEXT)",
+    "CREATE TABLE IF NOT EXISTS message_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, user_id INTEGER, visitor TEXT, chat_id TEXT, message_index INTEGER, rating INTEGER, message_preview TEXT, task_type TEXT)",
     "CREATE INDEX IF NOT EXISTS projects_user ON projects (user_id, updated)",
     "CREATE INDEX IF NOT EXISTS chats_user ON chats (user_id, updated)",
     "CREATE INDEX IF NOT EXISTS message_feedback_created ON message_feedback (created)",
@@ -259,6 +259,7 @@ def cleanup(conn, now):
         ("DELETE FROM previews WHERE created < ?", (now - 7200,)),
         ("DELETE FROM hits WHERE ts < ?", (now - 86400,)),
         ("DELETE FROM usage WHERE day < ?", (cutoff,)),
+        ("DELETE FROM message_feedback WHERE created < ?", ((datetime.now(timezone(timedelta(hours=CFG.tz_hours))) - timedelta(days=90)).strftime("%Y-%m-%d %H:%M"),)),
         ("INSERT OR REPLACE INTO meta VALUES ('cleanup_ts', ?)", (str(now),)),
     ])
 
@@ -272,6 +273,7 @@ def migrate(conn):
     # Google sign-in: new columns on old databases. Existing users and feedback are kept as they are.
     add_columns(conn, "users", USER_COLUMNS)
     add_columns(conn, "feedback", FEEDBACK_COLUMNS)
+    add_columns(conn, "message_feedback", {"task_type": "TEXT"})
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users (phone)")
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_user ON feedback (user_id)")
@@ -1543,32 +1545,37 @@ def feedback():
 
 @app.post("/api/message-feedback")
 def message_feedback():
-    """Store a lightweight thumbs up/down rating without trusting client identity."""
+    """Store only a rating and task mode; user-level adaptation requires explicit opt-in."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or data.get("rating") not in (-1, 1):
         return jsonify(error="Please choose thumbs up or thumbs down."), 400
-    chat_id = data.get("chat_id")
-    if chat_id is not None and (not isinstance(chat_id, str) or not CHAT_ID_RE.match(chat_id)):
-        return jsonify(error="That chat could not be rated."), 400
-    index = data.get("message_index", -1)
-    if not isinstance(index, int) or index < 0 or index > 200:
-        return jsonify(error="That answer could not be rated."), 400
-    preview = data.get("message_preview", "")
-    if not isinstance(preview, str):
-        preview = ""
-    preview = " ".join(preview.split())[:240]
+    task_type = data.get("task_type", "aira")
+    if not isinstance(task_type, str) or task_type not in MODES:
+        task_type = "aira"
     if too_many("mfb:" + who_is(), 60, 3600):
         return jsonify(error="Too many ratings. Please try again later."), 429
+
     user = current_user()
-    user_id = user[0] if user else None
-    visitor = None if user else who_is()
+    user_id = None
+    if user:
+        try:
+            prefs = features._settings(user[0])
+            if prefs.get("feedback_learning") is True:
+                user_id = user[0]
+        except Exception:
+            user_id = None
+
+    # Do not persist chat IDs, message positions, message text, or guest identifiers.
     now = datetime.now(timezone(timedelta(hours=CFG.tz_hours))).strftime("%Y-%m-%d %H:%M")
     with db() as conn:
         conn.execute(
-            "INSERT INTO message_feedback (created, user_id, visitor, chat_id, message_index, rating, message_preview) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (now, user_id, visitor, chat_id, index, data["rating"], preview),
+            "INSERT INTO message_feedback (created, user_id, visitor, chat_id, message_index, rating, message_preview, task_type) "
+            "VALUES (?, ?, NULL, NULL, NULL, ?, '', ?)",
+            (now, user_id, data["rating"], task_type),
         )
-    return jsonify(ok=True)
+    return jsonify(ok=True, learning_enabled=bool(user_id))
+
+
 
 
 def count_users():
