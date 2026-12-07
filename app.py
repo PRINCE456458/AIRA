@@ -553,10 +553,11 @@ def conversation_context_guidance(messages, latest_text):
         return ""
 
     followup_pattern = (
-        r"^(next|continue|go on|more|again|same|do it|do that|make it better|"
-        r"improve it|what about it|and then|why|how|which one|that one|this one|"
-        r"ye|yeh|isko|usko|isse|usse|iska|uska|aur|aage|agla|agla step|"
-        r"phir|fir|same karo|karo|kar do|batao|samjhao|kyu|kaise)[.!? ]*$"
+        r"^(?:(?:please\\s+)?(?:next|continue|go on|more|again|same|do it|do that|"
+        r"make it better|improve it|what about it|and then|which one|that one|this one|"
+        r"aur|aage|agla|agla step|phir|fir|same karo|karo|kar do|batao|samjhao)"
+        r"(?:\\s+(?:it|this|that|one|more|again|please|now|aur|better|improve|karo|kar do|bana do|"
+        r"batao|samjhao|step|option)){0,6}|(?:ye|yeh|isko|usko|isse|usse|iska|uska)\\s+.{1,70})[.!? ]*$"
     )
     is_short_followup = len(latest) <= 90 and bool(re.match(followup_pattern, latest))
     switch_pattern = r"\b(new topic|different topic|unrelated|change topic|forget that|leave it|instead|ab dusra|alag topic|naya topic)\b"
