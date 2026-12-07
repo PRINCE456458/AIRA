@@ -539,6 +539,33 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
         reply.close()
 
 
+def adaptive_task_guidance(text, mode_id="aira"):
+    """Add a small, deterministic task lens when the latest request clearly signals one."""
+    if mode_id != "aira" or not isinstance(text, str) or not text.strip():
+        return ""
+    sample = text.strip()[:2000].lower()
+
+    # Keep the classifier conservative: only specialize on clear task vocabulary.
+    profiles = [
+        ("code", r"\\b(code|coding|program|programming|debug|bug|error|compile|syntax|function|variable|loop|html|css|javascript|python|\bc\s+language\b|sql|api|github|vercel)\\b",
+         "Treat this as a programming task. First identify the requested outcome and the user's apparent skill level from the request. Prefer the smallest correct solution, preserve their existing stack and features, explain important changes simply, and clearly label code that has not been run or tested."),
+        ("math", r"\\b(math|mathematics|calculate|calculation|solve|equation|integral|differentiate|derivative|matrix|probability|percentage|formula|numerical)\\b",
+         "Treat this as a mathematics task. Show the method in ordered steps, keep symbols and units consistent, verify arithmetic independently, and make the final result easy to find. If the question is ambiguous, state the assumption."),
+        ("study", r"\\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does)\\b",
+         "Treat this as a learning request. Start with a plain-language explanation, define unfamiliar terms, use one small relevant example, and finish with a compact recap. Do not overwhelm the learner with unrelated advanced material."),
+        ("writing", r"\\b(write|draft|rewrite|rephrase|polish|proofread|email|letter|caption|script|resume|cover letter|description|paragraph)\\b",
+         "Treat this as a writing task. Produce a complete, ready-to-use draft in the requested format and voice. Keep any explanation outside the draft, and do not invent personal details or claims."),
+        ("research", r"\\b(research|latest|current|today|recent|compare|comparison|sources|citation|statistics|news|update)\\b",
+         "Treat this as a research or comparison task. Separate verified information from interpretation, identify dates and important limitations, and never fabricate sources. If current evidence is not supplied, be explicit about what still needs verification."),
+        ("planning", r"\\b(plan|schedule|roadmap|routine|strategy|organize|organise|steps to|goal|timeline|prepare for)\\b",
+         "Treat this as a planning task. Convert the goal into realistic, prioritized actions, account for stated time and resource constraints, and include a simple first step. Avoid unrealistic promises."),
+    ]
+    for _name, pattern, guidance in profiles:
+        if re.search(pattern, sample):
+            return "\\n\\nAdaptive task guidance (based only on the latest message): " + guidance
+    return ""
+
+
 @app.post("/api/chat")
 def chat():
     if not CFG.base_url or not CFG.model:
@@ -578,7 +605,7 @@ def chat():
             return jsonify(error=f"You can send {CFG.images_per_day} pictures per day. Try again tomorrow."), 429
 
     question = messages[-1]["content"] or "Describe this picture."
-    system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
+    system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")\n    system += adaptive_task_guidance(question, mode_id)
     if project and (project[1] or "").strip():
         system += ("\n\nThe user is working in a project called \"" + project[0] + "\". "
                    "Follow these project instructions from the user in every answer, unless they ask for something harmful:\n"
