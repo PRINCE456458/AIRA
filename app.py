@@ -801,6 +801,29 @@ def auth_protection():
     return jsonify(turnstile_enabled=enabled, site_key=site_key), 200, {"Cache-Control": "no-store"}
 
 
+@app.get("/api/security/status")
+def security_status():
+    """Return the authenticated user's security posture without exposing session tokens."""
+    user = current_user()
+    if not user:
+        return jsonify(error="Please log in first."), 401
+    with db() as conn:
+        active_sessions = conn.execute(
+            "SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires > ?",
+            (user[0], time.time()),
+        ).fetchone()[0]
+    turnstile_enabled, _ = turnstile_status()
+    return jsonify(
+        session_count=int(active_sessions),
+        session_cookie={"httponly": True, "secure": bool(CFG.trust_proxy or request.is_secure), "same_site": "Lax"},
+        failed_login_lockout={"enabled": True, "threshold": 5, "window_seconds": 900},
+        cross_site_write_checks=True,
+        security_headers=True,
+        request_size_limit_bytes=app.config.get("MAX_CONTENT_LENGTH", 0),
+        turnstile_enabled=turnstile_enabled,
+    ), 200, {"Cache-Control": "no-store"}
+
+
 @app.post("/api/signup")
 def signup():
     data = request.get_json(silent=True) or {}
