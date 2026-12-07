@@ -407,8 +407,10 @@
     };
 
     setBusy(true);
+    window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: "running" } }));
     controller = new AbortController();
     let answer = "";
+    let taskSucceeded = false;
     let requestTimer = null;
     let timedOut = false;
     try {
@@ -473,6 +475,7 @@
           offerRetry();
         } else {
           messages.push({ role: "assistant", content: answer });
+          taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
           if (answer.includes("\n\n⚠ The answer was cut off:")) {
             botRow.classList.add("error");
             offerRetry();
@@ -505,6 +508,7 @@
       }
     } finally {
       if (requestTimer) clearTimeout(requestTimer);
+      window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed" } }));
       setBusy(false); controller = null; saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify();
     }
   }
