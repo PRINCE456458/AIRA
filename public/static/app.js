@@ -358,6 +358,8 @@
   // ---------- sending ----------
   async function ask(text, retryRequest) {
     if (busy) return;
+    const requestChatId = chatId;
+    const isCurrentChat = () => chatId === requestChatId;
     text = String(text || "").trim();
     const photo = retryRequest ? retryRequest.photo : attached;
     if (retryRequest) {
@@ -408,7 +410,8 @@
 
     setBusy(true);
     window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: "running" } }));
-    controller = new AbortController();
+    const requestController = new AbortController();
+    controller = requestController;
     let answer = "";
     let taskSucceeded = false;
     let requestTimer = null;
@@ -416,14 +419,14 @@
     try {
       requestTimer = setTimeout(() => {
         timedOut = true;
-        if (controller) controller.abort();
+        requestController.abort();
       }, 45000);
       const res = await fetch("/api/chat", {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
-        signal: controller.signal,
+        signal: requestController.signal,
         body: JSON.stringify({
           messages: sendList, mode: request.mode, search: request.search,
           context_summary: contextSummary || undefined,
@@ -432,6 +435,7 @@
       });
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
+      if (!isCurrentChat()) return;
       if (!res.ok) {
         let reason = "Something went wrong. Please try again.";
         try { reason = (await res.json()).error || reason; } catch (e) { /* not JSON */ }
@@ -456,6 +460,7 @@
       const decoder = new TextDecoder("utf-8");
       for (;;) {
         const { value, done } = await reader.read();
+        if (!isCurrentChat()) { try { await reader.cancel(); } catch (_) {} return; }
         if (done) break;
         answer += decoder.decode(value, { stream: true });
         bubble.innerHTML = format(answer);
@@ -471,7 +476,7 @@
         bubble.innerHTML = format(answer);
         if (answer.startsWith("⚠")) {
           botRow.classList.add("error");
-          messages.pop();
+          if (isCurrentChat()) messages.pop();
           offerRetry();
         } else {
           if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
@@ -488,7 +493,7 @@
         if (answer) {
           answer += timedOut ? " (response timed out)" : " (stopped)";
           bubble.innerHTML = format(answer);
-          messages.push({ role: "assistant", content: answer });
+          if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
           if (timedOut) {
             botRow.classList.add("error");
             offerRetry();
@@ -509,8 +514,10 @@
       }
     } finally {
       if (requestTimer) clearTimeout(requestTimer);
-      window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
-      setBusy(false); controller = null; saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify();
+      if (isCurrentChat()) window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
+      setBusy(false);
+      if (controller === requestController) controller = null;
+      if (isCurrentChat()) { saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify(); }
     }
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
