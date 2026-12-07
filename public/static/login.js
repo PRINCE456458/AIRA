@@ -79,7 +79,7 @@
     button.textContent = active ? label : (button.dataset.label || button.textContent);
   }
 
-  phone.addEventListener("input", () => { phone.value = phone.value.replace(/\\D/g, "").slice(0, 10); });
+  phone.addEventListener("input", () => { phone.value = phone.value.replace(/\D/g, "").slice(0, 10); });
   phone.addEventListener("keydown", (event) => { if (event.key === "Enter" && !otpSent) { event.preventDefault(); send.click(); } });
 
   changeNumber.addEventListener("click", () => {
