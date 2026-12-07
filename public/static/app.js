@@ -218,7 +218,7 @@
             chat_id: chatId,
             message_index: messageIndex,
             rating: Number(value),
-            message_preview: String(text || "").slice(0, 240)
+            task_type: modeSel.value
           });
           if (result.ok) {
             ratingWrap.dataset.submitted = value;
