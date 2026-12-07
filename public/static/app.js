@@ -513,6 +513,16 @@
   }
   $("#newChat").addEventListener("click", newChat);
   $("#drawerNew").addEventListener("click", newChat);
+  $("#exportCurrentChat").addEventListener("click", () => {
+    if (!messages.length) { alert("There is no conversation to export yet."); return; }
+    const lines = messages.map((m) => (m.role === "user" ? "YOU" : "AIRA") + "\n" + m.content);
+    const content = "AIRA conversation\nExported: " + new Date().toLocaleString() + "\n\n" + lines.join("\n\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = "aira-chat-" + new Date().toISOString().slice(0,10) + ".txt";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  });
 
   // ---------- saved chats (logged-in only) ----------
   const drawer = $("#drawer"), scrim = $("#scrim"), chatList = $("#chatList"), drawerGuest = $("#drawerGuest");
@@ -545,15 +555,34 @@
       const open = document.createElement("button");
       open.className = "open"; open.type = "button"; open.dataset.id = c.id; open.textContent = c.title;
       open.addEventListener("click", () => openSaved(c.id));
+      const rename = document.createElement("button");
+      rename.className = "rename"; rename.type = "button"; rename.textContent = "✎";
+      rename.setAttribute("aria-label", "Rename chat: " + c.title); rename.title = "Rename chat";
+      rename.addEventListener("click", async () => {
+        const next = prompt("Rename this chat (up to 60 characters):", c.title);
+        if (next === null) return;
+        const title = next.trim();
+        if (!title || title.length > 60) { alert("Title must be between 1 and 60 characters."); return; }
+        rename.disabled = true;
+        const result = await api("/api/chats/" + c.id + "/title", "PATCH", { title });
+        rename.disabled = false;
+        if (!result.ok) { alert(result.data.error || "Could not rename this chat."); return; }
+        c.title = result.data.title; loadList();
+      });
       const del = document.createElement("button");
       del.className = "del"; del.type = "button"; del.textContent = "×"; del.setAttribute("aria-label", "Delete chat");
       del.addEventListener("click", () => removeSaved(c.id));
-      li.append(open, del); chatList.appendChild(li);
+      li.append(open, rename, del); chatList.appendChild(li);
     });
     markCurrent();
     notify();
   }
   let searchTimer = null;
+  $("#chatSearch").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && e.target.value) {
+      e.preventDefault(); e.target.value = ""; chatFilter = null; drawList();
+    }
+  });
   $("#chatSearch").addEventListener("input", (e) => {
     clearTimeout(searchTimer);
     const q = e.target.value.trim();
