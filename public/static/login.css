@@ -71,3 +71,5 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #c5a4
 @media(max-width:700px){.auth-layout{display:flex;min-height:100svh;flex-direction:column}.auth-showcase{display:none}.auth-side{justify-content:flex-start;min-height:100svh;padding:max(30px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,rgba(112,67,194,.17),transparent 43%),#07050d}.auth-mobile-brand{display:block;width:min(100%,410px);margin:0 auto 42px}.auth-mobile-brand .auth-brand{font-size:16px}.auth-mobile-brand .auth-brand img{width:36px;height:36px}.auth-card{width:min(100%,410px);margin:auto 0}.auth-card h2{font-size:32px}.auth-bottom{margin-top:30px}}
 @media(max-width:380px){.auth-side{padding-left:17px;padding-right:17px}.auth-mobile-brand{margin-bottom:30px}.auth-card h2{font-size:29px}.auth-intro{margin-bottom:22px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.change-number{justify-self:start;margin:0;padding:5px 0;font-size:10px}
