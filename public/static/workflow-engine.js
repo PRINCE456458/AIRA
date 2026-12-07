@@ -162,7 +162,7 @@
   $id("awCancel").addEventListener("click", () => {
     if (!workflow) return;
     workflow.status = "cancelled"; autoRun = false; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"cancelled"})}).catch(()=>{}); running = false; paused = false; awaiting = false;
-    history.push({title:workflow.title,status:"cancelled",stages:workflow.stages.length}); saveHistory();
+    history.push({id:serverWorkflowId || workflow.id,title:workflow.title,goal:workflow.goal,status:"cancelled",stages:workflow.stages.map(x=>({...x})),approved:true}); saveHistory();
     note("Workflow cancelled. No further stages will run."); draw(); renderHistory();
   });
   window.addEventListener("aira:task-status", (event) => {
@@ -179,7 +179,7 @@
     if (paused) { autoRun = false; workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
     else if (status === "failed") { autoRun = false; workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
     else if (workflow.stages.every(x => x.status === "completed")) {
-      workflow.status = "completed"; history.push({title:workflow.title,status:"completed",stages:workflow.stages.length}); saveHistory();
+      workflow.status = "completed"; history.push({id:serverWorkflowId || workflow.id,title:workflow.title,goal:workflow.goal,status:"completed",stages:workflow.stages.map(x=>({...x})),approved:true}); saveHistory();
       note("All stages completed. Final review is ready in the chat.");
     } else { workflow.status = "approved"; note(autoRun ? "Stage complete. Starting the next approved stage..." : "Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
     draw(); renderHistory();
@@ -188,6 +188,13 @@
 
   async function restoreWorkflow(id) {
     if (!id) return;
+    const local = history.find(x => x.id === id);
+    if (local && !/^[a-f0-9]{16}$/.test(id) && Array.isArray(local.stages)) {
+      serverWorkflowId = null;
+      workflow = {id:local.id,title:local.title,goal:local.goal || local.title,stages:local.stages.map(x=>({...x})),approved:!!local.approved,status:local.status || "approved",current:local.stages.findIndex(x=>x.status==="running")};
+      running=false; awaiting=false; paused=workflow.status==="paused"; $id("awMission").value=workflow.goal; draw();
+      note("Guest workflow restored from this browser. Cloud sync is available after sign-in."); return;
+    }
     try {
       const response=await fetch("/api/workflows/"+id,{credentials:"same-origin"});
       const data=await response.json().catch(()=>({}));
