@@ -600,7 +600,8 @@ def chat():
             return jsonify(error=f"You can send {CFG.images_per_day} pictures per day. Try again tomorrow."), 429
 
     question = messages[-1]["content"] or "Describe this picture."
-    system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")\n    system += adaptive_task_guidance(question, mode_id)
+    system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
+    system += adaptive_task_guidance(question, mode_id)
     if project and (project[1] or "").strip():
         system += ("\n\nThe user is working in a project called \"" + project[0] + "\". "
                    "Follow these project instructions from the user in every answer, unless they ask for something harmful:\n"
