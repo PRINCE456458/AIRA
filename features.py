@@ -27,6 +27,8 @@ DUE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$")
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 SCHEMA = [
+    "CREATE TABLE IF NOT EXISTS workflows (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT, goal TEXT, plan TEXT, status TEXT, created REAL, updated REAL)",
+    "CREATE INDEX IF NOT EXISTS workflows_user ON workflows (user_id, updated)",
     "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, user_id INTEGER, kind TEXT, title TEXT, body TEXT, meta TEXT, created REAL)",
     "CREATE INDEX IF NOT EXISTS items_user ON items (user_id, kind, created)",
     "CREATE TABLE IF NOT EXISTS docs (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, text TEXT, pages INTEGER, chars INTEGER, created REAL)",
@@ -460,6 +462,85 @@ def register(A):
     global _A
     _A = A
     app = A.app
+
+
+    # ---- persistent workflow orchestration
+    @app.post("/api/workflows")
+    def create_workflow():
+        user, error = _user()
+        if error: return error
+        data = _body()
+        goal = _multiline(data.get("goal"), 1200)
+        context = _multiline(data.get("context"), 800)
+        if len(goal) < 8: return jsonify(error="Describe the workflow goal in at least 8 characters."), 400
+        system = ("You are AIRA's workflow planner. Return ONLY valid JSON with a top-level stages array. Create 2 to 6 sequential stages. "
+                  "Each stage has name, tool (research, writing, builder, study, chat), and task. Choose tools by task needs; "
+                  "later stages must use verified earlier outputs. Never claim external actions. Publishing, payments, deployment, "
+                  "account changes and destructive actions require a human approval checkpoint.")
+        raw, err = ai_text(user[0], system, "Goal: "+goal+(("\nContext: "+context) if context else ""), 900)
+        if err: return err
+        try:
+            parsed=json.loads(raw); source=parsed.get("stages") if isinstance(parsed,dict) else None
+            if not isinstance(source,list): raise ValueError()
+            stages=[]
+            for item in source[:6]:
+                if not isinstance(item,dict): continue
+                tool=item.get("tool") if item.get("tool") in ("research","writing","builder","study","chat") else "chat"
+                name=_text(item.get("name"),80); task=_multiline(item.get("task"),900)
+                if name and task: stages.append({"name":name,"tool":tool,"task":task,"status":"pending","output":""})
+            if not 2 <= len(stages) <= 6: raise ValueError()
+        except (ValueError,TypeError,json.JSONDecodeError):
+            return jsonify(error="AIRA could not create a valid workflow plan. Simplify the goal and try again."), 502
+        wid=_new_id(); now=_now(); title=_text(goal,90)
+        with _db() as conn:
+            conn.execute("INSERT INTO workflows (id,user_id,title,goal,plan,status,created,updated) VALUES (?,?,?,?,?,?,?,?)",
+                         (wid,user[0],title,goal,json.dumps(stages,ensure_ascii=False),"awaiting approval",now,now))
+        return jsonify(id=wid,title=title,goal=goal,stages=stages,status="awaiting approval"),201
+
+    @app.get("/api/workflows")
+    def list_workflows():
+        user,error=_user()
+        if error: return error
+        with _db() as conn:
+            rows=conn.execute("SELECT id,title,status,updated FROM workflows WHERE user_id=? ORDER BY updated DESC LIMIT 20",(user[0],)).fetchall()
+        return jsonify(workflows=[{"id":r[0],"title":r[1],"status":r[2],"updated":r[3]} for r in rows])
+
+    @app.get("/api/workflows/<workflow_id>")
+    def get_workflow(workflow_id):
+        user,error=_user()
+        if error: return error
+        if not ID_RE.match(workflow_id): return jsonify(error="Workflow not found."),404
+        with _db() as conn:
+            row=conn.execute("SELECT id,title,goal,plan,status,created,updated FROM workflows WHERE id=? AND user_id=?",(workflow_id,user[0])).fetchone()
+        if not row: return jsonify(error="Workflow not found."),404
+        try: stages=json.loads(row[3])
+        except (ValueError,TypeError): stages=[]
+        return jsonify(id=row[0],title=row[1],goal=row[2],stages=stages,status=row[4],created=row[5],updated=row[6])
+
+    @app.patch("/api/workflows/<workflow_id>")
+    def update_workflow(workflow_id):
+        user,error=_user()
+        if error: return error
+        if not ID_RE.match(workflow_id): return jsonify(error="Workflow not found."),404
+        data=_body()
+        with _db() as conn:
+            row=conn.execute("SELECT plan,status FROM workflows WHERE id=? AND user_id=?",(workflow_id,user[0])).fetchone()
+            if not row: return jsonify(error="Workflow not found."),404
+            try: stages=json.loads(row[0])
+            except (ValueError,TypeError): return jsonify(error="Workflow data is invalid."),500
+            status=data.get("status",row[1])
+            if status not in ("awaiting approval","approved","running","paused","cancelled","completed","needs attention"):
+                return jsonify(error="Invalid workflow status."),400
+            index=data.get("stage_index")
+            if index is not None:
+                if not isinstance(index,int) or index<0 or index>=len(stages): return jsonify(error="Invalid stage."),400
+                stage_status=data.get("stage_status")
+                if stage_status not in ("pending","running","completed","failed"): return jsonify(error="Invalid stage status."),400
+                stages[index]["status"]=stage_status
+                if "output" in data: stages[index]["output"]=_multiline(data.get("output"),4000)
+            conn.execute("UPDATE workflows SET plan=?,status=?,updated=? WHERE id=? AND user_id=?",
+                         (json.dumps(stages,ensure_ascii=False),status,_now(),workflow_id,user[0]))
+        return jsonify(ok=True,status=status,stages=stages)
 
     # ---- writing studio
     @app.post("/api/write")
