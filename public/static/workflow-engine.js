@@ -86,7 +86,8 @@
   });
   $id("awApprove").addEventListener("click", () => {
     if (!workflow) return;
-    workflow.approved = true; workflow.status = "approved";\n    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"approved"})}).catch(()=>{});
+    workflow.approved = true; workflow.status = "approved";
+    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"approved"})}).catch(()=>{});
     note("Workflow approved. Har stage ko alag se run karna hoga; AIRA result ko next stage mein pass karega.");
     draw();
   });
@@ -135,7 +136,8 @@
     const stage = workflow.stages[workflow.current];
     if (!stage) return;
     stage.status = status;
-    stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";\n    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
+    stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";
+    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
     running = false; awaiting = false;
     if (paused) { workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
     else if (status === "failed") { workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
