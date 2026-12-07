@@ -1107,6 +1107,8 @@ def register(A):
                     return jsonify(error="Invalid preference: " + key), 400
                 current[key] = data[key]
         with _db() as conn:
+            if data.get("feedback_learning") is False:
+                conn.execute("DELETE FROM message_feedback WHERE user_id = ?", (user[0],))
             conn.execute("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data",
                          (user[0], json.dumps(current)))
         return jsonify(settings=current)
