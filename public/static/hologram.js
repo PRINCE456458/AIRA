@@ -411,7 +411,7 @@
           }
         } catch (error) {
           if (error && error.name === "AbortError") {
-            answerLine.textContent = answerLine.textContent === "AIRA is thinking…" ? "Response stopped." : answerLine.textContent + "\\n\\n(Response stopped.)";
+            answerLine.textContent = answerLine.textContent === "AIRA is thinking…" ? "Response stopped." : answerLine.textContent + "\n\n(Response stopped.)";
             setTalkStatus("RESPONSE STOPPED");
           } else {
             answerLine.textContent = error.message || "Connection problem. Please try again.";
