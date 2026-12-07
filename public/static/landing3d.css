@@ -3,3 +3,10 @@
 :where(a,button,[tabindex]):focus-visible{outline:2px solid #c4b5fd;outline-offset:4px;border-radius:8px}
 :where(#hero,#tools,#cta){scroll-margin-top:84px}
 @media(prefers-reduced-motion:reduce){.card:hover,.btn:hover{transform:none}#gl{display:none}}
+
+/* Keep the landing navigation useful on touch screens and keyboard accessible. */
+.skip-link{position:fixed;top:10px;left:10px;z-index:20;padding:10px 14px;border-radius:9px;background:#f1ecff;color:#07050d;font-weight:700;transform:translateY(-160%);transition:transform .18s}
+.skip-link:focus{transform:translateY(0)}
+nav span{display:flex;align-items:center;gap:8px}
+nav a{margin-left:0}
+@media(max-width:700px){nav span{gap:8px}nav a.nav-tools,nav a.nav-workspace{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;margin:0;font-size:.82rem;border:1px solid var(--line);border-radius:9px;background:#110c1fbb;color:var(--tx)}nav a.nav-cta{display:none}nav .logo{font-size:1.15rem}}
