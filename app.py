@@ -1146,6 +1146,26 @@ def save_chat(chat_id):
     return jsonify(ok=True)
 
 
+@app.patch("/api/chats/<chat_id>/title")
+def rename_chat(chat_id):
+    user, bad = login_needed()
+    if bad:
+        return bad
+    data = request.get_json(silent=True)
+    title = data.get("title") if isinstance(data, dict) else None
+    if not CHAT_ID_RE.match(chat_id) or not isinstance(title, str):
+        return jsonify(error="Please enter a valid chat title."), 400
+    title = " ".join(title.split())
+    if not title or len(title) > 60:
+        return jsonify(error="Title must be between 1 and 60 characters."), 400
+    with db() as conn:
+        cur = conn.execute("UPDATE chats SET title = ?, updated = ? WHERE id = ? AND user_id = ?",
+                           (title, time.time(), chat_id, user[0]))
+        if cur.rowcount == 0:
+            return jsonify(error="Chat not found."), 404
+    return jsonify(ok=True, title=title)
+
+
 @app.delete("/api/chats/<chat_id>")
 def delete_chat(chat_id):
     user, bad = login_needed()
