@@ -354,6 +354,12 @@ def friendly_error(status):
         return "The AI service is busy right now. Please try again in a minute."
     if status in (400, 404):
         return "Aira's AI settings look wrong (model name or address). The owner can open /status to check."
+    if status == 413:
+        return "This request is too large for the AI service. Try a shorter message or a smaller picture."
+    if status in (408, 504):
+        return "The AI service took too long to respond. Please try again."
+    if isinstance(status, int) and status >= 500:
+        return "The AI provider is having a temporary problem. Please try again shortly."
     return "The AI service had a problem. Please try again."
 
 
@@ -434,7 +440,7 @@ def web_search(query):
 
 
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
-    """Yield pieces of the answer as the AI writes them."""
+    """Yield answer text and convert provider-side stream errors into safe user messages."""
     headers = {"Content-Type": "application/json"}
     if CFG.api_key:
         headers["Authorization"] = "Bearer " + CFG.api_key
@@ -455,11 +461,14 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
     try:
         reply = requests.post(CFG.base_url + "/chat/completions", headers=headers, json=payload,
                               stream=True, timeout=(8, 60))
+    except requests.exceptions.Timeout:
+        raise AIError("The AI service took too long to connect. Please try again.")
     except requests.exceptions.RequestException as error:
         print(f"[ai] could not connect: {error}", file=sys.stderr, flush=True)
         raise AIError("Aira could not reach its AI service. Please try again in a moment.")
     try:
         if reply.status_code != 200:
+            # Log only a short, bounded provider response; never send it to the browser.
             print(f"[ai] provider answered {reply.status_code}: {reply.text[:200]!r}", file=sys.stderr, flush=True)
             raise AIError(friendly_error(reply.status_code))
         reply.encoding = "utf-8"
@@ -471,14 +480,35 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
             if chunk == "[DONE]":
                 break
             try:
-                piece = json.loads(chunk)["choices"][0]["delta"].get("content")
-            except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+                event = json.loads(chunk)
+            except (ValueError, TypeError):
                 continue
-            if piece:
+            provider_error = event.get("error") if isinstance(event, dict) else None
+            if provider_error:
+                error_status = None
+                if isinstance(provider_error, dict):
+                    raw_status = provider_error.get("status") or provider_error.get("code")
+                    try:
+                        error_status = int(raw_status)
+                    except (TypeError, ValueError):
+                        error_status = None
+                # Provider messages can contain internal details; expose only our safe mapping.
+                print(f"[ai] provider stream error (status={error_status or 'unknown'})", file=sys.stderr, flush=True)
+                raise AIError(friendly_error(error_status))
+            try:
+                choices = event.get("choices") or []
+                delta = choices[0].get("delta") or {}
+                piece = delta.get("content")
+            except (KeyError, IndexError, TypeError, AttributeError):
+                continue
+            if isinstance(piece, str) and piece:
                 got_text = True
                 yield piece
         if not got_text:
             raise AIError("The AI sent an empty answer. Please try asking in another way.")
+    except requests.exceptions.Timeout as error:
+        print(f"[ai] stream timed out: {error}", file=sys.stderr, flush=True)
+        raise AIError("The AI service took too long to respond. Please try again.")
     except requests.exceptions.RequestException as error:
         print(f"[ai] connection dropped: {error}", file=sys.stderr, flush=True)
         raise AIError("The connection to the AI service dropped.")
