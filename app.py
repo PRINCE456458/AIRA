@@ -751,6 +751,31 @@ def too_many(key, limit, seconds):
             conn.execute("DELETE FROM hits WHERE ts < ?", (now - 86400,))
     return False
 
+def login_failure_key(email):
+    """IP-scoped, non-reversible identifier for failed password attempts."""
+    identity = salt() + "|" + who_is() + "|" + email.casefold()
+    return "loginfail:" + hashlib.sha256(identity.encode()).hexdigest()[:32]
+
+
+def login_failures_blocked(key):
+    """Temporarily block repeated incorrect passwords from the same IP/email pair."""
+    with db() as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM hits WHERE key = ? AND ts > ?",
+            (key, time.time() - 900),
+        ).fetchone()[0]
+    return count >= 5
+
+
+def record_login_failure(key):
+    with db() as conn:
+        conn.execute("INSERT INTO hits VALUES (?, ?)", (key, time.time()))
+
+
+def clear_login_failures(key):
+    with db() as conn:
+        conn.execute("DELETE FROM hits WHERE key = ?", (key,))
+
 
 def start_session(response, user_id):
     token = secrets.token_urlsafe(32)
@@ -813,14 +838,20 @@ def login():
     email, password = credentials()
     if not email or not password or len(email) > 120 or len(password) > 100:
         return jsonify(error="Wrong email or password."), 400
-    if too_many("login:" + who_is(), 15, 600) or too_many("loginmail:" + email, 8, 900):
+    failure_key = login_failure_key(email)
+    if login_failures_blocked(failure_key):
+        return jsonify(error="Too many incorrect passwords. Sign-in is paused for 15 minutes."), 429
+    email_rate_key = "loginmail:" + hashlib.sha256((salt() + "|" + email).encode()).hexdigest()[:32]
+    if too_many("login:" + who_is(), 15, 600) or too_many(email_rate_key, 8, 900):
         return jsonify(error="Too many tries. Please wait a few minutes."), 429
     with db() as conn:
         row = conn.execute("SELECT id, pw FROM users WHERE email = ?", (email,)).fetchone()
     # run the slow check even when the email is unknown so timing does not reveal accounts
     good = check_password(password, row[1] if row else hash_password("x"))
     if not row or not good or not row[1]:      # accounts made with Google have no password at all
+        record_login_failure(failure_key)
         return jsonify(error="Wrong email or password."), 400
+    clear_login_failures(failure_key)
     response = jsonify(ok=True, email=email)
     send_login_notice(email)
     return start_session(response, row[0])
