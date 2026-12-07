@@ -551,14 +551,10 @@ def adaptive_task_guidance(text, mode_id="aira"):
          "Treat this as a programming task. Identify the requested outcome and apparent skill level. Prefer the smallest correct solution, preserve the existing stack and features, explain important changes simply, and clearly label code that has not been run or tested."),
         ("math", r"\b(math|mathematics|calculate|calculation|solve|equation|integral|differentiate|derivative|matrix|probability|percentage|formula|numerical)\b",
          "Treat this as a mathematics task. Show the method in ordered steps, keep symbols and units consistent, verify arithmetic, and make the final result easy to find. State assumptions if the question is ambiguous."),
-        ("study", r"\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does)\b",
-         "Treat this as a learning request. Start with a plain-language explanation, define unfamiliar terms, use one small relevant example, and finish with a compact recap. Avoid unrelated advanced material."),
-        ("writing", r"\b(write|draft|rewrite|rephrase|polish|proofread|email|letter|caption|script|resume|cover letter|description|paragraph)\b",
-         "Treat this as a writing task. Produce a complete, ready-to-use draft in the requested format and voice. Keep explanation outside the draft, and do not invent personal details or claims."),
-        ("research", r"\b(research|latest|current|today|recent|compare|comparison|sources|citation|statistics|news|update)\b",
-         "Treat this as a research or comparison task. Separate verified information from interpretation, identify dates and limitations, and never fabricate sources. If current evidence is not supplied, say what needs verification."),
         ("planning", r"\b(plan|schedule|roadmap|routine|strategy|organize|organise|steps to|goal|timeline|prepare for)\b",
          "Treat this as a planning task. Convert the goal into realistic, prioritized actions, account for stated time and resource constraints, and include a simple first step. Avoid unrealistic promises."),
+        ("study", r"\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|difference between|what is|how does)\b",
+         "Treat this as a learning request. Start with a plain-language explanation, define unfamiliar terms, use one small relevant example, and finish with a compact recap. Avoid unrelated advanced material."),
     ]
     for _name, pattern, guidance in profiles:
         if re.search(pattern, sample):
