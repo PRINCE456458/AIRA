@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/landing3d.css?v=20261207-category-counts">
+<link rel="stylesheet" href="/static/landing3d.css?v=20261207-quick-launch">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script defer src="/static/landing3d.js?v=20261207-category-counts"></script>
+<script defer src="/static/landing3d.js?v=20261207-quick-launch"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -24,7 +24,7 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <nav aria-label="Primary navigation"><a class="logo" href="/">Aira <b>AI</b></a><span><a class="nav-tools" href="#tools">Tools</a><a class="nav-cta" href="#cta">Get started</a><a class="nav-workspace" href="/chat">Workspace ↗</a></span></nav>
 <main id="main">
-<section id="hero"><div class="copy"><span class="tag">✦ Free to use · Your personal AI studio</span><h1>Meet <span>Aira</span>,<br>your AI creative studio</h1><p class="lead">Chat, write, design images, research and organise your projects — all in one place, with an assistant that helps turn ideas into action.</p><a class="btn" href="/chat">Start chatting</a><a class="btn ghost" href="#tools">Explore tools</a></div><div class="hero-hint">SCROLL TO EXPLORE ↓</div></section>
+<section id="hero"><div class="copy"><span class="tag">✦ Free to use · Your personal AI studio</span><h1>Meet <span>Aira</span>,<br>your AI creative studio</h1><p class="lead">Chat, write, design images, research and organise your projects — all in one place, with an assistant that helps turn ideas into action.</p><a class="btn" href="/chat">Start chatting</a><a class="btn ghost" href="#tools">Explore tools</a><div class="quick-launch" aria-label="Quick access to popular tools"><span>Quick launch</span><a href="/writing">Writing</a><a href="/research">Research</a><a href="/study-planner">Study planner</a></div></div><div class="hero-hint">SCROLL TO EXPLORE ↓</div></section>
 <section id="tools"><div class="copy"><span class="tag">Everything in one studio</span><h2>One assistant, <span>many powers</span></h2><p class="lead">Pick a tool and Aira gets to work. Every tool opens in its own page.</p></div>
 <div class="tool-search"><label for="toolSearch">Find a tool</label><input id="toolSearch" type="search" aria-label="Search AIRA tools" aria-keyshortcuts="/" aria-controls="tools" placeholder="Search chat, research, planner…" autocomplete="off" aria-describedby="toolSearchStatus"><div class="tool-filters" role="group" aria-label="Filter tools by category"><button type="button" class="tool-filter active" data-filter="all" aria-pressed="true">All</button><button type="button" class="tool-filter" data-filter="create" aria-pressed="false">Create &amp; Build</button><button type="button" class="tool-filter" data-filter="learn" aria-pressed="false">Learn &amp; Explore</button><button type="button" class="tool-filter" data-filter="organise" aria-pressed="false">Organise</button></div><p id="toolSearchStatus" role="status" aria-live="polite">Showing all 25 tools</p><p class="tool-search-hint">Shortcut: press <kbd>/</kbd> to search · <kbd>Esc</kbd> to clear</p></div><div id="toolSearchEmpty" class="tool-search-empty" role="status" hidden><span>No matching tools. Try another search.</span><button id="toolSearchReset" type="button">Clear search &amp; filters</button></div>
 <div class="tool-group"><h3>Create &amp; Build</h3><div class="grid">
