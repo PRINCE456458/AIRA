@@ -94,9 +94,11 @@
         if (u_mode > 1.5 && u_mode < 2.5) base = mix(base,vec3(0.72,0.28,1.0),0.48);
         if (u_mode > 2.5) base = mix(base,vec3(0.12,0.95,0.88),0.42);
         float faceFront = smoothstep(0.18,0.43,q.z);
-        float eyeGlow = exp(-abs(q.y-0.54)*85.0) * exp(-abs(abs(q.x)-0.225)*23.0) * faceFront;
-        float iris = exp(-abs(q.y-0.54)*34.0) * exp(-abs(abs(q.x)-0.225)*52.0) * faceFront;
-        float pupil = exp(-abs(q.y-0.54)*24.0) * exp(-abs(abs(q.x)-0.225)*105.0) * faceFront;
+        float blinkPhase = abs(fract(u_time*0.19+0.13)-0.94);
+        float blink = smoothstep(0.006,0.035,blinkPhase);
+        float eyeGlow = exp(-abs(q.y-0.54)*85.0) * exp(-abs(abs(q.x)-0.225)*23.0) * faceFront * blink;
+        float iris = exp(-abs(q.y-0.54)*34.0) * exp(-abs(abs(q.x)-0.225)*52.0) * faceFront * blink;
+        float pupil = exp(-abs(q.y-0.54)*24.0) * exp(-abs(abs(q.x)-0.225)*105.0) * faceFront * blink;
         float brow = exp(-abs(q.y-0.655)*34.0) * exp(-abs(abs(q.x)-0.225)*25.0) * faceFront;
         float cheek = exp(-abs(q.y-0.22)*15.0) * exp(-abs(abs(q.x)-0.37)*17.0) * faceFront;
         float noseGlow = exp(-abs(q.x)*22.0) * exp(-abs(q.y-0.29)*28.0) * faceFront;
@@ -176,7 +178,7 @@
       }
     }
     function frame(now) {
-      if (!alive) return;
+      if (!alive || document.hidden) return;
       resize();
       gl.uniform2f(resolution, width, height);
       gl.uniform1f(time, (now-started)/1000);
@@ -185,9 +187,18 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       raf = requestAnimationFrame(frame);
     }
+    function onVisibilityChange() {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else if (alive) raf = requestAnimationFrame(frame);
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
     function setMode(value) { modeValue = value; }
     function setPointer(x,y) { pointerX = x; pointerY = y; }
-    function stop() { alive = false; cancelAnimationFrame(raf); }
+    function stop() {
+      alive = false;
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
     frame(performance.now());
     status.textContent = "3D RENDERER ONLINE";
     return { setMode, setPointer, stop };
