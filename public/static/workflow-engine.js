@@ -29,7 +29,7 @@
     const list = $id("awHistory"); list.replaceChildren();
     history.slice(-4).reverse().forEach(item => {
       const li = document.createElement("li");
-      const title = document.createElement("span"); title.textContent = item.title;
+      const title = document.createElement("button"); title.type = "button"; title.textContent = item.title; title.addEventListener("click", () => restoreWorkflow(item.id));
       const status = document.createElement("b"); status.textContent = item.status;
       li.append(title, status); list.append(li);
     });
@@ -147,5 +147,29 @@
     } else { workflow.status = "approved"; note("Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
     draw(); renderHistory();
   });
+
+  async function restoreWorkflow(id) {
+    if (!id) return;
+    try {
+      const response=await fetch("/api/workflows/"+id,{credentials:"same-origin"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok || !Array.isArray(data.stages)){note(data.error||"Could not restore this workflow.");return;}
+      serverWorkflowId=data.id;
+      workflow={id:data.id,title:data.title,goal:data.goal,stages:data.stages,approved:["approved","running","paused","needs attention"].includes(data.status),status:data.status,current:data.stages.findIndex(x=>x.status==="running")};
+      running=false;awaiting=false;paused=data.status==="paused";
+      $id("awMission").value=data.goal;draw();note("Saved workflow restored. Review its progress and continue.");
+    } catch (_) { note("Could not load the saved workflow."); }
+  }
+  async function loadRemoteHistory() {
+    try {
+      const response=await fetch("/api/workflows",{credentials:"same-origin"});
+      if(!response.ok)return;
+      const data=await response.json();
+      if(!Array.isArray(data.workflows))return;
+      history.splice(0,history.length,...data.workflows.map(x=>({id:x.id,title:x.title,status:x.status,stages:0})));
+      renderHistory();
+    } catch (_) {}
+  }
   renderHistory();
+  loadRemoteHistory();
 })();
