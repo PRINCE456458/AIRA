@@ -14,14 +14,14 @@
     '<label class="aw-label" for="awMission">YOUR WORKFLOW GOAL</label><textarea id="awMission" rows="2" maxlength="1200" placeholder="Example: Research beginner AI project ideas, compare the best options and create a learning roadmap."></textarea>' +
     '<div class="aw-actions"><button type="button" id="awBuild">Build workflow</button><button type="button" id="awApprove" disabled>Approve plan</button></div>' +
     '<div id="awPlan" class="aw-plan" hidden><div class="aw-plan-head"><b>WORKFLOW STAGES</b><span id="awCount"></span></div><ol id="awStages"></ol>' +
-    '<div class="aw-controls"><button type="button" id="awRun" disabled>Run next stage →</button><button type="button" id="awPause" disabled>Pause</button><button type="button" id="awResume" hidden>Resume</button><button type="button" id="awRetry" hidden>Retry stage</button><button type="button" id="awCancel" disabled>Cancel workflow</button></div>' +
+    '<div class="aw-controls"><button type="button" id="awRun" disabled>Run next stage →</button><button type="button" id="awRunAll" disabled>Run all stages</button><button type="button" id="awPause" disabled>Pause</button><button type="button" id="awResume" hidden>Resume</button><button type="button" id="awRetry" hidden>Retry stage</button><button type="button" id="awCancel" disabled>Cancel workflow</button></div>' +
     '<p class="aw-note" id="awNote" role="status">Review the stages, then approve the workflow.</p></div>' +
     '<div class="aw-history"><b>RECENT WORKFLOWS</b><ol id="awHistory"></ol></div>';
   intel.after(panel);
 
   const $id = (id) => document.getElementById(id);
   const history = (() => { try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); return Array.isArray(v) ? v.slice(-8) : []; } catch (_) { return []; } })();
-  let workflow = null, running = false, paused = false, awaiting = false, serverWorkflowId = null;
+  let workflow = null, running = false, paused = false, awaiting = false, autoRun = false, serverWorkflowId = null;
 
   const saveHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-8))); } catch (_) {} };
   const clean = (s) => String(s || "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").trim().slice(0, 1200);
@@ -63,6 +63,7 @@
     $id("awPlan").hidden = false;
     $id("awApprove").disabled = workflow.approved;
     $id("awRun").disabled = !workflow.approved || running || paused || workflow.stages.every(x => x.status === "completed") || workflow.stages.some(x => x.status === "failed");
+    $id("awRunAll").disabled = $id("awRun").disabled;
     $id("awPause").disabled = !running;
     $id("awResume").hidden = !paused;
     $id("awRetry").hidden = !workflow.stages.some(x => x.status === "failed") || running;
@@ -88,7 +89,7 @@
     if (!workflow) return;
     workflow.approved = true; workflow.status = "approved";
     if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"approved"})}).catch(()=>{});
-    note("Workflow approved. Har stage ko alag se run karna hoga; AIRA result ko next stage mein pass karega.");
+    note("Workflow approved. Run next stage manually, ya Run all stages se safe sequential execution start karo.");
     draw();
   });
   function runStage() {
@@ -103,7 +104,7 @@
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
     if (stage.tool === "research" || stage.tool === "writing") {
       const endpoint = stage.tool === "research" ? "/api/research" : "/api/write";
-      const stageContext = stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
+      const stageContext = "Original goal: " + workflow.goal + "\nStage task: " + stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
       const body = stage.tool === "research"
         ? {query: stageContext.slice(0, 200)}
         : {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)};
@@ -119,7 +120,8 @@
     input.value = prompt.slice(0, 1950); input.dispatchEvent(new Event("input", {bubbles:true}));
     form.requestSubmit();
   }
-  $id("awRun").addEventListener("click", runStage);
+  $id("awRun").addEventListener("click", () => { autoRun = false; runStage(); });
+  $id("awRunAll").addEventListener("click", () => { autoRun = true; runStage(); });
   $id("awPause").addEventListener("click", () => {
     if (!workflow || !running) return;
     paused = true; workflow.status = "pause requested";
@@ -127,7 +129,7 @@
     draw();
   });
   $id("awResume").addEventListener("click", () => {
-    paused = false; if (workflow) workflow.status = "approved";
+    paused = false; autoRun = false; if (workflow) workflow.status = "approved";
     note("Workflow resumed. Run next stage to continue."); draw();
   });
   $id("awRetry").addEventListener("click", () => {
@@ -139,7 +141,7 @@
   });
   $id("awCancel").addEventListener("click", () => {
     if (!workflow) return;
-    workflow.status = "cancelled"; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"cancelled"})}).catch(()=>{}); running = false; paused = false; awaiting = false;
+    workflow.status = "cancelled"; autoRun = false; if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"cancelled"})}).catch(()=>{}); running = false; paused = false; awaiting = false;
     history.push({title:workflow.title,status:"cancelled",stages:workflow.stages.length}); saveHistory();
     note("Workflow cancelled. No further stages will run."); draw(); renderHistory();
   });
@@ -154,13 +156,14 @@
     stage.output = status === "completed" ? clean(event.detail.answer || "Stage completed without a captured summary.") : "";
     if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
     running = false; awaiting = false;
-    if (paused) { workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
-    else if (status === "failed") { workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
+    if (paused) { autoRun = false; workflow.status = "paused"; note("Workflow paused after the current response. Resume when ready."); }
+    else if (status === "failed") { autoRun = false; workflow.status = "needs attention"; note("This stage failed. Review the chat error, then retry this stage."); }
     else if (workflow.stages.every(x => x.status === "completed")) {
       workflow.status = "completed"; history.push({title:workflow.title,status:"completed",stages:workflow.stages.length}); saveHistory();
       note("All stages completed. Final review is ready in the chat.");
-    } else { workflow.status = "approved"; note("Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
+    } else { workflow.status = "approved"; note(autoRun ? "Stage complete. Starting the next approved stage..." : "Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
     draw(); renderHistory();
+    if (autoRun && workflow.status === "approved") setTimeout(() => { if (autoRun && !paused && workflow && workflow.status === "approved") runStage(); }, 350);
   });
 
   async function restoreWorkflow(id) {
