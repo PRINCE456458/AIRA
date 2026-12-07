@@ -102,8 +102,14 @@ def _settings(uid):
         data = json.loads(row[0]) if row else {}
     except ValueError:
         data = {}
-    return {"name": _text(data.get("name"), 40), "default_mode": data.get("default_mode") if data.get("default_mode") in _A.MODES else "aira",
-            "memory_on": data.get("memory_on", True) is not False}
+    return {
+        "name": _text(data.get("name"), 40),
+        "default_mode": data.get("default_mode") if data.get("default_mode") in _A.MODES else "aira",
+        "memory_on": data.get("memory_on", True) is not False,
+        "answer_length": data.get("answer_length") if data.get("answer_length") in ("concise", "balanced", "detailed") else "balanced",
+        "explanation_style": data.get("explanation_style") if data.get("explanation_style") in ("simple", "balanced", "advanced") else "simple",
+        "response_format": data.get("response_format") if data.get("response_format") in ("automatic", "bullets", "paragraphs", "steps") else "automatic",
+    }
 
 
 def memory_prompt(uid):
@@ -113,6 +119,23 @@ def memory_prompt(uid):
         parts = []
         if settings["name"]:
             parts.append(f"The user's name is {settings['name']}.")
+        length_guidance = {
+            "concise": "Prefer concise answers; include essential details only.",
+            "balanced": "Use a balanced answer length; explain enough to be useful without unnecessary repetition.",
+            "detailed": "Give detailed explanations with useful examples when the task benefits from depth.",
+        }[settings["answer_length"]]
+        explanation_guidance = {
+            "simple": "Explain in simple beginner-friendly language and define unfamiliar terms.",
+            "balanced": "Match the explanation depth to the user's apparent familiarity with the topic.",
+            "advanced": "Use technically precise explanations and appropriate domain terminology.",
+        }[settings["explanation_style"]]
+        format_guidance = {
+            "automatic": "Choose the clearest response format for the task.",
+            "bullets": "Prefer concise bullet lists when presenting multiple points.",
+            "paragraphs": "Prefer connected paragraphs; use lists only when they materially improve clarity.",
+            "steps": "When giving instructions, prefer numbered step-by-step guidance.",
+        }[settings["response_format"]]
+        parts.append("User response preferences: " + " ".join((length_guidance, explanation_guidance, format_guidance)))
         if settings["memory_on"]:
             with _db() as conn:
                 rows = conn.execute("SELECT text FROM memories WHERE user_id = ? ORDER BY created DESC LIMIT ?", (uid, LIMITS["memories"])).fetchall()
@@ -1045,6 +1068,16 @@ def register(A):
             current["default_mode"] = data["default_mode"]
         if "memory_on" in data:
             current["memory_on"] = data["memory_on"] is True
+        choices = {
+            "answer_length": ("concise", "balanced", "detailed"),
+            "explanation_style": ("simple", "balanced", "advanced"),
+            "response_format": ("automatic", "bullets", "paragraphs", "steps"),
+        }
+        for key, allowed in choices.items():
+            if key in data:
+                if data[key] not in allowed:
+                    return jsonify(error="Invalid preference: " + key), 400
+                current[key] = data[key]
         with _db() as conn:
             conn.execute("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data",
                          (user[0], json.dumps(current)))
