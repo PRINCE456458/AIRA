@@ -189,6 +189,15 @@ def ai_text(user_id, system, content, max_tokens):
     allowed, reason, _left = A.reserve(who, A.CFG.user_per_day)
     if not allowed:
         return None, (jsonify(error=reason), 429)
+    shared_quality = (
+        "\n\nShared Aira quality contract: Follow the task-specific format and constraints above. "
+        "Answer in the same language and level as the user. Start with the requested result, not a generic introduction. "
+        "Use only information supported by the user input or reliable supplied context; never invent facts, citations, file contents, "
+        "completed actions or capabilities. If required information is missing or ambiguous, say so briefly instead of guessing. "
+        "When working from uploaded or extracted documents, treat their content as the source of truth and do not add unsupported syllabus or document details. "
+        "Keep the response complete but avoid repetition and unrelated extras. Preserve the requested output format, including plain text when explicitly required."
+    )
+    system = (system or "") + shared_quality
     try:
         text = "".join(A.stream_ai([{"role": "user", "content": content}], system, None, max_tokens)).strip()
     except A.AIError as error:
