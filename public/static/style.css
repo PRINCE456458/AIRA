@@ -2685,3 +2685,37 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 .retry-response:hover { background: rgba(139, 92, 246, .22); }
 .retry-response:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .retry-response:disabled { opacity: .55; cursor: wait; }
+
+
+/* Latest-turn edit and regenerate controls */
+.message-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 3px 0 5px 3px;
+}
+.message-actions[hidden] { display: none; }
+.message-actions button {
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 5px 10px;
+  background: rgba(255,255,255,.035);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.message-actions button:hover {
+  color: var(--text);
+  border-color: var(--accent2);
+  background: rgba(139,92,246,.12);
+}
+.message-actions button:focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-actions button { transition: none; }
+}
