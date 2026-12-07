@@ -101,6 +101,20 @@
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
     const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
+    if (stage.tool === "research" || stage.tool === "writing") {
+      const endpoint = stage.tool === "research" ? "/api/research" : "/api/write";
+      const body = stage.tool === "research"
+        ? {query: workflow.goal.slice(0, 200)}
+        : {task:"article", tone:"friendly", length:"medium", topic:(workflow.goal + (prior ? "\\n\\nEarlier workflow findings: " + prior : "")).slice(0, 580)};
+      fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+        .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
+        .then(result => {
+          const output = stage.tool === "research" ? result.data.answer : result.data.text;
+          window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:result.ok && output ? "completed":"failed",answer:output || result.data.error || "The connected tool did not return a result."}}));
+        })
+        .catch(() => window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:"failed",answer:"Could not reach the connected workflow tool."}})));
+      return;
+    }
     input.value = prompt.slice(0, 1950); input.dispatchEvent(new Event("input", {bubbles:true}));
     form.requestSubmit();
   }
