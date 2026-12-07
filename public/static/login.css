@@ -73,3 +73,5 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #c5a4
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .change-number{justify-self:start;margin:0;padding:5px 0;font-size:10px}
+
+.turnstile-widget{display:flex;justify-content:center;min-height:0;margin:14px 0 4px}.turnstile-widget:not([hidden]){min-height:65px}.security-status{min-height:15px;margin:2px 0 8px;color:#9385a5;font-size:10px;text-align:center}.security-status.error{color:#ff9baf}
