@@ -482,6 +482,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
             raise AIError(friendly_error(reply.status_code))
         reply.encoding = "utf-8"
         got_text = False
+        finish_reason = None
         for line in reply.iter_lines(decode_unicode=True):
             if not line or not line.startswith("data:"):
                 continue
@@ -514,8 +515,11 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
                 raise AIError(friendly_error(error_status))
             try:
                 choices = event.get("choices") or []
-                delta = choices[0].get("delta") or {}
+                choice = choices[0] if choices else {}
+                delta = choice.get("delta") or {}
                 piece = delta.get("content")
+                if choice.get("finish_reason"):
+                    finish_reason = choice.get("finish_reason")
             except (KeyError, IndexError, TypeError, AttributeError):
                 continue
             if isinstance(piece, str) and piece:
@@ -523,6 +527,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
                 yield piece
         if not got_text:
             raise AIError("The AI sent an empty answer. Please try asking in another way.")
+        if finish_reason == "length":
+            raise AIError("The answer reached the AI response length limit. Ask Aira to continue from where it stopped.")
     except requests.exceptions.Timeout as error:
         print(f"[ai] stream timed out: {error}", file=sys.stderr, flush=True)
         raise AIError("The AI service took too long to respond. Please try again.")
