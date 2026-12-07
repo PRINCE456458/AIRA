@@ -1770,6 +1770,13 @@ def safety_headers(response):
     response.headers["Permissions-Policy"] = "geolocation=(), payment=(), usb=()"
     response.headers["X-DNS-Prefetch-Control"] = "off"
     response.headers["Origin-Agent-Cluster"] = "?1"
+    # Keep authentication pages and OAuth/API responses out of shared browser caches.
+    if request.path == "/login" or request.path.startswith("/auth/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    # Isolate this site from opener windows without breaking OAuth popup integrations.
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     # HSTS is sent only on HTTPS; do not force HTTP during local development.
     if request.is_secure or CFG.trust_proxy:
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
