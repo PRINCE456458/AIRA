@@ -981,6 +981,21 @@ def phone_verify():
     return start_session(jsonify(ok=True, email=account_email), user_id)
 
 
+@app.post("/api/logout-all")
+def logout_all():
+    """Revoke every active session for the authenticated account, including this device."""
+    user = current_user()
+    if not user:
+        return jsonify(error="Please log in first."), 401
+    with db() as conn:
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user[0],))
+    response = jsonify(ok=True, message="All active sessions have been signed out.")
+    response.delete_cookie("aira_session", path="/", httponly=True,
+                          samesite="Lax", secure=(CFG.trust_proxy or request.is_secure))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.post("/api/logout")
 def logout():
     token = request.cookies.get("aira_session", "")
