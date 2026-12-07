@@ -620,6 +620,47 @@ def adaptive_task_guidance(text, mode_id="aira"):
             return "\n\nAdaptive task guidance (based only on the latest message): " + guidance
     return ""
 
+
+def output_quality_guidance(text, mode_id="aira"):
+    """Choose a lightweight answer contract from explicit request cues; no extra model call."""
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    sample = text.strip()[:2000].lower()
+    rules = []
+
+    if re.search(r"\b(code|coding|program|programming|debug|bug|compile|syntax|python|javascript|html|css|sql|c language|api)\b", sample):
+        rules.append(
+            "For code answers, provide a complete coherent solution for the requested scope, "
+            "include necessary imports and setup, handle likely invalid input or errors where appropriate, "
+            "and explain how to run it. Do not silently omit required pieces or claim execution/tests."
+        )
+    if re.search(r"\b(math|calculate|calculation|solve|equation|integral|derivative|percentage|formula|numerical)\b", sample):
+        rules.append(
+            "For numerical answers, show the relevant formula and substitutions when useful, "
+            "track units and signs, independently recheck the arithmetic, and make the final result explicit. "
+            "If a value is estimated, label it as an estimate."
+        )
+    if re.search(r"\b(compare|comparison|versus|vs|pros and cons|difference between)\b", sample):
+        rules.append(
+            "For comparisons, use the same criteria for every option, avoid repeating the same point, "
+            "and finish with a short conditional conclusion tied to the user's priorities."
+        )
+    if re.search(r"\b(step by step|steps|how to|procedure|guide|process|roadmap)\b", sample):
+        rules.append(
+            "For procedural answers, use ordered steps in the order they should be performed; "
+            "include prerequisites and a clear completion check, but do not add unrelated steps."
+        )
+    if re.search(r"\b(short|brief|in one line|one sentence|only answer|just answer)\b", sample):
+        rules.append("Honor an explicit brevity request; do not add a long preamble or an unnecessary recap.")
+    if re.search(r"\b(detail|detailed|in depth|deep dive|full explanation)\b", sample):
+        rules.append("When depth is explicitly requested, cover the important parts with examples without padding or restating points.")
+    if not rules:
+        rules.append(
+            "Choose the simplest useful format for the task. Use headings only when they improve navigation, "
+            "avoid duplicate conclusions, and do not force a table or a long recap into a simple answer."
+        )
+    return "\\n\\nOutput quality contract (apply only where relevant): " + " ".join(rules)
+
 @app.post("/api/chat")
 def chat():
     if not CFG.base_url or not CFG.model:
@@ -661,6 +702,7 @@ def chat():
     question = messages[-1]["content"] or "Describe this picture."
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += adaptive_task_guidance(question, mode_id)
+    system += output_quality_guidance(question, mode_id)
     system += conversation_context_guidance(messages, question)
     if project and (project[1] or "").strip():
         system += ("\n\nThe user is working in a project called \"" + project[0] + "\". "
