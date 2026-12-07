@@ -487,11 +487,19 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
             if provider_error:
                 error_status = None
                 if isinstance(provider_error, dict):
-                    raw_status = provider_error.get("status") or provider_error.get("code")
+                    raw_status = provider_error.get("status")
+                    raw_code = str(provider_error.get("code") or provider_error.get("type") or "").lower()
                     try:
                         error_status = int(raw_status)
                     except (TypeError, ValueError):
                         error_status = None
+                    if error_status is None:
+                        if "rate" in raw_code or "limit" in raw_code:
+                            error_status = 429
+                        elif "auth" in raw_code or "permission" in raw_code:
+                            error_status = 401
+                        elif "model" in raw_code or "request" in raw_code:
+                            error_status = 400
                 # Provider messages can contain internal details; expose only our safe mapping.
                 print(f"[ai] provider stream error (status={error_status or 'unknown'})", file=sys.stderr, flush=True)
                 raise AIError(friendly_error(error_status))
