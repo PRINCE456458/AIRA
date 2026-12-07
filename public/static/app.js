@@ -549,8 +549,15 @@
         }
       } else {
         botRow.classList.add("error");
-        bubble.textContent = error.message || "Could not reach AIRA. Check your internet and try again.";
-        messages.pop();
+        if (answer.trim()) {
+          const partial = answer + "\n\n⚠ Connection interrupted. This is a partial response; retry to get a complete answer.";
+          bubble.innerHTML = format(partial);
+          messages.push({ role: "assistant", content: partial });
+        } else {
+          bubble.textContent = !navigator.onLine
+            ? "You appear to be offline. Your message is saved; reconnect and choose Try again."
+            : "The connection was interrupted before AIRA could respond. Your message is saved; choose Try again.";
+        }
         offerRetry();
       }
     } finally {
