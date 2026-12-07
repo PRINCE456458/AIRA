@@ -123,7 +123,7 @@
       const endpoint = stage.tool === "research" ? "/api/research" : "/api/write";
       const stageContext = "Original goal: " + workflow.goal + "\nStage task: " + stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
       const body = stage.tool === "research"
-        ? {query: stageContext.slice(0, 200)}
+        ? {query: (workflow.goal.slice(0, 125) + " " + stage.task.slice(0, 75)).trim().slice(0, 200)}
         : {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)};
       fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
         .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
