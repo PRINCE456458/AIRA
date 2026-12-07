@@ -103,7 +103,7 @@
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
     if (stage.tool === "research" || stage.tool === "writing") {
       const endpoint = stage.tool === "research" ? "/api/research" : "/api/write";
-      const stageContext = stage.task + (prior ? "\\n\\nEarlier workflow findings (verify before reuse): " + prior : "");
+      const stageContext = stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
       const body = stage.tool === "research"
         ? {query: stageContext.slice(0, 200)}
         : {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)};
