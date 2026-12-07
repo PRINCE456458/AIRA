@@ -24,7 +24,7 @@
   let workflow = null, running = false, paused = false, awaiting = false, autoRun = false, serverWorkflowId = null;
 
   const saveHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-8))); } catch (_) {} };
-  const clean = (s) => String(s || "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").trim().slice(0, 1200);
+  const clean = (s) => String(s || "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").trim().slice(0, 4000);
   function renderHistory() {
     const list = $id("awHistory"); list.replaceChildren();
     history.slice(-4).reverse().forEach(item => {
@@ -74,7 +74,7 @@
       const name = document.createElement("b"); name.textContent = (i + 1) + ". " + stage.name;
       const status = document.createElement("span"); status.textContent = stage.status.toUpperCase();
       const tool = document.createElement("small"); tool.textContent = stage.tool;
-      head.append(name, status); li.append(head, tool); list.append(li);
+      head.append(name, status); li.append(head, tool); if (stage.output) { const preview = document.createElement("p"); preview.className = "aw-stage-output"; preview.textContent = stage.output.slice(0, 420) + (stage.output.length > 420 ? "…" : ""); li.append(preview); } list.append(li);
     });
     $id("awCount").textContent = workflow.stages.filter(x => x.status === "completed").length + " / " + workflow.stages.length + " complete";
     $id("awPlan").hidden = false;
