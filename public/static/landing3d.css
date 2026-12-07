@@ -21,3 +21,7 @@ nav a{margin-left:0}
 .scroll-progress{position:fixed;z-index:8;top:0;left:0;width:100%;height:3px;background:#ffffff12;pointer-events:none}
 .scroll-progress span{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));transform:scaleX(0);transform-origin:left center;will-change:transform;box-shadow:0 0 12px #8b5cf688}
 @media(prefers-reduced-motion:reduce){.scroll-progress span{box-shadow:none}}
+
+/* Make the current landing section clear without changing the nav layout. */
+nav a[aria-current="location"]{color:#fff;text-shadow:0 0 16px #a78bfa88}
+nav a[aria-current="location"]::after{content:"";display:block;height:2px;margin-top:4px;border-radius:2px;background:linear-gradient(90deg,var(--p),var(--p2))}
