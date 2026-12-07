@@ -378,6 +378,10 @@
     messages.push({ role: "user", content: shown });
     const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
     sendList[sendList.length - 1].content = text;
+    // Preserve a compact reminder of older user topics when a long chat exceeds the normal window.
+    const olderUserTurns = messages.slice(0, -24).filter((m) => m.role === "user" && m.content)
+      .slice(-8).map((m) => String(m.content).replace(/\\s+/g, " ").slice(0, 260));
+    const contextSummary = olderUserTurns.join(" | ").slice(0, 2200);
     const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
     const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); pinned = true;
@@ -420,6 +424,7 @@
         signal: controller.signal,
         body: JSON.stringify({
           messages: sendList, mode: request.mode, search: request.search,
+          context_summary: contextSummary || undefined,
           image: photo || undefined, project_id: request.projectId || undefined
         }),
       });
