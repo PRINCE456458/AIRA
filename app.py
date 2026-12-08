@@ -14,6 +14,7 @@ import hmac
 import auth_google
 import diag
 import features
+import team_workspace
 import json
 import os
 import re
@@ -247,6 +248,11 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)",
     "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT, pinned INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, instructions TEXT, created REAL, updated REAL)",
+    "CREATE TABLE IF NOT EXISTS team_members (project_id TEXT NOT NULL, user_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'editor', added REAL NOT NULL, PRIMARY KEY (project_id, user_id))",
+    "CREATE TABLE IF NOT EXISTS team_invites (token_hash TEXT PRIMARY KEY, project_id TEXT NOT NULL, created_by INTEGER NOT NULL, created REAL NOT NULL, expires REAL NOT NULL, used_by INTEGER, used REAL)",
+    "CREATE TABLE IF NOT EXISTS team_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, created_by INTEGER NOT NULL, assigned_to INTEGER, title TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Medium', status TEXT NOT NULL DEFAULT 'Backlog', due_date TEXT, created REAL NOT NULL, updated REAL NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS team_members_user ON team_members (user_id, project_id)",
+    "CREATE INDEX IF NOT EXISTS team_tasks_project ON team_tasks (project_id, status, updated)",
     "CREATE TABLE IF NOT EXISTS message_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, user_id INTEGER, visitor TEXT, chat_id TEXT, message_index INTEGER, rating INTEGER, message_preview TEXT, task_type TEXT)",
     "CREATE INDEX IF NOT EXISTS projects_user ON projects (user_id, updated)",
     "CREATE INDEX IF NOT EXISTS chats_user ON chats (user_id, updated)",
@@ -1668,6 +1674,9 @@ def delete_project(project_id):
         if not owned_project(conn, user[0], project_id):
             return jsonify(error="Project not found."), 404
         conn.execute("UPDATE chats SET project_id = NULL WHERE user_id = ? AND project_id = ?", (user[0], project_id))
+        conn.execute("DELETE FROM team_tasks WHERE project_id = ?", (project_id,))
+        conn.execute("DELETE FROM team_members WHERE project_id = ?", (project_id,))
+        conn.execute("DELETE FROM team_invites WHERE project_id = ?", (project_id,))
         conn.execute("DELETE FROM projects WHERE id = ? AND user_id = ?", (project_id, user[0]))
     return jsonify(ok=True)
 
@@ -2261,6 +2270,9 @@ def prepare():
 
     if request.path not in ("/", "/privacy", "/health", "/status") and not request.path.startswith("/static/"):
         ensure_db()
+
+
+team_workspace.register(app, db, login_needed, too_many, PROJECT_ID_RE)
 
 
 if __name__ == "__main__":
