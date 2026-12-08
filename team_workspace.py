@@ -1,0 +1,282 @@
+"""Shared project task spaces for AIRA.
+
+Team members can collaborate on a project's task board. Saved chats remain private
+to their original owner; this module never exposes chat message contents.
+"""
+import hashlib
+import re
+import secrets
+import time
+
+from flask import Blueprint, jsonify, request
+
+
+def register(app, db, login_needed, too_many, project_id_re):
+    bp = Blueprint("aira_team_workspace", __name__)
+
+    def access(conn, user_id, project_id):
+        if not isinstance(project_id, str) or not project_id_re.match(project_id):
+            return None, None
+        project = conn.execute(
+            "SELECT id, user_id, name, instructions, created, updated FROM projects WHERE id = ?",
+            (project_id,),
+        ).fetchone()
+        if not project:
+            return None, None
+        if project[1] == user_id:
+            return project, "owner"
+        member = conn.execute(
+            "SELECT role FROM team_members WHERE project_id = ? AND user_id = ?",
+            (project_id, user_id),
+        ).fetchone()
+        return project, member[0] if member else None
+
+    @bp.get("/api/team/projects")
+    def list_team_projects():
+        user, bad = login_needed()
+        if bad:
+            return bad
+        with db() as conn:
+            rows = conn.execute(
+                "SELECT p.id, p.name, p.instructions, p.updated, "
+                "CASE WHEN p.user_id = ? THEN 'owner' ELSE 'editor' END "
+                "FROM projects p LEFT JOIN team_members tm ON tm.project_id = p.id "
+                "WHERE p.user_id = ? OR tm.user_id = ? ORDER BY p.updated DESC",
+                (user[0], user[0], user[0]),
+            ).fetchall()
+        return jsonify(projects=[
+            {"id": r[0], "name": r[1], "instructions": r[2] or "", "updated": r[3], "role": r[4]}
+            for r in rows
+        ])
+
+    @bp.get("/api/team/projects/<project_id>")
+    def get_team_project(project_id):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        with db() as conn:
+            project, role = access(conn, user[0], project_id)
+            if not project or not role:
+                return jsonify(error="Team project not found or you do not have access."), 404
+            tasks = conn.execute(
+                "SELECT t.id, t.title, t.priority, t.status, t.due_date, t.assigned_to, "
+                "COALESCE(NULLIF(assignee.name, ''), assignee.email, '') "
+                "FROM team_tasks t LEFT JOIN users assignee ON assignee.id = t.assigned_to "
+                "WHERE t.project_id = ? ORDER BY CASE t.status WHEN 'In progress' THEN 0 "
+                "WHEN 'Backlog' THEN 1 ELSE 2 END, t.updated DESC",
+                (project_id,),
+            ).fetchall()
+            members = conn.execute(
+                "SELECT u.id, COALESCE(NULLIF(u.name, ''), u.email), "
+                "CASE WHEN p.user_id = u.id THEN 'owner' ELSE tm.role END "
+                "FROM projects p JOIN users u ON (u.id = p.user_id OR u.id IN "
+                "(SELECT user_id FROM team_members WHERE project_id = p.id)) "
+                "LEFT JOIN team_members tm ON tm.project_id = p.id AND tm.user_id = u.id "
+                "WHERE p.id = ? ORDER BY CASE WHEN u.id = p.user_id THEN 0 ELSE 1 END, u.id",
+                (project_id,),
+            ).fetchall()
+        return jsonify(
+            project={"id": project[0], "name": project[2], "instructions": project[3] or "", "role": role},
+            tasks=[
+                {"id": t[0], "title": t[1], "priority": t[2], "status": t[3], "due_date": t[4],
+                 "assigned_to": t[5], "assignee": t[6]}
+                for t in tasks
+            ],
+            members=[{"id": m[0], "name": m[1], "role": m[2]} for m in members],
+        )
+
+    @bp.post("/api/team/projects/<project_id>/invite")
+    def create_team_invite(project_id):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        if too_many("team-invite:" + str(user[0]), 10, 3600):
+            return jsonify(error="Too many invite links created. Please try again later."), 429
+        with db() as conn:
+            project, role = access(conn, user[0], project_id)
+            if not project or role != "owner":
+                return jsonify(error="Only the project owner can invite team members."), 403
+            count = conn.execute(
+                "SELECT COUNT(*) FROM team_members WHERE project_id = ?", (project_id,)
+            ).fetchone()[0]
+            if count >= 5:
+                return jsonify(error="This workspace has reached its five-member limit."), 400
+            token = secrets.token_urlsafe(24)
+            now = time.time()
+            conn.execute(
+                "INSERT INTO team_invites (token_hash, project_id, created_by, created, expires) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (hashlib.sha256(token.encode()).hexdigest(), project_id, user[0], now, now + 7 * 86400),
+            )
+        return jsonify(invite_token=token, expires_in_days=7), 201
+
+    @bp.post("/api/team/invites/accept")
+    def accept_team_invite():
+        user, bad = login_needed()
+        if bad:
+            return bad
+        data = request.get_json(silent=True)
+        token = data.get("token", "") if isinstance(data, dict) else ""
+        if not isinstance(token, str) or len(token) < 20 or len(token) > 200:
+            return jsonify(error="This invite link is not valid."), 400
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        now = time.time()
+        with db() as conn:
+            invite = conn.execute(
+                "SELECT project_id, created_by, expires, used_by FROM team_invites WHERE token_hash = ?",
+                (token_hash,),
+            ).fetchone()
+            if not invite or invite[2] < now or invite[3] is not None:
+                return jsonify(error="This invite link has expired or has already been used."), 410
+            if invite[1] == user[0]:
+                return jsonify(error="You already own this workspace."), 400
+            if not conn.execute("SELECT 1 FROM projects WHERE id = ?", (invite[0],)).fetchone():
+                return jsonify(error="This project no longer exists."), 404
+            existing = conn.execute(
+                "SELECT 1 FROM team_members WHERE project_id = ? AND user_id = ?",
+                (invite[0], user[0]),
+            ).fetchone()
+            if not existing:
+                count = conn.execute(
+                    "SELECT COUNT(*) FROM team_members WHERE project_id = ?", (invite[0],)
+                ).fetchone()[0]
+                if count >= 5:
+                    return jsonify(error="This workspace has reached its five-member limit."), 400
+                conn.execute(
+                    "INSERT INTO team_members (project_id, user_id, role, added) "
+                    "VALUES (?, ?, 'editor', ?)",
+                    (invite[0], user[0], now),
+                )
+            conn.execute(
+                "UPDATE team_invites SET used_by = ?, used = ? WHERE token_hash = ? AND used_by IS NULL",
+                (user[0], now, token_hash),
+            )
+        return jsonify(ok=True, project_id=invite[0])
+
+    @bp.post("/api/team/projects/<project_id>/tasks")
+    def create_team_task(project_id):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(error="Please provide task details."), 400
+        title = " ".join(str(data.get("title", "")).split())[:120]
+        priority = data.get("priority", "Medium")
+        due_date = data.get("due_date") or None
+        assigned_to = data.get("assigned_to")
+        if not title:
+            return jsonify(error="Task title is required."), 400
+        if priority not in ("Low", "Medium", "High"):
+            return jsonify(error="Choose a valid priority."), 400
+        if due_date is not None and (
+            not isinstance(due_date, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", due_date)
+        ):
+            return jsonify(error="Due date must use YYYY-MM-DD."), 400
+        with db() as conn:
+            project, role = access(conn, user[0], project_id)
+            if not project or not role:
+                return jsonify(error="Team project not found or you do not have access."), 404
+            if assigned_to not in (None, ""):
+                try:
+                    assigned_to = int(assigned_to)
+                except (TypeError, ValueError):
+                    return jsonify(error="Choose a valid team member."), 400
+                valid_member = assigned_to == project[1] or conn.execute(
+                    "SELECT 1 FROM team_members WHERE project_id = ? AND user_id = ?",
+                    (project_id, assigned_to),
+                ).fetchone()
+                if not valid_member:
+                    return jsonify(error="Assignee must belong to this workspace."), 400
+            else:
+                assigned_to = None
+            now = time.time()
+            cur = conn.execute(
+                "INSERT INTO team_tasks (project_id, created_by, assigned_to, title, priority, status, due_date, created, updated) "
+                "VALUES (?, ?, ?, ?, ?, 'Backlog', ?, ?, ?)",
+                (project_id, user[0], assigned_to, title, priority, due_date, now, now),
+            )
+        return jsonify(ok=True, task_id=cur.lastrowid), 201
+
+    @bp.patch("/api/team/tasks/<int:task_id>")
+    def update_team_task(task_id):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(error="Please provide task changes."), 400
+        with db() as conn:
+            task = conn.execute("SELECT project_id FROM team_tasks WHERE id = ?", (task_id,)).fetchone()
+            if not task:
+                return jsonify(error="Task not found."), 404
+            project, role = access(conn, user[0], task[0])
+            if not project or not role:
+                return jsonify(error="Task not found or you do not have access."), 404
+            fields = {}
+            if "status" in data:
+                if data["status"] not in ("Backlog", "In progress", "Completed"):
+                    return jsonify(error="Choose a valid task status."), 400
+                fields["status"] = data["status"]
+            if "assigned_to" in data:
+                value = data["assigned_to"]
+                if value in (None, ""):
+                    fields["assigned_to"] = None
+                else:
+                    try:
+                        value = int(value)
+                    except (TypeError, ValueError):
+                        return jsonify(error="Choose a valid team member."), 400
+                    valid_member = value == project[1] or conn.execute(
+                        "SELECT 1 FROM team_members WHERE project_id = ? AND user_id = ?",
+                        (task[0], value),
+                    ).fetchone()
+                    if not valid_member:
+                        return jsonify(error="Assignee must belong to this workspace."), 400
+                    fields["assigned_to"] = value
+            if not fields:
+                return jsonify(error="Nothing to update."), 400
+            assignments = ", ".join(key + " = ?" for key in fields)
+            conn.execute(
+                "UPDATE team_tasks SET " + assignments + ", updated = ? WHERE id = ?",
+                (*fields.values(), time.time(), task_id),
+            )
+        return jsonify(ok=True)
+
+    @bp.delete("/api/team/tasks/<int:task_id>")
+    def delete_team_task(task_id):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        with db() as conn:
+            task = conn.execute("SELECT project_id FROM team_tasks WHERE id = ?", (task_id,)).fetchone()
+            if not task:
+                return jsonify(error="Task not found."), 404
+            project, role = access(conn, user[0], task[0])
+            if not project or not role:
+                return jsonify(error="Task not found or you do not have access."), 404
+            conn.execute("DELETE FROM team_tasks WHERE id = ?", (task_id,))
+        return jsonify(ok=True)
+
+    @bp.delete("/api/team/projects/<project_id>/members/<int:member_id>")
+    def remove_team_member(project_id, member_id):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        with db() as conn:
+            project, role = access(conn, user[0], project_id)
+            if not project or role != "owner":
+                return jsonify(error="Only the project owner can remove team members."), 403
+            if member_id == project[1]:
+                return jsonify(error="The owner cannot remove themselves."), 400
+            conn.execute(
+                "DELETE FROM team_members WHERE project_id = ? AND user_id = ?",
+                (project_id, member_id),
+            )
+            conn.execute(
+                "UPDATE team_tasks SET assigned_to = NULL WHERE project_id = ? AND assigned_to = ?",
+                (project_id, member_id),
+            )
+        return jsonify(ok=True)
+
+    app.register_blueprint(bp)
