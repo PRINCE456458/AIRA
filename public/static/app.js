@@ -127,10 +127,27 @@
 
   function inline(raw) {
     let html = escapeHtml(raw);
-    html = html.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-    html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    const protectedParts = [];
+    const hold = (value) => {
+      const token = "AIRA_INLINE_" + protectedParts.length + "_TOKEN";
+      protectedParts.push(value);
+      return token;
+    };
+
+    // Protect code spans and Markdown links while formatting surrounding text.
+    const tick = String.fromCharCode(96);
+    html = html.replace(new RegExp(tick + "([^" + tick + "\\n]+)" + tick, "g"),
+      (_, code) => hold("<code>" + code + "</code>"));
+    html = html.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      (_, label, url) => hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + "</a>"));
     html = html.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g,
       '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+    html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    protectedParts.forEach((value, index) => {
+      html = html.replace("AIRA_INLINE_" + index + "_TOKEN", value);
+    });
     return html;
   }
 
