@@ -734,8 +734,10 @@ def register(A):
             return err
         if not output or len(output.strip()) < 20:
             return jsonify(error="The specialist tool returned an incomplete result. Retry this stage."), 502
-        item_id = _save_item(user[0], "note" if tool == "builder" else "plan",
-                             ("Workflow Builder: " if tool == "builder" else "Workflow Study: ") + goal[:55],
+        item_kind = "plan" if tool == "study" else "note"
+        item_label = {"builder":"Workflow Builder", "study":"Workflow Study", "knowledge":"Knowledge Vault",
+                      "dev":"Dev Factory", "business":"Business OS", "multimodal":"Multimodal Studio"}.get(tool, "Autopilot")
+        item_id = _save_item(user[0], item_kind, item_label + ": " + goal[:55],
                              output, {"tool": tool, "workflow_stage": True})
         return jsonify(ok=True, tool=tool, output=output, id=item_id)
 
