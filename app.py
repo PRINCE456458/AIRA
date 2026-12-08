@@ -1705,6 +1705,19 @@ def move_chat(chat_id):
     return jsonify(ok=True)
 
 
+@app.get("/service-worker.js")
+def serve_service_worker():
+    response = send_from_directory(
+        os.path.join(BASE_DIR, "public"),
+        "service-worker.js",
+        mimetype="application/javascript",
+        max_age=0,
+    )
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 # ---------------- website builder preview ----------------
 PREVIEW_CSP = (
     "sandbox allow-scripts allow-modals; default-src 'none'; img-src data: https:; media-src data: https:; "
