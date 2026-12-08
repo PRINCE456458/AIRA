@@ -120,6 +120,10 @@
     const key = String(value || "").toLowerCase().replace(/[^a-z]/g, "");
     if (/research|search|evidence/.test(key)) return "research";
     if (/writing|studio|draft|document/.test(key)) return "writing";
+    if (/knowledge|vault|savedfiles|documents/.test(key)) return "knowledge";
+    if (/developer|devfactory|debug|codebase|softwareengineering/.test(key)) return "dev";
+    if (/business|operations|enterprise/.test(key)) return "business";
+    if (/multimodal|media|imageaudio|video|audio/.test(key)) return "multimodal";
     if (/builder|build|app/.test(key)) return "builder";
     if (/study|learn|coach/.test(key)) return "study";
     return "chat";
@@ -212,9 +216,9 @@
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
     const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
-    if (["research", "writing", "builder", "study"].includes(String(stage.tool).toLowerCase())) {
+    if (["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal"].includes(String(stage.tool).toLowerCase())) {
       const toolName = String(stage.tool).toLowerCase();
-      const endpoint = toolName === "builder" || toolName === "study" ? "/api/workflow-stage" : (toolName === "research" ? "/api/research" : "/api/write");
+      const endpoint = ["builder", "study", "knowledge", "dev", "business", "multimodal"].includes(toolName) ? "/api/workflow-stage" : (toolName === "research" ? "/api/research" : "/api/write");
       const stageContext = "Original goal: " + workflow.goal + "\nStage task: " + stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
       const body = toolName === "research"
         ? {query: (workflow.goal + "\\nStage task: " + stage.task + (prior ? "\\nPrevious findings to verify: " + prior : "")).slice(0, 2000)}
