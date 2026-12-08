@@ -634,21 +634,21 @@ def smart_intent_guidance(text):
         return ""
     sample = text.strip()[:2000].lower()
     profiles = [
-        ("study", r"\\b(explain|teach|learn|study|notes|exam|assignment|viva|syllabus|definition|what is|how does)\\b|\\b(samjhao|samjha|batao|kya hota|kaise kaam|exam ke liye|asaan shabdo)\\b",
+        ("study", r"\b(explain|teach|learn|study|notes|exam|assignment|viva|syllabus|definition|what is|how does)\b|\b(samjhao|samjha|batao|kya hota|kaise kaam|exam ke liye|asaan shabdo)\b",
          "Answer the exact learning question first. Match the learner's level, define difficult terms, and use a short example only when useful."),
-        ("coding", r"\\b(code|coding|program|debug|bug|compile|syntax|function|variable|loop|python|javascript|html|css|sql|api|github|vercel)\\b",
+        ("coding", r"\b(code|coding|program|debug|bug|compile|syntax|function|variable|loop|python|javascript|html|css|sql|api|github|vercel)\b",
          "Identify the requested coding outcome and skill level. Prefer the smallest safe fix, preserve the existing stack, and explain how to verify it."),
-        ("math", r"\\b(calculate|calculation|solve|equation|integral|derivative|matrix|probability|percentage|formula|numerical)\\b",
+        ("math", r"\b(calculate|calculation|solve|equation|integral|derivative|matrix|probability|percentage|formula|numerical)\b",
          "Show the method in clear steps, track signs and units, independently recheck arithmetic, and state assumptions."),
-        ("research", r"\\b(research|latest|current|today|recent|news|statistics|source|citation|policy|price|availability)\\b",
+        ("research", r"\b(research|latest|current|today|recent|news|statistics|source|citation|policy|price|availability)\b",
          "Separate verified facts from estimates and unknowns. Do not invent sources or current details; identify what needs verification."),
-        ("writing", r"\\b(draft|write|rewrite|rephrase|email|caption|essay|paragraph|application|letter|blog|grammar|translate)\\b|\\b(likh do|likho|rewrite kar|translate karo)\\b",
+        ("writing", r"\b(draft|write|rewrite|rephrase|email|caption|essay|paragraph|application|letter|blog|grammar|translate)\b|\b(likh do|likho|rewrite kar|translate karo)\b",
          "Produce the requested usable draft first. Preserve meaning and match the requested audience, language and tone."),
-        ("troubleshooting", r"\\b(not working|does not work|doesn't work|failed|broken|issue|problem|fix|repair|crash|not responding)\\b",
+        ("troubleshooting", r"\b(not working|does not work|doesn't work|failed|broken|issue|problem|fix|repair|crash|not responding)\b",
          "Separate observed symptoms from hypotheses, rank likely causes, and start with the safest small diagnostic check."),
-        ("planning", r"\\b(plan|schedule|roadmap|routine|strategy|organize|organise|timeline|prepare for|goal)\\b",
+        ("planning", r"\b(plan|schedule|roadmap|routine|strategy|organize|organise|timeline|prepare for|goal)\b",
          "Turn the goal into realistic, prioritized actions using the user's stated time and resource constraints."),
-        ("comparison", r"\\b(compare|comparison|versus|\\bvs\\b|pros and cons|difference between)\\b",
+        ("comparison", r"\b(compare|comparison|versus|\bvs\b|pros and cons|difference between)\b",
          "Compare options using the same criteria and explain meaningful trade-offs before a conditional conclusion."),
     ]
     matches = [(name, guidance, len(re.findall(pattern, sample))) for name, pattern, guidance in profiles]
@@ -660,7 +660,7 @@ def smart_intent_guidance(text):
         return ""
     name, guidance, _score = matches[0]
     return (
-        "\\n\\nSmart intent detection (local heuristic; use only if it matches the request): "
+        "\n\nSmart intent detection (local heuristic; use only if it matches the request): "
         + name + ". " + guidance
     )
 
@@ -672,7 +672,7 @@ def abbreviation_clarification_guidance(messages, latest_text):
     latest = latest_text.strip()
     if len(latest) > 100:
         return ""
-    match = re.search(r"\\b([A-Z]{2,6})\\s*([1-4])\\b", latest)
+    match = re.search(r"\b([A-Z]{2,6})\s*([1-4])\b", latest)
     if not match:
         return ""
     abbreviation = match.group(1).lower()
@@ -683,7 +683,7 @@ def abbreviation_clarification_guidance(messages, latest_text):
     if abbreviation in prior_text:
         return ""
     return (
-        "\\n\\nAbbreviation safety rule: The latest short question contains the course/unit abbreviation "
+        "\n\nAbbreviation safety rule: The latest short question contains the course/unit abbreviation "
         + match.group(0) + " but the recent user context does not explain it. Do not guess its expansion or subject. "
         "Ask one brief clarification, unless the supplied notes or immediate context already identify it."
     )
@@ -694,7 +694,7 @@ def answer_review_guidance(text):
     if not isinstance(text, str) or not text.strip():
         return ""
     return (
-        "\\n\\nAnswer quality review: Before sending, silently check that the response answers the actual latest request, "
+        "\n\nAnswer quality review: Before sending, silently check that the response answers the actual latest request, "
         "covers every requested part, follows the requested language/format/length, and is supported by the conversation "
         "or supplied material. Recheck calculations, code consistency, names, units and steps when relevant. "
         "Remove irrelevant filler and unsupported claims. If a key fact is missing or uncertain, ask one focused question "
