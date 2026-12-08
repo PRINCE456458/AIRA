@@ -628,6 +628,80 @@ def adaptive_task_guidance(text, mode_id="aira"):
     return ""
 
 
+def smart_intent_guidance(text):
+    """Conservative, local intent detection. It guides the existing model without another AI call."""
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    sample = text.strip()[:2000].lower()
+    profiles = [
+        ("study", r"\\b(explain|teach|learn|study|notes|exam|assignment|viva|syllabus|definition|what is|how does)\\b|\\b(samjhao|samjha|batao|kya hota|kaise kaam|exam ke liye|asaan shabdo)\\b",
+         "Answer the exact learning question first. Match the learner's level, define difficult terms, and use a short example only when useful."),
+        ("coding", r"\\b(code|coding|program|debug|bug|compile|syntax|function|variable|loop|python|javascript|html|css|sql|api|github|vercel)\\b",
+         "Identify the requested coding outcome and skill level. Prefer the smallest safe fix, preserve the existing stack, and explain how to verify it."),
+        ("math", r"\\b(calculate|calculation|solve|equation|integral|derivative|matrix|probability|percentage|formula|numerical)\\b",
+         "Show the method in clear steps, track signs and units, independently recheck arithmetic, and state assumptions."),
+        ("research", r"\\b(research|latest|current|today|recent|news|statistics|source|citation|policy|price|availability)\\b",
+         "Separate verified facts from estimates and unknowns. Do not invent sources or current details; identify what needs verification."),
+        ("writing", r"\\b(draft|write|rewrite|rephrase|email|caption|essay|paragraph|application|letter|blog|grammar|translate)\\b|\\b(likh do|likho|rewrite kar|translate karo)\\b",
+         "Produce the requested usable draft first. Preserve meaning and match the requested audience, language and tone."),
+        ("troubleshooting", r"\\b(not working|does not work|doesn't work|failed|broken|issue|problem|fix|repair|crash|not responding)\\b",
+         "Separate observed symptoms from hypotheses, rank likely causes, and start with the safest small diagnostic check."),
+        ("planning", r"\\b(plan|schedule|roadmap|routine|strategy|organize|organise|timeline|prepare for|goal)\\b",
+         "Turn the goal into realistic, prioritized actions using the user's stated time and resource constraints."),
+        ("comparison", r"\\b(compare|comparison|versus|\\bvs\\b|pros and cons|difference between)\\b",
+         "Compare options using the same criteria and explain meaningful trade-offs before a conditional conclusion."),
+    ]
+    matches = [(name, guidance, len(re.findall(pattern, sample))) for name, pattern, guidance in profiles]
+    matches = [item for item in matches if item[2] > 0]
+    if not matches:
+        return ""
+    matches.sort(key=lambda item: item[2], reverse=True)
+    if len(matches) > 1 and matches[0][2] == matches[1][2]:
+        return ""
+    name, guidance, _score = matches[0]
+    return (
+        "\\n\\nSmart intent detection (local heuristic; use only if it matches the request): "
+        + name + ". " + guidance
+    )
+
+
+def abbreviation_clarification_guidance(messages, latest_text):
+    """Avoid guessing short course/unit abbreviations when nearby context cannot resolve them."""
+    if not isinstance(latest_text, str):
+        return ""
+    latest = latest_text.strip()
+    if len(latest) > 100:
+        return ""
+    match = re.search(r"\\b([A-Z]{2,6})\\s*([1-4])\\b", latest)
+    if not match:
+        return ""
+    abbreviation = match.group(1).lower()
+    prior_text = " ".join(
+        item.get("content", "") for item in (messages[:-1] if isinstance(messages, list) else [])
+        if isinstance(item, dict) and item.get("role") == "user" and isinstance(item.get("content"), str)
+    ).lower()
+    if abbreviation in prior_text:
+        return ""
+    return (
+        "\\n\\nAbbreviation safety rule: The latest short question contains the course/unit abbreviation "
+        + match.group(0) + " but the recent user context does not explain it. Do not guess its expansion or subject. "
+        "Ask one brief clarification, unless the supplied notes or immediate context already identify it."
+    )
+
+
+def answer_review_guidance(text):
+    """Ask the model to check its draft against the request before streaming the final answer."""
+    if not isinstance(text, str) or not text.strip():
+        return ""
+    return (
+        "\\n\\nAnswer quality review: Before sending, silently check that the response answers the actual latest request, "
+        "covers every requested part, follows the requested language/format/length, and is supported by the conversation "
+        "or supplied material. Recheck calculations, code consistency, names, units and steps when relevant. "
+        "Remove irrelevant filler and unsupported claims. If a key fact is missing or uncertain, ask one focused question "
+        "or clearly state the limitation instead of filling the gap with a guess."
+    )
+
+
 def output_quality_guidance(text, mode_id="aira"):
     """Choose a lightweight answer contract from explicit request cues; no extra model call."""
     if not isinstance(text, str) or not text.strip():
@@ -719,8 +793,11 @@ def chat():
 
     question = messages[-1]["content"] or "Describe this picture."
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
+    system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
+    system += answer_review_guidance(question)
+    system += abbreviation_clarification_guidance(messages, question)
     system += conversation_context_guidance(messages, question)
     if project and (project[1] or "").strip():
         system += ("\n\nThe user is working in a project called \"" + project[0] + "\". "
