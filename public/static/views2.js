@@ -295,57 +295,130 @@
   };
 
   // ====================== Settings ======================
+  // ====================== Settings ======================
   V.settings = {
     mount() {},
     async show(root) {
       root.replaceChildren();
-      pageHead(root, "Settings", "Your profile, your default mode and your data.");
-      if (!K.user()) return needLogin(root, "Log in to open Settings");
-      const r = await call("/api/settings"), s = r.ok ? r.data.settings : { name: "", default_mode: "aira", memory_on: true };
-      const c = card("Profile and chat");
-      const name = input("text", { maxlength: "40", placeholder: "What should Aira call you?" }); name.value = s.name;
+      pageHead(root, "Settings", "Manage your profile, AIRA preferences, privacy and account security.");
+      if (!K.user()) return needLogin(root, "Log in to manage your Settings");
+
+      const [settingsResult, profileResult] = await Promise.all([
+        call("/api/settings"), call("/api/me")
+      ]);
+      const s = settingsResult.ok ? settingsResult.data.settings : {
+        name: "", default_mode: "aira", memory_on: true, feedback_learning: false
+      };
+      const profile = profileResult.ok ? profileResult.data : {};
       const modes = (K.app().state.modes || []).map((m) => [m.id, m.label]);
-      const mode = select(modes.length ? modes : [["aira", "General"]], s.default_mode);
+
+      if (!document.getElementById("aira-settings-refresh-style")) {
+        const style = el("style");
+        style.id = "aira-settings-refresh-style";
+        style.textContent = ".settings-shell{max-width:980px;margin:0 auto}.settings-nav{display:flex;gap:7px;overflow-x:auto;padding:5px 1px 12px;margin-bottom:10px}.settings-nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 13px;font:inherit;font-size:13px}.settings-section{scroll-margin-top:18px;margin:0 0 18px}.settings-section-head{margin:0 0 10px}.settings-section-head h3{margin:0 0 3px;font-size:18px}.settings-section-head p{margin:0;color:var(--muted);font-size:13px}.settings-profile{display:flex;align-items:center;gap:14px;margin-bottom:15px}.settings-avatar{width:58px;height:58px;flex:none;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:linear-gradient(135deg,#6d28d9,#c026d3);display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px}.settings-profile-copy{min-width:0}.settings-profile-copy b{display:block;font-size:16px;overflow-wrap:anywhere}.settings-profile-copy small{display:block;color:var(--muted);overflow-wrap:anywhere}.settings-email{width:100%;max-width:520px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--muted)}.settings-card{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:17px;margin-bottom:12px}.settings-card h4{margin:0 0 4px;font-size:15px}.settings-card>p{margin:0 0 12px}.settings-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.settings-danger{border-color:rgba(255,113,139,.45)}.settings-check-list{display:grid;gap:8px}@media(max-width:600px){.settings-card{padding:14px}.settings-profile{align-items:flex-start}}";
+        document.head.appendChild(style);
+      }
+
+      const shell = el("div", "settings-shell");
+      const nav = el("nav", "settings-nav");
+      nav.setAttribute("aria-label", "Settings sections");
+      const section = (id, title, description) => {
+        const wrap = el("section", "settings-section"); wrap.id = id;
+        const head = el("div", "settings-section-head");
+        head.append(el("h3", "", title), el("p", "", description));
+        wrap.appendChild(head); return wrap;
+      };
+      const cardBox = (title, description, extraClass) => {
+        const box = el("div", "settings-card" + (extraClass ? " " + extraClass : ""));
+        box.append(el("h4", "", title));
+        if (description) box.append(el("p", "muted small", description));
+        return box;
+      };
+      [
+        ["profile", "Profile"], ["personalization", "Personalization"],
+        ["data-controls", "Data controls"], ["security", "Security"], ["about", "About & privacy"]
+      ].forEach(([id, label]) => {
+        nav.appendChild(button(label, "ghost small", () => {
+          const target = document.getElementById("aira-settings-" + id);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }));
+      });
+
+      const profileSection = section("aira-settings-profile", "Profile", "Your AIRA account identity and display name.");
+      const profileCard = cardBox("Account profile", "Your sign-in email is used to identify your account.");
+      const profileRow = el("div", "settings-profile");
+      const avatar = el("div", "settings-avatar", (profile.name || profile.email || K.user() || "A").trim().charAt(0).toUpperCase());
+      if (profile.picture && /^https:\/\//i.test(profile.picture)) {
+        const img = el("img", "settings-avatar");
+        img.src = profile.picture; img.alt = "Profile photo"; img.referrerPolicy = "no-referrer";
+        img.onerror = () => img.replaceWith(avatar);
+        profileRow.appendChild(img);
+      } else profileRow.appendChild(avatar);
+      const identity = el("div", "settings-profile-copy");
+      identity.append(el("b", "", profile.name || s.name || (K.user() || "").split("@")[0] || "AIRA user"),
+        el("small", "", profile.email || K.user() || ""));
+      profileRow.appendChild(identity);
+      const name = input("text", { maxlength: "40", placeholder: "Your display name" });
+      name.value = s.name || profile.name || "";
+      const email = el("div", "settings-email", profile.email || K.user() || "Email unavailable");
+      email.setAttribute("aria-label", "Account email");
+      const profileStatus = status();
+      profileCard.append(profileRow, field("Display name", name), field("Sign-in email", email),
+        el("p", "muted small", "Your sign-in email cannot be changed from this screen."), profileStatus);
+      profileSection.appendChild(profileCard);
+
+      const personalSection = section("aira-settings-personalization", "Personalization", "Choose how AIRA remembers context and formats its replies.");
+      const preferences = cardBox("Response preferences", "These preferences apply to new AI requests where supported.");
+      const mode = select(modes.length ? modes : [["aira", "General"]], s.default_mode || "aira");
       const length = select([["concise", "Concise"], ["balanced", "Balanced"], ["detailed", "Detailed"]], s.answer_length || "balanced");
       const explanation = select([["simple", "Simple / beginner-friendly"], ["balanced", "Adaptive"], ["advanced", "Technical / advanced"]], s.explanation_style || "simple");
       const format = select([["automatic", "Automatic"], ["bullets", "Bullet points"], ["paragraphs", "Paragraphs"], ["steps", "Numbered steps"]], s.response_format || "automatic");
-      const mem = input("checkbox"); mem.checked = s.memory_on; const ml = el("label", "switch"); ml.append(mem, document.createTextNode(" Let Aira use my Memory in chats"));
-      const learn = input("checkbox"); learn.checked = s.feedback_learning === true;
-      const ll = el("label", "switch");
-      ll.append(learn, document.createTextNode(" Let Aira use my answer ratings to adapt future replies"));
-      const learnNote = el("p", "muted small", "Optional and off by default. Aira uses only your thumbs-up/down totals by chat mode after at least 3 ratings. Message text, chat IDs and message positions are not stored with these ratings. Ratings are kept for up to 90 days.");
-      const msg = status(), save = button("Save settings", "primary");
+      const memory = input("checkbox"); memory.checked = s.memory_on !== false;
+      const memoryLabel = el("label", "switch"); memoryLabel.append(memory, document.createTextNode(" Allow AIRA Memory to be used in chats"));
+      const learning = input("checkbox"); learning.checked = s.feedback_learning === true;
+      const learningLabel = el("label", "switch"); learningLabel.append(learning, document.createTextNode(" Allow anonymous answer-rating totals to help adapt replies"));
+      const learningNote = el("p", "muted small", "Optional and off by default. AIRA uses thumbs-up/down totals by chat mode after at least 3 ratings. Message text, chat IDs and message positions are not stored with these ratings. Ratings are kept for up to 90 days.");
+      const prefStatus = status(), save = button("Save preferences", "primary");
       save.addEventListener("click", () => busy(save, "Saving...", async () => {
-        const res = await call("/api/settings", "PUT", {
-          name: name.value, default_mode: mode.value, memory_on: mem.checked, feedback_learning: learn.checked,
-          answer_length: length.value, explanation_style: explanation.value, response_format: format.value
+        const result = await call("/api/settings", "PUT", {
+          name: name.value, default_mode: mode.value, memory_on: memory.checked,
+          feedback_learning: learning.checked, answer_length: length.value,
+          explanation_style: explanation.value, response_format: format.value
         });
-        if (!res.ok) { say(msg, res.data.error || "Could not save.", true); return; }
-        K.app().setMode(mode.value); say(msg, "Preferences saved.");
+        if (!result.ok) { say(prefStatus, result.data.error || "Could not save preferences.", true); return; }
+        K.app().setMode(mode.value);
+        say(prefStatus, "Your preferences have been saved.");
+        say(profileStatus, "Your profile name has been updated.");
+        const title = profileSection.querySelector(".settings-profile-copy b");
+        if (title) title.textContent = name.value.trim() || "AIRA user";
       }));
-      c.append(el("p", "muted", "Logged in as " + (r.ok ? r.data.email : K.user())),
-        field("Your name", name), field("Mode for new chats", mode),
+      preferences.append(field("Default mode for new chats", mode),
         field("Answer length", length), field("Explanation style", explanation),
-        field("Response format", format), ml, ll, learnNote, save, msg);
-      const d = card("Your data", "Download a copy of everything Aira has saved for you, or remove your local copy.");
-      const exp = el("a", "ghost linkbtn", "Download my data (JSON)"); exp.href = "/api/export"; exp.download = "aira-my-data.json";
-      const row = el("div", "row left"); row.append(exp, button("Clear the chat saved in this browser", "ghost", () => { K.app().newChat(); toast("Cleared"); }));
-      d.appendChild(row);
-      const acct = card("Account", "Delete your account and everything in it from the account window.");
-      acct.appendChild(button("Open account window", "ghost", () => document.querySelector("#accountBtn").click()));
+        field("Response format", format), memoryLabel, learningLabel, learningNote, save, prefStatus);
+      personalSection.appendChild(preferences);
 
-      // Security Center: show only server-confirmed protection state and offer account-wide revocation.
-      const security = card("Security Center", "Review AIRA's account protections and sign out every active session.");
+      const dataSection = section("aira-settings-data-controls", "Data controls", "Review, export or clear information using the controls AIRA currently supports.");
+      const exportCard = cardBox("Export your data", "Download the account data currently available through AIRA's export endpoint.");
+      const exportLink = el("a", "ghost linkbtn", "Download my data (JSON)");
+      exportLink.href = "/api/export"; exportLink.download = "aira-my-data.json";
+      const exportActions = el("div", "settings-actions"); exportActions.appendChild(exportLink); exportCard.appendChild(exportActions);
+      const localCard = cardBox("Current browser chat", "Start a new chat to clear the current conversation from the active chat view. Other saved chats are not deleted by this action.");
+      localCard.appendChild(button("Start a new chat", "ghost", () => { K.app().newChat(); toast("New chat started."); }));
+      const accountCard = cardBox("Account deletion", "Deleting your account removes its saved account data. Feedback text may be retained without your account identifiers.", "settings-danger");
+      accountCard.appendChild(button("Open account and deletion options", "danger", () => document.querySelector("#accountBtn").click()));
+      dataSection.append(exportCard, localCard, accountCard);
+
+      const securitySection = section("aira-settings-security", "Security", "Review account protection and manage active sessions.");
+      const securityCard = cardBox("Security center", "The status below is read from AIRA's server.");
       const posture = await call("/api/security/status");
-      const checks = el("div", "security-check-list");
+      const checks = el("div", "settings-check-list");
       const addCheck = (label, detail, active) => {
         const item = el("div", "security-check");
         const dot = el("span", active ? "security-dot is-on" : "security-dot");
         dot.setAttribute("aria-hidden", "true");
         const copy = el("div", "security-check-copy");
         copy.append(el("b", "", label), el("p", "muted small", detail));
-        item.append(dot, copy);
-        checks.appendChild(item);
+        item.append(dot, copy); checks.appendChild(item);
       };
       if (!posture.ok) {
         addCheck("Security status unavailable", posture.data.error || "Could not load your account security status.", false);
@@ -354,37 +427,41 @@
         addCheck("Secure account sessions",
           "HttpOnly: " + (p.session_cookie.httponly ? "Yes" : "No") +
           " · Secure: " + (p.session_cookie.secure ? "Yes" : "No") +
-          " · SameSite: " + p.session_cookie.same_site, !!(p.session_cookie.httponly && p.session_cookie.secure));
+          " · SameSite: " + p.session_cookie.same_site,
+          !!(p.session_cookie.httponly && p.session_cookie.secure));
         addCheck("Failed-login protection",
-          p.failed_login_lockout.enabled
-            ? "Temporary pause after " + p.failed_login_lockout.threshold + " failed attempts within 15 minutes."
-            : "Not enabled.", !!p.failed_login_lockout.enabled);
+          p.failed_login_lockout.enabled ? "Temporary pause after " + p.failed_login_lockout.threshold + " failed attempts within 15 minutes." : "Not enabled.",
+          !!p.failed_login_lockout.enabled);
         addCheck("Cross-site request checks", p.cross_site_write_checks ? "Cross-site browser writes are rejected." : "Not enabled.", !!p.cross_site_write_checks);
         addCheck("Security response headers", p.security_headers ? "Content Security Policy and browser security headers are active." : "Not enabled.", !!p.security_headers);
         addCheck("Request size limit", p.request_size_limit_bytes ? "Maximum request size: " + Math.round(p.request_size_limit_bytes / 1024 / 1024) + " MB." : "No request size limit reported.", !!p.request_size_limit_bytes);
-        addCheck("Cloudflare Turnstile",
-          p.turnstile_enabled ? "Bot verification is enabled on authentication endpoints." : "Not enabled yet. Configure both Turnstile keys in Vercel.",
-          !!p.turnstile_enabled);
+        addCheck("Cloudflare Turnstile", p.turnstile_enabled ? "Bot verification is enabled on authentication endpoints." : "Not enabled. It requires both Turnstile keys in deployment settings.", !!p.turnstile_enabled);
         addCheck("Active sessions", "Your account currently has " + p.session_count + " active session(s).", true);
       }
-      const sessionMsg = status();
+      const sessionStatus = status();
       const revoke = button("Sign out all devices", "danger", async () => {
         if (!confirm("Sign out AIRA on every device, including this one? You will need to log in again.")) return;
-        revoke.disabled = true;
-        revoke.textContent = "Signing out...";
+        revoke.disabled = true; revoke.textContent = "Signing out...";
         const result = await call("/api/logout-all", "POST", {});
         if (!result.ok) {
-          revoke.disabled = false;
-          revoke.textContent = "Sign out all devices";
-          say(sessionMsg, result.data.error || "Could not sign out all devices. Try again.", true);
-          return;
+          revoke.disabled = false; revoke.textContent = "Sign out all devices";
+          say(sessionStatus, result.data.error || "Could not sign out all devices. Try again.", true); return;
         }
-        say(sessionMsg, "All sessions revoked. Redirecting to sign in...");
+        say(sessionStatus, "All sessions revoked. Redirecting to sign in...");
         window.location.replace("/login?notice=signed-out-all");
       });
-      security.append(checks, revoke, sessionMsg,
-        el("p", "muted small", "For safety, AIRA does not display session tokens or private security keys here."));
-      root.append(c, d, acct, security);
+      securityCard.append(checks, revoke, sessionStatus,
+        el("p", "muted small", "AIRA never displays session tokens or private security keys in Settings."));
+      securitySection.appendChild(securityCard);
+
+      const aboutSection = section("aira-settings-about", "About & privacy", "Understand how AIRA handles your information.");
+      const aboutCard = cardBox("Privacy and data practices", "Read what is stored, what is sent to external services, and which controls are available.");
+      const privacyLink = el("a", "ghost linkbtn", "Read AIRA Privacy Policy"); privacyLink.href = "/privacy";
+      const aboutActions = el("div", "settings-actions"); aboutActions.appendChild(privacyLink); aboutCard.appendChild(aboutActions);
+      aboutSection.appendChild(aboutCard);
+
+      shell.append(nav, profileSection, personalSection, dataSection, securitySection, aboutSection);
+      root.appendChild(shell);
     },
   };
 
