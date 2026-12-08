@@ -3,7 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const NAV = [
     [null, [["chat", "Chat", "i-chat"]]],
-    ["Workspace", [["home", "Overview", "i-home"], ["knowledge", "Knowledge Universe", "i-brain"], ["life", "Life Solver", "i-star"], ["agents", "Agent Hub", "i-brain"], ["projects", "Projects", "i-folder"]]],
+    ["Workspace", [["home", "Overview", "i-home"], ["knowledge", "Knowledge Universe", "i-brain"], ["team", "Team Workspace", "i-folder"], ["life", "Life Solver", "i-star"], ["agents", "Agent Hub", "i-brain"], ["projects", "Projects", "i-folder"]]],
     ["Create", [["write", "Aira Studio", "i-pen"], ["builder", "App Builder", "i-brain"], ["repair", "Repair Lab", "i-cog"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
     ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
@@ -13,6 +13,7 @@
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   const TOOL_INFO = {
     knowledge: "Explore saved Library items and Memory as an interactive keyword graph.",
+    team: "Collaborate on shared project task boards with invited members.",
     life: "Get practical, step-by-step help with everyday real-world problems.",
     agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
     builder: "Create, preview, edit and download a responsive website with AI.",
