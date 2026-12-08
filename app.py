@@ -112,7 +112,12 @@ MODES = {
                "then give tests the user can run and a rollback note. Never ask for or reproduce secrets, API keys, passwords, "
                "private tokens, or personal data. Do not recommend executing untrusted code. "
                "For security reviews, focus on defensive findings and safe remediation; do not provide exploit steps. "
-               "Use concise Markdown sections: Summary, Root cause, Fix, Verification, and Risks."},
+               "For multi-file projects, trace imports, routes, data flow and shared state across the supplied files before proposing a fix. "
+               "Prioritize reproducible errors and the smallest root-cause fix; distinguish confirmed defects from possible risks. "
+               "Check edge cases, input validation, authentication/authorization boundaries, async cancellation, resource cleanup and backward compatibility when relevant. "
+               "If key files, stack traces or runtime details are missing, list the exact missing evidence instead of inventing repository structure. "
+               "Never expose internal chain-of-thought; provide concise findings and evidence-based reasoning only. "
+               "Use concise Markdown sections: Summary, Evidence, Root cause, Minimal fix, Verification, and Risks."},
 }
 IMAGE_PROMPT = "The user attached a photo. Look at it carefully and answer about what you can actually see."
 SEARCH_PROMPT = (
@@ -444,21 +449,31 @@ def search_available():
     return CFG.search_on and importlib.util.find_spec("ddgs") is not None
 
 
-def web_search(query):
-    """Return up to 5 results [{title, url, body}] from DuckDuckGo. Returns [] if anything goes wrong."""
+def web_search(query, max_results=5):
+    """Return a bounded set of normalized search results; never treats snippets as verified page content."""
     try:
         from ddgs import DDGS
-        found = DDGS(timeout=8).text(query[:200], max_results=5) or []
+        limit = max(1, min(10, int(max_results)))
+        found = DDGS(timeout=8).text(query[:200], max_results=limit) or []
     except Exception as error:  # the search library or network can fail in many ways
         print(f"[search] failed: {error}", file=sys.stderr, flush=True)
         return []
     results = []
     for item in found:
+        if not isinstance(item, dict):
+            continue
         url = str(item.get("href") or item.get("url") or "")
         if url.startswith(("http://", "https://")):
-            results.append({"title": " ".join(str(item.get("title", "")).split())[:120] or url,
-                            "url": url[:300], "body": " ".join(str(item.get("body", "")).split())[:300]})
-    return results[:5]
+            result = {
+                "title": " ".join(str(item.get("title", "")).split())[:120] or url,
+                "url": url[:300],
+                "body": " ".join(str(item.get("body", "")).split())[:420],
+            }
+            published = item.get("date") or item.get("published") or item.get("publishedDate")
+            if published:
+                result["date"] = " ".join(str(published).split())[:40]
+            results.append(result)
+    return results[:limit]
 
 
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
