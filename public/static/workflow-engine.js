@@ -235,9 +235,49 @@
           : {tool:toolName, goal:workflow.goal, task:stage.task, context:prior.slice(0, 4500)};
       fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
         .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
-        .then(result => {
+        .then(async result => {
           const output = toolName === "research" ? result.data.answer : (toolName === "writing" ? result.data.text : result.data.output);
-          window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:result.ok && output ? "completed":"failed",answer:output || result.data.error || "The connected tool did not return a result."}}));
+          if (!result.ok || !output) {
+            window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:"failed",answer:result.data.error || "The connected tool did not return a result."}}));
+            return;
+          }
+          try {
+            const reviewResponse = await fetch("/api/workflow-verify", {
+              method:"POST", credentials:"same-origin",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({
+                goal:workflow.goal, task:stage.task,
+                success_criteria:stage.success_criteria || "",
+                output:String(output).slice(0,12000)
+              })
+            });
+            const reviewData = await reviewResponse.json().catch(()=>({}));
+            if (!reviewResponse.ok || !reviewData.review) {
+              window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{
+                status:"failed",
+                answer:"Stage output was generated, but independent review could not complete. Nothing is marked complete. " + (reviewData.error || "")
+              }}));
+              return;
+            }
+            const review = reviewData.review;
+            const reviewText = [
+              "QUALITY REVIEW: " + String(review.verdict || "unknown").toUpperCase(),
+              review.summary || "",
+              ...(Array.isArray(review.issues) && review.issues.length ? ["Issues: " + review.issues.join("; ")] : []),
+              ...(Array.isArray(review.unsupported_claims) && review.unsupported_claims.length ? ["Unsupported claims: " + review.unsupported_claims.join("; ")] : []),
+              ...(Array.isArray(review.limitations) && review.limitations.length ? ["Limitations: " + review.limitations.join("; ")] : []),
+              "Reviewer note: AI review only; code execution and external actions are not independently proven."
+            ].filter(Boolean).join("\n");
+            window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{
+              status:review.verdict === "pass" ? "completed" : "failed",
+              answer:String(output) + "\n\n" + reviewText
+            }}));
+          } catch (_) {
+            window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{
+              status:"failed",
+              answer:"Stage output was generated, but the verification service could not be reached. Nothing is marked complete."
+            }}));
+          }
         })
         .catch(() => window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:"failed",answer:"Could not reach the connected workflow tool."}})));
       return;
