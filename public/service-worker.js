@@ -1,4 +1,4 @@
-const CACHE = "aira-shell-v1";
+const CACHE = "aira-shell-v2";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.add("/").catch(() => null)));
   self.skipWaiting();
@@ -22,7 +22,7 @@ self.addEventListener("fetch", event => {
     }));
     return;
   }
-  if (url.pathname.startsWith("/static/")) {
+  if (url.pathname.startsWith("/static/") && /\\.(js|css|svg|webmanifest|png|ico)$/i.test(url.pathname)) {
     event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
       if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
       return response;
