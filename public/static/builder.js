@@ -43,7 +43,8 @@
       const editorWrap=el("div","builder-editor-wrap"); editorWrap.hidden=true;
       const toolbar=el("div","builder-toolbar"), stateLabel=el("span","builder-state","HTML SOURCE"), actions=el("div","builder-actions");
       const previewBtn=button("Preview","primary small"), copyBtn=button("Copy code","ghost small"), downloadBtn=button("Download HTML","ghost small");
-      actions.append(previewBtn,copyBtn,downloadBtn); toolbar.append(stateLabel,actions);
+      const saveBtn=button("Save project","ghost small"), savedSelect=select([["","Saved projects"]]), loadBtn=button("Load","ghost small");
+      actions.append(previewBtn,copyBtn,downloadBtn,saveBtn,savedSelect,loadBtn); toolbar.append(stateLabel,actions);
       const source=textarea(18,{maxlength:"300000",placeholder:"Your generated HTML will appear here..."}); source.className="builder-source"; source.maxLength=300000;
       const editPrompt=textarea(3,{maxlength:"600",placeholder:"Example: Make the hero section more colourful and add a testimonials section."}); editPrompt.maxLength=600;
       const refineBtn=button("Refine website","primary"), refineRow=el("div","builder-refine-row");
@@ -69,6 +70,32 @@
         return raw+decoder.decode();
       }
       function showEditor(html){source.value=html;emptyState.hidden=true;editorWrap.hidden=false;stateLabel.textContent="HTML SOURCE • "+Math.max(1,html.split(String.fromCharCode(10)).length)+" LINES";}
+      const APP_STORE="aira_app_factory_projects_v1";
+      function savedApps(){try{const value=JSON.parse(localStorage.getItem(APP_STORE)||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.html==="string").slice(0,10):[];}catch(_){return [];}}
+      function refreshSavedApps(){
+        const items=savedApps(),selected=savedSelect.value;
+        savedSelect.replaceChildren();
+        const placeholder=el("option","","Saved projects");placeholder.value="";savedSelect.appendChild(placeholder);
+        items.forEach(item=>{const option=el("option","",item.title+" · "+new Date(item.savedAt).toLocaleDateString());option.value=item.id;savedSelect.appendChild(option);});
+        if(items.some(item=>item.id===selected))savedSelect.value=selected;
+        loadBtn.disabled=!items.length;
+      }
+      saveBtn.addEventListener("click",()=>{
+        const html=source.value.trim();if(!html)return say(editorMsg,"Generate a website before saving.",true);
+        try{
+          const items=savedApps().filter(item=>item.html!==html);
+          const title=(prompt.value.trim()||lastPrompt||"Untitled website").replace(/\s+/g," ").slice(0,42);
+          items.unshift({id:Date.now().toString(36),title,html,prompt:lastPrompt||prompt.value.trim(),savedAt:Date.now()});
+          localStorage.setItem(APP_STORE,JSON.stringify(items.slice(0,10)));
+          refreshSavedApps();savedSelect.value=items[0].id;say(editorMsg,"Project saved on this device. It is not uploaded to AIRA's server.");
+        }catch(_){say(editorMsg,"Browser storage is full. Download the HTML before clearing older saved projects.",true);}
+      });
+      loadBtn.addEventListener("click",()=>{
+        const item=savedApps().find(entry=>entry.id===savedSelect.value);
+        if(!item)return say(editorMsg,"Choose a saved project first.",true);
+        lastPrompt=item.prompt||"";showEditor(item.html);say(editorMsg,"Saved project loaded from this device.");
+      });
+      refreshSavedApps();
       async function preview() {
         const html=source.value.trim();say(editorMsg,"");
         if(!html)return say(editorMsg,"There is no HTML to preview yet.",true);
