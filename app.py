@@ -848,7 +848,7 @@ def chat():
                    "Follow these project instructions from the user in every answer, unless they ask for something harmful:\n"
                    + project[1].strip())
     if user:
-        system += features.memory_prompt(user[0])
+        system += features.memory_prompt(user[0], question)
     # Optional continuity notes are generated locally from older user turns. Treat them as context only.
     continuity = data.get("context_summary") if isinstance(data, dict) else ""
     if isinstance(continuity, str) and continuity.strip():
