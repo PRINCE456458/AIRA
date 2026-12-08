@@ -768,6 +768,34 @@ def output_quality_guidance(text, mode_id="aira"):
         )
     return "\n\nOutput quality contract (apply only where relevant): " + " ".join(rules)
 
+def aira_intelligence_guidance(messages, question, mode_id, has_image=False, use_search=False):
+    """Build a deterministic task contract without adding another model call."""
+    text = str(question or "")
+    lower = text.lower()
+    rules = [
+        "First identify the user's actual goal, requested output, constraints, and available evidence.",
+        "For difficult or multi-part tasks, internally organize a few ordered steps, complete each, then check that every requested part is answered. Do not reveal private chain-of-thought; provide concise explanations or verifiable working instead.",
+        "Before responding, check relevance, completeness, requested language and format, and factual support. Correct clear mistakes before sending.",
+        "Use only tools and capabilities actually available in this request. Never claim that a task, search, code execution, file edit, or deployment happened unless it actually happened.",
+    ]
+    if re.search(r"\b(math|calculate|solve|equation|integral|differentiate|probability|numerical|simplify)\b", lower):
+        rules.append("Math: choose a valid method, show essential working, verify arithmetic, signs and units, and mark assumptions.")
+    if re.search(r"\b(code|program|debug|bug|error|function|script|api|website|app|deploy)\b", lower) or mode_id in ("repair", "builder"):
+        rules.append("Coding: respect the existing stack and constraints; distinguish evidence from hypotheses; prefer the smallest compatible fix; check edge cases and security; never claim tests ran unless they did.")
+    if re.search(r"\b(research|latest|current|compare|sources|citation|study|investigate)\b", lower) or mode_id == "research":
+        if use_search:
+            rules.append("Research with search enabled: synthesize supplied results, prioritize primary and recent sources, cite only supplied URLs, identify conflicts and evidence gaps, and separate facts from interpretation.")
+        else:
+            rules.append("Research without web search: do not imply current web verification; flag facts that need up-to-date checking.")
+    if has_image:
+        rules.append("Image: ground observations in visible content, distinguish certainty from interpretation, and do not infer identity or hidden attributes.")
+    if re.search(r"\b(plan|schedule|workflow|automate|steps|organize)\b", lower):
+        rules.append("Planning/workflow: produce actionable ordered stages, identify dependencies and required inputs, and report blockers rather than pretending later stages completed.")
+    if len(messages or []) > 4:
+        rules.append("Use earlier turns only when relevant; the latest explicit instruction overrides stale context.")
+    return "\n\nAIRA task execution contract: " + " ".join(rules)
+
+
 @app.post("/api/chat")
 def chat():
     if not CFG.base_url or not CFG.model:
@@ -808,6 +836,7 @@ def chat():
 
     question = messages[-1]["content"] or "Describe this picture."
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
+    system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
