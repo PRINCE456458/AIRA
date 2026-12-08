@@ -2789,3 +2789,19 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 #view-chat .md-table{border-collapse:collapse;width:100%;font-size:.92em}
 #view-chat .md-table th,#view-chat .md-table td{border:1px solid rgba(255,255,255,.14);padding:7px 9px;text-align:left;vertical-align:top}
 #view-chat .md-table th{background:rgba(139,92,246,.14);font-weight:700}
+
+
+/* ChatGPT-style readable assistant responses and clearly interactive links */
+#view-chat .msg.bot { width: 100%; justify-content: flex-start; }
+#view-chat .bot .bubble {
+  width: min(100%, 960px); max-width: 100%; box-sizing: border-box;
+  padding: 5px 2px; background: transparent; border: 0; border-radius: 0;
+  line-height: 1.68; white-space: normal; overflow-wrap: anywhere;
+}
+#view-chat .bot .bubble p { margin: 0 0 12px; line-height: 1.68; }
+#view-chat .bot .bubble p:last-child { margin-bottom: 0; }
+#view-chat .bot .bubble a { color: #bda2ff; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+#view-chat .bot .bubble a:hover { color: #e0d2ff; text-decoration-thickness: 2px; }
+#view-chat .bot .bubble h2, #view-chat .bot .bubble h3, #view-chat .bot .bubble h4 { margin: 18px 0 8px; line-height: 1.35; }
+#view-chat .bot .bubble ul, #view-chat .bot .bubble ol { line-height: 1.65; }
+#view-chat .bot .bubble .md-table-wrap { width: 100%; }
