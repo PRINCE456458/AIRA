@@ -59,7 +59,8 @@
       const memberList = el("div", "team-members");
       const inviteBtn = button("Create invite link", "primary");
       const inviteStatus = status();
-      people.append(memberList, inviteBtn, inviteStatus);
+      const inviteLink = el("a", "team-invite-url"); inviteLink.hidden = true; inviteLink.target = "_blank"; inviteLink.rel = "noopener noreferrer";
+      people.append(memberList, inviteBtn, inviteStatus, inviteLink);
       const privacy = el("p", "team-privacy", "Privacy boundary: members can see this workspace's name, instructions, member names and shared tasks. They cannot open the owner's saved chats or read chat messages.");
       main.append(overview, taskForm, board, people, privacy);
       layout.append(side, main);
@@ -170,8 +171,9 @@
         inviteBtn.disabled = false;
         if (!r.ok) return say(inviteStatus, r.data.error || "Could not create invite.", true);
         const url = location.origin + location.pathname + location.search + "#/team?invite=" + encodeURIComponent(r.data.invite_token);
+        inviteLink.href = url; inviteLink.textContent = url; inviteLink.hidden = false;
         await copy(url);
-        say(inviteStatus, "Invite link copied. It can be used once and expires in seven days.");
+        say(inviteStatus, "One-time invite link created. Share the link shown below; it expires in seven days.");
       });
       projectSelect.addEventListener("change", () => loadProject(projectSelect.value));
       refresh.addEventListener("click", loadProjects);
