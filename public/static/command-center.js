@@ -9,7 +9,7 @@
   if (!dialog || !search || !results || !openButton) return;
 
   const icons = {
-    home:"⌂",chat:"✧",life:"✦",agents:"◈",projects:"▤",write:"✎",builder:"⌘",
+    home:"⌂",chat:"✧",life:"✦",agents:"◈",projects:"▤",knowledge:"◉",team:"♧",write:"✎",builder:"⌘",
     image:"▧",voice:"♫",files:"▤",research:"⌕",docs:"▣",planner:"▦",tasks:"✓",
     reminders:"◷",expenses:"＄",library:"▤",memory:"◉",toolbox:"⌘",vision:"◎",
     hologram:"◌",guardian:"⬡",settings:"⚙",pro:"✧",help:"?"
@@ -20,6 +20,8 @@
     life:"Structured help for real-world decisions and tasks",
     agents:"Specialist agents for focused work",
     projects:"Keep related chats and instructions together",
+    knowledge:"Explore connections across your saved Library and Memory",
+    team:"Collaborate on shared project task boards with invited members",
     write:"Draft, rewrite and polish content",
     builder:"Create and refine websites and apps",
     image:"Create images and visual concepts",
