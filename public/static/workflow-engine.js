@@ -14,7 +14,7 @@
     panel.id = "aira-workflow-engine";
     panel.className = "aira-workflow";
     panel.setAttribute("aria-label", "AIRA workflow engine");
-    panel.innerHTML = '<div class="aw-head"><div><span class="aw-kicker">AIRA WORKFLOW ENGINE</span><h3>Plan · Connect · Complete</h3><p>Break a multi-part goal into stages. Review each stage before it runs.</p></div><span class="aw-status" id="awStatus">IDLE</span></div>' +
+    panel.innerHTML = '<div class="aw-head"><div><span class="aw-kicker">AIRA AUTOPILOT</span><h3>Plan · Execute · Verify</h3><p>Delegate a real multi-step goal. AIRA routes work across research, knowledge, software, business, study and media specialists. Review the plan before execution.</p></div><span class="aw-status" id="awStatus">IDLE</span></div>' +
       '<label class="aw-label" for="awMission">YOUR WORKFLOW GOAL</label><textarea id="awMission" rows="2" maxlength="1200" placeholder="Example: Research beginner AI project ideas, compare the best options and create a learning roadmap."></textarea>' +
       '<div class="aw-actions"><button type="button" id="awBuild">Build workflow</button><button type="button" id="awApprove" disabled>Approve plan</button></div>' +
       '<div id="awPlan" class="aw-plan" hidden><div class="aw-plan-head"><b>WORKFLOW STAGES</b><span id="awCount"></span></div><ol id="awStages"></ol>' +
@@ -32,18 +32,18 @@
   launcher.id = "awLauncher";
   launcher.className = "aw-launcher";
   launcher.textContent = "◈";
-  launcher.setAttribute("aria-label", "Open AIRA Workflow Engine");
+  launcher.setAttribute("aria-label", "Open AIRA Autopilot");
   launcher.setAttribute("aria-controls", "aira-workflow-engine");
   launcher.setAttribute("aria-expanded", "false");
-  launcher.title = "Workflow Engine";
+  launcher.title = "AIRA Autopilot";
   document.body.append(launcher);
   document.body.append(panel);
   function setPanelOpen(open, restoreFocus = true) {
     panel.hidden = !open;
     panel.setAttribute("aria-hidden", String(!open));
     launcher.setAttribute("aria-expanded", String(open));
-    launcher.setAttribute("aria-label", open ? "Close AIRA Workflow Engine" : "Open AIRA Workflow Engine");
-    launcher.title = open ? "Close Workflow Engine" : "Open Workflow Engine";
+    launcher.setAttribute("aria-label", open ? "Close AIRA Autopilot" : "Open AIRA Autopilot");
+    launcher.title = open ? "Close AIRA Autopilot" : "Open AIRA Autopilot";
     launcher.classList.toggle("is-open", open);
     if (open) {
       requestAnimationFrame(() => {
@@ -148,8 +148,16 @@
     const writing = /write|draft|report|presentation|roadmap|plan|document|summary|proposal|create a post/.test(t);
     const build = /build|create|develop|website|app|prototype|code|project|implement/.test(t);
     const study = /learn|study|exam|revision|practice|course|teach|explain/.test(t);
+    const knowledge = /knowledge|saved files|my documents|pdf|notes|library|vault/.test(t);
+    const dev = /codebase|repository|debug|bug|software|programming|tests|refactor/.test(t);
+    const business = /business|customer|inventory|sales|operations|workflow process/.test(t);
+    const multimodal = /image|audio|video|transcript|podcast|media|visual content/.test(t);
     const stages = [];
     if (research) stages.push({name:"Research & evidence", tool:"research", task:"Find reliable information relevant to the goal. Separate verified facts from assumptions, compare sources and note uncertainty."});
+    if (knowledge) stages.push({name:"Retrieve saved knowledge", tool:"knowledge", task:"Find relevant user-saved documents, notes and prior research. Use only matching retrieved sources and identify gaps."});
+    if (dev) stages.push({name:"Software engineering", tool:"dev", task:"Produce a file-aware engineering plan, code or patch where supplied context allows, tests, security checks and rollback guidance. Do not claim execution."});
+    if (business) stages.push({name:"Business operations analysis", tool:"business", task:"Map the process, identify bottlenecks, propose practical workflows and measurable success criteria. Label assumptions."});
+    if (multimodal) stages.push({name:"Media workflow design", tool:"multimodal", task:"Design the image/audio/video/document processing workflow, required outputs and quality checks. Do not claim media generation."});
     if (build) stages.push({name:"Build specification", tool:"builder", task:"Turn the goal and previous findings into a clear solution and create a safe, self-contained prototype where appropriate. Do not claim deployment or file changes."});
     if (study) stages.push({name:"Learning breakdown", tool:"study", task:"Create a beginner-friendly learning module with concepts, a worked example, practice and self-check questions."});
     if (writing) stages.push({name:"Create the deliverable", tool:"writing", task:"Prepare the requested written deliverable using the goal and previous stage results. Make it ready to use."});
