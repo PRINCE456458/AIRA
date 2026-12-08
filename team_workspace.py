@@ -60,14 +60,14 @@ def register(app, db, login_needed, too_many, project_id_re):
                 return jsonify(error="Team project not found or you do not have access."), 404
             tasks = conn.execute(
                 "SELECT t.id, t.title, t.priority, t.status, t.due_date, t.assigned_to, "
-                "COALESCE(NULLIF(assignee.name, ''), assignee.email, '') "
+                "COALESCE(NULLIF(assignee.name, ''), 'Team member') "
                 "FROM team_tasks t LEFT JOIN users assignee ON assignee.id = t.assigned_to "
                 "WHERE t.project_id = ? ORDER BY CASE t.status WHEN 'In progress' THEN 0 "
                 "WHEN 'Backlog' THEN 1 ELSE 2 END, t.updated DESC",
                 (project_id,),
             ).fetchall()
             members = conn.execute(
-                "SELECT u.id, COALESCE(NULLIF(u.name, ''), u.email), "
+                "SELECT u.id, COALESCE(NULLIF(u.name, ''), 'Team member'), "
                 "CASE WHEN p.user_id = u.id THEN 'owner' ELSE tm.role END "
                 "FROM projects p JOIN users u ON (u.id = p.user_id OR u.id IN "
                 "(SELECT user_id FROM team_members WHERE project_id = p.id)) "
