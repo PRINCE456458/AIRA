@@ -138,10 +138,13 @@
     const tick = String.fromCharCode(96);
     html = html.replace(new RegExp(tick + "([^" + tick + "\\n]+)" + tick, "g"),
       (_, code) => hold("<code>" + code + "</code>"));
-    html = html.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    html = html.replace(/\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:|\/|\.\/|#)[^\s)]+)\)/gi,
       (_, label, url) => hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + "</a>"));
-    html = html.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g,
-      '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    // Make pasted domains and www links clickable even when the model omits the scheme.
+    html = html.replace(/(^|[\s(])((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)])/gi,
+      (_, prefix, url) => prefix + '<a href="' + (url.toLowerCase().startsWith("www.") ? "https://" : "") + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>");
+    html = html.replace(/(^|[\s(])((?:[a-z0-9-]+\.)+(?:com|org|net|edu|gov|io|ai|dev|app|in|co|uk|me|info|site|tech)(?:\/[^\s<]*)?)/gi,
+      (_, prefix, url) => prefix + '<a href="https://' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>");
     html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     html = html.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
     html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
