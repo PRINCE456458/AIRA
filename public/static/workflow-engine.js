@@ -121,7 +121,7 @@
     if (/research|search|evidence/.test(key)) return "research";
     if (/writing|studio|draft|document/.test(key)) return "writing";
     if (/knowledge|vault|savedfiles|documents/.test(key)) return "knowledge";
-    if (/developer|devfactory|debug|codebase|softwareengineering/.test(key)) return "dev";
+    if (/^dev$|developer|devfactory|debug|codebase|softwareengineering/.test(key)) return "dev";
     if (/business|operations|enterprise/.test(key)) return "business";
     if (/multimodal|media|imageaudio|video|audio/.test(key)) return "multimodal";
     if (/builder|build|app/.test(key)) return "builder";
