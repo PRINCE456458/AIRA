@@ -245,7 +245,7 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, kind TEXT, rating INTEGER, text TEXT, contact TEXT)",
     "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, pw TEXT, created TEXT)",
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)",
-    "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT)",
+    "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT, pinned INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, instructions TEXT, created REAL, updated REAL)",
     "CREATE TABLE IF NOT EXISTS message_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, user_id INTEGER, visitor TEXT, chat_id TEXT, message_index INTEGER, rating INTEGER, message_preview TEXT, task_type TEXT)",
     "CREATE INDEX IF NOT EXISTS projects_user ON projects (user_id, updated)",
@@ -284,7 +284,7 @@ def migrate(conn):
     """Create or upgrade every table. Safe to run twice, and safe if two Vercel instances run it together."""
     batch(conn, [(sql, ()) for sql in BASE_SQL] + [("INSERT OR IGNORE INTO meta VALUES ('salt', ?)", (secrets.token_hex(16),))])
     # Older databases have a chats table without project_id.
-    add_columns(conn, "chats", {"project_id": "TEXT"})
+    add_columns(conn, "chats", {"project_id": "TEXT", "pinned": "INTEGER NOT NULL DEFAULT 0"})
     conn.execute("CREATE INDEX IF NOT EXISTS chats_project ON chats (user_id, project_id)")
     # Google sign-in: new columns on old databases. Existing users and feedback are kept as they are.
     add_columns(conn, "users", USER_COLUMNS)
@@ -1397,9 +1397,9 @@ def list_chats():
     if bad:
         return bad
     with db() as conn:
-        rows = conn.execute("SELECT id, title, mode, updated, project_id FROM chats WHERE user_id = ? ORDER BY updated DESC LIMIT 100",
+        rows = conn.execute("SELECT id, title, mode, updated, project_id, pinned FROM chats WHERE user_id = ? ORDER BY pinned DESC, updated DESC LIMIT 100",
                             (user[0],)).fetchall()
-    return jsonify(chats=[{"id": r[0], "title": r[1], "mode": r[2], "updated": r[3], "project_id": r[4]} for r in rows])
+    return jsonify(chats=[{"id": r[0], "title": r[1], "mode": r[2], "updated": r[3], "project_id": r[4], "pinned": bool(r[5])} for r in rows])
 
 
 @app.get("/api/chats/<chat_id>")
@@ -1408,10 +1408,10 @@ def get_chat(chat_id):
     if bad:
         return bad
     with db() as conn:
-        row = conn.execute("SELECT title, mode, messages, project_id FROM chats WHERE id = ? AND user_id = ?", (chat_id, user[0])).fetchone()
+        row = conn.execute("SELECT title, mode, messages, project_id, pinned FROM chats WHERE id = ? AND user_id = ?", (chat_id, user[0])).fetchone()
     if not row:
         return jsonify(error="Chat not found."), 404
-    return jsonify(title=row[0], mode=row[1], messages=json.loads(row[2]), project_id=row[3])
+    return jsonify(title=row[0], mode=row[1], messages=json.loads(row[2]), project_id=row[3], pinned=bool(row[4]))
 
 
 @app.put("/api/chats/<chat_id>")
@@ -1456,6 +1456,38 @@ def save_chat(chat_id):
         )
     return jsonify(ok=True)
 
+
+
+@app.patch("/api/chats/<chat_id>/organize")
+def organize_chat(chat_id):
+    user, bad = login_needed()
+    if bad:
+        return bad
+    data = request.get_json(silent=True)
+    if not CHAT_ID_RE.match(chat_id) or not isinstance(data, dict):
+        return jsonify(error="Invalid chat update."), 400
+    if "pinned" in data:
+        if not isinstance(data["pinned"], bool):
+            return jsonify(error="Invalid pin value."), 400
+        with db() as conn:
+            cur = conn.execute("UPDATE chats SET pinned = ? WHERE id = ? AND user_id = ?",
+                               (1 if data["pinned"] else 0, chat_id, user[0]))
+            if not cur.rowcount:
+                return jsonify(error="Chat not found."), 404
+        return jsonify(ok=True)
+    if "project_id" in data:
+        project_id = data["project_id"]
+        if project_id is not None and (not isinstance(project_id, str) or not PROJECT_ID_RE.match(project_id)):
+            return jsonify(error="Choose a valid folder."), 400
+        with db() as conn:
+            if project_id and not conn.execute("SELECT 1 FROM projects WHERE id = ? AND user_id = ?", (project_id, user[0])).fetchone():
+                return jsonify(error="Folder not found."), 404
+            cur = conn.execute("UPDATE chats SET project_id = ? WHERE id = ? AND user_id = ?",
+                               (project_id, chat_id, user[0]))
+            if not cur.rowcount:
+                return jsonify(error="Chat not found."), 404
+        return jsonify(ok=True)
+    return jsonify(error="Nothing to update."), 400
 
 @app.patch("/api/chats/<chat_id>/title")
 def rename_chat(chat_id):
