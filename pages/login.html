@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07050d">
-<title>Log in to AIRA</title>
+<title>Welcome back — AIRA</title>
 <meta name="description" content="Sign in to your AIRA personal AI workspace.">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
-<link rel="stylesheet" href="/static/login.css?v=aira-auth-workspace-20261207b">
+<link rel="stylesheet" href="/static/login.css?v=aira-chatgpt-style-auth-20261208">
 </head>
 <body>
 <main class="auth-layout">
@@ -51,7 +51,7 @@
         <span>Continue with Google</span>
       </a>
 
-      <div class="auth-divider"><span>OR</span></div>
+      <div class="auth-divider"><span>OR CONTINUE WITH PHONE</span></div>
       <form id="phoneForm" novalidate>
         <label for="phone">Mobile number</label>
         <div class="phone-field"><span>🇮🇳 +91</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="Enter mobile number" required></div>
@@ -69,7 +69,7 @@
 
       <div id="turnstileWidget" class="turnstile-widget" hidden></div>
       <p id="securityStatus" class="security-status" role="status" aria-live="polite"></p>
-      <button id="passwordToggle" class="text-action" type="button">Log in with email and password</button>
+      <button id="passwordToggle" class="text-action" type="button">Continue with email and password</button>
       <form id="passwordForm" hidden novalidate>
         <label for="passwordEmail">Email address</label>
         <input id="passwordEmail" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" required>
