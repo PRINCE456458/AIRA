@@ -663,11 +663,11 @@
   $("#drawerNew").addEventListener("click", newChat);
   $("#exportCurrentChat").addEventListener("click", () => {
     if (!messages.length) { alert("There is no conversation to export yet."); return; }
-    const lines = messages.map((m) => (m.role === "user" ? "YOU" : "AIRA") + "\n" + m.content);
-    const content = "AIRA conversation\nExported: " + new Date().toLocaleString() + "\n\n" + lines.join("\n\n");
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const lines = messages.map((m) => (m.role === "user" ? "## You" : "## AIRA") + "\n\n" + m.content);
+    const content = "# AIRA conversation\n\nExported: " + new Date().toLocaleString() + "\n\n" + lines.join("\n\n---\n\n");
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob), link = document.createElement("a");
-    link.href = url; link.download = "aira-chat-" + new Date().toISOString().slice(0,10) + ".txt";
+    link.href = url; link.download = "aira-chat-" + new Date().toISOString().slice(0,10) + ".md";
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   });
@@ -717,10 +717,18 @@
         if (!result.ok) { alert(result.data.error || "Could not rename this chat."); return; }
         c.title = result.data.title; loadList();
       });
+      const pin = document.createElement("button");
+      pin.className = "chat-pin"; pin.type = "button"; pin.textContent = c.pinned ? "★" : "☆";
+      pin.title = c.pinned ? "Unpin chat" : "Pin chat";
+      pin.addEventListener("click", async () => {
+        const r = await api("/api/chats/" + c.id + "/organize", "PATCH", { pinned: !c.pinned });
+        if (!r.ok) { alert(r.data.error || "Could not update pin."); return; }
+        c.pinned = !c.pinned; loadList();
+      });
       const del = document.createElement("button");
       del.className = "del"; del.type = "button"; del.textContent = "×"; del.setAttribute("aria-label", "Delete chat");
       del.addEventListener("click", () => removeSaved(c.id));
-      li.append(open, rename, del); chatList.appendChild(li);
+      li.append(open, pin, rename, del); chatList.appendChild(li);
     });
     markCurrent();
     notify();
