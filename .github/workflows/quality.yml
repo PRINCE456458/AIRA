@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: "22"
       - name: Compile Python modules
-        run: python -m compileall -q app.py features.py auth_google.py
+        run: python -m compileall -q app.py features.py auth_google.py site_workspace.py site_publisher.py
       - name: Check JavaScript syntax
         shell: bash
         run: |
