@@ -54,16 +54,16 @@ def _checks(files):
     by_path = {x["path"].lower(): x for x in files}
     errors, warnings = [], []
     html = by_path["index.html"]["content"]
-    if not re.search(r"<html[\\s>]", html, re.I) or not re.search(r"</html\\s*>", html, re.I):
+    if not re.search(r"<html[\s>]", html, re.I) or not re.search(r"</html\s*>", html, re.I):
         errors.append({"file":"index.html","message":"index.html needs a complete html document with opening and closing html tags."})
-    if not re.search(r"<body[\\s>]", html, re.I):
+    if not re.search(r"<body[\s>]", html, re.I):
         warnings.append({"file":"index.html","message":"No body element was found."})
-    if not re.search(r"<title[\\s>]", html, re.I):
+    if not re.search(r"<title[\s>]", html, re.I):
         warnings.append({"file":"index.html","message":"Add a page title for accessibility and browser tabs."})
     for file in files:
         path, content = file["path"], file["content"]
         if path.lower().endswith((".html", ".htm")):
-            for attr in re.findall(r"(?:src|href)\\s*=\\s*['\"]([^'\"#?]+)", content, re.I):
+            for attr in re.findall(r"(?:src|href)\s*=\s*['\"]([^'\"#?]+)", content, re.I):
                 if attr.startswith(("http://","https://","mailto:","tel:","data:","javascript:","//")):
                     continue
                 target = attr.split("?",1)[0].split("#",1)[0].lstrip("/")
@@ -74,7 +74,7 @@ def _checks(files):
                 errors.append({"file":path,"message":"CSS braces are unbalanced."})
             if content.count("(") != content.count(")"):
                 warnings.append({"file":path,"message":"CSS parentheses may be unbalanced."})
-        if path.lower().endswith((".js",".mjs")) and re.search(r"\\beval\\s*\\(|new\\s+Function\\s*\\(", content):
+        if path.lower().endswith((".js",".mjs")) and re.search(r"\beval\s*\(|new\s+Function\s*\(", content):
             warnings.append({"file":path,"message":"Dynamic code execution was found. Review this code before publishing."})
     return {"ok": not errors, "errors": errors, "warnings": warnings,
             "summary": "Static checks passed." if not errors else "Fix the listed errors before publishing."}
