@@ -48,7 +48,7 @@ def register(A):
                 timeout=20,
             )
             if project_response.status_code not in (200, 201):
-                A.diag.log("site_publish_project_failed", status=project_response.status_code)
+                A.diag.log("error", "site_publish_project_failed", status=project_response.status_code)
                 return jsonify(error="Vercel could not create a website project. Check the Vercel token permissions and account limits."), 502
             project = project_response.json()
             project_id = project.get("id")
@@ -68,7 +68,7 @@ def register(A):
                 timeout=25,
             )
             if deploy_response.status_code not in (200, 201):
-                A.diag.log("site_publish_deploy_failed", status=deploy_response.status_code)
+                A.diag.log("error", "site_publish_deploy_failed", status=deploy_response.status_code)
                 return jsonify(error="The website project was created, but Vercel could not start its deployment. Check Vercel project limits and deployment permissions."), 502
             deployment = deploy_response.json()
             url = deployment.get("url")
