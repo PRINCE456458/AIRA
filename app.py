@@ -2107,6 +2107,7 @@ def run_status(test_ai):
     add("Admin account (ADMIN_EMAIL)", bool(auth_google.admin_email()),
         "set (the Google account with this email can open /admin)" if auth_google.admin_email() else "Not set, so /admin is closed")
     add("Web search", None, "on" if search_available() else "off (to turn on, add a line  ddgs  to requirements.txt)")
+    add("Live website publishing", bool(os.environ.get("VERCEL_TOKEN")), "Connected. Logged-in users can publish static HTML sites." if os.environ.get("VERCEL_TOKEN") else "Not connected. Set VERCEL_TOKEN in server environment to enable publishing.")
     add("Photos (AI_VISION_MODEL)", None, CFG.vision_model or "off")
     if test_ai:
         if not (CFG.base_url and CFG.model):
