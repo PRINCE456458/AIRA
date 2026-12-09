@@ -261,6 +261,61 @@
     notify();
   }
 
+  function attachPublishAction(row, answer) {
+    if (!row || row.querySelector(".aira-publish-card")) return;
+    const match = String(answer || "").match(/```(?:html|htm)\s*([\s\S]*?)```/i);
+    if (!match) return;
+    const html = match[1].trim();
+    if (!/^<!doctype html|<html[\s>]/i.test(html) || !/<\/html\s*>/i.test(html) || html.length > 280000) return;
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = (titleMatch ? titleMatch[1].replace(/<[^>]+>/g, "").trim() : "AIRA website").slice(0, 60);
+    const card = document.createElement("div");
+    card.className = "aira-publish-card";
+    const heading = document.createElement("b");
+    heading.textContent = "Website project detected";
+    const note = document.createElement("p");
+    note.textContent = "Preview the code above, then publish a separate public website on Vercel.";
+    const publish = document.createElement("button");
+    publish.type = "button";
+    publish.className = "primary";
+    publish.textContent = "Publish website";
+    const status = document.createElement("span");
+    status.className = "aira-publish-status";
+    publish.addEventListener("click", async () => {
+      if (!window.confirm("Publish this static website as a new public Vercel project? This uses the AIRA owner's connected Vercel account and its project/deployment limits.")) return;
+      publish.disabled = true;
+      publish.textContent = "Publishing...";
+      status.textContent = "Sending website to Vercel...";
+      try {
+        const response = await fetch("/api/builder/publish", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ html, title })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Publishing failed.");
+        status.textContent = "Deployment " + (data.state || "started") + ". ";
+        if (data.url && /^https:\/\//i.test(data.url)) {
+          const link = document.createElement("a");
+          link.href = data.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Open live website ↗";
+          card.appendChild(link);
+        }
+        publish.textContent = "Publish submitted";
+      } catch (error) {
+        status.textContent = error.message || "Publishing failed.";
+        publish.disabled = false;
+        publish.textContent = "Try publishing again";
+      }
+    });
+    card.append(heading, note, publish, status);
+    row.appendChild(card);
+  }
+
   function addMessage(role, text, extra, pic) {
     welcome.hidden = true;
     const row = document.createElement("div");
@@ -272,6 +327,7 @@
       bubble.appendChild(document.createTextNode(text));
     } else { bubble.innerHTML = format(text); }
     row.appendChild(bubble);
+    if (role !== "user") attachPublishAction(row, text);
     const actions = document.createElement("div");
     actions.className = "message-actions";
     actions.hidden = true;
@@ -617,6 +673,7 @@
         offerRetry();
       } else {
         bubble.innerHTML = format(answer);
+        attachPublishAction(botRow, answer);
         if (answer.startsWith("⚠")) {
           botRow.classList.add("error");
           if (isCurrentChat()) messages.pop();
