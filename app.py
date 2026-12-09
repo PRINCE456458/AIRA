@@ -16,6 +16,7 @@ import diag
 import features
 import team_workspace
 import site_publisher
+import site_workspace
 import json
 import os
 import re
@@ -271,7 +272,7 @@ CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
 def schema_version():
     """Changes by itself whenever a table, index or column is added above or in features.SCHEMA."""
-    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA], sort_keys=True)
+    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, site_workspace.SCHEMA], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
@@ -300,7 +301,7 @@ def migrate(conn):
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users (phone)")
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_user ON feedback (user_id)")
-    batch(conn, [(sql, ()) for sql in features.SCHEMA])   # Phase 3 tables (library, documents, tasks, expenses, memory, settings)
+    batch(conn, [(sql, ()) for sql in features.SCHEMA + site_workspace.SCHEMA])   # Feature and website workspace tables
 
 
 def init_db():
@@ -847,7 +848,7 @@ def chat():
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
-    system += answer_review_guidance(question)
+    if re.search(r"\\b(website|web site|landing page|portfolio site|business site|web app|website builder|site builder)\\b|\\b(website banao|site banao|webpage banao)\\b", question, re.I):\n        system += ("\\n\\nAIRA MULTI-FILE WEBSITE WORKSPACE: When the user asks you to create or substantially modify a website, produce a complete static website as separate files, not one giant HTML file. Give a short Hinglish/English summary first, then output every file using this exact format: \\\\n### File: index.html\\n```html\\n...\\n```\\n### File: styles.css\\n```css\\n...\\n```\\n### File: script.js\\n```javascript\\n...\\n```\\nUse relative paths, include every required asset as text files, make it responsive and accessible, avoid external dependencies unless necessary, and ensure index.html references the exact filenames. Keep all project files in the response; do not claim they have been saved, tested in a real browser, or deployed. For repair requests, inspect the supplied error and existing file context, make the smallest safe fix, and return the complete updated file(s).")\n    system += answer_review_guidance(question)
     system += abbreviation_clarification_guidance(messages, question)
     system += conversation_context_guidance(messages, question)
     if project and (project[1] or "").strip():
@@ -2230,7 +2231,7 @@ def safety_headers(response):
 
 features.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
-site_publisher.register(sys.modules[__name__])
+site_publisher.register(sys.modules[__name__])\nsite_workspace.register(sys.modules[__name__])
 
 _ready = []
 
