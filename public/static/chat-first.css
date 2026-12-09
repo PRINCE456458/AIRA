@@ -1,0 +1,10 @@
+/* AIRA unified chat-first interface */
+#sideNav .nav-item:not([data-view="chat"]),
+#sideNav .side-label,
+#openCommand,
+#mode,
+#searchWrap,
+#viewTitle { display: none !important; }
+#sideNav { padding-top: 12px; }
+#sideNav .nav-item[data-view="chat"] { display: flex !important; }
+/* Legacy workspaces remain in the codebase while their entry points move into chat. */
