@@ -7,7 +7,7 @@
     ["Create", [["write", "Aira Studio", "i-pen"], ["builder", "App Builder", "i-brain"], ["repair", "Repair Lab", "i-cog"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
     ["Learn", [["research", "Research", "i-search"], ["simulab", "AIRA SIMULAB", "i-brain"], ["digitaltwin", "Digital Twin", "i-brain"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
     ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
-    ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
+    ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["sentinel", "AIRA Sentinel", "i-brain"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
   ];
   const VIEWS = {};
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
@@ -35,6 +35,7 @@
     toolbox: "Word counter, CGPA calculator, timer and more.",
     hologram: "Open AIRA as an interactive fullscreen 3D human hologram.",
     guardian: "Review browser security and privacy signals.",
+    sentinel: "Review selected source files for common security risks and get remediation guidance.",
     settings: "Your name, default mode and your data.",
     projects: "Group chats and give Aira standing instructions.",
     pro: "See your plan and limits.",
