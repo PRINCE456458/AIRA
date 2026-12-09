@@ -263,39 +263,188 @@
 
   function attachPublishAction(row, answer) {
     if (!row || row.querySelector(".aira-publish-card")) return;
-    const match = String(answer || "").match(/```(?:html|htm)\s*([\s\S]*?)```/i);
-    if (!match) return;
-    const html = match[1].trim();
-    if (!/^<!doctype html|<html[\s>]/i.test(html) || !/<\/html\s*>/i.test(html) || html.length > 280000) return;
-    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    const title = (titleMatch ? titleMatch[1].replace(/<[^>]+>/g, "").trim() : "AIRA website").slice(0, 60);
+    const files = [];
+    const filePattern = /^###\s+File:\s*([A-Za-z0-9._/-]+)\s*\n[ \t]*\x60{3}[^\n]*\n([\s\S]*?)\n[ \t]*\x60{3}/gm;
+    let found;
+    while ((found = filePattern.exec(String(answer || ""))) !== null) {
+      files.push({ path: found[1], content: found[2].replace(/\n$/, "") });
+      if (files.length >= 30) break;
+    }
+    if (!files.length) {
+      const htmlMatch = String(answer || "").match(/\x60{3}(?:html|htm)\s*\n([\s\S]*?)\n\x60{3}/i);
+      if (!htmlMatch || !/<html[\s>]/i.test(htmlMatch[1]) || !/<\/html\s*>/i.test(htmlMatch[1])) return;
+      files.push({ path: "index.html", content: htmlMatch[1].trim() });
+    }
+    if (!files.some(file => file.path.toLowerCase() === "index.html")) return;
     const card = document.createElement("div");
-    card.className = "aira-publish-card";
+    card.className = "aira-publish-card aira-workspace-card";
     const heading = document.createElement("b");
-    heading.textContent = "Website project detected";
+    heading.textContent = "AIRA Website Workspace";
     const note = document.createElement("p");
-    note.textContent = "Preview the code above, then publish a separate public website on Vercel.";
+    note.textContent = files.length + " project file(s) detected. Open the workspace to edit, save, check and preview before publishing.";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "primary";
+    open.textContent = "Open project workspace";
+    const panel = document.createElement("section");
+    panel.className = "aira-workspace-panel";
+    panel.hidden = true;
+    const fileBar = document.createElement("div");
+    fileBar.className = "aira-workspace-files";
+    const editor = document.createElement("textarea");
+    editor.className = "aira-workspace-editor";
+    editor.spellcheck = false;
+    editor.setAttribute("aria-label", "Selected website project file");
+    const activeName = document.createElement("div");
+    activeName.className = "aira-workspace-active";
+    const output = document.createElement("pre");
+    output.className = "aira-workspace-output";
+    output.textContent = "Save the workspace, then run project checks.";
+    const controls = document.createElement("div");
+    controls.className = "aira-workspace-controls";
+    const save = document.createElement("button");
+    const check = document.createElement("button");
+    const fix = document.createElement("button");
     const preview = document.createElement("button");
-    preview.type = "button";
-    preview.className = "ghost";
-    preview.textContent = "Live preview";
     const publish = document.createElement("button");
-    publish.type = "button";
-    publish.className = "primary";
-    publish.textContent = "Publish website";
-    const status = document.createElement("span");
-    status.className = "aira-publish-status";
-    preview.addEventListener("click", async () => {
-      preview.disabled = true;
-      status.textContent = "Preparing safe preview...";
-      try {
-        const response = await fetch("/api/preview", {
-          method: "POST", credentials: "same-origin", cache: "no-store",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ html })
+    for (const button of [save, check, fix, preview, publish]) {
+      button.type = "button";
+      button.className = "ghost";
+    }
+    save.textContent = "Save files";
+    check.textContent = "Run checks";
+    fix.textContent = "Apply safe fixes";
+    preview.textContent = "Preview";
+    publish.textContent = "Publish live";
+    controls.append(save, check, fix, preview, publish);
+    panel.append(fileBar, activeName, editor, controls, output);
+    card.append(heading, note, open, panel);
+    row.appendChild(card);
+
+    let workspaceId = "";
+    let selected = 0;
+    let busy = false;
+    const showOutput = (value) => {
+      output.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+    };
+    const drawFiles = () => {
+      fileBar.replaceChildren();
+      files.forEach((file, index) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "aira-file-tab" + (index === selected ? " active" : "");
+        tab.textContent = file.path;
+        tab.addEventListener("click", () => {
+          files[selected].content = editor.value;
+          selected = index;
+          drawFiles();
+          activeName.textContent = file.path;
+          editor.value = file.content;
         });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Preview could not be prepared.");
+        fileBar.appendChild(tab);
+      });
+      activeName.textContent = files[selected].path;
+      editor.value = files[selected].content;
+    };
+    const setBusy = (value) => {
+      busy = value;
+      for (const button of [save, check, fix, preview, publish]) button.disabled = value;
+    };
+    const requestJson = async (url, method, body) => {
+      const response = await fetch(url, {
+        method, credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The website workspace request failed.");
+      return data;
+    };
+    const collect = () => {
+      files[selected].content = editor.value;
+      return files.map(file => ({ path: file.path, content: file.content }));
+    };
+    const saveWorkspace = async () => {
+      const current = collect();
+      const payload = { title: (files.find(x => x.path.toLowerCase() === "index.html")?.content.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "AIRA website").replace(/<[^>]+>/g, "").trim().slice(0, 70), files: current };
+      const data = workspaceId
+        ? await requestJson("/api/builder/workspaces/" + workspaceId, "PUT", payload)
+        : await requestJson("/api/builder/workspaces", "POST", payload);
+      workspaceId = data.id || workspaceId;
+      showOutput("Saved securely to your AIRA account.\n" + (data.checks?.summary || ""));
+      return data;
+    };
+    open.addEventListener("click", async () => {
+      panel.hidden = !panel.hidden;
+      open.textContent = panel.hidden ? "Open project workspace" : "Close project workspace";
+      if (!panel.hidden) drawFiles();
+      if (!panel.hidden && !workspaceId) {
+        setBusy(true);
+        try { await saveWorkspace(); }
+        catch (error) { showOutput(error.message); }
+        finally { setBusy(false); }
+      }
+    });
+    save.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      try { await saveWorkspace(); }
+      catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
+    });
+    check.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const current = collect();
+        if (workspaceId) await saveWorkspace();
+        const data = await requestJson("/api/builder/check", "POST", { files: current });
+        const lines = [data.checks.summary, ...data.checks.errors.map(x => "ERROR " + x.file + ": " + x.message), ...data.checks.warnings.map(x => "WARNING " + x.file + ": " + x.message)];
+        showOutput(lines.join("\n"));
+      } catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
+    });
+    fix.addEventListener("click", async () => {
+      if (busy) return;
+      const index = files.find(x => x.path.toLowerCase() === "index.html");
+      if (!index) return;
+      files[selected].content = editor.value;
+      let changed = false;
+      if (index.content.match(/<html[\s>]/i) && !index.content.match(/<\/html\s*>/i)) {
+        index.content += "\n</html>";
+        changed = true;
+      }
+      if (index.content.match(/<body[\s>]/i) && !index.content.match(/<\/body\s*>/i)) {
+        index.content = index.content.replace(/<\/html\s*>/i, "</body>\n</html>");
+        if (!index.content.match(/<\/body\s*>/i)) index.content += "\n</body>";
+        changed = true;
+      }
+      for (const file of files.filter(x => x.path.toLowerCase().endsWith(".css"))) {
+        const openCount = (file.content.match(/{/g) || []).length;
+        const closeCount = (file.content.match(/}/g) || []).length;
+        if (openCount > closeCount) { file.content += "\n" + "}".repeat(Math.min(20, openCount - closeCount)); changed = true; }
+      }
+      if (!changed) { showOutput("No safe automatic fixes were found. Ask AIRA in chat to inspect the error and update the relevant files."); return; }
+      drawFiles();
+      setBusy(true);
+      try { await saveWorkspace(); showOutput("Applied limited safe fixes and saved the updated files. Run checks again."); }
+      catch (error) { showOutput("Local fixes applied, but saving failed: " + error.message); }
+      finally { setBusy(false); }
+    });
+    preview.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const current = collect();
+        const index = current.find(x => x.path.toLowerCase() === "index.html");
+        let html = index.content;
+        const css = current.filter(x => x.path.toLowerCase().endsWith(".css")).map(x => x.content.replace(/<\/style/gi, "<\\/style")).join("\n");
+        const js = current.filter(x => /\.(js|mjs)$/i.test(x.path)).map(x => x.content.replace(/<\/script/gi, "<\\/script")).join("\n");
+        if (css) html = html.replace(/<\/head\s*>/i, "<style>\n" + css + "\n</style>\n</head>");
+        if (js) html = html.replace(/<\/body\s*>/i, "<script>\n" + js + "\n</script>\n</body>");
+        if (!workspaceId) await saveWorkspace();
+        else await saveWorkspace();
+        const data = await requestJson("/api/preview", "POST", { html });
         const dialog = document.querySelector("#previewDialog");
         const holder = document.querySelector("#pvHolder");
         if (!dialog || !holder) throw new Error("The preview window is unavailable.");
@@ -310,29 +459,18 @@
         if (close) close.onclick = () => dialog.close();
         if (typeof dialog.showModal === "function") dialog.showModal();
         else dialog.setAttribute("open", "");
-        status.textContent = "Preview opened in a restricted sandbox.";
-      } catch (error) {
-        status.textContent = error.message || "Preview failed.";
-      } finally {
-        preview.disabled = false;
-      }
+        showOutput("Preview is running inside a restricted sandbox. External file imports are not bundled in this first version.");
+      } catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
     });
     publish.addEventListener("click", async () => {
-      if (!window.confirm("Publish this static website as a new public Vercel project? This uses the AIRA owner's connected Vercel account and its project/deployment limits.")) return;
-      publish.disabled = true;
-      publish.textContent = "Publishing...";
-      status.textContent = "Sending website to Vercel...";
+      if (busy) return;
+      if (!window.confirm("Publish this saved website as a new public Vercel project? This creates a separate project and uses the connected Vercel account limits.")) return;
+      setBusy(true);
       try {
-        const response = await fetch("/api/builder/publish", {
-          method: "POST",
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ html, title })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Publishing failed.");
-        status.textContent = "Deployment " + (data.state || "started") + ". ";
+        await saveWorkspace();
+        const data = await requestJson("/api/builder/publish", "POST", { workspace_id: workspaceId });
+        showOutput("Deployment " + (data.state || "submitted") + ". " + (data.files || files.length) + " files sent to Vercel.");
         if (data.url && /^https:\/\//i.test(data.url)) {
           const link = document.createElement("a");
           link.href = data.url;
@@ -341,15 +479,9 @@
           link.textContent = "Open live website ↗";
           card.appendChild(link);
         }
-        publish.textContent = "Publish submitted";
-      } catch (error) {
-        status.textContent = error.message || "Publishing failed.";
-        publish.disabled = false;
-        publish.textContent = "Try publishing again";
-      }
+      } catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
     });
-    card.append(heading, note, preview, publish, status);
-    row.appendChild(card);
   }
 
   function addMessage(role, text, extra, pic) {
