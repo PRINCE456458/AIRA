@@ -1,14 +1,8 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const NAV = [
-    [null, [["chat", "Chat", "i-chat"]]],
-    ["Workspace", [["home", "Overview", "i-home"], ["knowledge", "Knowledge Universe", "i-brain"], ["team", "Team Workspace", "i-folder"], ["life", "Life Solver", "i-star"], ["agents", "Agent Hub", "i-brain"], ["projects", "Projects", "i-folder"]]],
-    ["Create", [["write", "Aira Studio", "i-pen"], ["builder", "App Builder", "i-brain"], ["repair", "Repair Lab", "i-cog"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
-    ["Learn", [["research", "Research", "i-search"], ["simulab", "AIRA SIMULAB", "i-brain"], ["digitaltwin", "Digital Twin", "i-brain"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
-    ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
-    ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["sentinel", "AIRA Sentinel", "i-brain"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
-  ];
+  // One entry point: every task starts in Chat. Capabilities are selected from intent.
+  const NAV = [[null, [["chat", "Chat", "i-chat"]]]];
   const VIEWS = {};
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   const TOOL_INFO = {
