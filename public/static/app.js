@@ -483,11 +483,11 @@
     if (photo && !value.trim()) return { mode: "aira", search: false };
     const has = (pattern) => pattern.test(value);
     let mode = "aira";
-    if (has(/\\b(build|create|make|generate)\\b.{0,45}\\b(website|web app|landing page|html page)\\b|\\b(website|web app|landing page)\\b.{0,35}\\b(build|create|make)\\b/)) mode = "builder";
-    else if (has(/\\b(debug|fix|repair|traceback|stack trace|not working|crash|broken|syntax error)\\b/)) mode = "repair";
-    else if (has(/\\b(code|coding|program|programming|script|function|loop|variable|algorithm|api|javascript|python|html|css|sql)\\b/)) mode = "coder";
-    else if (has(/\\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|solve this question)\\b|samjhao|samjha do|exam ke liye|asaan shabdo/)) mode = "study";
-    const search = has(/\\b(research|investigate|find sources|citations?|latest|current|today|recent|news|price|weather|schedule|availability|compare options|look up|search the web)\\b/);
+    if (has(/\b(build|create|make|generate)\b.{0,45}\b(website|web app|landing page|html page)\b|\b(website|web app|landing page)\b.{0,35}\b(build|create|make)\b/)) mode = "builder";
+    else if (has(/\b(debug|fix|repair|traceback|stack trace|not working|crash|broken|syntax error)\b/)) mode = "repair";
+    else if (has(/\b(code|coding|program|programming|script|function|loop|variable|algorithm|api|javascript|python|html|css|sql)\b/)) mode = "coder";
+    else if (has(/\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|solve this question)\b|samjhao|samjha do|exam ke liye|asaan shabdo/)) mode = "study";
+    const search = has(/\b(research|investigate|find sources|citations?|latest|current|today|recent|news|price|weather|schedule|availability|compare options|look up|search the web)\b/);
     return { mode, search: search && features.search };
   }
 
