@@ -304,19 +304,21 @@
     controls.className = "aira-workspace-controls";
     const save = document.createElement("button");
     const check = document.createElement("button");
+    const repair = document.createElement("button");
     const fix = document.createElement("button");
     const preview = document.createElement("button");
     const publish = document.createElement("button");
-    for (const button of [save, check, fix, preview, publish]) {
+    for (const button of [save, check, repair, fix, preview, publish]) {
       button.type = "button";
       button.className = "ghost";
     }
     save.textContent = "Save files";
     check.textContent = "Run checks";
+    repair.textContent = "Ask AIRA to repair";
     fix.textContent = "Apply safe fixes";
     preview.textContent = "Preview";
     publish.textContent = "Publish live";
-    controls.append(save, check, fix, preview, publish);
+    controls.append(save, check, repair, fix, preview, publish);
     panel.append(fileBar, activeName, editor, controls, output);
     card.append(heading, note, open, panel);
     row.appendChild(card);
@@ -403,6 +405,17 @@
         showOutput(lines.join("\n"));
       } catch (error) { showOutput(error.message); }
       finally { setBusy(false); }
+    });
+    repair.addEventListener('click', () => {
+      files[selected].content = editor.value;
+      const report = output.textContent || "No check report yet."; 
+      const fence = String.fromCharCode(96).repeat(3);
+      const projectText = files.map(file => "### File: " + file.path + "\n" + fence + (file.path.split(".").pop() || "text") + "\n" + file.content + "\n" + fence).join("\n\n");
+      const prompt = "Please inspect and repair this website project. Use the check report and files below. Return complete changed files in the required ### File: filename plus fenced code format so I can update the workspace. Do not claim you ran a terminal or browser test.\n\nCheck report:\n" + report + "\n\nProject files:\n" + projectText;
+      input.value = prompt.slice(0, 24000);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (typeof form.requestSubmit === "function") form.requestSubmit();
+      else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     fix.addEventListener("click", async () => {
       if (busy) return;
