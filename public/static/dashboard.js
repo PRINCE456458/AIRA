@@ -13,7 +13,8 @@
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   const TOOL_INFO = {
     knowledge: "Explore saved Library items and Memory as an interactive keyword graph.",
-    simulab: "Build and run interactive system simulations, compare scenarios, and export experiment data.",\n    digitaltwin: "Model real-world systems from CSV observations, test scenario assumptions, inspect trends and export reports.",
+    simulab: "Build and run interactive system simulations, compare scenarios, and export experiment data.",
+    digitaltwin: "Model real-world systems from CSV observations, test scenario assumptions, inspect trends and export reports.",
     team: "Collaborate on shared project task boards with invited members.",
     life: "Get practical, step-by-step help with everyday real-world problems.",
     agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
