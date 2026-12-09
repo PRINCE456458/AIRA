@@ -849,7 +849,7 @@ def chat():
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
     if re.search(r"\b(website|web site|landing page|portfolio site|business site|web app|website builder|site builder)\b|\b(website banao|site banao|webpage banao)\b", question, re.I):
-        system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: For a request to create or substantially modify a website, produce a complete static website as separate files, not one giant HTML file. Give a short summary first, then output every file using this exact format:\n### File: index.html\n\`\`\`html\n...\n\`\`\`\n### File: styles.css\n\`\`\`css\n...\n\`\`\`\n### File: script.js\n\`\`\`javascript\n...\n\`\`\`\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
+        system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: For a request to create or substantially modify a website, produce a complete static website as separate files, not one giant HTML file. Give a short summary first, then output every file using this exact format:\n### File: index.html\n```html\n...\n```\n### File: styles.css\n```css\n...\n```\n### File: script.js\n```javascript\n...\n```\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
     system += abbreviation_clarification_guidance(messages, question)
     system += conversation_context_guidance(messages, question)
     if project and (project[1] or "").strip():
@@ -2232,7 +2232,8 @@ def safety_headers(response):
 
 features.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
-site_publisher.register(sys.modules[__name__])\nsite_workspace.register(sys.modules[__name__])
+site_publisher.register(sys.modules[__name__])
+site_workspace.register(sys.modules[__name__])
 
 _ready = []
 
