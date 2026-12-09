@@ -275,12 +275,48 @@
     heading.textContent = "Website project detected";
     const note = document.createElement("p");
     note.textContent = "Preview the code above, then publish a separate public website on Vercel.";
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.className = "ghost";
+    preview.textContent = "Live preview";
     const publish = document.createElement("button");
     publish.type = "button";
     publish.className = "primary";
     publish.textContent = "Publish website";
     const status = document.createElement("span");
     status.className = "aira-publish-status";
+    preview.addEventListener("click", async () => {
+      preview.disabled = true;
+      status.textContent = "Preparing safe preview...";
+      try {
+        const response = await fetch("/api/preview", {
+          method: "POST", credentials: "same-origin", cache: "no-store",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ html })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Preview could not be prepared.");
+        const dialog = document.querySelector("#previewDialog");
+        const holder = document.querySelector("#pvHolder");
+        if (!dialog || !holder) throw new Error("The preview window is unavailable.");
+        holder.replaceChildren();
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts allow-modals");
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.title = "AIRA generated website preview";
+        frame.src = data.url;
+        holder.appendChild(frame);
+        const close = document.querySelector("#pvClose");
+        if (close) close.onclick = () => dialog.close();
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+        status.textContent = "Preview opened in a restricted sandbox.";
+      } catch (error) {
+        status.textContent = error.message || "Preview failed.";
+      } finally {
+        preview.disabled = false;
+      }
+    });
     publish.addEventListener("click", async () => {
       if (!window.confirm("Publish this static website as a new public Vercel project? This uses the AIRA owner's connected Vercel account and its project/deployment limits.")) return;
       publish.disabled = true;
@@ -312,7 +348,7 @@
         publish.textContent = "Try publishing again";
       }
     });
-    card.append(heading, note, publish, status);
+    card.append(heading, note, preview, publish, status);
     row.appendChild(card);
   }
 
