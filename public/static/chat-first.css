@@ -4,7 +4,6 @@
 #openCommand,
 #mode,
 #searchWrap,
-#viewTitle { display: none !important; }
 #sideNav { padding-top: 12px; }
 #sideNav .nav-item[data-view="chat"] { display: flex !important; }
 /* Legacy workspaces remain in the codebase while their entry points move into chat. */
