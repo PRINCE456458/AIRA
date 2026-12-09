@@ -15,6 +15,7 @@ import auth_google
 import diag
 import features
 import team_workspace
+import site_publisher
 import json
 import os
 import re
@@ -2228,6 +2229,7 @@ def safety_headers(response):
 
 features.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
+site_publisher.register(sys.modules[__name__])
 
 _ready = []
 
