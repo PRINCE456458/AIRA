@@ -16,3 +16,18 @@
 .aira-publish-card>button{justify-self:start}
 .aira-publish-card>a{color:#c9a8ff;font-weight:700;font-size:13px;text-decoration:none}
 .aira-publish-card>a:hover{text-decoration:underline}
+
+
+/* Multi-file website workspace inside the existing AIRA chat. */
+.aira-workspace-card{max-width:min(760px,100%)}
+.aira-workspace-panel{display:grid;gap:10px;margin-top:8px;padding:12px;border:1px solid rgba(167,139,250,.25);border-radius:12px;background:rgba(9,7,17,.82);min-width:0}
+.aira-workspace-files{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.aira-file-tab{flex:0 0 auto;border:1px solid rgba(167,139,250,.22);border-radius:8px;padding:7px 10px;background:rgba(255,255,255,.035);color:#bcb2ce;font-size:12px}
+.aira-file-tab.active{background:rgba(139,92,246,.2);border-color:#8b5cf6;color:#fff}
+.aira-workspace-active{font-size:12px;color:#c8b7e8;font-weight:700}
+.aira-workspace-editor{display:block;width:100%;min-height:260px;resize:vertical;border:1px solid rgba(167,139,250,.22);border-radius:9px;background:#080610;color:#eee8fa;padding:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2;white-space:pre;overflow:auto;outline:none}
+.aira-workspace-editor:focus{border-color:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,.12)}
+.aira-workspace-controls{display:flex;flex-wrap:wrap;gap:7px}
+.aira-workspace-controls button{font-size:12px;padding:8px 11px}
+.aira-workspace-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;margin:0;padding:10px;border-radius:8px;background:rgba(0,0,0,.28);color:#c6bdd5;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(max-width:600px){.aira-workspace-editor{min-height:220px;font-size:11px}.aira-workspace-controls button{flex:1 1 42%}.aira-workspace-panel{padding:9px}}
