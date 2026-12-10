@@ -3,18 +3,7 @@
   "functions": {
     "app.py": {
       "maxDuration": 60,
-      "includeFiles": "{pages/**,public/**}"
+      "includeFiles": "pages/**"
     }
-  },
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "script-src 'self' 'wasm-unsafe-eval';"
-        }
-      ]
-    }
-  ]
+  }
 }
