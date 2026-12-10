@@ -5,7 +5,6 @@ Run it online:            gunicorn app:app --workers 1 --threads 8
 Read feedback:            python app.py feedback      (or open /admin on your website)
 """
 import base64
-from html import escape as html_escape
 import binascii
 import getpass
 import hashlib
@@ -19,6 +18,7 @@ import re
 import secrets
 import sqlite3
 import sys
+import threading
 import time
 import traceback
 from contextlib import contextmanager
@@ -55,16 +55,16 @@ SYSTEM_PROMPT = (
 )
 
 MODES = {
-    "aira": {"label": "Aira (general)", "extra": "", "long": False},
-    "study": {"label": "Study helper", "long": False, "extra":
+    "aira": {"label": "Aira (general)", "extra": "", "long": False, "temp": 0.7},
+    "study": {"label": "Study helper", "long": False, "temp": 0.45, "extra":
               "Mode: Study helper. Explain step by step in simple words with a small example. "
               "End with one short question to check understanding."},
-    "coder": {"label": "Coder", "long": False, "extra":
-              "Mode: Coder. Give correct, beginner-friendly code in code blocks and explain it briefly. "
-              "Mention how to run it."},
-    "friend": {"label": "Friend", "long": False, "extra":
-               "Mode: Friend. Be warm, casual and supportive, like a good friend. Keep replies short."},
-    "builder": {"label": "Website builder", "long": True, "extra":
+    "coder": {"label": "Coder", "long": False, "temp": 0.25, "extra":
+              "Mode: Coder. Give accurate, tested-style, beginner-friendly code in fenced code blocks with language tags, "
+              "explain edge cases briefly, and mention how to run it."},
+    "friend": {"label": "Friend", "long": False, "temp": 0.75, "extra":
+               "Mode: Friend. Be warm, casual and supportive, like a good friend. Keep replies concise."},
+    "builder": {"label": "Website builder", "long": True, "temp": 0.45, "extra":
                 "Mode: Website builder. When the user asks for a website or page, reply with ONE short sentence, "
                 "then ONE complete, self-contained HTML file inside a single ```html code block. "
                 "Put all CSS and JavaScript inline. Make it responsive and mobile friendly with a clean modern design. "
@@ -152,6 +152,7 @@ if CFG.trust_proxy:
 
 _salt_cache = []
 _turso = []
+_db_lock = threading.Lock()
 
 
 # ---------------- database ----------------
@@ -159,9 +160,11 @@ _turso = []
 def db():
     """A connection to the database: Turso online when TURSO_DATABASE_URL is set, otherwise a local file."""
     if CFG.turso_url:
-        if not _turso:
-            _turso.append(dbx.Turso(CFG.turso_url, CFG.turso_token))
-        yield _turso[0]
+        with _db_lock:
+            if not _turso:
+                _turso.append(dbx.Turso(CFG.turso_url, CFG.turso_token))
+            client = _turso[0]
+        yield client
         return
     conn = sqlite3.connect(CFG.db_path, timeout=10)
     try:
@@ -219,7 +222,7 @@ def schema_version():
 
 
 def cleanup(conn, now):
-    cutoff = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
+    cutoff = (datetime.now(timezone(timedelta(hours=CFG.tz_hours))) - timedelta(days=7)).strftime("%Y-%m-%d")
     batch(conn, [
         ("DELETE FROM sessions WHERE expires < ?", (now,)),
         ("DELETE FROM previews WHERE created < ?", (now - 7200,)),
@@ -231,6 +234,11 @@ def cleanup(conn, now):
 
 def migrate(conn):
     """Create or upgrade every table. Safe to run twice, and safe if two Vercel instances run it together."""
+    if not CFG.turso_url:
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+        except sqlite3.Error:
+            pass
     batch(conn, [(sql, ()) for sql in BASE_SQL] + [("INSERT OR IGNORE INTO meta VALUES ('salt', ?)", (secrets.token_hex(16),))])
     # Older databases have a chats table without project_id.
     add_columns(conn, "chats", {"project_id": "TEXT"})
@@ -253,8 +261,9 @@ def init_db():
         except Exception as error:
             if "no such table" not in str(error).lower():
                 raise
-        if info.get("salt") and not _salt_cache:
-            _salt_cache.append(info["salt"])
+        with _db_lock:
+            if info.get("salt") and not _salt_cache:
+                _salt_cache.append(info["salt"])
         version = schema_version()
         if info.get("schema_v") != version:
             diag.log("info", "schema_upgrade", old=info.get("schema_v") or "none", new=version)
@@ -268,12 +277,23 @@ def init_db():
 def salt():
     if not _salt_cache:
         with db() as conn:
-            _salt_cache.append(conn.execute("SELECT value FROM meta WHERE key = 'salt'").fetchone()[0])
+            val = conn.execute("SELECT value FROM meta WHERE key = 'salt'").fetchone()[0]
+        with _db_lock:
+            if not _salt_cache:
+                _salt_cache.append(val)
     return _salt_cache[0]
 
 
+def now_local():
+    return datetime.now(timezone(timedelta(hours=CFG.tz_hours)))
+
+
+def now_local_str():
+    return now_local().strftime("%Y-%m-%d %H:%M")
+
+
 def today():
-    return datetime.now(timezone(timedelta(hours=CFG.tz_hours))).strftime("%Y-%m-%d")
+    return now_local().strftime("%Y-%m-%d")
 
 
 def who_is():
@@ -396,18 +416,18 @@ def web_search(query):
     return results[:5]
 
 
-def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
+def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, temperature=0.7):
     """Yield pieces of the answer as the AI writes them."""
     headers = {"Content-Type": "application/json"}
     if CFG.api_key:
         headers["Authorization"] = "Bearer " + CFG.api_key
     payload = {
-        "model": model or CFG.model, "stream": True, "max_tokens": max_tokens or CFG.max_tokens, "temperature": 0.7,
+        "model": model or CFG.model, "stream": True, "max_tokens": max_tokens or CFG.max_tokens, "temperature": temperature,
         "messages": [{"role": "system", "content": system}] + messages,
     }
     try:
         reply = requests.post(CFG.base_url + "/chat/completions", headers=headers, json=payload,
-                              stream=True, timeout=(8, 60))
+                              stream=True, timeout=(8, 48))
     except requests.exceptions.RequestException as error:
         print(f"[ai] could not connect: {error}", file=sys.stderr, flush=True)
         raise AIError("Aira could not reach its AI service. Please try again in a moment.")
@@ -450,9 +470,10 @@ def chat():
     messages, problem2 = (None, problem) if problem else clean_messages(data, allow_empty_last=bool(image))
     if problem2:
         return jsonify(error=problem2), 400
-    mode_id = data.get("mode") if data.get("mode") in MODES else "aira"
+    raw_mode = data.get("mode")
+    mode_id = raw_mode if isinstance(raw_mode, str) and raw_mode in MODES else "aira"
     mode = MODES[mode_id]
-    use_search = bool(data.get("search")) and search_available()
+    use_search = bool(data.get("search")) and search_available() and bool(messages[-1]["content"])
 
     user = current_user()
     project = None
@@ -477,6 +498,7 @@ def chat():
 
     question = messages[-1]["content"] or "Describe this picture."
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
+    system += f"\n\nCurrent local date and time: {now_local_str()}."
     if project and (project[1] or "").strip():
         system += ("\n\nThe user is working in a project called \"" + project[0] + "\". "
                    "Follow these project instructions from the user in every answer, unless they ask for something harmful:\n"
@@ -490,6 +512,7 @@ def chat():
         messages[-1] = {"role": "user", "content": [
             {"type": "text", "text": question}, {"type": "image_url", "image_url": {"url": image}}]}
     tokens = CFG.builder_tokens if mode["long"] else CFG.max_tokens
+    temp = mode.get("temp", 0.7)
 
     def generate():
         started = False
@@ -504,11 +527,11 @@ def chat():
                     system_full = system + " (A web search was tried but gave no results. Say so if it matters.)"
             else:
                 system_full = system
-            for piece in stream_ai(messages, system_full, model, tokens):
+            for piece in stream_ai(messages, system_full, model, tokens, temperature=temp):
                 started = True
                 yield piece
             if sources:
-                yield "\n\nSources:\n" + "\n".join(f"[{i}] {r['title']} - {r['url']}" for i, r in enumerate(sources, 1))
+                yield "\n\n**Sources:**\n" + "\n".join(f"{i}. [{r['title']}]({r['url']})" for i, r in enumerate(sources, 1))
         except AIError as error:
             if not started:
                 refund(who)
@@ -595,7 +618,7 @@ def start_session(response, user_id):
     with db() as conn:
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
     response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
-                        samesite="Lax", secure=CFG.trust_proxy)
+                        samesite="Lax", secure=request.is_secure)
     return response
 
 
@@ -665,8 +688,10 @@ def me():
         return jsonify(email=None)
     with db() as conn:
         row = conn.execute("SELECT name, picture, google_sub, pw FROM users WHERE id = ?", (user[0],)).fetchone()
+    user_settings = features._settings(user[0])
     return jsonify(email=user[1], name=(row[0] if row else "") or "", picture=(row[1] if row else "") or "",
-                   google=bool(row and row[2]), hasPassword=bool(row and row[3]), admin=auth_google.is_admin(user[0]))
+                   google=bool(row and row[2]), hasPassword=bool(row and row[3]),
+                   admin=auth_google.is_admin(user[0]), defaultMode=user_settings["default_mode"])
 
 
 @app.post("/api/delete-account")
@@ -686,14 +711,20 @@ def delete_account():
                 return jsonify(error="Type your email address exactly to confirm."), 400
         elif not row or not isinstance(password, str) or not check_password(password, row[0]):
             return jsonify(error="Wrong password."), 400
-        # keep the feedback text for the owner, but remove who wrote it
-        conn.execute("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM chats WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM projects WHERE user_id = ?", (user[0],))
+        # keep feedback text for the owner, but erase all user identifiers across tables atomically
+        statements = [
+            ("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],)),
+            ("UPDATE message_feedback SET user_id = NULL, visitor = NULL WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM chats WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM projects WHERE user_id = ?", (user[0],)),
+        ]
         for table in ("items", "docs", "tasks", "expenses", "memories", "settings"):
-            conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM users WHERE id = ?", (user[0],))
+            statements.append((f"DELETE FROM {table} WHERE user_id = ?", (user[0],)))
+        statements.extend([
+            ("DELETE FROM sessions WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM users WHERE id = ?", (user[0],)),
+        ])
+        batch(conn, statements)
     response = jsonify(ok=True)
     response.delete_cookie("aira_session")
     return response
@@ -750,7 +781,8 @@ def save_chat(chat_id):
     if len(blob) > 400000:
         return jsonify(error="This chat is too long to save. Start a new chat."), 400
     title = " ".join(str(data.get("title", "New chat")).split())[:60] or "New chat"
-    mode = data.get("mode") if data.get("mode") in MODES else "aira"
+    raw_mode = data.get("mode")
+    mode = raw_mode if isinstance(raw_mode, str) and raw_mode in MODES else "aira"
     project_id = data.get("project_id")
     if project_id is not None and not (isinstance(project_id, str) and PROJECT_ID_RE.match(project_id)):
         return jsonify(error="Project not found."), 404
@@ -767,7 +799,7 @@ def save_chat(chat_id):
         conn.execute(
             "INSERT INTO chats (id, user_id, title, mode, updated, messages, project_id) VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(id) DO UPDATE SET title = excluded.title, mode = excluded.mode, "
-            "updated = excluded.updated, messages = excluded.messages",
+            "updated = excluded.updated, messages = excluded.messages, project_id = excluded.project_id",
             (chat_id, user[0], title, mode, time.time(), blob, project_id),
         )
     return jsonify(ok=True)
@@ -1298,7 +1330,7 @@ def status_page():
     for name, state, detail in rows:
         css = "ok" if state is True else "bad" if state is False else "info"
         mark = "OK" if state is True else "FIX" if state is False else "INFO"
-        body.append(f"<div class='stat {css}'><b>{html_escape(mark)}</b> <span>{html_escape(name)}</span><p>{html_escape(detail)}</p></div>")
+        body.append(f"<div class='stat {css}'><b>{escape(mark)}</b> <span>{escape(name)}</span><p>{escape(detail)}</p></div>")
     if not test:
         body.append("<p><a class='primary linkbtn' href='/status?test=1'>Run the live AI test</a></p>")
     body.append("<p class='muted'>Changed a setting in Vercel? Open Deployments and press Redeploy, then reload this page.</p></div></body></html>")
@@ -1342,15 +1374,17 @@ _ready = []
 def ensure_db():
     """Create the tables the first time they are needed (so a database problem gives a clear message, not a crash)."""
     if not _ready:
-        init_db()
-        _ready.append(True)
+        with _db_lock:
+            if not _ready:
+                init_db()
+                _ready.append(True)
 
 
 @app.before_request
 def prepare():
     g.rid = secrets.token_hex(4)
     g.t0 = time.time()
-    if request.path not in ("/", "/privacy", "/health", "/status") and not request.path.startswith("/static/"):
+    if request.path not in ("/", "/privacy", "/health", "/status", "/api/config") and not request.path.startswith("/static/"):
         ensure_db()
 
 
