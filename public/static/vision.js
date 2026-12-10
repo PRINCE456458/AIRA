@@ -4,6 +4,7 @@
   "use strict";
 
   const V = window.AiraViews = window.AiraViews || {};
+  let activeCleanup = null;
 
  
 const MODEL = "/static/mediapipe/face_landmarker.task";
@@ -62,6 +63,7 @@ async function loadVision() {
     mount() {},
 
     show(root) {
+      if (activeCleanup) activeCleanup();
       root.replaceChildren();
 
       const head = el("div", "page-head");
@@ -262,7 +264,7 @@ async function loadVision() {
         yaw.textContent =
           Math.abs(offset) < 0.08
             ? "Forward"
-            : offset < 0
+            : offset > 0
               ? "Turned left"
               : "Turned right";
 
@@ -285,9 +287,9 @@ async function loadVision() {
           const gaze = (leftRatio + rightRatio) / 2;
 
           eyes.textContent =
-            gaze < 0.38
+            gaze > 0.62
               ? "Looking left"
-              : gaze > 0.62
+              : gaze < 0.38
                 ? "Looking right"
                 : "Near center";
         } else {
@@ -339,6 +341,7 @@ async function loadVision() {
           setStatus("Connecting to MediaPipe...");
 
           const { vision, files } = await loadVision();
+          if (cleaned) return;
 
           setStatus("Loading face analysis model...");
 
@@ -350,12 +353,17 @@ async function loadVision() {
             );
           } catch (gpuError) {
             console.warn("GPU unavailable, trying CPU:", gpuError);
+            if (cleaned) return;
 
             landmarker = await createLandmarker(
               vision,
               files,
               "CPU"
             );
+          }
+          if (cleaned) {
+            if (landmarker) { landmarker.close(); landmarker = null; }
+            return;
           }
 
           setStatus("Requesting camera permission...");
@@ -368,9 +376,20 @@ async function loadVision() {
             },
             audio: false
           });
+          if (cleaned) {
+            stream.getTracks().forEach(t => t.stop());
+            stream = null;
+            if (landmarker) { landmarker.close(); landmarker = null; }
+            return;
+          }
 
           video.srcObject = stream;
           await video.play();
+          if (cleaned) {
+            stopCamera(false);
+            if (landmarker) { landmarker.close(); landmarker = null; }
+            return;
+          }
 
           placeholder.hidden = true;
           active = true;
@@ -428,6 +447,7 @@ async function loadVision() {
           landmarker = null;
         }
 
+        if (activeCleanup === cleanup) activeCleanup = null;
         document.removeEventListener("aira:route", onHide);
         window.removeEventListener("pagehide", cleanup);
       };
@@ -438,6 +458,7 @@ async function loadVision() {
         }
       };
 
+      activeCleanup = cleanup;
       document.addEventListener("aira:route", onHide);
       window.addEventListener("pagehide", cleanup);
     }
