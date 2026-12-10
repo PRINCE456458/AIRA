@@ -176,7 +176,14 @@
     }
     function setMode(value) { modeValue = value; }
     function setPointer(x,y) { pointerX = x; pointerY = y; }
-    function stop() { alive = false; cancelAnimationFrame(raf); }
+    function stop() {
+      alive = false;
+      cancelAnimationFrame(raf);
+      try {
+        const ext = gl.getExtension("WEBGL_lose_context");
+        if (ext) ext.loseContext();
+      } catch (_) {}
+    }
     frame(performance.now());
     status.textContent = "3D RENDERER ONLINE";
     return { setMode, setPointer, stop };
@@ -302,24 +309,29 @@
         stopButton.hidden = true;
       };
       const speak = value => {
-        if (!("speechSynthesis" in window) || !value) return;
+        if (disposed || !("speechSynthesis" in window) || !value) return;
         stopSpeaking();
         const utterance = new SpeechSynthesisUtterance(value.slice(0, 3500));
         utterance.rate = 1;
         utterance.pitch = 1.02;
         utterance.onstart = () => {
+          if (disposed) { stopSpeaking(); return; }
           setTalkStatus("AIRA SPEAKING");
           stateLabel.textContent = "Speaking";
+          code.textContent = "VOC-04";
           if (renderer) renderer.setMode(3);
           stopButton.hidden = false;
         };
         utterance.onend = () => {
+          if (disposed) return;
           setTalkStatus("READY");
           stateLabel.textContent = "Idle";
+          code.textContent = "SYS-01";
           if (renderer) renderer.setMode(0);
           stopButton.hidden = true;
         };
         utterance.onerror = () => {
+          if (disposed) return;
           setTalkStatus("VOICE UNAVAILABLE");
           stopButton.hidden = true;
         };
@@ -327,29 +339,33 @@
       };
       async function askAira(raw) {
         const question = String(raw || "").trim();
-        if (!question || sending) return;
+        if (!question || sending || disposed) return;
         stopSpeaking();
         if (recognition && listening) { try { recognition.stop(); } catch (_) {} }
         if (transcript.querySelector(".aira-holo-empty")) transcript.replaceChildren();
         addLine("user", question);
         conversation.push({role:"user",content:question});
-        if (conversation.length > 12) conversation.splice(0, conversation.length - 12);
+        if (conversation.length > 10) conversation.splice(0, conversation.length - 10);
         const answerLine = addLine("assistant", "AIRA is thinking…");
         sending = true; sendButton.disabled = true; micButton.disabled = true;
         setTalkStatus("THINKING");
         stateLabel.textContent = "Thinking";
+        code.textContent = "COG-03";
         if (renderer) renderer.setMode(2);
         try {
+          const payloadMessages = interviewMode
+            ? [
+                {role:"user", content:"Act as AIRA, a warm, professional mock-interview partner. Ask only one question at a time, wait for my answer, then give brief constructive feedback and the next question. Keep the conversation natural and supportive."},
+                {role:"assistant", content:"Understood. I will guide your mock interview one question at a time with brief constructive feedback."},
+                ...conversation
+              ]
+            : conversation;
           const response = await fetch("/api/chat", {
             method:"POST",
             headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({
-              mode:"aira",
-              messages: interviewMode
-                ? [{role:"user",content:"Act as AIRA, a warm, professional mock-interview partner. Ask only one question at a time, wait for my answer, then give brief constructive feedback and the next question. Keep the conversation natural and supportive. Current message: "+question}, ...conversation.slice(1)]
-                : conversation
-            })
+            body:JSON.stringify({ mode:"aira", messages: payloadMessages })
           });
+          if (disposed) return;
           if (!response.ok) {
             let reason = "AIRA could not reply. Please try again.";
             try { reason = (await response.json()).error || reason; } catch (_) {}
@@ -360,11 +376,12 @@
           let answer = "";
           for (;;) {
             const part = await reader.read();
-            if (part.done) break;
+            if (part.done || disposed) break;
             answer += decoder.decode(part.value,{stream:true});
             answerLine.textContent = answer;
             transcript.scrollTop = transcript.scrollHeight;
           }
+          if (disposed) return;
           answer += decoder.decode();
           answerLine.textContent = answer || "I couldn't generate a reply. Please try again.";
           if (answer && !answer.startsWith("⚠")) {
@@ -373,15 +390,18 @@
             speak(answer);
           } else {
             setTalkStatus("REPLY ERROR");
+            code.textContent = "SYS-01";
             if (renderer) renderer.setMode(0);
           }
         } catch (error) {
+          if (disposed) return;
           answerLine.textContent = error.message || "Connection problem. Please try again.";
           setTalkStatus("CONNECTION ISSUE");
+          code.textContent = "SYS-01";
           if (renderer) renderer.setMode(0);
         } finally {
           sending = false; sendButton.disabled = false; micButton.disabled = false;
-          chatInput.focus();
+          if (!disposed) chatInput.focus();
         }
       }
       chatForm.addEventListener("submit", event => {
@@ -408,6 +428,7 @@
         recognition.onstart = () => {
           listening = true; setTalkStatus("LISTENING");
           stateLabel.textContent = "Listening";
+          code.textContent = "AUD-02";
           micButton.classList.add("recording");
           micButton.innerHTML = "■ <span>Stop</span>";
           if (renderer) renderer.setMode(1);
@@ -423,7 +444,7 @@
         recognition.onend = () => {
           listening = false; micButton.classList.remove("recording");
           micButton.innerHTML = "🎙 <span>Talk</span>";
-          if (!sending) { stateLabel.textContent = "Idle"; if (renderer) renderer.setMode(0); }
+          if (!sending && !disposed) { stateLabel.textContent = "Idle"; code.textContent = "SYS-01"; if (renderer) renderer.setMode(0); }
         };
         micButton.addEventListener("click", () => {
           if (listening) { recognition.stop(); return; }
@@ -435,7 +456,7 @@
         micButton.title = "Voice input works in supported browsers such as Chrome and Edge. You can still type.";
         setTalkStatus("TYPE OR USE CHROME");
       }
-      window.addEventListener("beforeunload", stopSpeaking, {once:true});
+      window.addEventListener("beforeunload", stopSpeaking);
 
       canvas.addEventListener("pointerdown", event => {
         dragging = true; lastX = event.clientX; lastY = event.clientY;
@@ -464,8 +485,12 @@
       function cleanup() {
         if (disposed) return;
         disposed = true;
+        stopSpeaking();
+        if (recognition && listening) { try { recognition.stop(); } catch (_) {} }
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
+        if (activeCleanup === cleanup) activeCleanup = null;
+        window.removeEventListener("beforeunload", stopSpeaking);
         document.removeEventListener("aira:route", onRoute);
         window.removeEventListener("pagehide", cleanup);
       }
