@@ -311,7 +311,7 @@
       save.addEventListener("click", () => busy(save, "Saving...", async () => {
         const res = await call("/api/settings", "PUT", { name: name.value, default_mode: mode.value, memory_on: mem.checked });
         if (!res.ok) { say(msg, res.data.error || "Could not save.", true); return; }
-        K.app().setMode(mode.value); say(msg, "Saved.");
+        K.app().setMode(mode.value, true); say(msg, "Saved.");
       }));
       c.append(el("p", "muted", "Logged in as " + (r.ok ? r.data.email : K.user())), field("Your name", name), field("Mode for new chats", mode), ml, save, msg);
       const d = card("Your data", "Download a copy of everything Aira has saved for you, or remove your local copy.");
