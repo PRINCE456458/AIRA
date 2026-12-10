@@ -3,17 +3,38 @@
   const $ = (selector) => document.querySelector(selector);
   const STORE = "aira_chat_v2";
   const PREFS = "aira_prefs_v1";
+  const DRAFT_STORE = "aira_chat_draft_v1";
+  const PENDING_STORE = "aira_chat_pending_v1";
   const KEEP = 40;
 
-  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input");
+  const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input"), scrollBottom = $("#scrollBottom"), recoveryNotice = $("#recoveryNotice");
   const sendBtn = $("#send"), stopBtn = $("#stop"), leftEl = $("#left");
+  window.AiraProgress = (element, value) => { if (!element) return; const n = Math.max(0, Math.min(100, Number(value) || 0)); element.classList.add("aira-progress-fill"); element.dataset.progress = String(Math.round(n / 5) * 5); };
+  if (scrollBottom && chat) {
+    const updateScrollButton = () => { scrollBottom.hidden = !chat.querySelector(".msg") || chat.scrollHeight - chat.scrollTop - chat.clientHeight < 180; };
+    chat.addEventListener("scroll", updateScrollButton, { passive: true });
+    scrollBottom.addEventListener("click", () => chat.scrollTo({ top: chat.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  }
+  const homeFeedback = $("#homeFeedback");
+  if (homeFeedback) homeFeedback.addEventListener("click", () => $("#openFeedback").click());
   const modeSel = $("#mode"), searchOn = $("#searchOn"), searchWrap = $("#searchWrap");
   const attachBtn = $("#attachBtn"), fileInput = $("#fileInput"), thumbWrap = $("#thumbWrap"), thumb = $("#thumb");
+  const homeSuggestions = $("#homeSuggestions");
+  if (homeSuggestions) homeSuggestions.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-home-prompt]");
+    if (!card) return;
+    const requestedMode = card.dataset.mode || "aira";
+    if ([...modeSel.options].some((option) => option.value === requestedMode)) modeSel.value = requestedMode;
+    input.value = card.dataset.homePrompt || "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    location.hash = "#/chat";
+    input.focus({ preventScroll: true });
+  });
 
   let messages = [];
   let chatId = newId();
   let chatProject = null;     // id of the project this chat belongs to (logged-in only)
-  let busy = false, controller = null, pinned = true;
+  let busy = false, controller = null, pinned = true, lastRequest = null;
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
   let features = { search: false, image: false };
@@ -27,16 +48,24 @@
 
   // ---------- small helpers ----------
   async function api(path, method, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch(path, {
         method: method || "GET",
-        headers: body ? { "Content-Type": "application/json" } : {},
-        body: body ? JSON.stringify(body) : undefined,
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: controller.signal,
+        headers: { "Accept": "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, status: res.status, data };
     } catch (e) {
-      return { ok: false, status: 0, data: { error: "Could not reach the server. Check your internet." } };
+      const timedOut = e && e.name === "AbortError";
+      return { ok: false, status: timedOut ? 408 : 0, data: { error: timedOut ? "AIRA took too long to respond. Please try again." : "Could not reach AIRA. Check your internet connection." } };
+    } finally {
+      clearTimeout(timeout);
     }
   }
   function readPrefs() { try { return JSON.parse(localStorage.getItem(PREFS) || "{}") || {}; } catch (e) { return {}; } }
@@ -56,6 +85,41 @@
   function saveLocal() {
     try { localStorage.setItem(STORE, JSON.stringify({ id: chatId, mode: modeSel.value, project: chatProject, messages: messages.slice(-KEEP) })); } catch (e) { /* ignore */ }
   }
+  function saveDraft() {
+    try {
+      if (input.value) localStorage.setItem(DRAFT_STORE, JSON.stringify({ id: chatId, text: input.value.slice(0, 2000) }));
+      else clearDraft();
+    } catch (e) { /* storage may be blocked */ }
+  }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_STORE); } catch (e) { /* storage may be blocked */ } }
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_STORE) || "null");
+      if (draft && draft.id === chatId && typeof draft.text === "string") {
+        input.value = draft.text.slice(0, 2000);
+        autosize();
+      } else clearDraft();
+    } catch (e) { clearDraft(); }
+  }
+  function markPendingRequest() {
+    try { localStorage.setItem(PENDING_STORE, JSON.stringify({ id: chatId, at: Date.now() })); } catch (e) { /* storage may be blocked */ }
+  }
+  function clearPendingRequest(requestId) {
+    try {
+      const pending = JSON.parse(localStorage.getItem(PENDING_STORE) || "null");
+      if (!requestId || (pending && pending.id === requestId)) localStorage.removeItem(PENDING_STORE);
+    } catch (e) { /* storage may be blocked */ }
+  }
+  function restoreInterruptedNotice() {
+    try {
+      const pending = JSON.parse(localStorage.getItem(PENDING_STORE) || "null");
+      if (pending && pending.id === chatId && recoveryNotice) {
+        recoveryNotice.textContent = "Your previous response was interrupted. Your chat is saved; resend the last message if you still need an answer.";
+        recoveryNotice.hidden = false;
+      }
+      if (pending && pending.id === chatId) clearPendingRequest(chatId);
+    } catch (e) { /* storage may be blocked */ }
+  }
 
   // ---------- safe text formatting ----------
   const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -63,18 +127,93 @@
 
   function inline(raw) {
     let html = escapeHtml(raw);
-    html = html.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    const protectedParts = [];
+    const hold = (value) => {
+      const token = "AIRA_INLINE_" + protectedParts.length + "_TOKEN";
+      protectedParts.push(value);
+      return token;
+    };
+
+    // Protect code spans and Markdown links while formatting surrounding text.
+    const tick = String.fromCharCode(96);
+    html = html.replace(new RegExp(tick + "([^" + tick + "\\n]+)" + tick, "g"),
+      (_, code) => hold("<code>" + code + "</code>"));
+    html = html.replace(/\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:|\/|\.\/|#)[^\s)]+)\)/gi,
+      (_, label, url) => hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + "</a>"));
+    // Make pasted domains and www links clickable even when the model omits the scheme.
+    html = html.replace(/(^|[\s(])((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)])/gi,
+      (_, prefix, url) => prefix + '<a href="' + (url.toLowerCase().startsWith("www.") ? "https://" : "") + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>");
+    html = html.replace(/(^|[\s(])((?:[a-z0-9-]+\.)+(?:com|org|net|edu|gov|io|ai|dev|app|in|co|uk|me|info|site|tech)(?:\/[^\s<]*)?)/gi,
+      (_, prefix, url) => prefix + '<a href="https://' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>");
     html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g,
-      '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    html = html.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+    html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    protectedParts.forEach((value, index) => {
+      html = html.replace("AIRA_INLINE_" + index + "_TOKEN", value);
+    });
     return html;
   }
 
   function format(text) {
-    const parts = text.split("```");
+    const fence = String.fromCharCode(96).repeat(3);
+    const parts = String(text || "").split(fence);
     let html = "";
+    const renderMarkdown = (raw) => {
+      const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+      let out = "", list = "", tableRows = [];
+      const closeList = () => {
+        if (list) { out += list === "ol" ? "</ol>" : "</ul>"; list = ""; }
+      };
+      const flushTable = () => {
+        if (!tableRows.length) return;
+        const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "")
+          .split("|").map((cell) => cell.trim());
+        const rows = tableRows.map(cells);
+        const hasHeader = rows.length > 1 && rows[1].every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+        out += '<div class="md-table-wrap"><table class="md-table">';
+        rows.forEach((row, index) => {
+          if (hasHeader && index === 1) return;
+          const tag = hasHeader && index === 0 ? "th" : "td";
+          out += "<tr>" + row.map((cell) => "<" + tag + ">" + inline(cell) + "</" + tag + ">").join("") + "</tr>";
+        });
+        out += "</table></div>";
+        tableRows = [];
+      };
+      for (const original of lines) {
+        const line = original.replace(/^\\(?=#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s)/, "");
+        if (/^\s*\|.*\|\s*$/.test(line)) {
+          closeList(); tableRows.push(line); continue;
+        }
+        flushTable();
+        const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+        if (heading) {
+          closeList();
+          const level = Math.min(heading[1].length + 1, 6);
+          out += "<h" + level + ">" + inline(heading[2]) + "</h" + level + ">";
+          continue;
+        }
+        if (/^\s{0,3}(---+|___+|\*\*\*+)\s*$/.test(line)) {
+          closeList(); out += "<hr>"; continue;
+        }
+        const quote = line.match(/^\s{0,3}>\s?(.*)$/);
+        if (quote) { closeList(); out += "<blockquote>" + inline(quote[1]) + "</blockquote>"; continue; }
+        const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+        const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        if (bullet || numbered) {
+          const wanted = numbered ? "ol" : "ul";
+          if (list !== wanted) { closeList(); list = wanted; out += "<" + list + ">"; }
+          out += "<li>" + inline((bullet || numbered)[1]) + "</li>";
+          continue;
+        }
+        closeList();
+        if (!line.trim()) continue;
+        out += "<p>" + inline(line) + "</p>";
+      }
+      flushTable(); closeList();
+      return out;
+    };
     parts.forEach((part, index) => {
-      if (index % 2 === 0) { html += inline(part); return; }
+      if (index % 2 === 0) { html += renderMarkdown(part); return; }
       const m = part.match(/^([a-zA-Z0-9+#_-]*)\n/);
       const lang = m ? m[1].toLowerCase() : "";
       const body = (m ? part.slice(m[0].length) : part).replace(/\n$/, "");
@@ -90,6 +229,274 @@
   function scrollDown(force) { if (force || pinned) chat.scrollTop = chat.scrollHeight; }
   chat.addEventListener("scroll", () => { pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; });
 
+  function refreshMessageActions() {
+    const rows = [...chat.querySelectorAll(".msg")];
+    rows.forEach((row) => {
+      const actions = row.querySelector(".message-actions");
+      if (actions) actions.hidden = true;
+    });
+    if (busy || !messages.length || rows.length !== messages.length) return;
+    const lastIndex = messages.length - 1;
+    if (messages[lastIndex].role !== "assistant" || lastIndex < 1) return;
+    const assistantRow = rows[lastIndex];
+    const userIndex = lastIndex - 1;
+    if (messages[userIndex].role !== "user") return;
+    const userRow = rows[userIndex];
+    const edit = userRow.querySelector(".edit-message");
+    const regenerate = assistantRow.querySelector(".regenerate-message");
+    if (edit && !messages[userIndex].content.startsWith("(photo) ")) edit.closest(".message-actions").hidden = false;
+    if (regenerate && !messages[userIndex].content.startsWith("(photo) ")) regenerate.closest(".message-actions").hidden = false;
+  }
+
+  async function persistMessageEdit() {
+    saveLocal();
+    if (messages.length) {
+      await saveRemote();
+    } else {
+      if (user) await api("/api/chats/" + chatId, "DELETE");
+      chatId = newId();
+      saveLocal();
+      if (user) loadList();
+    }
+    notify();
+  }
+
+  function attachPublishAction(row, answer) {
+    if (!row || row.querySelector(".aira-publish-card")) return;
+    const files = [];
+    const filePattern = /^###\s+File:\s*([A-Za-z0-9._/-]+)\s*\n[ \t]*\x60{3}[^\n]*\n([\s\S]*?)\n[ \t]*\x60{3}/gm;
+    let found;
+    while ((found = filePattern.exec(String(answer || ""))) !== null) {
+      files.push({ path: found[1], content: found[2].replace(/\n$/, "") });
+      if (files.length >= 30) break;
+    }
+    if (!files.length) {
+      const htmlMatch = String(answer || "").match(/\x60{3}(?:html|htm)\s*\n([\s\S]*?)\n\x60{3}/i);
+      if (!htmlMatch || !/<html[\s>]/i.test(htmlMatch[1]) || !/<\/html\s*>/i.test(htmlMatch[1])) return;
+      files.push({ path: "index.html", content: htmlMatch[1].trim() });
+    }
+    if (!files.some(file => file.path.toLowerCase() === "index.html")) return;
+    const card = document.createElement("div");
+    card.className = "aira-publish-card aira-workspace-card";
+    const heading = document.createElement("b");
+    heading.textContent = "AIRA Website Workspace";
+    const note = document.createElement("p");
+    note.textContent = files.length + " project file(s) detected. Open the workspace to edit, save, check and preview before publishing.";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "primary";
+    open.textContent = "Open project workspace";
+    const panel = document.createElement("section");
+    panel.className = "aira-workspace-panel";
+    panel.hidden = true;
+    const fileBar = document.createElement("div");
+    fileBar.className = "aira-workspace-files";
+    const editor = document.createElement("textarea");
+    editor.className = "aira-workspace-editor";
+    editor.spellcheck = false;
+    editor.setAttribute("aria-label", "Selected website project file");
+    const activeName = document.createElement("div");
+    activeName.className = "aira-workspace-active";
+    const output = document.createElement("pre");
+    output.className = "aira-workspace-output";
+    output.textContent = "Save the workspace, then run project checks.";
+    const controls = document.createElement("div");
+    controls.className = "aira-workspace-controls";
+    const save = document.createElement("button");
+    const check = document.createElement("button");
+    const repair = document.createElement("button");
+    const fix = document.createElement("button");
+    const preview = document.createElement("button");
+    const publish = document.createElement("button");
+    for (const button of [save, check, repair, fix, preview, publish]) {
+      button.type = "button";
+      button.className = "ghost";
+    }
+    save.textContent = "Save files";
+    check.textContent = "Run checks";
+    repair.textContent = "Ask AIRA to repair";
+    fix.textContent = "Apply safe fixes";
+    preview.textContent = "Preview";
+    publish.textContent = "Publish live";
+    controls.append(save, check, repair, fix, preview, publish);
+    panel.append(fileBar, activeName, editor, controls, output);
+    card.append(heading, note, open, panel);
+    row.appendChild(card);
+
+    let workspaceId = "";
+    let selected = 0;
+    let busy = false;
+    const showOutput = (value) => {
+      output.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+    };
+    const drawFiles = () => {
+      fileBar.replaceChildren();
+      files.forEach((file, index) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "aira-file-tab" + (index === selected ? " active" : "");
+        tab.textContent = file.path;
+        tab.addEventListener("click", () => {
+          files[selected].content = editor.value;
+          selected = index;
+          drawFiles();
+          activeName.textContent = file.path;
+          editor.value = file.content;
+        });
+        fileBar.appendChild(tab);
+      });
+      activeName.textContent = files[selected].path;
+      editor.value = files[selected].content;
+    };
+    const setBusy = (value) => {
+      busy = value;
+      for (const button of [save, check, fix, preview, publish]) button.disabled = value;
+    };
+    const requestJson = async (url, method, body) => {
+      const response = await fetch(url, {
+        method, credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The website workspace request failed.");
+      return data;
+    };
+    const collect = () => {
+      files[selected].content = editor.value;
+      return files.map(file => ({ path: file.path, content: file.content }));
+    };
+    const saveWorkspace = async () => {
+      const current = collect();
+      const payload = { title: (files.find(x => x.path.toLowerCase() === "index.html")?.content.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "AIRA website").replace(/<[^>]+>/g, "").trim().slice(0, 70), files: current };
+      const data = workspaceId
+        ? await requestJson("/api/builder/workspaces/" + workspaceId, "PUT", payload)
+        : await requestJson("/api/builder/workspaces", "POST", payload);
+      workspaceId = data.id || workspaceId;
+      showOutput("Saved securely to your AIRA account.\n" + (data.checks?.summary || ""));
+      return data;
+    };
+    open.addEventListener("click", async () => {
+      panel.hidden = !panel.hidden;
+      open.textContent = panel.hidden ? "Open project workspace" : "Close project workspace";
+      if (!panel.hidden) drawFiles();
+      if (!panel.hidden && !workspaceId) {
+        setBusy(true);
+        try { await saveWorkspace(); }
+        catch (error) { showOutput(error.message); }
+        finally { setBusy(false); }
+      }
+    });
+    save.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      try { await saveWorkspace(); }
+      catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
+    });
+    check.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const current = collect();
+        if (workspaceId) await saveWorkspace();
+        const data = await requestJson("/api/builder/check", "POST", { files: current });
+        const lines = [data.checks.summary, ...data.checks.errors.map(x => "ERROR " + x.file + ": " + x.message), ...data.checks.warnings.map(x => "WARNING " + x.file + ": " + x.message)];
+        showOutput(lines.join("\n"));
+      } catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
+    });
+    repair.addEventListener('click', () => {
+      files[selected].content = editor.value;
+      const report = output.textContent || "No check report yet."; 
+      const fence = String.fromCharCode(96).repeat(3);
+      const projectText = files.map(file => "### File: " + file.path + "\n" + fence + (file.path.split(".").pop() || "text") + "\n" + file.content + "\n" + fence).join("\n\n");
+      const prompt = "Please inspect and repair this website project. Use the check report and files below. Return complete changed files in the required ### File: filename plus fenced code format so I can update the workspace. Do not claim you ran a terminal or browser test.\n\nCheck report:\n" + report + "\n\nProject files:\n" + projectText;
+      input.value = prompt.slice(0, 24000);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (typeof form.requestSubmit === "function") form.requestSubmit();
+      else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    fix.addEventListener("click", async () => {
+      if (busy) return;
+      const index = files.find(x => x.path.toLowerCase() === "index.html");
+      if (!index) return;
+      files[selected].content = editor.value;
+      let changed = false;
+      if (index.content.match(/<html[\s>]/i) && !index.content.match(/<\/html\s*>/i)) {
+        index.content += "\n</html>";
+        changed = true;
+      }
+      if (index.content.match(/<body[\s>]/i) && !index.content.match(/<\/body\s*>/i)) {
+        index.content = index.content.replace(/<\/html\s*>/i, "</body>\n</html>");
+        if (!index.content.match(/<\/body\s*>/i)) index.content += "\n</body>";
+        changed = true;
+      }
+      for (const file of files.filter(x => x.path.toLowerCase().endsWith(".css"))) {
+        const openCount = (file.content.match(/{/g) || []).length;
+        const closeCount = (file.content.match(/}/g) || []).length;
+        if (openCount > closeCount) { file.content += "\n" + "}".repeat(Math.min(20, openCount - closeCount)); changed = true; }
+      }
+      if (!changed) { showOutput("No safe automatic fixes were found. Ask AIRA in chat to inspect the error and update the relevant files."); return; }
+      drawFiles();
+      setBusy(true);
+      try { await saveWorkspace(); showOutput("Applied limited safe fixes and saved the updated files. Run checks again."); }
+      catch (error) { showOutput("Local fixes applied, but saving failed: " + error.message); }
+      finally { setBusy(false); }
+    });
+    preview.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const current = collect();
+        const index = current.find(x => x.path.toLowerCase() === "index.html");
+        let html = index.content;
+        const css = current.filter(x => x.path.toLowerCase().endsWith(".css")).map(x => x.content.replace(/<\/style/gi, "<\\/style")).join("\n");
+        const js = current.filter(x => /\.(js|mjs)$/i.test(x.path)).map(x => x.content.replace(/<\/script/gi, "<\\/script")).join("\n");
+        if (css) html = html.replace(/<\/head\s*>/i, "<style>\n" + css + "\n</style>\n</head>");
+        if (js) html = html.replace(/<\/body\s*>/i, "<script>\n" + js + "\n</script>\n</body>");
+        if (!workspaceId) await saveWorkspace();
+        else await saveWorkspace();
+        const data = await requestJson("/api/preview", "POST", { html });
+        const dialog = document.querySelector("#previewDialog");
+        const holder = document.querySelector("#pvHolder");
+        if (!dialog || !holder) throw new Error("The preview window is unavailable.");
+        holder.replaceChildren();
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts allow-modals");
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.title = "AIRA generated website preview";
+        frame.src = data.url;
+        holder.appendChild(frame);
+        const close = document.querySelector("#pvClose");
+        if (close) close.onclick = () => dialog.close();
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+        showOutput("Preview is running inside a restricted sandbox. External file imports are not bundled in this first version.");
+      } catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
+    });
+    publish.addEventListener("click", async () => {
+      if (busy) return;
+      if (!window.confirm("Publish this saved website as a new public Vercel project? This creates a separate project and uses the connected Vercel account limits.")) return;
+      setBusy(true);
+      try {
+        await saveWorkspace();
+        const data = await requestJson("/api/builder/publish", "POST", { workspace_id: workspaceId });
+        showOutput("Deployment " + (data.state || "submitted") + ". " + (data.files || files.length) + " files sent to Vercel.");
+        if (data.url && /^https:\/\//i.test(data.url)) {
+          const link = document.createElement("a");
+          link.href = data.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Open live website ↗";
+          card.appendChild(link);
+        }
+      } catch (error) { showOutput(error.message); }
+      finally { setBusy(false); }
+    });
+  }
+
   function addMessage(role, text, extra, pic) {
     welcome.hidden = true;
     const row = document.createElement("div");
@@ -101,6 +508,89 @@
       bubble.appendChild(document.createTextNode(text));
     } else { bubble.innerHTML = format(text); }
     row.appendChild(bubble);
+    if (role !== "user") attachPublishAction(row, text);
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+    actions.hidden = true;
+    if (role === "user") {
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "edit-message";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => {
+        const rows = [...chat.querySelectorAll(".msg")];
+        const index = rows.indexOf(row);
+        if (index < 0 || !messages[index] || messages[index].role !== "user") return;
+        const content = messages[index].content.replace(/^\(photo\)\s*/, "");
+        messages = messages.slice(0, index);
+        rows.slice(index).forEach((item) => item.remove());
+        input.value = content;
+        autosize();
+        persistMessageEdit();
+        input.focus();
+        welcome.hidden = messages.length > 0;
+      });
+      actions.appendChild(edit);
+    } else {
+      const regenerate = document.createElement("button");
+      regenerate.type = "button";
+      regenerate.className = "regenerate-message";
+      regenerate.textContent = "Regenerate";
+      regenerate.addEventListener("click", () => {
+        if (busy) return;
+        const rows = [...chat.querySelectorAll(".msg")];
+        const assistantIndex = rows.indexOf(row);
+        const userIndex = assistantIndex - 1;
+        if (assistantIndex < 1 || !messages[userIndex] || messages[userIndex].role !== "user") return;
+        const userMessage = messages[userIndex].content;
+        if (userMessage.startsWith("(photo) ")) return;
+        const request = lastRequest && lastRequest.text === userMessage
+          ? { ...lastRequest }
+          : { text: userMessage, photo: null, mode: modeSel.value, search: searchOn.checked && features.search, projectId: chatProject };
+        messages = messages.slice(0, userIndex);
+        rows.slice(userIndex).forEach((item) => item.remove());
+        saveLocal();
+        ask(userMessage, request);
+      });
+      actions.appendChild(regenerate);
+
+      const ratingWrap = document.createElement("span");
+      ratingWrap.className = "answer-rating";
+      ratingWrap.setAttribute("role", "group");
+      ratingWrap.setAttribute("aria-label", "Rate this answer");
+      [["1", "Helpful", "👍"], ["-1", "Not helpful", "👎"]].forEach(([value, label, symbol]) => {
+        const rate = document.createElement("button");
+        rate.type = "button";
+        rate.className = "rate-answer";
+        rate.dataset.rating = value;
+        rate.textContent = symbol;
+        rate.setAttribute("aria-label", label);
+        rate.title = label;
+        rate.addEventListener("click", async () => {
+          if (rate.disabled) return;
+          const messageIndex = [...chat.querySelectorAll(".msg")].indexOf(row);
+          if (messageIndex < 0) return;
+          ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+          const result = await api("/api/message-feedback", "POST", {
+            chat_id: chatId,
+            message_index: messageIndex,
+            rating: Number(value),
+            task_type: modeSel.value
+          });
+          if (result.ok) {
+            ratingWrap.dataset.submitted = value;
+            rate.classList.add("selected");
+            ratingWrap.setAttribute("aria-label", "Thanks for rating this answer");
+          } else {
+            ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+            rate.title = result.data.error || "Could not save rating. Try again.";
+          }
+        });
+        ratingWrap.appendChild(rate);
+      });
+      actions.appendChild(ratingWrap);
+    }
+    row.appendChild(actions);
     if (role !== "user") {
       const copy = document.createElement("button");
       copy.type = "button"; copy.className = "copyall"; copy.textContent = "Copy answer";
@@ -121,6 +611,7 @@
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
     welcome.hidden = messages.length > 0;
     messages.forEach((m) => addMessage(m.role, m.content));
+    refreshMessageActions();
     if (messages.length) scrollDown(true); else chat.scrollTop = 0;
     markCurrent();
   }
@@ -157,9 +648,25 @@
   $("#pvClose").addEventListener("click", () => previewDialog.close());
   previewDialog.addEventListener("close", () => pvHolder.replaceChildren());
 
-  function setBusy(flag) { busy = flag; sendBtn.hidden = flag; stopBtn.hidden = !flag; }
-  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
-  input.addEventListener("input", autosize);
+  function setBusy(flag) {
+    busy = flag;
+    sendBtn.hidden = flag;
+    stopBtn.hidden = !flag;
+    document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
+  }
+  function autosize() {
+    input.style.height = "auto";
+    const cssMax = Number.parseFloat(getComputedStyle(input).maxHeight);
+    const maxHeight = Number.isFinite(cssMax) ? cssMax : 180;
+    const nextHeight = Math.min(input.scrollHeight, maxHeight);
+    input.style.height = nextHeight + "px";
+    input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
+  }
+  input.addEventListener("input", () => {
+    autosize();
+    saveDraft();
+    document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
+  });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
@@ -206,64 +713,200 @@
     reader.readAsDataURL(file);
   });
 
+  // ---------- automatic intent routing ----------
+  // The chat chooses a suitable response style and search behaviour from the user's request.
+  function inferChatIntent(text, photo) {
+    const value = String(text || "").toLowerCase();
+    if (photo && !value.trim()) return { mode: "aira", search: false };
+    const has = (pattern) => pattern.test(value);
+    let mode = "aira";
+    if (has(/\b(build|create|make|generate)\b.{0,45}\b(website|web app|landing page|html page)\b|\b(website|web app|landing page)\b.{0,35}\b(build|create|make)\b/)) mode = "builder";
+    else if (has(/\b(debug|fix|repair|traceback|stack trace|not working|crash|broken|syntax error)\b/)) mode = "repair";
+    else if (has(/\b(code|coding|program|programming|script|function|loop|variable|algorithm|api|javascript|python|html|css|sql)\b/)) mode = "coder";
+    else if (has(/\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|solve this question)\b|samjhao|samjha do|exam ke liye|asaan shabdo/)) mode = "study";
+    const search = has(/\b(research|investigate|find sources|citations?|latest|current|today|recent|news|price|weather|schedule|availability|compare options|look up|search the web)\b/);
+    return { mode, search: search && features.search };
+  }
+
   // ---------- sending ----------
-  async function ask(text) {
+  async function ask(text, retryRequest) {
     if (busy) return;
-    text = text.trim();
-    const photo = attached;
+    const requestChatId = chatId;
+    const isCurrentChat = () => chatId === requestChatId;
+    text = String(text || "").trim();
+    const photo = retryRequest ? retryRequest.photo : attached;
+    if (retryRequest) {
+      modeSel.value = retryRequest.mode;
+      searchOn.checked = !!retryRequest.search;
+      chatProject = retryRequest.projectId || null;
+      updatePlaceholder();
+    }
     if (!text && !photo) return;
+    const detected = retryRequest ? null : inferChatIntent(text, photo);
+    const request = retryRequest || {
+      text, photo, mode: detected.mode,
+      search: detected.search,
+      projectId: chatProject
+    };
+    // Keep the selected profile in sync for saved-chat metadata and legacy modules.
+    if ([...modeSel.options].some((option) => option.value === request.mode)) modeSel.value = request.mode;
+    searchOn.checked = !!request.search;
+    const historyLength = messages.length;
+    lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
-    const sendList = messages.slice(-12).map((m) => ({ role: m.role, content: m.content }));
-    sendList[sendList.length - 1].content = text;   // the server gets the real text; the photo goes separately
-    addMessage("user", text || "Describe this photo.", null, photo);
+    saveLocal();
+    markPendingRequest();
+    clearDraft();
+    const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
+    sendList[sendList.length - 1].content = text;
+    // Preserve a compact reminder of older user topics when a long chat exceeds the normal window.
+    const olderUserTurns = messages.slice(0, -24).filter((m) => m.role === "user" && m.content)
+      .slice(-8).map((m) => String(m.content).replace(/\\s+/g, " ").slice(0, 260));
+    const contextSummary = olderUserTurns.join(" | ").slice(0, 2200);
+    const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
+    const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); pinned = true;
 
     const bubble = addMessage("assistant", "");
+    const botRow = bubble.parentElement;
     bubble.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
+    const offerRetry = () => {
+      if (botRow.querySelector(".retry-response")) return;
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "retry-response";
+      retry.textContent = "Try again";
+      retry.setAttribute("aria-label", "Retry the last AIRA message");
+      retry.addEventListener("click", () => {
+        retry.disabled = true;
+        messages = messages.slice(0, historyLength);
+        userRow.remove();
+        botRow.remove();
+        ask(request.text, request);
+      });
+      botRow.appendChild(retry);
+    };
+
     setBusy(true);
-    controller = new AbortController();
+    window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: "running" } }));
+    const requestController = new AbortController();
+    controller = requestController;
     let answer = "";
+    let taskSucceeded = false;
+    let requestTimer = null;
+    let timedOut = false;
     try {
+      requestTimer = setTimeout(() => {
+        timedOut = true;
+        requestController.abort();
+      }, 45000);
       const res = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-        body: JSON.stringify({ messages: sendList, mode: modeSel.value, search: searchOn.checked && features.search, image: photo || undefined, project_id: chatProject || undefined }),
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+        signal: requestController.signal,
+        body: JSON.stringify({
+          messages: sendList, mode: request.mode, search: request.search,
+          context_summary: contextSummary || undefined,
+          image: photo || undefined, project_id: request.projectId || undefined
+        }),
       });
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
+      if (!isCurrentChat()) return;
       if (!res.ok) {
         let reason = "Something went wrong. Please try again.";
         try { reason = (await res.json()).error || reason; } catch (e) { /* not JSON */ }
-        if (res.status === 404 && chatProject) { chatProject = null; saveLocal(); notify(); reason = "That project is no longer available, so this chat is now outside any project. Please send your message again."; }
-        bubble.parentElement.classList.add("error");
+        if (res.status === 404 && request.projectId) {
+          chatProject = null;
+          request.projectId = null;
+          saveLocal(); notify();
+          reason = "That project is no longer available. You can retry this message outside the project.";
+        } else if (res.status === 429) {
+          reason += " Your message has not been lost; try again when the limit resets.";
+        } else if (res.status >= 500) {
+          reason = "AIRA's AI service is temporarily unavailable. " + reason;
+        }
+        botRow.classList.add("error");
         bubble.textContent = reason;
-        messages.pop();
+        if (isCurrentChat()) messages.pop();
+        offerRetry();
         return;
       }
+      if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
       for (;;) {
         const { value, done } = await reader.read();
+        if (!isCurrentChat()) { try { await reader.cancel(); } catch (_) {} return; }
         if (done) break;
         answer += decoder.decode(value, { stream: true });
         bubble.innerHTML = format(answer);
         scrollDown(false);
       }
       answer += decoder.decode();
-      bubble.innerHTML = format(answer);
-      if (answer.startsWith("⚠")) { bubble.parentElement.classList.add("error"); messages.pop(); }
-      else messages.push({ role: "assistant", content: answer });
-    } catch (error) {
-      if (error.name === "AbortError") {
-        if (answer) { answer += " (stopped)"; bubble.innerHTML = format(answer); messages.push({ role: "assistant", content: answer }); }
-        else { bubble.parentElement.remove(); messages.pop(); }
+      if (!answer.trim()) {
+        botRow.classList.add("error");
+        bubble.textContent = "AIRA returned an empty answer. Please try again.";
+        if (isCurrentChat()) messages.pop();
+        offerRetry();
       } else {
-        bubble.parentElement.classList.add("error");
-        bubble.textContent = "Could not reach Aira. Check your internet and try again.";
-        messages.pop();
+        bubble.innerHTML = format(answer);
+        attachPublishAction(botRow, answer);
+        if (answer.startsWith("⚠")) {
+          botRow.classList.add("error");
+          if (isCurrentChat()) messages.pop();
+          offerRetry();
+        } else {
+          if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
+          taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
+          if (answer.includes("\n\n⚠ The answer was cut off:")) {
+            botRow.classList.add("error");
+            offerRetry();
+          }
+        }
+      }
+    } catch (error) {
+      if (!isCurrentChat()) return;
+      if (error.name === "AbortError") {
+        if (answer) {
+          answer += timedOut ? " (response timed out)" : " (stopped)";
+          bubble.innerHTML = format(answer);
+          if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
+          if (timedOut) {
+            botRow.classList.add("error");
+            offerRetry();
+          }
+        } else {
+          botRow.classList.add("error");
+          bubble.textContent = timedOut
+            ? "AIRA did not finish responding within 45 seconds."
+            : "Response stopped.";
+          if (isCurrentChat()) messages.pop();
+          if (timedOut) offerRetry();
+        }
+      } else {
+        botRow.classList.add("error");
+        if (answer.trim()) {
+          const partial = answer + "\n\n⚠ Connection interrupted. This is a partial response; retry to get a complete answer.";
+          bubble.innerHTML = format(partial);
+          messages.push({ role: "assistant", content: partial });
+        } else {
+          bubble.textContent = !navigator.onLine
+            ? "You appear to be offline. Your message is saved; reconnect and choose Try again."
+            : "The connection was interrupted before AIRA could respond. Your message is saved; choose Try again.";
+        }
+        offerRetry();
       }
     } finally {
-      setBusy(false); controller = null; saveLocal(); saveRemote(); input.focus(); notify();
+      if (requestTimer) clearTimeout(requestTimer);
+      if (isCurrentChat()) clearPendingRequest(requestChatId);
+      if (isCurrentChat()) window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
+      setBusy(false);
+      if (controller === requestController) controller = null;
+      if (isCurrentChat()) { saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify(); }
     }
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
@@ -272,10 +915,22 @@
 
   function newChat() {
     if (busy && controller) controller.abort();
-    chatId = newId(); chatProject = null; messages = []; clearPhoto(); saveLocal(); showAll(); closeDrawer(); input.focus(); notify();
+    chatId = newId(); chatProject = null; messages = []; input.value = ""; autosize(); clearDraft(); clearPendingRequest();
+    if (recoveryNotice) { recoveryNotice.hidden = true; recoveryNotice.textContent = ""; }
+    clearPhoto(); saveLocal(); showAll(); closeDrawer(); input.focus(); notify();
   }
   $("#newChat").addEventListener("click", newChat);
   $("#drawerNew").addEventListener("click", newChat);
+  $("#exportCurrentChat").addEventListener("click", () => {
+    if (!messages.length) { alert("There is no conversation to export yet."); return; }
+    const lines = messages.map((m) => (m.role === "user" ? "## You" : "## AIRA") + "\n\n" + m.content);
+    const content = "# AIRA conversation\n\nExported: " + new Date().toLocaleString() + "\n\n" + lines.join("\n\n---\n\n");
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = "aira-chat-" + new Date().toISOString().slice(0,10) + ".md";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  });
 
   // ---------- saved chats (logged-in only) ----------
   const drawer = $("#drawer"), scrim = $("#scrim"), chatList = $("#chatList"), drawerGuest = $("#drawerGuest");
@@ -284,6 +939,14 @@
   function openDrawer() { drawer.hidden = false; scrim.hidden = false; }
   function closeDrawer() { drawer.hidden = true; scrim.hidden = true; }
   $("#menuBtn").addEventListener("click", openDrawer);
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openDrawer();
+      const search = $("#chatSearch");
+      if (!search.hidden) window.setTimeout(() => search.focus(), 0);
+    }
+  });
   $("#drawerClose").addEventListener("click", closeDrawer);
   scrim.addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
@@ -300,15 +963,42 @@
       const open = document.createElement("button");
       open.className = "open"; open.type = "button"; open.dataset.id = c.id; open.textContent = c.title;
       open.addEventListener("click", () => openSaved(c.id));
+      const rename = document.createElement("button");
+      rename.className = "rename"; rename.type = "button"; rename.textContent = "✎";
+      rename.setAttribute("aria-label", "Rename chat: " + c.title); rename.title = "Rename chat";
+      rename.addEventListener("click", async () => {
+        const next = prompt("Rename this chat (up to 60 characters):", c.title);
+        if (next === null) return;
+        const title = next.trim();
+        if (!title || title.length > 60) { alert("Title must be between 1 and 60 characters."); return; }
+        rename.disabled = true;
+        const result = await api("/api/chats/" + c.id + "/title", "PATCH", { title });
+        rename.disabled = false;
+        if (!result.ok) { alert(result.data.error || "Could not rename this chat."); return; }
+        c.title = result.data.title; loadList();
+      });
+      const pin = document.createElement("button");
+      pin.className = "chat-pin"; pin.type = "button"; pin.textContent = c.pinned ? "★" : "☆";
+      pin.title = c.pinned ? "Unpin chat" : "Pin chat";
+      pin.addEventListener("click", async () => {
+        const r = await api("/api/chats/" + c.id + "/organize", "PATCH", { pinned: !c.pinned });
+        if (!r.ok) { alert(r.data.error || "Could not update pin."); return; }
+        c.pinned = !c.pinned; loadList();
+      });
       const del = document.createElement("button");
       del.className = "del"; del.type = "button"; del.textContent = "×"; del.setAttribute("aria-label", "Delete chat");
       del.addEventListener("click", () => removeSaved(c.id));
-      li.append(open, del); chatList.appendChild(li);
+      li.append(open, pin, rename, del); chatList.appendChild(li);
     });
     markCurrent();
     notify();
   }
   let searchTimer = null;
+  $("#chatSearch").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && e.target.value) {
+      e.preventDefault(); e.target.value = ""; chatFilter = null; drawList();
+    }
+  });
   $("#chatSearch").addEventListener("input", (e) => {
     clearTimeout(searchTimer);
     const q = e.target.value.trim();
@@ -339,6 +1029,8 @@
     const r = await api("/api/chats/" + id);
     if (!r.ok) { alert(r.data.error || "Could not open that chat."); return; }
     chatId = id; messages = r.data.messages; chatProject = r.data.project_id || null;
+    input.value = ""; autosize(); clearDraft(); clearPendingRequest();
+    if (recoveryNotice) { recoveryNotice.hidden = true; recoveryNotice.textContent = ""; }
     if ([...modeSel.options].some((o) => o.value === r.data.mode)) modeSel.value = r.data.mode;
     updatePlaceholder(); saveLocal(); showAll(); closeDrawer(); notify();
   }
@@ -389,7 +1081,8 @@
     notify();
     if (leftEl.textContent) leftText(email ? userPerDay : perDay);
   }
-  $("#accountBtn").addEventListener("click", () => {
+  $("#accountBtn").addEventListener("click", (event) => {
+    event.preventDefault();
     if (user) {
       $("#accountName").textContent = me.name || user.split("@")[0];
       $("#accountEmail").textContent = user;
@@ -400,7 +1093,7 @@
       $("#delLabel").textContent = usesPassword ? "To delete your account and all saved chats, type your password:" : "To delete your account and all saved data, type your email address:";
       $("#delPass").type = usesPassword ? "password" : "email"; $("#delPass").autocomplete = usesPassword ? "current-password" : "off";
       $("#accountStatus").textContent = ""; $("#delPass").value = ""; openDialog(accountDialog);
-    } else { setAuthMode(false); showAuthError(""); openDialog(authDialog); }
+    } else { window.location.assign("/login"); }
   });
   $("#authSwitch").addEventListener("click", () => setAuthMode(!signupMode));
   $("#authCancel").addEventListener("click", () => authDialog.close());
@@ -487,7 +1180,7 @@
     attachBtn.hidden = !features.image;
     if (local) { chatId = local.id; messages = local.messages; chatProject = local.project; }
     setUser(meRes.ok ? meRes.data.email : null, meRes.ok ? meRes.data : null);
-    updatePlaceholder(); showAll(); paintStars();
+    updatePlaceholder(); showAll(); restoreDraft(); restoreInterruptedNotice(); paintStars();
     if (user) loadList(); else drawList();
     input.focus();
     // Coming back from Google: show a friendly message if it failed, keep the chat if it worked.
@@ -501,7 +1194,7 @@
       }
     } catch (e) { /* storage may be blocked */ }
   }
-  if (location.protocol === "file:") $("#nofile").style.display = "block";
+  if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
     get state() {

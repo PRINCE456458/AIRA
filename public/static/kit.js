@@ -14,14 +14,25 @@
   const features = () => (app() && app().state ? app().state.features : {}) || {};
 
   async function call(path, method, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch(path, {
         method: method || "GET",
-        headers: body !== undefined ? { "Content-Type": "application/json" } : {},
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: controller.signal,
+        headers: { "Accept": "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
-      return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-    } catch (e) { return { ok: false, status: 0, data: { error: "No internet connection. Please try again." } }; }
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    } catch (e) {
+      const timedOut = e && e.name === "AbortError";
+      return { ok: false, status: timedOut ? 408 : 0, data: { error: timedOut ? "This request took too long. Please try again." : "Could not reach AIRA. Check your internet connection and try again." } };
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   // ---------- toast messages ----------
@@ -98,6 +109,7 @@
   function needLogin(root, what) {
     root.replaceChildren();
     const c = card(what, "You need a free account for this. Your work is saved to your account, so only you can see it.");
+    c.classList.add("login-gate");
     c.appendChild(button("Log in or sign up", "primary", () => document.querySelector("#accountBtn").click()));
     root.appendChild(c);
     return false;
@@ -122,7 +134,12 @@
   }
   async function makeFile(format, title, content) {
     try {
-      const res = await fetch("/api/make-file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format, title, content }) });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30000);
+      let res;
+      try {
+        res = await fetch("/api/make-file", { method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal, headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ format, title, content }) });
+      } finally { clearTimeout(timeout); }
       if (!res.ok) { const d = await res.json().catch(() => ({})); toast(d.error || "Could not make the file.", true); return; }
       const disp = res.headers.get("Content-Disposition") || "";
       const m = disp.match(/filename="([^"]+)"/);

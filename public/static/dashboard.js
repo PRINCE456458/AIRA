@@ -1,16 +1,27 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
+  // Restore the full AIRA tool navigation. Chat remains the central entry point,
+  // while every existing module stays directly accessible from the sidebar.
   const NAV = [
     [null, [["home", "Command Center", "i-home"], ["chat", "Aira Brain", "i-chat"], ["projects", "Projects", "i-folder"]]],
-    ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
-    ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
-    ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
-   ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
+    ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"], ["builder", "Website Builder", "i-plug"], ["repair", "Builder Lab", "i-cog"]]],
+    ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"], ["agents", "AI Agents", "i-brain"], ["life", "Life Solver", "i-star"]]],
+    ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"], ["team", "Team Workspace", "i-folder"]]],
+    ["Explore", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["knowledge", "Knowledge Universe", "i-brain"], ["simulab", "SIMULAB", "i-plug"], ["digitaltwin", "Digital Twin", "i-brain"], ["guardian", "AIRA Guardian", "i-cog"], ["sentinel", "AIRA Sentinel", "i-cog"]]],
+    ["Account", [["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
   ];
   const VIEWS = {};
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   const TOOL_INFO = {
+    knowledge: "Explore saved Library items and Memory as an interactive keyword graph.",
+    simulab: "Build and run interactive system simulations, compare scenarios, and export experiment data.",
+    digitaltwin: "Model real-world systems from CSV observations, test scenario assumptions, inspect trends and export reports.",
+    team: "Collaborate on shared project task boards with invited members.",
+    life: "Get practical, step-by-step help with everyday real-world problems.",
+    agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
+    builder: "Create, preview, edit and download a responsive website with AI.",
+    repair: "Diagnose errors, review code, run safe checks and prepare repair patches.",
     write: "Blogs, emails, captions, rewriting and grammar fixes.",
     image: "Turn a description into a picture.",
     voice: "Speak to type, or hear text read aloud.",
@@ -26,6 +37,7 @@
     toolbox: "Word counter, CGPA calculator, timer and more.",
     hologram: "Open AIRA as an interactive fullscreen 3D human hologram.",
     guardian: "Review browser security and privacy signals.",
+    sentinel: "Review selected source files for common security risks and get remediation guidance.",
     settings: "Your name, default mode and your data.",
     projects: "Group chats and give Aira standing instructions.",
     pro: "See your plan and limits.",
@@ -38,6 +50,7 @@
     coder: ["Coder", "Beginner-friendly code with simple explanations."],
     friend: ["Friend", "A warm, casual chat when you just want to talk."],
     builder: ["Website builder", "Describe a site, then preview or download it."],
+    repair: ["Builder Lab", "Debug code, inspect logs and prepare safe fixes."],
   };
 
   const el = (tag, cls, text) => {
@@ -135,7 +148,7 @@
     try {
     const m = location.hash.match(/^#\/(\w+)(?:\/([a-f0-9]{16}))?/) || [];
     const name = m[1];
-    const view = VIEWS[name] ? name : "home";
+    const view = VIEWS[name] ? name : "chat";
     current = view;
     document.body.classList.toggle("aira-hologram-active", view === "hologram");
     const mod = (window.AiraViews || {})[view];
@@ -203,12 +216,12 @@
     if (!usage) {
       text.textContent = "Not available right now";
       note.textContent = "Usage could not be loaded. Chat still works.";
-      bar.style.width = "0%";
+      window.AiraProgress(bar, 0);
       return;
     }
     text.textContent = usage.left + " of " + usage.limit + " messages left";
     const pct = Math.min(100, Math.round((usage.used / Math.max(usage.limit, 1)) * 100));
-    bar.style.width = pct + "%";
+    window.AiraProgress(bar, pct);
     $("#usageBarWrap").setAttribute("aria-valuenow", String(pct));
     note.textContent = usage.loggedIn ? "Logged-in accounts get a higher daily limit. It resets every day." : "Log in for a higher daily limit. It resets every day.";
   }

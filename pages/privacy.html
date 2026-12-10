@@ -3,38 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy - Aira</title>
+<meta name="theme-color" content="#09080f">
+<meta name="description" content="AIRA Privacy Policy explains what account and chat information is stored, how AI services process requests, and the controls available to you.">
+<title>Privacy Policy — AIRA</title>
 <link rel="stylesheet" href="/static/style.css">
+<style>
+:root{color-scheme:dark}
+body{background:radial-gradient(ellipse at 15% 0%,rgba(123,44,191,.16),transparent 38%),var(--bg)}
+.privacy-wrap{max-width:860px;margin:0 auto;padding:28px 18px 72px}
+.privacy-back{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:14px}
+.privacy-hero{margin:28px 0 24px;padding:26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,rgba(123,44,191,.2),rgba(20,10,40,.72))}
+.privacy-kicker{color:var(--accent2);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.privacy-hero h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:10px 0}
+.privacy-hero p{color:var(--muted);max-width:650px;margin:0}
+.privacy-updated{display:inline-block;margin-top:16px;color:var(--muted);font-size:12px}
+.privacy-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}
+.privacy-toc{position:sticky;top:18px;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.privacy-toc b{display:block;margin-bottom:8px;font-size:13px}
+.privacy-toc a{display:block;padding:6px 0;color:var(--muted);font-size:13px;text-decoration:none}
+.privacy-toc a:hover{color:var(--accent2)}
+.privacy-content section{padding:0 0 20px;margin:0 0 20px;border-bottom:1px solid var(--line);scroll-margin-top:18px}
+.privacy-content h2{font-size:19px;margin:0 0 8px}
+.privacy-content p,.privacy-content li{color:var(--muted);font-size:14px;line-height:1.75}
+.privacy-content ul{padding-left:20px}
+.privacy-content a{color:var(--accent2)}
+.privacy-note{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);font-size:13px}
+.privacy-footer{padding-top:18px;color:var(--muted);font-size:13px}
+@media(max-width:680px){.privacy-layout{grid-template-columns:1fr}.privacy-toc{position:static;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.privacy-toc b{grid-column:1/-1}.privacy-hero{padding:20px}}
+</style>
 </head>
 <body>
-<div class="page">
-  <p><a href="/">&larr; Back to Aira</a></p>
-  <h1>Privacy and terms</h1>
-  <p>Aira is a free AI assistant made by Prince Yadav. This page explains in simple words what happens to your information.</p>
+<main class="privacy-wrap">
+  <a class="privacy-back" href="/">← Back to AIRA</a>
+  <header class="privacy-hero">
+    <span class="privacy-kicker">AIRA · TRUST & TRANSPARENCY</span>
+    <h1>Privacy Policy</h1>
+    <p>This page explains what information AIRA handles, why it is used, which external services may receive it, and the controls currently available in your account.</p>
+    <span class="privacy-updated">Last updated: 8 December 2026</span>
+  </header>
 
-  <h2>Your chats</h2>
-  <p>If you do not log in, your chat is kept only in your own browser. Aira's server does not save it. Press <b>New</b> to erase it, or clear your browser data.</p>
-  <p>If you log in, your account details (see "Logging in with Google" below) and your saved chats are stored on Aira's server so you can open them again. You can delete your account and all saved chats yourself from the Account button..</p>
-  <p>When you send a message, it travels through Aira's server to an AI service that writes the answer. That AI service handles your text under its own rules. Please do not type passwords, bank details, ID numbers or other private information.</p>
+  <div class="privacy-layout">
+    <nav class="privacy-toc" aria-label="Privacy policy contents">
+      <b>On this page</b>
+      <a href="#information">Information handled</a>
+      <a href="#chats">Chats and files</a>
+      <a href="#ai-services">AI and search services</a>
+      <a href="#account">Account and sign-in</a>
+      <a href="#feedback">Feedback</a>
+      <a href="#security">Security and retention</a>
+      <a href="#controls">Your controls</a>
+      <a href="#children">Safe use</a>
+      <a href="#changes">Policy changes</a>
+      <a href="#contact">Contact</a>
+    </nav>
 
-  <h2>Logging in with Google</h2>
-  <p>You log in with your Google account. Google asks you to choose the account and sign in on Google's own page; Aira never sees your Google password. Google tells Aira your email address (which Google has verified), your name, your profile picture and a unique Google ID. Aira stores these, the date you joined and the time of your last login, so it can recognise your account and show your name. Your saved chats, projects, documents, tasks and other items are tied to that account and are private to you.</p>
-  <p>If you delete your account, this information and your saved items are erased. Feedback you sent keeps its message text, but your name, email and WhatsApp number are removed from it.</p>
+    <article class="privacy-content">
+      <section id="information">
+        <h2>1. Information AIRA handles</h2>
+        <p>Depending on how you use AIRA, information may include your account email, display name, profile picture and account identifier; saved chats; projects; documents; tasks; expenses; memories; settings; feedback; and basic service-usage information.</p>
+        <p>AIRA uses this information to provide the features you request, keep your account working, save items you choose to keep, apply your preferences, enforce usage limits and protect the service.</p>
+      </section>
 
-  <h2>Photos, web search and website builder</h2>
-  <p>A photo you attach is shrunk in your browser and sent to the AI service for that one question. It is not saved by Aira. When "Search web" is on, your message is sent to a web search service (DuckDuckGo) and the results are shown to the AI. Websites made in builder mode run in a locked sandbox; do not put private information in them.</p>
+      <section id="chats">
+        <h2>2. Chats, attachments and saved work</h2>
+        <ul>
+          <li><b>Without signing in:</b> chat history is kept in your browser on that device. Clearing browser storage or using the app's new-chat action can remove the active local conversation; it does not delete any separate account data.</li>
+          <li><b>When signed in:</b> chats you save and other account workspaces are stored on AIRA's server and associated with your account so you can access them later.</li>
+          <li><b>Photos:</b> an attached photo is processed for the request and sent to the configured AI service. AIRA's current app flow does not save the uploaded photo as a separate account file.</li>
+          <li><b>Documents and other saved items:</b> items you deliberately add to AIRA's account features may be stored with your account until you delete them or delete the account.</li>
+          <li><b>Shared Team Workspaces:</b> when you invite someone, workspace members can see that project's name, instructions, member display names and shared task details (titles, priorities, status, due dates and assignees). Saved chat conversations and their message contents are not shared by this feature. Invite links are single-use and expire after seven days.</li>
+          <li><b>Knowledge Universe:</b> the map is generated in your browser from your saved Library items and Memory. The inferred keyword connections are not stored as a separate profile.</li>
+          <li><b>Installable app:</b> AIRA may cache its app shell and static interface files on your device for offline launch. API requests and account data are not cached by the service worker; using account features still requires a connection.</li>
+        </ul>
+      </section>
 
-  <h2>Feedback</h2>
-  <p>When you are logged in and send feedback, the owner sees your message, star rating, the time, and automatically your Google name and verified email, so they know who wrote it. You can also add a WhatsApp number (with country code) if you want a reply there. This is optional, Google does not provide your number, and you never need to share one to log in or use Aira. A number is stored only if you type it and tick the consent box. If you are not logged in, the feedback is anonymous apart from any email you choose to type.</p>
+      <section id="ai-services">
+        <h2>3. AI and web search services</h2>
+        <p>When you send a message, AIRA's server forwards the relevant prompt and context to the AI provider configured for the app so it can generate a response. The provider processes that information under its own terms and privacy practices. AIRA does not control the provider's independent retention or processing rules.</p>
+        <p>When web search is available and you request or enable it, AIRA may send a search query to its configured web-search service (currently DuckDuckGo) and use returned results to prepare an answer.</p>
+        <p>Do not submit passwords, payment-card details, government ID numbers, private keys, or other highly sensitive information. Review the relevant third-party provider's privacy terms before sending information that you would not want that provider to process.</p>
+      </section>
 
-  <h2>Usage limits</h2>
-  <p>To keep Aira free, the number of messages per person per day is limited. To do this, your internet address is turned into a random code and used only to count messages. The address itself is not stored.</p>
+      <section id="account">
+        <h2>4. Account and sign-in</h2>
+        <p>AIRA supports account sign-in using the methods shown on the sign-in page. When Google sign-in is enabled and used, Google provides AIRA with basic profile information such as your email, name, profile picture and Google account identifier. AIRA does not receive your Google password.</p>
+        <p>AIRA uses account information to authenticate you, display your profile and associate saved work with the correct account. Session information is used to keep you signed in and to support sign-out and session revocation.</p>
+      </section>
 
-  <h2>AI can be wrong</h2>
-  <p>Aira is an AI. It can make mistakes, so check important facts. Do not use it for medical, legal or financial decisions.</p>
+      <section id="feedback">
+        <h2>5. Feedback and ratings</h2>
+        <p>If you submit feedback while signed in, the service may associate it with your account details so the owner can understand and respond to your report. If you choose to provide a WhatsApp number and explicitly consent, it may be used to contact you about that feedback. A phone number is not required to use AIRA.</p>
+        <p>The optional answer-rating learning setting is off by default. If enabled, AIRA uses aggregated thumbs-up/down totals by chat mode after at least three ratings. These rating records do not include message text, chat IDs or message positions, and are kept for up to 90 days.</p>
+        <p>If you delete your account, feedback text may be retained, but account-identifying fields are removed from the feedback record.</p>
+      </section>
 
-  <h2>Contact</h2>
-  <p>Use the Feedback button on the main page to ask a question or request that your feedback be removed.</p>
-</div>
+      <section id="security">
+        <h2>6. Security, usage limits and retention</h2>
+        <p>AIRA uses security measures such as protected account sessions, request checks, login-attempt limits and browser security headers. The exact protections enabled can depend on the deployment configuration. The Settings page may show the current server-reported security status.</p>
+        <p>To enforce usage limits and help prevent abuse, AIRA may derive a non-reversible or pseudonymous identifier from network information for counting requests. The service's usage counter is not intended to display your raw network address as a profile detail.</p>
+        <p>Account data is kept while needed to provide the service and until you delete it, subject to technical backups, security needs and any records that must be retained or anonymized. Local browser data may remain on your device until you clear it.</p>
+      </section>
+
+      <section id="controls">
+        <h2>7. Your privacy and data controls</h2>
+        <ul>
+          <li>Open <b>Settings → Profile</b> to update the display name supported by your account.</li>
+          <li>Open <b>Settings → Personalization</b> to control Memory use, response preferences and optional answer-rating learning.</li>
+          <li>Open <b>Settings → Data controls</b> to download the data made available by AIRA's export feature or start a new local chat.</li>
+          <li>Open <b>Settings → Security</b> to review reported protections and sign out all active devices.</li>
+          <li>Use the account window to log out or request account deletion. Account deletion removes saved account data; feedback text may remain after account identifiers are removed.</li>
+        </ul>
+        <p class="privacy-note">The controls listed here describe the features currently available in AIRA. They do not imply that AIRA offers controls—such as a complete provider-side deletion request, per-chat retention timer or export of every browser item—that are not shown in the app.</p>
+      </section>
+
+      <section id="children">
+        <h2>8. Safe use</h2>
+        <p>AIRA can produce inaccurate or incomplete information. Check important answers independently and do not rely on AIRA as a substitute for qualified professional advice. Avoid sharing private information that is not needed for your request.</p>
+      </section>
+
+      <section id="changes">
+        <h2>9. Changes to this policy</h2>
+        <p>This policy may be updated when AIRA's features, providers or data practices change. The date at the top indicates the latest revision. If a change materially affects how information is handled, the policy should be updated to explain it.</p>
+      </section>
+
+      <section id="contact">
+        <h2>10. Contact</h2>
+        <p>For a privacy question, data request or correction, use the Feedback option in AIRA and clearly describe what you need. Do not include passwords or secret credentials in your request.</p>
+      </section>
+    </article>
+  </div>
+  <footer class="privacy-footer">AIRA — Your Personal AI Workspace · Made by Prince Yadav</footer>
+</main>
 </body>
 </html>

@@ -1,0 +1,73 @@
+:root{--bg:#07050d;--card:#110c1f;--line:#2a1f4a;--p:#8b5cf6;--p2:#c026d3;--tx:#f1ecff;--mut:#a79bc9}*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:var(--bg);color:var(--tx);font-family:"Space Grotesk",system-ui,sans-serif;overflow-x:hidden}a{color:inherit;text-decoration:none}#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:18px 6vw;backdrop-filter:blur(10px);background:linear-gradient(#07050dcc,transparent)}.logo{font-weight:700;font-size:1.3rem;letter-spacing:.5px}.logo b,h1 span,h2 span{background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}nav a{color:var(--mut);margin-left:24px;font-size:.95rem}nav a:hover{color:var(--tx)}nav .nav-workspace{padding:9px 13px;border:1px solid var(--line);border-radius:10px;color:var(--tx)}section{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;padding:110px 6vw 60px}.copy{max-width:560px}.tag{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:99px;color:var(--mut);font-size:.8rem;margin-bottom:22px;background:#110c1f99}h1{font-size:clamp(2.4rem,6vw,4.6rem);line-height:1.04;margin-bottom:20px}h2{font-size:clamp(1.8rem,4vw,3rem);margin-bottom:14px}p.lead{color:var(--mut);font-size:1.1rem;line-height:1.6;margin-bottom:25px}.btn{display:inline-block;padding:14px 28px;border-radius:12px;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--p),var(--p2));box-shadow:0 0 30px #8b5cf655;transition:transform .2s}.btn:hover{transform:translateY(-2px)}.btn.ghost{background:none;border:1px solid var(--line);box-shadow:none;margin-left:12px;color:var(--tx)}#tools{align-items:flex-start;flex-direction:column;justify-content:center;gap:20px;padding-top:130px;padding-bottom:100px;background:linear-gradient(180deg,transparent,#07050d55)}.tool-group{width:100%;max-width:1120px}.tool-group>h3{font-size:1rem;color:#d8c8ff;margin:18px 0 12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{display:block;background:#110c1fd9;border:1px solid var(--line);border-radius:16px;padding:19px;min-height:145px;backdrop-filter:blur(8px);transition:border-color .2s,transform .2s}.card:hover{border-color:var(--p);transform:translateY(-4px)}.card i{font-style:normal;font-size:1.5rem}.card h3{margin:9px 0 6px;font-size:1.02rem}.card p{color:var(--mut);font-size:.87rem;line-height:1.5}#cta{justify-content:flex-start;min-height:70vh}footer{position:relative;z-index:2;text-align:center;padding:30px;color:var(--mut);font-size:.85rem;border-top:1px solid var(--line);background:var(--bg)}#load{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;transition:opacity .6s}#load.done{opacity:0;pointer-events:none}#load div{width:200px;height:4px;background:var(--line);border-radius:4px;overflow:hidden}#load div i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p),var(--p2));transition:width .2s}.hero-hint{position:absolute;bottom:24px;left:6vw;color:var(--mut);font-size:.7rem;letter-spacing:.15em}@media(max-width:950px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){section{padding-top:100px;align-items:flex-end}.copy{background:#07050dbb;padding:20px;border-radius:18px;backdrop-filter:blur(6px)}nav{padding:15px 18px}nav a{display:none}nav .nav-workspace{display:inline-block}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#tools{padding:100px 18px}.tool-group{width:100%}}@media(max-width:430px){.grid{grid-template-columns:1fr}.card{min-height:0}.btn{padding:13px 17px}.btn.ghost{margin-left:4px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+/* Keyboard and motion accessibility for the public landing page. */
+:where(a,button,[tabindex]):focus-visible{outline:2px solid #c4b5fd;outline-offset:4px;border-radius:8px}
+:where(#hero,#tools,#cta){scroll-margin-top:84px}
+@media(prefers-reduced-motion:reduce){.card:hover,.btn:hover{transform:none}#gl{display:none}}
+
+/* Keep the landing navigation useful on touch screens and keyboard accessible. */
+.skip-link{position:fixed;top:10px;left:10px;z-index:20;padding:10px 14px;border-radius:9px;background:#f1ecff;color:#07050d;font-weight:700;transform:translateY(-160%);transition:transform .18s}
+.skip-link:focus{transform:translateY(0)}
+nav span{display:flex;align-items:center;gap:8px}
+nav a{margin-left:0}
+@media(max-width:700px){nav span{gap:8px}nav a.nav-tools,nav a.nav-workspace{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;margin:0;font-size:.82rem;border:1px solid var(--line);border-radius:9px;background:#110c1fbb;color:var(--tx)}nav a.nav-cta{display:none}nav .logo{font-size:1.15rem}}
+
+/* Subtle scroll reveal; content remains visible when motion is reduced or JS is unavailable. */
+.reveal-on-scroll{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}
+#tools .tool-group:nth-of-type(2){transition-delay:.06s}#tools .tool-group:nth-of-type(3){transition-delay:.12s}
+@media(prefers-reduced-motion:reduce){.reveal-on-scroll,.reveal-on-scroll.is-visible{opacity:1;transform:none;transition:none}}
+
+/* Accessible page reading progress, kept above the fixed navigation. */
+.scroll-progress{position:fixed;z-index:8;top:0;left:0;width:100%;height:3px;background:#ffffff12;pointer-events:none}
+.scroll-progress span{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));transform:scaleX(0);transform-origin:left center;will-change:transform;box-shadow:0 0 12px #8b5cf688}
+@media(prefers-reduced-motion:reduce){.scroll-progress span{box-shadow:none}}
+
+/* Make the current landing section clear without changing the nav layout. */
+nav a[aria-current="location"]{color:#fff;text-shadow:0 0 16px #a78bfa88}
+nav a[aria-current="location"]::after{content:"";display:block;height:2px;margin-top:4px;border-radius:2px;background:linear-gradient(90deg,var(--p),var(--p2))}
+
+/* Keyboard clarity, comfortable return-to-top control and motion preferences. */
+:where(a,button):focus-visible{outline:2px solid #c4b5fd;outline-offset:4px;border-radius:8px}
+.back-to-top{position:fixed;right:22px;bottom:22px;z-index:7;width:44px;height:44px;border:1px solid #8b5cf688;border-radius:13px;background:#170f2bdc;color:#fff;font:700 1.35rem/1 "Space Grotesk",system-ui,sans-serif;box-shadow:0 8px 28px #0008;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility .2s}
+.back-to-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+.back-to-top:hover{background:linear-gradient(120deg,var(--p),var(--p2))}
+@media(max-width:700px){.back-to-top{right:15px;bottom:calc(15px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.back-to-top{transition:none}}
+
+
+/* Search and filter the public tool directory. */
+.tool-search{width:min(680px,88vw);margin:28px auto 12px;position:relative;z-index:2}.tool-search label{display:block;margin-bottom:8px;color:var(--tx);font-size:.9rem;font-weight:600}.tool-search input{width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--line);border-radius:13px;background:#110c1f;color:var(--tx);font:inherit;outline:none;box-shadow:0 8px 28px #0003}.tool-search input::placeholder{color:#897da9}.tool-search input:focus{border-color:var(--p);box-shadow:0 0 0 3px #8b5cf633}.tool-search p,.tool-search-empty{margin-top:9px;color:var(--mut);font-size:.82rem}.tool-search-empty{text-align:center;padding:24px}.tool-group[hidden],.card[hidden],.tool-search-empty[hidden]{display:none!important}
+@media(max-width:700px){.tool-search{width:100%;margin:22px auto 10px}.tool-search input{min-height:46px}}
+@media(prefers-reduced-motion:reduce){.tool-search input{scroll-behavior:auto}}
+
+
+/* Compact, accessible category filters for the tool directory. */
+.tool-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.tool-filter{border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:#110c1f;color:var(--mut);font:600 .82rem "Space Grotesk",system-ui,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}.tool-filter:hover,.tool-filter.active{border-color:var(--p);background:#8b5cf622;color:var(--tx)}.tool-filter:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}@media(max-width:430px){.tool-filters{gap:6px}.tool-filter{padding:8px 10px;font-size:.78rem}}@media(prefers-reduced-motion:reduce){.tool-filter{transition:none}}
+
+
+/* Small keyboard shortcut hint beneath the tool search results. */
+.tool-search-hint{margin-top:5px;color:#887da6;font-size:.75rem}.tool-search-hint kbd{display:inline-block;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#110c1f;color:var(--tx);font:600 .72rem ui-monospace,monospace}
+
+.tool-search-empty{display:flex;flex-direction:column;align-items:center;gap:13px}.tool-search-empty button{border:1px solid var(--p);border-radius:999px;padding:9px 15px;background:#8b5cf622;color:var(--tx);font:600 .82rem "Space Grotesk",system-ui,sans-serif;cursor:pointer}.tool-search-empty button:hover,.tool-search-empty button:focus-visible{background:#8b5cf644;outline:2px solid #c4b5fd;outline-offset:3px}
+
+.tool-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.35em;margin-left:7px;padding:1px 5px;border-radius:999px;background:#ffffff12;color:inherit;font-size:.72em;font-variant-numeric:tabular-nums}.tool-filter.active .tool-filter-count{background:#8b5cf644}
+
+
+/* Fast entry points for frequently used workspace tools. */
+.quick-launch{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:22px}.quick-launch span{width:100%;color:var(--mut);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}.quick-launch a{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#110c1fbb;color:#e9ddff;font-size:.82rem;transition:border-color .18s,background .18s}.quick-launch a:hover{border-color:var(--p);background:#8b5cf633}.quick-launch a:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}@media(max-width:700px){.quick-launch{gap:7px;margin-top:16px}.quick-launch a{padding:8px 10px;font-size:.78rem}}
+
+
+/* Goal-based entry points: guided paths through existing AIRA tools. */
+#paths{align-items:flex-start;flex-direction:column;justify-content:center;gap:24px;min-height:76vh;padding-top:120px;padding-bottom:100px;background:linear-gradient(180deg,#07050d22,#10091e88)}
+.workflow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:100%;max-width:1120px}
+.workflow-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:225px;padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#17102add,#0c0816ee);transition:transform .22s,border-color .22s,box-shadow .22s}
+.workflow-card:hover{transform:translateY(-5px);border-color:var(--p);box-shadow:0 18px 42px #0005,0 0 24px #8b5cf622}
+.workflow-icon{display:grid;place-items:center;width:46px;height:46px;margin-bottom:18px;border:1px solid #8b5cf655;border-radius:14px;background:#8b5cf622;font-size:1.45rem}
+.workflow-card h3{margin-bottom:8px;font-size:1.15rem}.workflow-card p{color:var(--mut);font-size:.9rem;line-height:1.55}
+.workflow-link{margin-top:auto;padding-top:20px;color:#d9c7ff;font-size:.83rem;font-weight:700}
+.workflow-card:focus-visible{outline:2px solid #c4b5fd;outline-offset:4px}
+@media(max-width:850px){.workflow-grid{grid-template-columns:1fr 1fr}.workflow-card:last-child{grid-column:1/-1}}
+@media(max-width:600px){#paths{min-height:auto;padding-top:95px;padding-bottom:75px;align-items:stretch}.workflow-grid{grid-template-columns:1fr}.workflow-card:last-child{grid-column:auto}.workflow-card{min-height:190px;padding:20px}}
+nav a.nav-paths{display:inline}
+@media(max-width:700px){nav a.nav-paths{display:none}}
+@media(prefers-reduced-motion:reduce){.workflow-card{transition:none}}

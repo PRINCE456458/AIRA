@@ -3,21 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aira - your free AI assistant</title>
-<meta name="description" content="Chat with Aira, a friendly free AI assistant. Ask anything, in English or Hinglish.">
-<meta property="og:title" content="Aira - your free AI assistant">
-<meta property="og:description" content="Chat with Aira, a friendly free AI assistant. Ask anything, in English or Hinglish.">
+<title>AIRA — Your Personal AI Workspace</title>
+<meta name="description" content="AIRA is your personal AI workspace for thinking, creating, learning and getting things done.">
+<meta property="og:title" content="AIRA — Your Personal AI Workspace">
+<meta property="og:description" content="Think, learn, create and get things done with your personal AI workspace.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="__ORIGIN__/">
 <meta property="og:image" content="__ORIGIN__/static/og.png">
+<meta property="og:site_name" content="AIRA AI">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#07030f">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cabin+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="twitter:title" content="AIRA — Your Personal AI Workspace">
+<meta name="twitter:description" content="Think, learn, create and get things done with your personal AI workspace.">
+<meta name="twitter:image" content="__ORIGIN__/static/og.png">
+<meta name="theme-color" content="#0b0911">
+<link rel="manifest" href="/static/site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=aira-chat-intelligence-removed-20261207">
+<link rel="stylesheet" href="/static/standalone-tools.css?v=aira-chat-finish-20261206">
+<link rel="stylesheet" href="/static/knowledge-universe.css?v=aira-knowledge-universe-20261208">
+<link rel="stylesheet" href="/static/desktop-install.css?v=aira-desktop-app-20261208">
+<link rel="stylesheet" href="/static/team-workspace.css?v=aira-team-workspace-20261208-2">
+<link rel="stylesheet" href="/static/simulab.css?v=aira-simulab-20261208">
+<link rel="stylesheet" href="/static/digital-twin.css?v=aira-digital-twin-20261209">
+<link rel="stylesheet" href="/static/sentinel.css?v=aira-sentinel-20261209">
+<link rel="stylesheet" href="/static/chat-first.css?v=aira-layout-recovery-20261210-1">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -25,6 +37,7 @@
 <aside id="drawer" class="drawer" aria-label="Saved chats" hidden>
   <div class="drawer-head"><strong>Your chats</strong><button id="drawerClose" class="ghost icon" type="button" aria-label="Close">&times;</button></div>
   <button id="drawerNew" class="primary wide" type="button" data-testid="new-chat-button">+ New chat</button>
+  <button id="exportCurrentChat" class="drawer-export" type="button">Export current chat ↓</button>
   <input id="chatSearch" class="chatsearch" type="search" placeholder="Search your chats..." maxlength="60" aria-label="Search your chats" data-testid="chat-history-search-input" hidden>
   <p id="drawerGuest" class="muted">Log in to save your chats online and open them on any device.</p>
   <ul id="chatList" class="chatlist"></ul>
@@ -60,6 +73,7 @@
       <img class="logoimg" src="/static/logo.svg" alt="" width="36" height="36">
       <div class="side-text"><strong>Aira AI</strong><span class="tag">Your Personal AI</span></div>
     </div>
+    <button id="newChat" class="aira-new-chat" type="button" data-testid="new-chat-button-top"><span aria-hidden="true">＋</span> New chat</button>
     <nav id="sideNav" class="side-nav" aria-label="Sections"></nav>
     <div class="side-foot">
       <button id="collapseBtn" class="ghost side-collapse" type="button" aria-label="Shrink or expand the menu"><svg class="ic"><use href="#i-chevrons"/></svg><span class="side-text">Shrink menu</span></button>
@@ -67,60 +81,419 @@
     </div>
   </aside>
 
-  <div class="main">
+  <main class="main">
     <header class="topbar">
       <button id="sideBtn" class="ghost icon sidebtn" type="button" aria-label="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
       <h1 id="viewTitle" class="view-title">Home</h1>
       <div class="actions">
+        <button id="openCommand" class="ghost command-open" type="button" aria-label="Open AIRA Command" title="Search all tools (Ctrl+K)">⌕ <span>Command</span> <kbd>Ctrl K</kbd></button>
         <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
         <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to light theme" data-testid="theme-toggle-button">☼</button>
-        <button id="accountBtn" class="ghost" type="button">Log in</button>
+        <a id="accountBtn" class="ghost" href="/login">Log in</a>
       </div>
     </header>
 
     <section id="view-home" class="view page-wrap command-home" hidden aria-label="AIRA Command Center">
   <div class="cc-topline">
-    <div><span class="cc-eyebrow">PERSONAL ARTIFICIAL INTELLIGENCE</span><h2 id="homeHello">Welcome to AIRA</h2><p>One intelligence. Seven connected modules. Your command center.</p></div>
+    <div><span class="cc-eyebrow">PERSONAL ARTIFICIAL INTELLIGENCE</span><h2 id="homeHello">Welcome to AIRA</h2><p>One place to think, learn, create and get things done.</p></div>
     <div class="cc-live"><i></i><span>CORE SYSTEM ONLINE</span><small> AIRA / 01</small></div>
   </div>
   <section class="cc-hero">
     <div class="cc-hero-copy">
       <span class="cc-kicker">YOUR AI COMMAND CENTER</span>
-      <h3>What shall we<br><em>work on today?</em></h3>
-      <p>Your personal AI system for thinking, seeing, remembering, speaking, creating and protecting.</p>
-      <div class="cc-hero-actions"><a class="cc-primary" href="#/chat">✦ Talk to AIRA</a><a class="cc-secondary" href="#/hologram">Open Avatar ↗</a></div>
+      <h3>Think, learn and create <em>with AIRA.</em></h3>
+      <p>Your personal AI workspace for everyday questions, study and projects.</p>
+      <div class="cc-hero-actions"><a class="cc-primary" href="#/chat">Try AIRA without logging in ↗</a><a class="cc-secondary" href="#cc-tools">Explore tools</a><button id="homeFeedback" class="cc-text-action" type="button">Feedback</button><a id="instaLink" class="cc-social-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Follow on Instagram ↗</a></div>
     </div>
     <div class="cc-core-art" aria-hidden="true"><div class="cc-core-ring ring-a"></div><div class="cc-core-ring ring-b"></div><div class="cc-core-orb"><span>A</span></div><div class="cc-core-caption">AIRA CORE <small>INTELLIGENCE ENGINE</small></div></div>
     <div class="cc-hero-foot"><span>● NEURAL INTERFACE ACTIVE</span><span>SECURE SESSION</span></div>
   </section>
+  <section class="cc-start-here" aria-label="Quick start suggestions">
+    <div class="cc-start-head"><div><span class="cc-eyebrow">START WITH A PROMPT</span><h3>What would you like to do?</h3><p>Choose a starting point. Your prompt will open in chat for you to review.</p></div></div>
+    <div class="cc-suggestions" id="homeSuggestions">
+      <button type="button" class="cc-suggestion" data-mode="study" data-home-prompt="Explain quantum computing in simple words with real-life examples. Start from basics and give one everyday example."><span class="cc-suggestion-kicker">STUDY</span><b>Explain a topic</b><small>Break a difficult idea into simple steps</small></button>
+      <button type="button" class="cc-suggestion" data-mode="coder" data-home-prompt="Write a beginner-friendly Python script to organize files by type. Explain each part and include safe error handling."><span class="cc-suggestion-kicker">CODING</span><b>Write clean code</b><small>Build a useful script with explanations</small></button>
+      <button type="button" class="cc-suggestion" data-mode="study" data-home-prompt="Help me extract key points, important terms, and action items from the document I share. Do not invent information."><span class="cc-suggestion-kicker">DOCUMENTS</span><b>Summarize a PDF or note</b><small>Find key points and action items</small></button>
+      <button type="button" class="cc-suggestion" data-mode="study" data-home-prompt="Create a realistic 7-day revision schedule with 3 focused hours per day. Include breaks and practice."><span class="cc-suggestion-kicker">PLANNING</span><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
+    </div>
+  </section>
   <div class="cc-section-head"><div><span class="cc-eyebrow">SYSTEM OVERVIEW</span><h3>Intelligence modules</h3></div><span class="cc-section-note">SELECT A MODULE TO LAUNCH</span></div>
-  <div class="cc-modules">
-    <a class="cc-module cc-module-featured" href="#/chat"><span class="cc-module-icon">✧</span><span class="cc-module-status">● ACTIVE</span><b>Aira Brain</b><p>Central AI reasoning, chat and problem solving.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/vision"><span class="cc-module-icon">◉</span><span class="cc-module-status">● READY</span><b>Aira Vision</b><p>Camera and visual understanding tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/memory"><span class="cc-module-icon">⌘</span><span class="cc-module-status">● READY</span><b>Aira Memory</b><p>Long-term notes that can inform your AI chats.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/voice"><span class="cc-module-icon">♫</span><span class="cc-module-status">● READY</span><b>Aira Voice</b><p>Speak to AIRA and hear spoken replies.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/write"><span class="cc-module-icon">⌁</span><span class="cc-module-status">● READY</span><b>Aira Studio</b><p>Writing, images, documents and research tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/guardian"><span class="cc-module-icon">⬡</span><span class="cc-module-status">● BROWSER CHECK</span><b>Aira Guardian</b><p>Browser privacy and permission checks.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
-    <a class="cc-module" href="#/hologram"><span class="cc-module-icon">◌</span><span class="cc-module-status">● READY</span><b>Aira Avatar</b><p>Interactive 3D holographic personality.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+  <div class="cc-modules" id="cc-tools">
+    <a class="cc-module cc-module-featured" href="#/chat"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-brain"/></svg></span><span class="cc-module-status">● ACTIVE</span><b>Aira Brain</b><p>Central AI reasoning, chat and problem solving.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/vision"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Vision</b><p>Camera and visual understanding tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/memory"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Memory</b><p>Long-term notes that can inform your AI chats.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/voice"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Voice</b><p>Speak to AIRA and hear spoken replies.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/write"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Studio</b><p>Writing, images, documents and research tools.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/guardian"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg></span><span class="cc-module-status">● BROWSER CHECK</span><b>Aira Guardian</b><p>Browser privacy and permission checks.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
+    <a class="cc-module" href="#/hologram"><span class="cc-module-icon"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span class="cc-module-status">● READY</span><b>Aira Avatar</b><p>Interactive 3D holographic personality.</p><span class="cc-launch">OPEN MODULE ↗</span></a>
   </div>
   <section class="cc-quick-launch">
     <div class="cc-section-head"><div><span class="cc-eyebrow">COMMAND DECK</span><h3>Quick launch</h3></div><span class="cc-section-note">YOUR MOST USED MODULES</span></div>
     <div class="cc-quick-grid">
-      <a href="#/chat"><span>✦</span><b>Talk to AIRA</b><small>Open the central brain</small></a>
-      <a href="#/vision"><span>◉</span><b>Open Vision</b><small>Understand a visual scene</small></a>
-      <a href="#/voice"><span>♫</span><b>Voice console</b><small>Speak or listen</small></a>
-      <a href="#/memory"><span>⌘</span><b>Memory vault</b><small>Manage saved knowledge</small></a>
-      <a href="#/write"><span>⌁</span><b>Open Studio</b><small>Create and write</small></a>
-      <a href="#/guardian"><span>⬡</span><b>Guardian scan</b><small>Review browser signals</small></a>
-      <a href="#/hologram"><span>◌</span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
+      <a href="#/chat"><span><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><b>Talk to AIRA</b><small>Open the central brain</small></a>
+      <a href="#/vision"><span><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span><b>Open Vision</b><small>Understand a visual scene</small></a>
+      <a href="#/voice"><span><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></span><b>Voice console</b><small>Speak or listen</small></a>
+      <a href="#/memory"><span><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><b>Memory vault</b><small>Manage saved knowledge</small></a>
+      <a href="#/write"><span><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><b>Open Studio</b><small>Create and write</small></a>
+      <a href="#/guardian"><span><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg></span><b>Guardian scan</b><small>Review browser signals</small></a>
+      <a href="#/hologram"><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><b>Avatar interface</b><small>Meet AIRA in 3D</small></a>
     </div>
   </section>
+  <details class="cc-workspace-details">
+    <summary><span>Personal workspaces</span><small>Open to access your trackers, studios and labs</small></summary>
+    <div class="cc-workspace-grid">
+  <section class="neural-arena" id="neuralArena" aria-label="AIRA Neural Arena daily challenge">
+    <div class="arena-top"><div><span class="cc-eyebrow">DAILY BRAIN QUEST</span><h3>Neural Arena <span>✦</span></h3><p>One quick challenge a day. Solve it, earn XP, and level up your thinking.</p></div><div class="arena-level"><small>YOUR LEVEL</small><b id="arenaLevel">1</b><span id="arenaXp">0 XP</span></div></div>
+    <div class="arena-stats"><div><small>DAILY RUN</small><b id="arenaProgress">0 / 3</b></div><div><small>TOTAL XP</small><b id="arenaTotal">0</b></div><div><small>BEST STREAK</small><b id="arenaStreak">0 days</b></div><div><small>RANK</small><b id="arenaRank">ROOKIE</b></div></div>
+    <div class="arena-card"><div class="arena-card-head"><span id="arenaCategory">LOGIC PUZZLE</span><span id="arenaQuestionNo">QUESTION 1 / 3</span></div><h4 id="arenaQuestion">Loading today's challenge…</h4><div class="arena-options" id="arenaOptions"></div><p class="arena-feedback" id="arenaFeedback" role="status" aria-live="polite">Choose your answer to reveal the explanation.</p><div class="arena-actions"><span id="arenaHint">Think it through — no rush.</span><button type="button" id="arenaNext" disabled>Check answer</button></div></div>
+    <div class="arena-bottom"><span>✧ New challenge every day</span><span>Progress saved on this device</span></div>
+  </section>
+  <section class="creator-room" id="creatorRoom" aria-label="AIRA Creator Room">
+    <div class="creator-room-head">
+      <div><span class="cc-eyebrow">YOUR PERSONAL DIGITAL SPACE</span><h3>Creator Room <span>✦</span></h3><p>Shape your own AIRA universe. Change the room, atmosphere and avatar — your setup stays on this device.</p></div>
+      <div class="creator-room-level"><small>YOUR IDENTITY</small><b id="roomRank">ROOKIE</b><span id="roomXp">LEVEL 1 · 0 XP</span></div>
+    </div>
+    <div class="room-stage" id="roomStage" data-theme="nebula" data-light="violet">
+      <div class="room-stars" aria-hidden="true"></div>
+      <div class="room-back-wall"></div><div class="room-side-wall"></div><div class="room-floor"></div>
+      <div class="room-window"><i></i><i></i><i></i></div>
+      <div class="room-shelf"><span></span><span></span><span></span></div>
+      <div class="room-desk"><div class="room-monitor"><div class="room-monitor-core">A</div><small>AIRA CORE · ONLINE</small></div><div class="room-desk-leg"></div></div>
+      <div class="room-avatar" id="roomAvatar" data-avatar="orb" aria-label="AIRA floating orb avatar"><div class="room-avatar-halo"></div><div class="room-avatar-body"><i class="room-avatar-eye eye-one"></i><i class="room-avatar-eye eye-two"></i><span class="room-avatar-mouth"></span></div><span class="room-avatar-name">AIRA</span></div>
+      <div class="room-floor-glow"></div>
+      <div class="room-stage-label"><span><i></i> PERSONAL SPACE ACTIVE</span><b id="roomSceneName">NEBULA STATION</b></div>
+      <div class="room-achievement" id="roomAchievement"><span>✦</span><div><b>NEURAL PROFILE</b><small id="roomAchievementText">Your journey starts here</small></div></div>
+    </div>
+    <div class="room-customizer">
+      <div class="room-control-group"><label>ENVIRONMENT</label><div class="room-choice-row" role="group" aria-label="Choose room environment"><button type="button" data-room="nebula" class="is-active" aria-pressed="true">Nebula</button><button type="button" data-room="cyber" aria-pressed="false">Cyber city</button><button type="button" data-room="zen" aria-pressed="false">Zen lab</button></div></div>
+      <div class="room-control-group"><label>AMBIENT LIGHT</label><div class="room-choice-row" role="group" aria-label="Choose ambient light"><button type="button" data-light="violet" class="is-active" aria-pressed="true">Violet</button><button type="button" data-light="cyan" aria-pressed="false">Cyan</button><button type="button" data-light="gold" aria-pressed="false">Solar</button></div></div>
+      <div class="room-control-group"><label>AVATAR FORM</label><div class="room-choice-row" role="group" aria-label="Choose avatar form"><button type="button" data-avatar="orb" class="is-active" aria-pressed="true">Core orb</button><button type="button" data-avatar="prism" aria-pressed="false">Prism</button><button type="button" data-avatar="pulse" aria-pressed="false">Pulse</button></div></div>
+    </div>
+    <div class="room-footer"><span id="roomStatus" role="status">Your room is saved locally on this device.</span><a href="#/hologram">Open full Avatar interface ↗</a></div>
+  </section>
+  <section class="achievement-vault" id="achievementVault" aria-label="AIRA Achievement Vault">
+    <div class="vault-head"><div><span class="cc-eyebrow">YOUR PROGRESS · YOUR MILESTONES</span><h3>Achievement Vault <span>✧</span></h3><p>Every small step counts. Unlock badges as you learn, focus and build consistent habits.</p></div><div class="vault-summary"><b id="vaultUnlocked">0 / 6</b><small>BADGES UNLOCKED</small></div></div>
+    <div class="vault-progress"><span id="vaultProgress"></span></div>
+    <div class="vault-grid" id="vaultGrid" aria-live="polite">
+      <article class="vault-badge"><span>✦</span><b>First Spark</b><small>Earn your first 25 XP</small></article>
+      <article class="vault-badge"><span>◇</span><b>Quick Learner</b><small>Reach 100 XP</small></article>
+      <article class="vault-badge"><span>✧</span><b>Strategic Mind</b><small>Reach 250 XP</small></article>
+      <article class="vault-badge"><span>◷</span><b>Focus Builder</b><small>Complete 3 focus sessions</small></article>
+      <article class="vault-badge"><span>⌁</span><b>Habit Starter</b><small>Log 5 habit check-ins</small></article>
+      <article class="vault-badge"><span>♛</span><b>Consistency</b><small>Build a 3-day learning streak</small></article>
+    </div>
+    <div class="vault-foot"><span id="vaultNext">Your next milestone is waiting.</span><button type="button" id="vaultRefresh">Refresh progress ↻</button></div>
+  </section>
+  <section class="ai-mission" id="aiMission" aria-label="AIRA AI Study Mission">
+    <div class="ai-mission-head"><div><span class="cc-eyebrow">PERSONALIZED AI LEARNING</span><h3>AI Study Mission</h3><p>Tell AIRA what you need to learn. It will build a clear, step-by-step mission in your Study Helper chat.</p></div><span class="ai-mission-chip">✦ AI POWERED</span></div>
+    <div class="ai-mission-grid">
+      <label>WHAT DO YOU WANT TO LEARN?<input id="missionTopic" maxlength="120" placeholder="e.g. Engineering Maths — Taylor series" autocomplete="off"></label>
+      <label>TIME AVAILABLE<select id="missionTime"><option value="30 minutes">30 minutes</option><option value="1 hour" selected>1 hour</option><option value="2 hours">2 hours</option><option value="3 days">3 days (spread across days)</option><option value="1 week">1 week</option></select></label>
+      <label>YOUR CURRENT LEVEL<select id="missionLevel"><option value="Beginner" selected>Beginner — start from basics</option><option value="Some basics">I know some basics</option><option value="Intermediate">Intermediate — need practice</option><option value="Revision">I know it — need revision</option></select></label>
+      <label>YOUR TARGET<select id="missionGoal"><option value="Understand the concepts clearly" selected>Understand the concepts</option><option value="Solve exam-style questions">Solve exam-style questions</option><option value="Prepare for a test">Prepare for a test</option><option value="Build practical skills">Build practical skills</option></select></label>
+    </div>
+    <div class="ai-mission-foot"><p id="missionStatus" role="status">AIRA will adapt the explanation, examples and practice to your level.</p><button type="button" id="missionLaunch">✦ Build my study mission <span>↗</span></button></div>
+  </section>
+
+
+
+  <section class="cyber-arena" id="cyberArena" aria-label="AIRA Cyber Defense Arena">
+    <div class="cyber-arena-head"><div><span class="cc-eyebrow">BLUE TEAM · DEFEND THE DIGITAL WORLD</span><h3>Cyber Defense Arena <span>⌬</span></h3><p>Lead a security response team through realistic, fictional incidents. Spot warning signs, choose safe defensive actions and protect the mission.</p></div><div class="cyber-arena-emblem"><b>盾</b><small>DEFENSE SIM</small></div></div>
+    <div class="cyber-arena-intro" id="cyberArenaIntro"><div><b>MISSION CONTROL IS WAITING</b><p>Four incident scenarios · Four decisions total · Learn the reasoning behind every choice.</p></div><button type="button" id="cyberArenaStart">Initialize defense ↗</button></div>
+    <div class="cyber-arena-game" id="cyberArenaGame" hidden>
+      <div class="cyber-arena-status"><span id="cyberArenaMission">INCIDENT 01 / 04</span><span id="cyberArenaThreat">THREAT LEVEL · ELEVATED</span><span id="cyberArenaScore">DEFENSE SCORE · 100</span></div>
+      <div class="cyber-arena-meter"><i id="cyberArenaMeter"></i></div>
+      <div class="cyber-arena-incident"><span id="cyberArenaCategory">IDENTITY SECURITY</span><h4 id="cyberArenaTitle">Unusual sign-in activity</h4><p id="cyberArenaStory"></p><div class="cyber-arena-evidence" id="cyberArenaEvidence"></div><div class="cyber-arena-options" id="cyberArenaOptions"></div><p class="cyber-arena-feedback" id="cyberArenaFeedback" role="status" aria-live="polite">Select the safest defensive response.</p><button type="button" id="cyberArenaNext" disabled>Confirm response ↗</button></div>
+    </div>
+    <div class="cyber-arena-result" id="cyberArenaResult" hidden><span class="cc-eyebrow">INCIDENT REVIEW COMPLETE</span><h4 id="cyberArenaRank">DEFENSE SPECIALIST</h4><p id="cyberArenaSummary"></p><div id="cyberArenaStats" class="cyber-arena-stats"></div><div class="cyber-arena-actions"><button type="button" id="cyberArenaDebrief">✦ Ask AIRA to explain my report</button><button type="button" id="cyberArenaAgain">↻ Run another drill</button></div><small id="cyberArenaStatus" role="status">This is a fictional defensive learning simulation. No real systems are accessed.</small></div>
+    <div class="cyber-arena-foot"><span>◈ DEFENSIVE SECURITY TRAINING</span><span>Fictional environment · No real targets or attack instructions</span></div>
+  </section>
+
+  <section class="future-sim" id="futureSimulator" aria-label="AIRA Future Simulator">
+    <div class="future-sim-head"><div><span class="cc-eyebrow">DECISIONS SHAPE THE OUTCOME</span><h3>Future Simulator <span>◈</span></h3><p>Enter a branching strategy simulation. Every decision changes your resources, reputation and final outcome.</p></div><div class="future-sim-mark"><span>SIM</span><b>01</b><small>LIVE SCENARIO</small></div></div>
+    <div class="future-sim-start" id="futureSimStart">
+      <label>CHOOSE YOUR SCENARIO<select id="futureSimScenario"><option value="startup">AI Startup: zero to launch</option><option value="creator">Tech Creator: build an audience</option><option value="hackathon">Hackathon: ship a winning prototype</option></select></label>
+      <div class="future-sim-brief" id="futureSimBrief">Build a useful AI product with limited time and resources. Balance speed, trust and product quality.</div>
+      <button type="button" id="futureSimBegin">▶ Start simulation</button>
+    </div>
+    <div class="future-sim-game" id="futureSimGame" hidden>
+      <div class="future-sim-hud"><div><small>MISSION PROGRESS</small><b id="futureSimRound">DECISION 1 / 4</b></div><div class="future-sim-bars"><span><small>💠 BUDGET</small><b id="futureSimBudget">70</b><i><em id="futureSimBudgetBar"></em></i></span><span><small>✦ TRUST</small><b id="futureSimTrust">50</b><i><em id="futureSimTrustBar"></em></i></span><span><small>⚡ MOMENTUM</small><b id="futureSimMomentum">50</b><i><em id="futureSimMomentumBar"></em></i></span></div></div>
+      <div class="future-sim-scene"><div class="future-sim-scene-top"><span id="futureSimPhase">PHASE 01 · THE FIRST MOVE</span><span id="futureSimDifficulty">STRATEGY MODE</span></div><h4 id="futureSimTitle">Your first decision</h4><p id="futureSimStory"></p><div class="future-sim-choices" id="futureSimChoices"></div><p class="future-sim-feedback" id="futureSimFeedback" role="status" aria-live="polite">Choose carefully. There is no perfect path — only trade-offs.</p><button type="button" id="futureSimNext" disabled>Lock decision & continue ↗</button></div>
+    </div>
+    <div class="future-sim-result" id="futureSimResult" hidden><div class="future-sim-result-top"><span>SIMULATION COMPLETE</span><b id="futureSimRank">STRATEGIST</b></div><h4 id="futureSimOutcome">Your future, built by your choices.</h4><p id="futureSimSummary"></p><div class="future-sim-final-stats" id="futureSimFinalStats"></div><div class="future-sim-actions"><button type="button" id="futureSimDebrief">✦ Ask AIRA to analyse my run</button><button type="button" id="futureSimReplay">↻ Run another simulation</button></div><p id="futureSimStatus" role="status">Your simulation stays in this browser unless you choose to send the debrief to AIRA.</p></div>
+    <div class="future-sim-foot"><span>✧ Interactive decision engine</span><span>Progress is temporary until you finish · No real money or accounts involved</span></div>
+  </section>
+
+  <section class="interview-gym" id="interviewGym" aria-label="AIRA Interview Gym">
+    <div class="interview-head"><div><span class="cc-eyebrow">CAREER READINESS · PRACTICE MODE</span><h3>Interview Gym <span>◉</span></h3><p>Practise realistic interview questions with AIRA. Answer one at a time and get clear, supportive feedback.</p></div><div class="interview-mark">IG<span>✦</span></div></div>
+    <div class="interview-grid">
+      <label>ROLE / TARGET<input id="interviewRole" maxlength="100" placeholder="e.g. AI/ML student internship"></label>
+      <label>INTERVIEW TYPE<select id="interviewType"><option value="Mixed HR and technical">Mixed HR + technical</option><option value="HR and personal introduction">HR / personal introduction</option><option value="Technical fundamentals">Technical fundamentals</option><option value="Project discussion">Project discussion</option><option value="Behavioural and teamwork">Behavioural / teamwork</option></select></label>
+      <label>DIFFICULTY<select id="interviewLevel"><option value="Beginner-friendly">Beginner-friendly</option><option value="Intermediate">Intermediate</option><option value="Challenging">Challenging</option></select></label>
+      <label>QUESTION COUNT<select id="interviewCount"><option value="5">5 questions · quick practice</option><option value="10" selected>10 questions · full session</option><option value="15">15 questions · deep practice</option></select></label>
+    </div>
+    <label class="interview-extra">OPTIONAL CONTEXT<textarea id="interviewContext" rows="2" maxlength="500" placeholder="Add your skills, project, course or job description..."></textarea></label>
+    <div class="interview-foot"><p id="interviewStatus" role="status">AIRA will act as an interviewer, ask one question at a time and review your answers.</p><button type="button" id="interviewStart">✦ Start mock interview ↗</button></div>
+  </section>
+  <section class="prompt-forge" id="promptForge" aria-label="AIRA Prompt Forge">
+    <div class="forge-head"><div><span class="cc-eyebrow">THINK BETTER · BUILD BETTER</span><h3>Prompt Forge <span>✧</span></h3><p>Turn a rough idea into a clear, detailed prompt — then send it straight to AIRA.</p></div><div class="forge-mark">P<span>F</span></div></div>
+    <div class="forge-presets" role="group" aria-label="Prompt templates">
+      <button type="button" class="is-active" data-forge-template="general" aria-pressed="true">✦ General</button>
+      <button type="button" data-forge-template="study" aria-pressed="false">▤ Study</button>
+      <button type="button" data-forge-template="coding" aria-pressed="false">⌘ Coding</button>
+      <button type="button" data-forge-template="research" aria-pressed="false">⌕ Research</button>
+      <button type="button" data-forge-template="creative" aria-pressed="false">✧ Creative</button>
+    </div>
+    <div class="forge-layout">
+      <div class="forge-inputs">
+        <label>WHAT DO YOU WANT AIRA TO DO?<textarea id="forgeTask" rows="3" maxlength="700" placeholder="e.g. Explain how neural networks learn, with a simple real-world example"></textarea></label>
+        <label>ADD CONTEXT <span>OPTIONAL</span><textarea id="forgeContext" rows="2" maxlength="500" placeholder="Your level, project details, constraints, or what you have tried…"></textarea></label>
+        <div class="forge-selects">
+          <label>DETAIL LEVEL<select id="forgeDepth"><option value="Concise">Concise</option><option value="Balanced" selected>Balanced</option><option value="Detailed">Detailed</option></select></label>
+          <label>OUTPUT FORMAT<select id="forgeFormat"><option value="Clear sections and bullet points" selected>Structured notes</option><option value="Step-by-step numbered instructions">Step by step</option><option value="A comparison table where useful">Comparison table</option><option value="Examples followed by practice questions">Examples + practice</option><option value="A polished final draft">Polished draft</option></select></label>
+        </div>
+        <button type="button" id="forgeGenerate" class="forge-generate">✦ Forge my prompt <span>↗</span></button>
+      </div>
+      <div class="forge-output-wrap"><div class="forge-output-head"><span>YOUR READY-TO-USE PROMPT</span><small id="forgeWordCount">0 WORDS</small></div><textarea id="forgeOutput" rows="12" readonly placeholder="Your improved prompt will appear here…"></textarea><div class="forge-output-actions"><button type="button" id="forgeCopy" disabled>Copy prompt</button><button type="button" id="forgeSend" disabled>Send to AIRA ↗</button></div></div>
+    </div>
+    <p class="forge-status" id="forgeStatus" role="status" aria-live="polite">Choose a template, describe your idea, and forge a stronger prompt. Nothing is sent until you press Send to AIRA.</p>
+  </section>
+  <section class="snippet-vault" id="snippetVault" aria-label="AIRA Snippet Vault">
+    <div class="snippet-head"><div><span class="cc-eyebrow">YOUR PERSONAL KNOWLEDGE SHELF</span><h3>Snippet Vault <span>⌘</span></h3><p>Keep useful prompts, code, notes and ideas ready to reuse. Saved on this device.</p></div><div class="snippet-count"><b id="snippetCount">0</b><small>SAVED ITEMS</small></div></div>
+    <div class="snippet-compose">
+      <div class="snippet-compose-top"><label for="snippetTitle">TITLE</label><input id="snippetTitle" maxlength="90" placeholder="e.g. Python list comprehension prompt"></div>
+      <div class="snippet-compose-grid"><label for="snippetCategory">CATEGORY<select id="snippetCategory"><option value="Prompt">Prompt</option><option value="Code">Code</option><option value="Note">Note</option><option value="Idea">Idea</option><option value="Other">Other</option></select></label><label for="snippetBody">CONTENT<textarea id="snippetBody" rows="3" maxlength="8000" placeholder="Paste or write something worth keeping…"></textarea></label></div>
+      <div class="snippet-compose-foot"><small id="snippetStatus" role="status" aria-live="polite">Private to this browser. Avoid saving passwords or sensitive information.</small><button type="button" id="snippetSave">＋ Save to vault</button></div>
+    </div>
+    <div class="snippet-toolbar"><label class="snippet-search">⌕ <input id="snippetSearch" type="search" placeholder="Search your saved items…" autocomplete="off"></label><div class="snippet-filters" role="group" aria-label="Filter saved items"><button type="button" class="is-active" data-snippet-filter="All" aria-pressed="true">All</button><button type="button" data-snippet-filter="Prompt" aria-pressed="false">Prompts</button><button type="button" data-snippet-filter="Code" aria-pressed="false">Code</button><button type="button" data-snippet-filter="Note" aria-pressed="false">Notes</button><button type="button" data-snippet-filter="Idea" aria-pressed="false">Ideas</button></div></div>
+    <div class="snippet-list" id="snippetList" aria-live="polite"><div class="snippet-empty">Your vault is ready. Save your first useful snippet above.</div></div>
+    <div class="snippet-bottom"><span id="snippetSummary">Your saved items stay in this browser.</span><button type="button" id="snippetExport" disabled>Export vault ↗</button></div>
+  </section>
+  <section class="learning-analytics" id="learningAnalytics" aria-label="AIRA Learning Analytics">
+    <div class="analytics-head"><div><span class="cc-eyebrow">YOUR JOURNEY, MADE VISIBLE</span><h3>Learning Analytics <span>◈</span></h3><p>A private snapshot of your learning, focus and consistency — based on activity saved by your AIRA tools.</p></div><button type="button" id="analyticsRefresh">↻ Refresh</button></div>
+    <div class="analytics-stats">
+      <article><small>NEURAL XP</small><b id="analyticsXp">0</b><span>All-time points</span></article>
+      <article><small>FOCUS SESSIONS</small><b id="analyticsFocus">0</b><span>Recorded on this device</span></article>
+      <article><small>HABIT CHECK-INS</small><b id="analyticsHabits">0</b><span>Saved completions</span></article>
+      <article><small>ACTIVE STREAK</small><b id="analyticsStreak">0 days</b><span>Neural Arena streak</span></article>
+    </div>
+    <div class="analytics-panels">
+      <div class="analytics-panel"><div class="analytics-panel-head"><div><span class="cc-eyebrow">LAST 7 DAYS</span><h4>Focus activity</h4></div><span id="analyticsFocusTotal">0 SESSIONS</span></div><div class="analytics-bars" id="analyticsFocusBars" aria-label="Focus sessions in the last seven days"></div></div>
+      <div class="analytics-panel"><div class="analytics-panel-head"><div><span class="cc-eyebrow">YOUR ROUTINES</span><h4>Habit check-ins</h4></div><span id="analyticsHabitRate">0%</span></div><div class="analytics-meter"><i id="analyticsHabitMeter"></i></div><p id="analyticsHabitNote">Complete a habit check-in to start tracking.</p><div class="analytics-insight" id="analyticsInsight">Your progress is built one small step at a time.</div></div>
+    </div>
+    <div class="analytics-foot"><small id="analyticsStatus" role="status">This summary reads local AIRA activity; it does not change your saved progress.</small><button type="button" id="analyticsExport">Export progress report ↗</button></div>
+  </section>
+  <section class="goal-orbit" id="goalOrbit" aria-label="AIRA Goal Orbit">
+    <div class="goal-orbit-head"><div><span class="cc-eyebrow">TURN PLANS INTO PROGRESS</span><h3>Goal Orbit <span>◎</span></h3><p>Set meaningful goals, break them into milestones and track progress at your own pace.</p></div><div class="goal-orbit-total"><b id="goalOrbitCount">0</b><small>ACTIVE GOALS</small></div></div>
+    <form id="goalOrbitForm" class="goal-orbit-form">
+      <label>GOAL NAME<input id="goalOrbitName" maxlength="100" required placeholder="e.g. Build and publish my first AI app"></label>
+      <div class="goal-orbit-form-row"><label>WHY IT MATTERS<input id="goalOrbitWhy" maxlength="180" placeholder="What will this help you achieve?"></label><label>TARGET DATE<input id="goalOrbitDate" type="date"></label></div>
+      <button type="submit">＋ Create goal</button>
+    </form>
+    <div class="goal-orbit-toolbar"><span id="goalOrbitSummary">Your goals are saved on this device.</span><button type="button" id="goalOrbitExport" disabled>Export goals ↗</button></div>
+    <div class="goal-orbit-list" id="goalOrbitList" aria-live="polite"><div class="goal-orbit-empty">Your next milestone starts with one goal.</div></div>
+    <p class="goal-orbit-note" id="goalOrbitStatus" role="status">Private local tracker. No goals are sent to AIRA or uploaded to a server.</p>
+  </section>
+  <section class="workspace-os" id="workspaceOS" aria-label="AIRA workspace overview">
+    <div class="workspace-os-head">
+      <div><span class="cc-eyebrow">CONNECTED WORKSPACE</span><h3>Your work, in one place</h3><p>Projects, tasks and study plans — a live overview of your AIRA workspace.</p></div>
+      <button type="button" class="workspace-refresh" id="workspaceRefresh">↻ Refresh</button>
+    </div>
+    <div class="workspace-os-grid">
+      <article class="workspace-stat"><span class="workspace-stat-icon">▤</span><span class="workspace-stat-label">PROJECTS</span><b id="osProjects">—</b><small id="osProjectsNote">Your focused spaces</small><a href="#/projects">Open projects ↗</a></article>
+      <article class="workspace-stat"><span class="workspace-stat-icon">✓</span><span class="workspace-stat-label">OPEN TASKS</span><b id="osTasks">—</b><small id="osTasksNote">Things on your list</small><a href="#/tasks">Manage tasks ↗</a></article>
+      <article class="workspace-stat"><span class="workspace-stat-icon">◷</span><span class="workspace-stat-label">OVERDUE</span><b id="osOverdue">—</b><small id="osOverdueNote">Tasks needing attention</small><a href="#/tasks">Review tasks ↗</a></article>
+      <article class="workspace-stat"><span class="workspace-stat-icon">▦</span><span class="workspace-stat-label">STUDY PLANS</span><b id="osPlans">—</b><small id="osPlansNote">Plans tracked in Tasks</small><a href="#/planner">Open planner ↗</a></article>
+    </div>
+    <div class="workspace-os-bottom">
+      <div class="workspace-focus"><div class="workspace-focus-head"><div><span class="cc-eyebrow">NEXT ACTIONS</span><h4>What needs your attention</h4></div><span class="workspace-live-dot">LIVE DATA</span></div><div id="osNextActions" class="workspace-actions"><p>Loading your workspace…</p></div></div>
+      <div class="workspace-shortcuts"><span class="cc-eyebrow">CREATE & ORGANISE</span><h4>Move an idea forward</h4><a href="#/projects">＋ New project <span>Group related work</span></a><a href="#/tasks">＋ Add a task <span>Capture your next action</span></a><a href="#/planner">✦ Build a study plan <span>Turn a goal into steps</span></a><a href="#/agents">◈ Launch an AI agent <span>Delegate a focused task</span></a></div>
+    </div>
+    <p id="workspaceOSStatus" class="workspace-os-status" role="status"></p>
+  </section>
+  <section class="focus-studio" id="focusStudio" aria-label="AIRA Focus Studio">
+    <div class="focus-studio-head">
+      <div><span class="cc-eyebrow">DEEP WORK MODE</span><h3>Focus Studio</h3><p>Choose a sprint, focus on one task, and build a steady study rhythm.</p></div>
+      <span class="focus-session-count" id="focusSessions">0 SESSIONS TODAY</span>
+    </div>
+    <div class="focus-studio-body">
+      <div class="focus-clock-wrap">
+        <div class="focus-clock" id="focusClock" role="timer" aria-live="off"><span id="focusTime">25:00</span><small id="focusPhase">FOCUS SPRINT</small></div>
+        <div class="focus-controls"><button type="button" class="focus-start" id="focusStart">Start focus</button><button type="button" class="focus-reset" id="focusReset">Reset</button></div>
+      </div>
+      <div class="focus-options">
+        <span class="focus-label">SPRINT LENGTH</span>
+        <div class="focus-presets" role="group" aria-label="Choose focus duration"><button type="button" data-minutes="25" class="is-selected" aria-pressed="true">25 min</button><button type="button" data-minutes="50" aria-pressed="false">50 min</button></div>
+        <span class="focus-label">YOUR FOCUS INTENTION</span>
+        <input id="focusIntention" type="text" maxlength="90" placeholder="e.g. Complete Engineering Maths practice" aria-label="Focus intention">
+        <p id="focusHint">One task. One sprint. No pressure to be perfect.</p>
+        <div class="focus-progress"><span id="focusProgress"></span></div>
+        <small class="focus-note">After a completed sprint, take a short screen break.</small>
+      </div>
+    </div>
+  </section>
+  <section class="decision-lab" id="decisionLab" aria-label="AIRA Decision Lab">
+    <div class="decision-head"><div><span class="cc-eyebrow">THINK CLEARLY</span><h3>Decision Lab</h3><p>Compare two choices using the things that matter most to you.</p></div><span class="decision-chip">PRIVATE · LOCAL</span></div>
+    <div class="decision-names"><label>OPTION A<input id="decisionNameA" maxlength="50" value="Option A"></label><label>OPTION B<input id="decisionNameB" maxlength="50" value="Option B"></label></div>
+    <div class="decision-table-wrap"><div class="decision-table">
+      <div class="decision-row decision-table-labels"><span>CRITERION</span><span>IMPORTANCE</span><span id="decisionLabelA">OPTION A</span><span id="decisionLabelB">OPTION B</span></div>
+      <div class="decision-row"><label><input class="decision-criterion" maxlength="40" value="Learning / growth" aria-label="Criterion one"></label><label><input type="number" min="1" max="5" value="5" class="decision-weight" aria-label="Importance from 1 to 5"></label><label><input type="number" min="1" max="5" value="4" class="decision-a" aria-label="Option A score from 1 to 5"></label><label><input type="number" min="1" max="5" value="3" class="decision-b" aria-label="Option B score from 1 to 5"></label></div>
+      <div class="decision-row"><label><input class="decision-criterion" maxlength="40" value="Time / effort" aria-label="Criterion two"></label><label><input type="number" min="1" max="5" value="3" class="decision-weight" aria-label="Importance from 1 to 5"></label><label><input type="number" min="1" max="5" value="3" class="decision-a" aria-label="Option A score from 1 to 5"></label><label><input type="number" min="1" max="5" value="4" class="decision-b" aria-label="Option B score from 1 to 5"></label></div>
+      <div class="decision-row"><label><input class="decision-criterion" maxlength="40" value="Long-term value" aria-label="Criterion three"></label><label><input type="number" min="1" max="5" value="5" class="decision-weight" aria-label="Importance from 1 to 5"></label><label><input type="number" min="1" max="5" value="4" class="decision-a" aria-label="Option A score from 1 to 5"></label><label><input type="number" min="1" max="5" value="3" class="decision-b" aria-label="Option B score from 1 to 5"></label></div>
+    </div></div>
+    <div class="decision-foot"><small>Rate importance and each option from 1 (low) to 5 (high).</small><div><button type="button" class="decision-reset" id="decisionReset">Reset</button><button type="button" class="decision-compare" id="decisionCompare">Compare options</button></div></div>
+    <div class="decision-result" id="decisionResult" role="status" aria-live="polite"><span>YOUR COMPARISON</span><p>Fill in your criteria, then compare both options. The scores are a guide — your judgement still matters.</p></div>
+  </section>
+  
+  <section class="daily-brief" id="dailyBrief" aria-label="AIRA Daily Brief">
+    <div class="daily-brief-head"><div><span class="cc-eyebrow">YOUR DAY, WITH INTENTION</span><h3>Daily Brief</h3><p>Set three priorities, track progress, and close the day with a quick reflection.</p></div><div class="daily-date" id="dailyBriefDate">TODAY</div></div>
+    <div class="daily-brief-progress"><div><span id="dailyProgressLabel">0 of 3 completed</span><b id="dailyProgressPercent">0%</b></div><span class="daily-progress-track"><i id="dailyProgressBar"></i></span></div>
+    <div class="daily-priorities">
+      <label class="daily-priority"><input type="checkbox" class="daily-done" aria-label="Mark priority one complete"><span class="daily-priority-number">01</span><input class="daily-task" maxlength="100" type="text" placeholder="Your most important task…"></label>
+      <label class="daily-priority"><input type="checkbox" class="daily-done" aria-label="Mark priority two complete"><span class="daily-priority-number">02</span><input class="daily-task" maxlength="100" type="text" placeholder="Second priority…"></label>
+      <label class="daily-priority"><input type="checkbox" class="daily-done" aria-label="Mark priority three complete"><span class="daily-priority-number">03</span><input class="daily-task" maxlength="100" type="text" placeholder="One more meaningful step…"></label>
+    </div>
+    <label class="daily-reflection-label" for="dailyReflection">END-OF-DAY REFLECTION <span>OPTIONAL</span></label>
+    <textarea id="dailyReflection" maxlength="500" rows="2" placeholder="What went well today? What will you improve tomorrow?"></textarea>
+    <div class="daily-brief-foot"><small id="dailyBriefStatus" role="status" aria-live="polite">Your brief saves automatically on this device.</small><div><button type="button" id="dailyBriefReset">New day / Clear</button><button type="button" id="dailyBriefExport">Export brief</button></div></div>
+  </section>
+
+  
+  <section class="habit-tracker" id="habitTracker" aria-label="AIRA Habit Tracker">
+    <div class="habit-head"><div><span class="cc-eyebrow">SMALL STEPS, CONSISTENTLY</span><h3>Habit Tracker</h3><p>Build routines with simple daily check-ins. Your progress stays on this device.</p></div><span class="habit-today" id="habitToday">TODAY</span></div>
+    <div class="habit-summary"><div><b id="habitDoneCount">0</b><span>DONE TODAY</span></div><div><b id="habitStreakCount">0</b><span>ACTIVE STREAKS</span></div><div><b id="habitWeekRate">0%</b><span>7-DAY COMPLETION</span></div></div>
+    <div class="habit-list" id="habitList" aria-live="polite"></div>
+    <form class="habit-add" id="habitAddForm"><input id="habitNewName" type="text" maxlength="48" placeholder="Add a habit (e.g. Practice coding)" aria-label="New habit name" required><button type="submit">＋ Add habit</button></form>
+    <div class="habit-foot"><small id="habitStatus" role="status" aria-live="polite">Check in when you complete a habit. No pressure to keep a perfect streak.</small><button type="button" id="habitReset">Reset tracker</button></div>
+  </section>
+
+
+  <section class="aira-workbench" id="airaWorkbench" aria-label="AIRA Workbench">
+    <div class="aw-head"><div><span class="cc-eyebrow">BUILD · ORGANISE · SHIP</span><h3>AIRA Workbench <span>✦</span></h3><p>Your project operating space: organise work, track execution and turn product ideas into structured plans.</p></div><div class="aw-live"><i></i> LOCAL WORKSPACE</div></div>
+    <div class="aw-tabs" role="tablist" aria-label="Workbench tools">
+      <button type="button" class="aw-tab is-active" data-aw-tab="projects" role="tab" aria-selected="true">◈ Projects & Tasks</button>
+      <button type="button" class="aw-tab" data-aw-tab="blueprint" role="tab" aria-selected="false">✦ Product Blueprint</button>
+    </div>
+    <div class="aw-pane" id="awProjectsPane">
+      <div class="aw-overview"><div><small>ACTIVE PROJECT</small><b id="awActiveName">No project selected</b><span id="awActiveGoal">Create a project to get started</span></div><div><small>OPEN TASKS</small><b id="awOpenCount">0</b></div><div><small>COMPLETED</small><b id="awDoneCount">0</b></div><button type="button" id="awExport" class="aw-quiet">Export workspace ↗</button></div>
+      <div class="aw-layout">
+        <aside class="aw-projects"><div class="aw-subhead"><b>YOUR PROJECTS</b><span id="awProjectCount">0</span></div><form id="awProjectForm" class="aw-project-form"><input id="awProjectName" maxlength="70" required placeholder="Project name" aria-label="Project name"><textarea id="awProjectGoal" rows="2" maxlength="400" placeholder="What are you building?" aria-label="Project goal"></textarea><button type="submit">＋ Create project</button></form><div id="awProjectList" class="aw-project-list"></div></aside>
+        <div class="aw-board-wrap"><div class="aw-board-head"><div><span class="cc-eyebrow">EXECUTION BOARD</span><h4>Task pipeline</h4></div><span id="awTaskCount">0 TASKS</span></div>
+          <form id="awTaskForm" class="aw-task-form"><input id="awTaskName" maxlength="120" required placeholder="Add a task to this project…" aria-label="New task"><select id="awTaskPriority" aria-label="Task priority"><option value="Normal">Normal</option><option value="High">High</option><option value="Critical">Critical</option></select><button type="submit">Add task</button></form>
+          <div class="aw-columns"><section class="aw-column"><div class="aw-column-title"><span class="aw-dot todo"></span> BACKLOG <b id="awBacklogN">0</b></div><div id="awBacklog" class="aw-task-list"></div></section><section class="aw-column"><div class="aw-column-title"><span class="aw-dot doing"></span> IN PROGRESS <b id="awDoingN">0</b></div><div id="awDoing" class="aw-task-list"></div></section><section class="aw-column"><div class="aw-column-title"><span class="aw-dot done"></span> COMPLETED <b id="awDoneN">0</b></div><div id="awDone" class="aw-task-list"></div></section></div>
+          <div class="aw-board-foot"><span id="awStatus" role="status">Projects and tasks are saved in this browser only.</span><button type="button" id="awReview">Prepare AI project review ↗</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="aw-pane" id="awBlueprintPane" hidden>
+      <div class="aw-blueprint-grid"><div class="aw-blueprint-form"><span class="cc-eyebrow">FROM IDEA TO BUILDABLE PLAN</span><h4>Product Blueprint Generator</h4><p>Build a structured starting brief for an app, website, AI tool or hackathon project.</p>
+        <label>PRODUCT / PROJECT NAME<input id="awBpName" maxlength="80" placeholder="e.g. AIRA AI"></label>
+        <label>PROBLEM TO SOLVE<textarea id="awBpProblem" rows="3" maxlength="600" placeholder="What problem does it solve?"></textarea></label>
+        <label>TARGET USERS<input id="awBpUsers" maxlength="180" placeholder="Who will use it?"></label>
+        <label>YOUR SOLUTION<textarea id="awBpSolution" rows="3" maxlength="600" placeholder="Describe your idea in simple words"></textarea></label>
+        <div class="aw-bp-row"><label>BLUEPRINT TYPE<select id="awBpType"><option value="MVP product specification">MVP specification</option><option value="User stories and acceptance criteria">User stories</option><option value="Technical architecture and build roadmap">Technical architecture</option><option value="Quality assurance and test plan">QA test plan</option><option value="Product launch and go-to-market plan">Launch strategy</option><option value="Pitch outline and product story">Pitch outline</option></select></label><label>DETAIL LEVEL<select id="awBpLevel"><option>Beginner-friendly</option><option>Professional</option><option>Technical / advanced</option></select></label></div>
+        <button type="button" id="awGenerate">✦ Generate blueprint</button>
+      </div><div class="aw-blueprint-output"><div class="aw-subhead"><b>GENERATED WORKING BRIEF</b><span id="awBpState">WAITING FOR INPUT</span></div><div id="awBpEmpty" class="aw-bp-empty"><span>✧</span><b>Your product blueprint appears here</b><p>Fill in your idea and generate a structured brief to review, copy or send to AIRA.</p></div><pre id="awBpPreview" hidden></pre><div class="aw-bp-actions"><button type="button" id="awBpCopy" disabled>Copy brief</button><button type="button" id="awBpSend" disabled>Continue with AIRA ↗</button></div></div></div>
+    </div>
+    <div class="aw-foot"><span>✦ WORKSPACE DATA STAYS IN THIS BROWSER</span><span>EXPORT A BACKUP ANYTIME</span></div>
+  </section>
+
+
+  <section class="aira-creator-suite" id="airaCreatorSuite" aria-label="AIRA Creator and Work Suite">
+    <div class="acs-head"><div><span class="cc-eyebrow">CREATE · ANALYSE · PLAN · GROW</span><h3>AIRA Creator Suite <span>✦</span></h3><p>Four practical workspaces for meetings, content planning, data exploration and career preparation.</p></div><span class="acs-local"><i></i> PRIVATE LOCAL TOOLS</span></div>
+    <div class="acs-tabs" role="tablist" aria-label="Creator Suite tools">
+      <button type="button" class="acs-tab is-active" data-acs-tab="meeting" role="tab" aria-selected="true">▤ Meeting Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="content" role="tab" aria-selected="false">◷ Content Calendar</button>
+      <button type="button" class="acs-tab" data-acs-tab="data" role="tab" aria-selected="false">▥ Data Lab</button>
+      <button type="button" class="acs-tab" data-acs-tab="career" role="tab" aria-selected="false">✧ Career Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="language" role="tab" aria-selected="false">文 Language Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="message" role="tab" aria-selected="false">✉ Message Studio</button>
+      <button type="button" class="acs-tab" data-acs-tab="qa" role="tab" aria-selected="false">✓ Website QA</button>
+    </div>
+    <div class="acs-pane" id="acsMeeting">
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">MEETING NOTES</div>
+          <label class="acs-field">Meeting title<input id="acsMeetingTitle" maxlength="100" placeholder="e.g. AIRA weekly planning"></label>
+          <label class="acs-field">Date<input id="acsMeetingDate" type="date"></label>
+          <label class="acs-field">Notes and discussion<textarea id="acsMeetingNotes" rows="8" maxlength="12000" placeholder="Write key points, decisions, questions and ideas..."></textarea></label>
+          <div class="acs-actions"><button type="button" id="acsMeetingSave">Save notes</button><button type="button" class="acs-secondary" id="acsMeetingClear">Clear</button></div><p class="acs-status" id="acsMeetingStatus" role="status">Notes stay in this browser until you export or clear them.</p>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">MEETING FOLLOW-THROUGH</div><h4>Turn notes into action</h4><p>Ask AIRA to organise your notes into a concise summary, decisions, owners, deadlines and follow-up questions. Review the prompt before sending.</p><div class="acs-mini-stats"><div><b id="acsMeetingWords">0</b><small>WORDS</small></div><div><b id="acsMeetingChars">0</b><small>CHARACTERS</small></div></div><button type="button" id="acsMeetingAsk" class="acs-main-btn">✦ Prepare meeting summary with AIRA</button><div class="acs-tip">AIRA will only receive the notes when you choose to send them from chat.</div></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsContent" hidden>
+      <div class="acs-grid acs-content-grid">
+        <div class="acs-card"><div class="acs-label">NEW CONTENT ITEM</div>
+          <form id="acsContentForm">
+            <label class="acs-field">Post / video idea<input id="acsContentTitle" maxlength="120" required placeholder="e.g. Explain neural networks simply"></label>
+            <div class="acs-two"><label class="acs-field">Platform<select id="acsContentPlatform"><option>Instagram</option><option>YouTube</option><option>LinkedIn</option><option>Blog</option><option>Other</option></select></label><label class="acs-field">Publish date<input id="acsContentDate" type="date"></label></div>
+            <label class="acs-field">Status<select id="acsContentStatus"><option>Idea</option><option>Planned</option><option>In progress</option><option>Published</option></select></label>
+            <label class="acs-field">Notes<textarea id="acsContentNotes" rows="3" maxlength="1000" placeholder="Hook, key points or call to action..."></textarea></label>
+            <button type="submit" class="acs-main-btn">＋ Add to calendar</button>
+          </form>
+        </div>
+        <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">YOUR CONTENT PIPELINE</div><h4 id="acsContentCount">0 content items</h4></div><button type="button" class="acs-small-btn" id="acsContentExport">Export JSON</button></div><div class="acs-content-list" id="acsContentList"><p class="acs-empty">Your content ideas will appear here.</p></div><p class="acs-status" id="acsContentStatus" role="status">Saved locally on this device.</p></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsData" hidden>
+      <div class="acs-data-intro"><div><div class="acs-label">BROWSER-BASED CSV EXPLORER</div><h4>Understand a dataset before you build a model.</h4><p>Load a CSV file to inspect its shape, missing values, columns and basic numeric summaries. The file is processed in your browser and is not uploaded.</p></div><label class="acs-upload">＋ Choose CSV file<input id="acsCsvFile" type="file" accept=".csv,text/csv"></label></div>
+      <div class="acs-data-stats"><div><small>ROWS</small><b id="acsRows">—</b></div><div><small>COLUMNS</small><b id="acsColumns">—</b></div><div><small>MISSING CELLS</small><b id="acsMissing">—</b></div><div><small>NUMERIC FIELDS</small><b id="acsNumeric">—</b></div></div>
+      <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">DATA PREVIEW</div><h4 id="acsFileName">No dataset loaded</h4></div><button type="button" class="acs-small-btn" id="acsDataClear">Clear dataset</button></div><div class="acs-table-wrap"><table class="acs-data-table"><thead id="acsTableHead"><tr><th>Upload a CSV to preview columns</th></tr></thead><tbody id="acsTableBody"><tr><td class="acs-empty">Your first rows will appear here.</td></tr></tbody></table></div><div class="acs-data-report" id="acsDataReport">Dataset insights will appear here.</div><p class="acs-status" id="acsDataStatus" role="status">CSV files are read locally. Very large files may take longer.</p></div>
+    </div>
+    <div class="acs-pane" id="acsCareer" hidden>
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">CAREER PROFILE</div>
+          <label class="acs-field">Your name<input id="acsCareerName" maxlength="80" placeholder="Your name"></label>
+          <label class="acs-field">Target role<input id="acsCareerRole" maxlength="100" placeholder="e.g. AI/ML Intern"></label>
+          <label class="acs-field">Education / current level<input id="acsCareerEducation" maxlength="160" placeholder="e.g. First-year B.Tech student"></label>
+          <label class="acs-field">Skills<textarea id="acsCareerSkills" rows="3" maxlength="1200" placeholder="Python, C, HTML, CSS..."></textarea></label>
+          <label class="acs-field">Projects and genuine experience<textarea id="acsCareerProjects" rows="5" maxlength="2500" placeholder="Describe projects, coursework, hackathons or practical work..."></textarea></label>
+          <label class="acs-field">What do you want to prepare?<select id="acsCareerGoal"><option>Resume summary</option><option>Internship application</option><option>Interview practice plan</option><option>Professional introduction</option><option>Skill gap analysis</option></select></label>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">AI CAREER PREPARATION</div><h4>Make your next step clearer.</h4><p>AIRA can help present your real skills clearly, identify learning gaps and prepare you for an internship or interview. It must not invent qualifications or achievements.</p><div class="acs-career-preview" id="acsCareerPreview">Your career preparation prompt will appear here after you generate it.</div><div class="acs-actions"><button type="button" id="acsCareerGenerate">Generate prompt</button><button type="button" class="acs-secondary" id="acsCareerCopy" disabled>Copy</button><button type="button" class="acs-secondary" id="acsCareerSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsCareerStatus" role="status">Your details remain in this browser unless you choose to send them to chat.</p></div>
+      </div>
+    </div>
+
+    <div class="acs-pane" id="acsLanguage" hidden>
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">LANGUAGE WORKSPACE</div>
+          <label class="acs-field">Text to work on<textarea id="acsLanguageText" rows="8" maxlength="8000" placeholder="Paste your text or write what you want to say..."></textarea></label>
+          <div class="acs-two"><label class="acs-field">Task<select id="acsLanguageTask"><option>Translate</option><option>Correct grammar</option><option>Rewrite naturally</option><option>Simplify and explain</option><option>Practice conversation</option></select></label><label class="acs-field">Target language<input id="acsLanguageTarget" value="English" maxlength="60"></label></div>
+          <div class="acs-two"><label class="acs-field">Tone<select id="acsLanguageTone"><option>Natural and simple</option><option>Professional</option><option>Friendly</option><option>Academic</option></select></label><label class="acs-field">Explanation<select id="acsLanguageLevel"><option>Simple explanation</option><option>Only final result</option><option>Detailed learning notes</option></select></label></div>
+          <button type="button" class="acs-main-btn" id="acsLanguageBuild">✦ Prepare language prompt</button>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">LEARN WHILE YOU COMMUNICATE</div><h4>Make your words clearer.</h4><p>Use AIRA to translate, polish or practise. For learning tasks, request corrections with short explanations and a natural spoken version.</p><div class="acs-career-preview" id="acsLanguagePreview">Your language prompt will appear here.</div><div class="acs-actions"><button type="button" class="acs-secondary" id="acsLanguageCopy" disabled>Copy</button><button type="button" id="acsLanguageSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsLanguageStatus" role="status">Check names, dates and specialist terminology after translation.</p></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsMessage" hidden>
+      <div class="acs-grid">
+        <div class="acs-card"><div class="acs-label">MESSAGE BRIEF</div>
+          <label class="acs-field">What are you writing?<select id="acsMessageType"><option>Email</option><option>Internship application</option><option>College request</option><option>Professional follow-up</option><option>Social message</option><option>Project update</option></select></label>
+          <label class="acs-field">Who will receive it?<input id="acsMessageTo" maxlength="120" placeholder="e.g. College faculty / internship coordinator"></label>
+          <label class="acs-field">Main purpose<textarea id="acsMessagePurpose" rows="3" maxlength="1000" placeholder="Explain what you need to communicate..."></textarea></label>
+          <label class="acs-field">Important details<textarea id="acsMessageDetails" rows="5" maxlength="2500" placeholder="Dates, context, questions or points to include..."></textarea></label>
+          <div class="acs-two"><label class="acs-field">Tone<select id="acsMessageTone"><option>Polite and clear</option><option>Formal</option><option>Friendly</option><option>Confident and concise</option></select></label><label class="acs-field">Length<select id="acsMessageLength"><option>Short</option><option>Medium</option><option>Detailed</option></select></label></div>
+          <button type="button" class="acs-main-btn" id="acsMessageBuild">✦ Build message prompt</button>
+        </div>
+        <div class="acs-card acs-output-card"><div class="acs-label">DRAFT WITH AIRA</div><h4>Say it clearly and respectfully.</h4><p>AIRA will draft the message for you to review. It will not send emails or messages automatically.</p><div class="acs-career-preview" id="acsMessagePreview">Your message prompt will appear here.</div><div class="acs-actions"><button type="button" class="acs-secondary" id="acsMessageCopy" disabled>Copy</button><button type="button" id="acsMessageSend" disabled>Continue with AIRA ↗</button></div><p class="acs-status" id="acsMessageStatus" role="status">Review names, recipient details and facts before sending anywhere.</p></div>
+      </div>
+    </div>
+    <div class="acs-pane" id="acsQa" hidden>
+      <div class="acs-data-intro"><div><div class="acs-label">MANUAL WEBSITE QUALITY REVIEW</div><h4>Run a thoughtful pre-launch checklist.</h4><p>Mark each area based on your own tests. This is a guided checklist, not an automated security or performance scan.</p></div><button type="button" class="acs-small-btn" id="acsQaExport">Export QA report</button></div>
+      <div class="acs-data-stats"><div><small>CHECKED</small><b id="acsQaChecked">0 / 12</b></div><div><small>PASS</small><b id="acsQaPass">0</b></div><div><small>NEEDS WORK</small><b id="acsQaNeeds">0</b></div><div><small>NOT CHECKED</small><b id="acsQaPending">12</b></div></div>
+      <div class="acs-card"><div class="acs-content-top"><div><div class="acs-label">QUALITY GATES</div><h4>Website readiness checklist</h4></div><button type="button" class="acs-small-btn" id="acsQaReset">Reset checklist</button></div><div class="acs-qa-list" id="acsQaList"></div><div class="acs-qa-progress"><span id="acsQaProgress"></span></div><p class="acs-status" id="acsQaStatus" role="status">Your checklist is saved locally on this device.</p></div>
+    </div>
+    <div class="acs-foot"><span>✦ SEVEN WORKSPACES</span><span>LOCAL-FIRST · NO NEW BACKEND REQUIRED</span></div>
+  </section>
+
+    </div>
+  </details>
   <div class="cc-lower-grid">
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">USAGE MONITOR</span><h3>Today's activity</h3></div><span class="cc-panel-tag">LIVE</span></div><p id="usageText" class="cc-usage-value">Loading usage…</p><div class="bar cc-usage-bar" id="usageBarWrap" role="progressbar" aria-label="Messages used today" aria-valuemin="0" aria-valuemax="100"><span id="usageBar"></span></div><p id="usageNote" class="cc-muted"></p></section>
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
   </div>
   <section class="cc-panel cc-capabilities"><div class="cc-panel-head"><div><span class="cc-eyebrow">CAPABILITY STATUS</span><h3>Connected services</h3></div><span class="cc-panel-tag">SYSTEM CHECK</span></div><ul id="capList" class="caps"></ul></section>
-  <section class="cc-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">QUICK ACCESS</span><h3>All AIRA tools</h3></div></div><div id="toolCards" class="cards"></div></section>
+  <section class="cc-tools" id="cc-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">QUICK ACCESS</span><h3>All AIRA tools</h3></div></div><div id="toolCards" class="cards"></div></section>
   <footer class="cc-footer"><span>AIRA AI · YOUR PERSONAL AI</span><span>BUILT TO THINK, CREATE & ASSIST</span></footer>
 </section>
 
@@ -182,13 +555,18 @@
 
     <section id="view-chat" class="view chatview" aria-label="AI Chat">
       <div class="chatbar">
-        <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats" data-testid="chat-history-button">Chats</button>
-        <button id="newChat" class="ghost" type="button" data-testid="new-chat-button-top">New chat</button>
+        <div class="chat-avatar" id="chatAvatar" data-state="idle" role="status" aria-label="AIRA avatar is idle">
+          <span class="chat-avatar-orbit chat-avatar-orbit-a" aria-hidden="true"></span>
+          <span class="chat-avatar-orbit chat-avatar-orbit-b" aria-hidden="true"></span>
+          <span class="chat-avatar-head" aria-hidden="true"><i class="chat-avatar-eye eye-a"></i><i class="chat-avatar-eye eye-b"></i><i class="chat-avatar-mouth"></i></span>
+          <span class="chat-avatar-copy"><b>AIRA</b><small id="chatAvatarStatus">READY</small></span>
+        </div>
+        <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats (Ctrl+K)" title="Search chats · Ctrl + K" data-testid="chat-history-button">Chats</button>
         <label class="projpick" id="projPick" hidden><span class="muted small">Project</span>
           <select id="projectSel" aria-label="Project for this chat"><option value="">No project</option></select>
         </label>
       </div>
-      <main id="chat" class="chat" aria-live="polite">
+      <section id="chat" class="chat" aria-live="polite">
         <section id="welcome" class="welcome hero">
           <div class="aira-orb-stage" aria-label="AIRA cosmic AI core">
             <span class="aira-orbit aira-orbit-one" aria-hidden="true"></span>
@@ -201,9 +579,9 @@
               <span class="planet-flare" aria-hidden="true"></span>
             </div>
           </div>
-          <h2>Aira AI</h2>
+          <h2>What can I help you with?</h2>
           <p class="sub">Think &middot; Ask &middot; Create &middot; Explore</p>
-          <p>Your free personal AI. Chat in English or Hinglish.</p>
+          <p>Ask a question, learn something new, or turn an idea into a project.</p>
           <div class="features">
             <div class="feature"><b>Chat</b><span>Ask anything</span></div>
             <div class="feature" data-feature="search"><b>Search</b><span>Web answers with sources</span></div>
@@ -215,11 +593,86 @@
             <button type="button" class="chip" data-prompt="Write a beginner-friendly Python script to scrape news headlines with error handling" data-testid="suggested-task-card-code"><span class="chip-kicker">CODER</span><b>Write clean code</b><small>Create a useful script with an explanation</small></button>
             <button type="button" class="chip" data-prompt="Help me extract key action items and bullet notes from a document I will share" data-testid="suggested-task-card-document"><span class="chip-kicker">DOCUMENT</span><b>Summarize a PDF or note</b><small>Find the key points and action items</small></button>
             <button type="button" class="chip" data-prompt="Create a 7-day revision schedule for my exams with 3 focused hours per day" data-testid="suggested-task-card-planner"><span class="chip-kicker">PLANNER</span><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
-            <button type="button" class="chip" data-prompt="Mujhe 12th ke baad AI aur software engineering me practical career plan batao" data-testid="suggested-task-card-hinglish"><span class="chip-kicker">HINGLISH</span><b>Career advice</b><small>Get a practical plan in Hinglish</small></button>
-            <button type="button" class="chip" data-prompt="Create a responsive dark landing page concept for a creative design agency" data-testid="suggested-task-card-builder"><span class="chip-kicker">BUILDER</span><b>Build a website concept</b><small>Turn an idea into a responsive page</small></button>
+            
           </div>
         </section>
-      </main>
+
+      <details class="chat-workspace-details">
+        <summary>More learning and creation workspaces</summary>
+      <section class="flashcard-studio" id="flashcardStudio" aria-label="AIRA Flashcard Studio">
+        <div class="flash-head"><div><span class="cc-eyebrow">ACTIVE RECALL · SPACED PRACTICE</span><h3>Flashcard Studio <span>✦</span></h3><p>Turn notes into quick revision cards. Create, shuffle and practise at your own pace.</p></div><div class="flash-count"><b id="flashTotal">0</b><small>YOUR CARDS</small></div></div>
+        <form class="flash-create" id="flashForm">
+          <label>QUESTION / FRONT<textarea id="flashFront" rows="2" maxlength="500" required placeholder="e.g. What is the purpose of a diode?"></textarea></label>
+          <label>ANSWER / BACK<textarea id="flashBack" rows="3" maxlength="1200" required placeholder="Write a short, clear answer..."></textarea></label>
+          <div class="flash-form-foot"><small>Cards are saved only in this browser.</small><button type="submit">＋ Add flashcard</button></div>
+        </form>
+        <div class="flash-practice">
+          <div class="flash-practice-top"><div><span class="cc-eyebrow">PRACTICE DECK</span><b id="flashProgress">No cards yet</b></div><div class="flash-tools"><button type="button" id="flashShuffle" disabled>⇄ Shuffle</button><button type="button" id="flashExport" disabled>Export ↗</button></div></div>
+          <button type="button" class="flash-card" id="flashCard" aria-label="Reveal answer" disabled><span id="flashSide">QUESTION</span><strong id="flashText">Add your first card to begin</strong><small id="flashHint">Your question will appear here</small></button>
+          <div class="flash-actions"><button type="button" id="flashReveal" disabled>Reveal answer</button><button type="button" id="flashAgain" disabled>Study again</button><button type="button" id="flashKnown" disabled>Got it ✓</button><button type="button" id="flashNext" disabled>Next →</button></div>
+          <div class="flash-bottom"><span id="flashStatus" role="status">Build a small deck and practise active recall.</span><button type="button" id="flashClear" disabled>Clear deck</button></div>
+        </div>
+      </section>
+      
+      <section class="portfolio-forge" id="portfolioForge" aria-label="AIRA Portfolio Forge">
+        <div class="pf-head">
+          <div><span class="cc-eyebrow">CREATOR ECONOMY · PERSONAL BRAND SYSTEM</span><h3>Portfolio Forge <span>✦</span></h3><p>Turn your skills and projects into a polished portfolio. Edit the details, preview instantly, then export a standalone page.</p></div>
+          <div class="pf-stamp"><b>PF</b><small>LIVE STUDIO</small></div>
+        </div>
+        <div class="pf-workspace">
+          <form class="pf-editor" id="pfForm">
+            <div class="pf-editor-top"><span>01 / YOUR STORY</span><small>Changes update the preview live</small></div>
+            <label>YOUR NAME<input id="pfName" maxlength="60" placeholder="Your name" value="Your Name"></label>
+            <label>ROLE / HEADLINE<input id="pfRole" maxlength="100" placeholder="e.g. AI & Web Developer" value="AI & Web Developer"></label>
+            <label>SHORT INTRO<textarea id="pfAbout" rows="3" maxlength="500" placeholder="A short introduction...">I build thoughtful digital experiences and explore how AI can solve real problems.</textarea></label>
+            <div class="pf-divider"><span>02 / FEATURED PROJECT</span></div>
+            <label>PROJECT NAME<input id="pfProject" maxlength="80" placeholder="Project name" value="AIRA AI"></label>
+            <label>THE CHALLENGE<textarea id="pfChallenge" rows="2" maxlength="350" placeholder="What problem were you solving?">Making a personal AI workspace that brings useful tools into one clear experience.</textarea></label>
+            <label>YOUR APPROACH<textarea id="pfSolution" rows="2" maxlength="450" placeholder="What did you build or do?">Designed a modular interface and connected chat, study, creation and productivity experiences.</textarea></label>
+            <label>OUTCOME<textarea id="pfOutcome" rows="2" maxlength="350" placeholder="What changed or what did you learn?">A growing project that demonstrates product thinking, frontend development and iterative building.</textarea></label>
+            <label>TOOLS / SKILLS<input id="pfSkills" maxlength="180" value="Python · Flask · JavaScript · AI"></label>
+            <label>PUBLIC PROJECT LINK <small>(optional)</small><input id="pfLink" type="url" maxlength="300" placeholder="https://..."></label>
+            <div class="pf-editor-actions"><button type="button" id="pfSave">Save draft</button><button type="button" id="pfReset">Reset sample</button></div>
+            <p class="pf-status" id="pfStatus" role="status">Draft stays in this browser. Avoid adding private contact details.</p>
+          </form>
+          <div class="pf-preview-wrap">
+            <div class="pf-preview-bar"><span><i></i> LIVE PREVIEW</span><span>DESKTOP · RESPONSIVE</span></div>
+            <article class="pf-preview" id="pfPreview">
+              <div class="pf-preview-nav"><b id="pfPreviewBrand">YN<span>.</span></b><span>PORTFOLIO / 2026</span></div>
+              <div class="pf-preview-hero"><span class="pf-overline">INDEPENDENT CREATOR · TECHNOLOGY</span><h4 id="pfPreviewName">Your Name</h4><h5 id="pfPreviewRole">AI & Web Developer</h5><p id="pfPreviewAbout"></p><a id="pfPreviewCta" href="#portfolioForge">EXPLORE FEATURED WORK ↘</a></div>
+              <div class="pf-preview-project"><div class="pf-project-top"><span>SELECTED PROJECT / 001</span><span>CASE STUDY</span></div><h5 id="pfPreviewProject">AIRA AI</h5><div class="pf-case-grid"><div><small>THE CHALLENGE</small><p id="pfPreviewChallenge"></p></div><div><small>THE APPROACH</small><p id="pfPreviewSolution"></p></div><div><small>OUTCOME & LEARNING</small><p id="pfPreviewOutcome"></p></div></div><div class="pf-skill-row" id="pfPreviewSkills"></div><a class="pf-project-link" id="pfPreviewLink" href="#" target="_blank" rel="noopener noreferrer" hidden>VIEW PROJECT ↗</a></div>
+              <div class="pf-preview-foot"><span>BUILT WITH CURIOSITY.</span><span id="pfPreviewFooter">YOUR NAME · 2026</span></div>
+            </article>
+            <div class="pf-export-row"><span>YOUR STORY, READY TO SHARE.</span><button type="button" id="pfExport">Export portfolio HTML ↗</button><button type="button" id="pfAsk">Ask AIRA to improve my copy</button></div>
+          </div>
+        </div>
+        <div class="pf-foot"><span>✦ No account or server upload required</span><span>Exported page is a static HTML file</span></div>
+      </section>
+
+      <section class="intelligence-core" id="intelligenceCore" aria-label="AIRA Intelligence Core">
+        <div class="ic-head"><div><span class="cc-eyebrow">AIRA SYSTEMS · INTELLIGENCE LAYER</span><h3>Intelligence Core <span>✦</span></h3><p>One mission interface for planning complex work. AIRA maps the task, recommends a specialist mode and prepares a reviewable execution brief.</p></div><div class="ic-core-mark"><span>AI</span><i></i><i></i><i></i></div></div>
+        <div class="ic-statusline"><span><i></i> CORE ONLINE · PLAN-THEN-ACT</span><span>YOU STAY IN CONTROL</span></div>
+        <div class="ic-grid">
+          <form class="ic-input-panel" id="icForm">
+            <div class="ic-panel-title"><b>01</b><span>DEFINE YOUR MISSION</span></div>
+            <label>WHAT DO YOU WANT AIRA TO ACHIEVE?<textarea id="icMission" rows="4" maxlength="1200" required placeholder="Example: Help me research an AI project idea, compare options and prepare a beginner-friendly implementation roadmap."></textarea></label>
+            <label>IMPORTANT CONTEXT <small>OPTIONAL</small><textarea id="icContext" rows="3" maxlength="800" placeholder="Deadline, skill level, tools, constraints..."></textarea></label>
+            <div class="ic-controls"><label>WORK STYLE<select id="icStyle"><option value="balanced">Balanced</option><option value="deep">Deep research</option><option value="fast">Quick outcome</option><option value="learn">Teach me as we go</option></select></label><label>COMPLEXITY<select id="icComplexity"><option value="standard">Standard</option><option value="advanced">Advanced</option><option value="beginner">Beginner-friendly</option></select></label></div>
+            <button class="ic-plan-btn" type="submit">✦ Analyse mission & build plan</button><p class="ic-note" id="icStatus" role="status">Nothing runs automatically. Review the plan before sending it to AIRA.</p>
+          </form>
+          <div class="ic-plan-panel"><div class="ic-panel-title"><b>02</b><span>MISSION BLUEPRINT</span><small id="icPlanState">AWAITING INPUT</small></div>
+            <div class="ic-empty" id="icEmpty"><div class="ic-empty-orb">✧</div><b>Your mission starts here</b><p>Describe an outcome. Intelligence Core will create a tailored workflow with checkpoints and a recommended AIRA mode.</p></div>
+            <div id="icPlan" hidden><div class="ic-recommend"><div><small>RECOMMENDED SPECIALIST</small><b id="icModeName">AIRA GENERAL</b><span id="icModeWhy"></span></div><span class="ic-mode-icon">◈</span></div><div class="ic-step-list" id="icSteps"></div>
+              <div class="ic-approval"><span><b>Human approval checkpoint</b><small>Review the mission brief before it enters chat.</small></span><label class="ic-approve-toggle"><input type="checkbox" id="icApprove"><span></span></label></div>
+              <button type="button" class="ic-execute-btn" id="icExecute" disabled>Approve plan & prepare in chat →</button>
+            </div>
+          </div>
+        </div>
+        <div class="ic-bottom"><span>✦ PLANNING LAYER · NOT AN AUTONOMOUS BACKEND AGENT</span><span>NO EXTERNAL ACTIONS WITHOUT YOUR CONFIRMATION</span></div>
+      </section>
+      </details>
+</section>
+      <button id="scrollBottom" class="chat-scroll-bottom" type="button" aria-label="Scroll to latest message" hidden>↓ Latest</button>
 
       <footer class="bottom">
         <div class="controls">
@@ -231,20 +684,21 @@
           <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
         </div>
         <form id="form" class="composer" autocomplete="off">
-          <textarea id="input" rows="1" maxlength="2000" placeholder="Message Aira..." aria-label="Message" data-testid="chat-message-input"></textarea>
+          <textarea id="input" rows="1" maxlength="2000" placeholder="Message AIRA..." aria-label="Message AIRA" data-testid="chat-message-input"></textarea>
           <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">⌕</button>
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button">Send</button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button">Stop</button>
         </form>
         <p class="note">
+          <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
           <span id="left"></span>
+          <span id="recoveryNotice" class="recovery-notice" role="status" aria-live="polite" hidden></span>
           Aira is an AI and can make mistakes. Don't share passwords or private details.
           <a href="/privacy">Privacy</a>
-          <a id="instaLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Instagram</a>
         </p>
       </footer>
     </section>
-  </div>
+  </main>
 </div>
 
 <dialog id="feedbackDialog" class="dialog">
@@ -341,19 +795,64 @@
   </form>
 </dialog>
 
+<dialog id="commandDialog" class="command-dialog" aria-label="AIRA Command">
+  <div class="command-head"><div><span class="command-mark">A</span><div><b>AIRA COMMAND</b><small>Universal workspace launcher</small></div></div><button type="button" id="commandClose" class="ghost icon" aria-label="Close command">×</button></div>
+  <label class="command-search"><span>⌕</span><input id="commandSearch" type="search" autocomplete="off" placeholder="Search tools, workspaces and actions..." aria-label="Search all AIRA tools"><kbd>ESC</kbd></label>
+  <div class="command-meta"><span>WORKSPACE MODULES</span><span id="commandCount">Loading tools</span></div>
+  <div id="commandResults" class="command-results" role="listbox" aria-label="AIRA tools"></div>
+  <div class="command-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Open module</span><span><kbd>Ctrl</kbd> + <kbd>K</kbd> Toggle</span></div>
+</dialog>
+
 <dialog id="previewDialog" class="dialog wide-dialog">
   <div class="pvbar"><span>Preview (runs in a safe sandbox)</span><button type="button" id="pvClose" class="ghost">Close</button></div>
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
-<script src="/static/app.js?v=core-chat-1"></script>
-<script src="/static/kit.js"></script>
-<script src="/static/views1.js?v=20261202-cloudflare-image"></script>
-<script src="/static/views2.js"></script>
-<script src="/static/hologram.js"></script>
+<script src="/static/route-entry.js?v=aira-chat-finish-20261206"></script>
+<script src="/static/app.js?v=aira-workspace-20261209-1"></script>
+<script src="/static/chat-avatar.js?v=20261205-1"></script>
+<script src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
+<script src="/static/views1.js?v=aira-research-module-load-fix-20261208"></script>
+<script src="/static/views2.js?v=aira-profile-settings-privacy-20261208"></script>
+<script src="/static/knowledge-universe.js?v=aira-knowledge-universe-20261208"></script>
+<script src="/static/desktop-install.js?v=aira-desktop-app-20261208"></script>
+<script src="/static/team-workspace.js?v=aira-team-workspace-20261208-2"></script>
+<script src="/static/simulab.js?v=aira-simulab-20261208"></script>
+<script src="/static/digital-twin.js?v=aira-digital-twin-20261209"></script>
+<script src="/static/sentinel.js?v=aira-sentinel-20261209"></script>
+<script src="/static/agents.js?v=20261203-tools"></script>
+<script src="/static/lifesolver.js?v=20261203-tools"></script>
+<script src="/static/builder.js?v=aira-app-factory-save-20261208"></script>
+<script src="/static/repair-lab.js?v=20261205-1"></script>
+ <script src="/static/autoheal.js?v=20261205-autoheal-1" defer></script>
+<script src="/static/hologram.js?v=aira-voice-control-20261207"></script>
 <script src="/static/guardian.js"></script>
-<script src="/static/dashboard.js?v=20261126-1603"></script>
-<script src="/static/projects.js"></script>
+<script src="/static/dashboard.js?v=aira-full-tools-restore-20261210"></script>
+<link rel="stylesheet" href="/static/workflow-engine.css?v=aira-autopilot-expansion-20261208">
+<script src="/static/workflow-engine.js?v=aira-autopilot-expansion-20261208" defer></script>
+<script src="/static/command-center.js?v=aira-team-knowledge-20261208"></script>
+<script src="/static/workspace-os.js?v=20261203-1"></script>
+<script src="/static/focus-studio.js?v=aira-visual-polish-1"></script>
+<script src="/static/decision-lab.js?v=20261203-1"></script>
+<script src="/static/daily-brief.js?v=aira-visual-polish-1"></script>
+<script src="/static/habit-tracker.js?v=20261203-1"></script>
+<script src="/static/ai-mission.js?v=20261203-1"></script>
+<script src="/static/neural-arena.js?v=20261203-1"></script>
+<script src="/static/creator-room.js?v=20261203-1"></script>
+<script src="/static/prompt-forge.js?v=20261203-1"></script>
+<script src="/static/snippet-vault.js?v=20261203-1"></script>
+<script src="/static/learning-analytics.js?v=aira-visual-polish-2"></script>
+<script src="/static/flashcard-studio.js?v=20261203-1"></script>
+<script src="/static/interview-gym.js?v=20261203-1"></script>
+<script src="/static/future-simulator.js?v=aira-visual-polish-1"></script>
+<script src="/static/cyber-arena.js?v=aira-visual-polish-1"></script>
+<script src="/static/portfolio-forge.js?v=20261203-1"></script>
+<script src="/static/intelligence-core.js?v=20261203-1"></script>
+<script src="/static/aira-workbench.js?v=20261203-2"></script>
+<script src="/static/aira-creator-suite.js?v=aira-visual-polish-2"></script>
+<script src="/static/goal-orbit.js?v=aira-visual-polish-1"></script>
+<script src="/static/achievement-vault.js?v=aira-visual-polish-1"></script>
+<script src="/static/projects.js?v=aira-project-reliability-20261207"></script>
 <script src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
 </body>

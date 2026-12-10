@@ -32,7 +32,9 @@
     }
     float scene(vec3 world, out vec3 local) {
       float sway = sin(u_time * 0.7) * 0.025;
-      local = rotX(-u_pointer.y * 0.22) * rotY(-u_pointer.x * 0.48) * world;
+      float idlePitch = sin(u_time*0.23)*0.025;
+      float idleYaw = sin(u_time*0.31)*0.035;
+      local = rotX(-(u_pointer.y + idlePitch) * 0.22) * rotY(-(u_pointer.x + idleYaw) * 0.48) * world;
       vec3 p = local;
       p.y -= sway;
       float head = ellipsoid(p - vec3(0.0, 0.48, 0.0), vec3(0.59, 0.78, 0.47));
@@ -94,17 +96,35 @@
         if (u_mode > 1.5 && u_mode < 2.5) base = mix(base,vec3(0.72,0.28,1.0),0.48);
         if (u_mode > 2.5) base = mix(base,vec3(0.12,0.95,0.88),0.42);
         float faceFront = smoothstep(0.18,0.43,q.z);
-        float eyeGlow = exp(-abs(q.y-0.54)*85.0) * exp(-abs(abs(q.x)-0.225)*23.0) * faceFront;
+        float blinkPhase = abs(fract(u_time*0.19+0.13)-0.94);
+        float blink = smoothstep(0.006,0.035,blinkPhase);
+        float listenPulse = u_mode > 0.5 && u_mode < 1.5 ? (0.72 + 0.28*sin(u_time*5.5)) : 0.0;
+        float thinkPulse = u_mode > 1.5 && u_mode < 2.5 ? (0.5 + 0.5*sin(u_time*3.2)) : 0.0;
+        float earSignal = exp(-abs(q.y-0.37)*28.0) * exp(-abs(abs(q.x)-0.57)*22.0) * faceFront;
+        float eyeGlow = exp(-abs(q.y-0.54)*85.0) * exp(-abs(abs(q.x)-0.225)*23.0) * faceFront * blink;
+        float iris = exp(-abs(q.y-0.54)*34.0) * exp(-abs(abs(q.x)-0.225)*52.0) * faceFront * blink;
+        float pupil = exp(-abs(q.y-0.54)*24.0) * exp(-abs(abs(q.x)-0.225)*105.0) * faceFront * blink;
+        float brow = exp(-abs(q.y-0.655)*34.0) * exp(-abs(abs(q.x)-0.225)*25.0) * faceFront;
+        float cheek = exp(-abs(q.y-0.22)*15.0) * exp(-abs(abs(q.x)-0.37)*17.0) * faceFront;
         float noseGlow = exp(-abs(q.x)*22.0) * exp(-abs(q.y-0.29)*28.0) * faceFront;
         float mouthMove = u_mode > 2.5 ? 0.025*sin(u_time*12.0) : 0.0;
         float mouthGlow = exp(-abs(q.y-(0.075+mouthMove))*95.0) * exp(-abs(q.x)*13.0) * faceFront;
         float hairEdge = smoothstep(0.2,0.9,q.y) * 0.12;
+        float hairStrands = (0.5+0.5*sin(q.x*92.0+q.y*31.0+sin(q.y*15.0)*3.0)) * smoothstep(0.18,0.72,q.y) * 0.12;
+        float collar = exp(-abs(q.y+0.78)*22.0) * smoothstep(0.15,0.8,abs(q.x)) * 0.22;
         color = base * (0.22 + diffuse*0.62) * bands * scan;
         color += vec3(0.15,0.65,1.0) * rim * 1.15;
-        color += vec3(0.22,0.9,1.0) * eyeGlow * 1.7;
+        color += vec3(0.22,0.9,1.0) * eyeGlow * 1.35;
+        color += vec3(0.55,0.9,1.0) * iris * 0.65;
+        color -= vec3(0.025,0.08,0.16) * pupil * 0.8;
+        color += vec3(0.72,0.48,1.0) * brow * 0.42;
+        color += vec3(0.18,0.55,1.0) * cheek * 0.24;
         color += vec3(0.48,0.65,1.0) * noseGlow * 0.34;
         color += vec3(0.35,0.9,1.0) * mouthGlow * (0.7 + 0.4*sin(u_time*8.0));
-        color += vec3(0.5,0.22,1.0) * hairEdge;
+        color += vec3(0.5,0.22,1.0) * (hairEdge + hairStrands);
+        color += vec3(0.1,0.72,0.95) * collar;
+        color += vec3(0.12,0.9,1.0) * earSignal * listenPulse * 0.9;
+        color += vec3(0.72,0.35,1.0) * (exp(-abs(q.y-0.67)*24.0) * exp(-abs(abs(q.x)-0.48)*18.0) * faceFront) * thinkPulse * 0.5;
         color += vec3(0.04,0.3,0.75) * (0.4 + 0.3*sin(q.y*38.0+u_time*2.0));
         color *= 1.0 + 0.08*sin(u_time*2.2);
       }
@@ -156,7 +176,7 @@
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.25 : 1.6);
       width = Math.max(1, Math.round(rect.width * ratio));
       height = Math.max(1, Math.round(rect.height * ratio));
       if (canvas.width !== width || canvas.height !== height) {
@@ -165,7 +185,7 @@
       }
     }
     function frame(now) {
-      if (!alive) return;
+      if (!alive || document.hidden) return;
       resize();
       gl.uniform2f(resolution, width, height);
       gl.uniform1f(time, (now-started)/1000);
@@ -174,9 +194,18 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       raf = requestAnimationFrame(frame);
     }
+    function onVisibilityChange() {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else if (alive) raf = requestAnimationFrame(frame);
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
     function setMode(value) { modeValue = value; }
     function setPointer(x,y) { pointerX = x; pointerY = y; }
-    function stop() { alive = false; cancelAnimationFrame(raf); }
+    function stop() {
+      alive = false;
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
     frame(performance.now());
     status.textContent = "3D RENDERER ONLINE";
     return { setMode, setPointer, stop };
@@ -286,7 +315,7 @@
       const stopButton = page.querySelector("#holoStop");
       const sendButton = page.querySelector("#holoSend");
       const conversation = [];
-      let interviewMode = false, sending = false, recognition = null, listening = false;
+      let interviewMode = false, sending = false, recognition = null, listening = false, requestController = null;
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const setTalkStatus = value => { talkStatus.textContent = value; };
       const addLine = (role, value) => {
@@ -335,7 +364,10 @@
         conversation.push({role:"user",content:question});
         if (conversation.length > 12) conversation.splice(0, conversation.length - 12);
         const answerLine = addLine("assistant", "AIRA is thinking…");
-        sending = true; sendButton.disabled = true; micButton.disabled = true;
+        sending = true; requestController = new AbortController();
+        const requestTimeout = window.setTimeout(() => { if (requestController) requestController.abort(); }, 60000);
+        sendButton.disabled = true; micButton.disabled = true;
+        stopButton.hidden = false; stopButton.disabled = false; stopButton.textContent = "Stop response";
         setTalkStatus("THINKING");
         stateLabel.textContent = "Thinking";
         if (renderer) renderer.setMode(2);
@@ -343,6 +375,8 @@
           const response = await fetch("/api/chat", {
             method:"POST",
             headers:{"Content-Type":"application/json"},
+            signal:requestController.signal,
+            cache:"no-store",
             body:JSON.stringify({
               mode:"aira",
               messages: interviewMode
@@ -376,11 +410,19 @@
             if (renderer) renderer.setMode(0);
           }
         } catch (error) {
-          answerLine.textContent = error.message || "Connection problem. Please try again.";
-          setTalkStatus("CONNECTION ISSUE");
+          if (error && error.name === "AbortError") {
+            answerLine.textContent = answerLine.textContent === "AIRA is thinking…" ? "Response stopped." : answerLine.textContent + "\n\n(Response stopped.)";
+            setTalkStatus("RESPONSE STOPPED");
+          } else {
+            answerLine.textContent = error.message || "Connection problem. Please try again.";
+            setTalkStatus("CONNECTION ISSUE");
+          }
           if (renderer) renderer.setMode(0);
         } finally {
+          window.clearTimeout(requestTimeout);
+          requestController = null;
           sending = false; sendButton.disabled = false; micButton.disabled = false;
+          stopButton.hidden = true; stopButton.disabled = false; stopButton.textContent = "Stop AIRA speaking";
           chatInput.focus();
         }
       }
@@ -390,7 +432,18 @@
         chatInput.value = "";
         askAira(value);
       });
-      stopButton.addEventListener("click", stopSpeaking);
+      stopButton.addEventListener("click", () => {
+        if (sending && requestController) {
+          setTalkStatus("STOPPING RESPONSE");
+          stopButton.disabled = true;
+          requestController.abort();
+          return;
+        }
+        stopSpeaking();
+        setTalkStatus("READY");
+        stateLabel.textContent = "Idle";
+        if (renderer) renderer.setMode(0);
+      });
       interviewButton.addEventListener("click", () => {
         interviewMode = !interviewMode;
         interviewButton.classList.toggle("active", interviewMode);
@@ -461,12 +514,17 @@
       const onRoute = event => {
         if (event.detail && event.detail.view !== "hologram") cleanup();
       };
+      const onEscape = event => {
+        if (event.key === "Escape") { event.preventDefault(); location.hash = "#/home"; }
+      };
+      document.addEventListener("keydown", onEscape);
       function cleanup() {
         if (disposed) return;
         disposed = true;
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
         document.removeEventListener("aira:route", onRoute);
+        document.removeEventListener("keydown", onEscape);
         window.removeEventListener("pagehide", cleanup);
       }
       document.addEventListener("aira:route", onRoute);

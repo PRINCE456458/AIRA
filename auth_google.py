@@ -273,7 +273,7 @@ def is_admin(user_id):
 
 # ------------------------------------------------------------------ routes
 def _fail(code):
-    resp = redirect("/?auth_error=" + code + "#/home")
+    resp = redirect("/login?auth_error=" + code)
     resp.delete_cookie(STATE_COOKIE, path="/auth")
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -333,12 +333,13 @@ def register(A):
             claims = verify_id_token(id_token, saved["n"])
             with A.db() as conn:
                 user_id = save_google_user(conn, claims)
+            A.send_login_notice(claims["email"])
         except AuthError as error:
             print("[google] sign-in refused: %s %s" % (error.code, error.detail), flush=True)
             return _fail(error.code if error.code in ERROR_TEXT else "token")
         except ValueError:
             return _fail("google")
-        resp = redirect("/#/home")
+        resp = redirect("/workspace#/home")
         resp.delete_cookie(STATE_COOKIE, path="/auth")
         resp.headers["Cache-Control"] = "no-store"
         return A.start_session(resp, user_id)

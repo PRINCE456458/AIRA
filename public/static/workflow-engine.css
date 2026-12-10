@@ -1,0 +1,65 @@
+.aira-workflow{margin:0 auto 12px;width:min(100%,920px);padding:15px;border:1px solid rgba(139,92,246,.28);border-radius:17px;background:linear-gradient(145deg,rgba(24,17,39,.96),rgba(10,8,17,.98));color:var(--text,#f5f1ff);box-sizing:border-box;font-size:13px}
+.aw-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.aw-kicker{font-size:10px;letter-spacing:.14em;color:#c4a7ff;font-weight:750}.aw-head h3{font-size:17px;margin:4px 0}.aw-head p,.aw-note{color:var(--muted,#aaa1b8);font-size:12px;line-height:1.5;margin:3px 0 10px}.aw-status{font-size:10px;color:#d7c2ff;border:1px solid rgba(196,167,255,.25);padding:5px 8px;border-radius:20px;white-space:nowrap}
+.aw-label,.aw-plan-head,.aw-history>b{font-size:10px;letter-spacing:.1em;color:#b8abc9;font-weight:700}.aira-workflow textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:54px;margin:6px 0 9px;padding:10px 11px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(0,0,0,.24);color:inherit;font:inherit;outline:none}.aira-workflow textarea:focus{border-color:#8b5cf6}
+.aw-actions,.aw-controls{display:flex;flex-wrap:wrap;gap:7px}.aw-actions button,.aw-controls button{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:8px 11px;background:rgba(255,255,255,.06);color:#eee7fa;font:inherit;font-size:12px;cursor:pointer}.aw-actions #awBuild,.aw-controls #awRun{background:#8051dc;border-color:#8051dc;color:white;font-weight:700}.aw-actions button:disabled,.aw-controls button:disabled{opacity:.4;cursor:not-allowed}
+.aw-plan{margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.08)}.aw-plan-head{display:flex;justify-content:space-between}.aw-plan-head span{font-weight:400;letter-spacing:0}.aw-plan ol{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}.aw-stage{padding:9px 10px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.025)}.aw-stage-head{display:flex;justify-content:space-between;gap:8px}.aw-stage-head b{font-size:12px}.aw-stage-head span,.aw-stage small{font-size:10px;color:#b8abc9}.aw-stage small{display:block;margin-top:3px}.aw-stage.completed{border-color:rgba(74,222,128,.24)}.aw-stage.completed .aw-stage-head span{color:#86d9a5}.aw-stage.running{border-color:rgba(167,139,250,.5)}.aw-stage.failed{border-color:rgba(245,158,11,.45)}.aw-controls{margin-top:10px}.aw-note{margin:9px 0 0}.aw-history{border-top:1px solid rgba(255,255,255,.07);margin-top:10px;padding-top:9px}.aw-history ol{display:flex;gap:7px;flex-wrap:wrap;list-style:none;padding:0;margin:7px 0 0}.aw-history li{display:flex;gap:7px;max-width:100%;font-size:10px;color:#b8abc9;background:rgba(255,255,255,.04);padding:5px 7px;border-radius:7px}.aw-history li span{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aw-history li b{text-transform:uppercase;color:#c4a7ff}
+@media(max-width:640px){.aira-workflow{padding:11px}.aw-head{gap:7px}.aw-head h3{font-size:15px}.aw-controls button{flex:1}.aw-actions button{flex:1}}
+.aw-stage-output{margin:7px 0 0;padding:8px 9px;border-left:2px solid rgba(167,139,250,.55);border-radius:0 7px 7px 0;background:rgba(0,0,0,.2);color:#d7cde5;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:auto}
+
+/* Keep the workflow engine out of the chat flow; open it only on demand. */
+.aira-workflow[hidden]{display:none!important}
+.aira-workflow{position:fixed;z-index:10020;right:68px;top:50%;transform:translateY(-50%);width:min(430px,calc(100vw - 92px));max-height:min(76vh,720px);overflow:auto;margin:0;box-shadow:0 22px 70px rgba(0,0,0,.58);overscroll-behavior:contain}
+.aw-launcher{position:fixed;z-index:10021;right:14px;top:50%;transform:translateY(-50%);width:44px;height:48px;border:1px solid rgba(167,139,250,.48);border-radius:14px;background:linear-gradient(145deg,#39205f,#171022);color:#e9ddff;font-size:23px;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.38);display:grid;place-items:center}
+.aw-launcher:hover,.aw-launcher.is-open{border-color:#c4a7ff;background:linear-gradient(145deg,#7042b7,#28153e)}
+.aw-launcher:focus-visible{outline:2px solid #c4a7ff;outline-offset:3px}
+@media(max-width:640px){.aira-workflow{right:62px;width:calc(100vw - 78px);max-height:78vh;padding:10px}.aw-launcher{right:9px;width:42px;height:46px}}
+
+
+/* Side-drawer launcher: keep Workflow Engine out of the chat flow. */
+.aira-workflow[hidden] { display: none !important; }
+.aira-workflow {
+  position: fixed;
+  z-index: 1200;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  width: min(420px, calc(100vw - 36px));
+  max-height: min(78vh, 760px);
+  overflow: auto;
+  margin: 0;
+  box-shadow: 0 22px 70px rgba(0,0,0,.55);
+}
+.aw-launcher {
+  position: fixed;
+  z-index: 1201;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(196,167,255,.5);
+  border-radius: 15px;
+  background: linear-gradient(135deg,#8b5cf6,#c026d3);
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(139,92,246,.35);
+  font-size: 23px;
+  cursor: pointer;
+}
+.aw-launcher:hover { filter: brightness(1.12); }
+.aw-launcher:focus-visible { outline: 2px solid #e9d5ff; outline-offset: 3px; }
+.aw-launcher.is-open { right: min(454px, calc(100vw - 54px)); }
+@media (max-width: 640px) {
+  .aira-workflow {
+    top: auto;
+    right: 10px;
+    bottom: 72px;
+    transform: none;
+    width: calc(100vw - 20px);
+    max-height: min(72vh, 620px);
+    padding: 12px;
+  }
+  .aw-launcher { right: 12px; top: auto; bottom: 14px; transform: none; }
+  .aw-launcher.is-open { right: 12px; }
+}

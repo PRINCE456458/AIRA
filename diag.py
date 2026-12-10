@@ -10,7 +10,7 @@ import sqlite3
 import sys
 import time
 
-SECRET_ENV = ("TURSO_AUTH_TOKEN", "AI_API_KEY", "GOOGLE_CLIENT_SECRET", "SESSION_SECRET", "IMAGE_API_KEY", "ADMIN_PASSWORD")
+SECRET_ENV = ("TURSO_AUTH_TOKEN", "AI_API_KEY", "GOOGLE_CLIENT_SECRET", "SESSION_SECRET", "IMAGE_API_KEY", "ADMIN_PASSWORD", "VERCEL_TOKEN")
 _JWT = re.compile(r"eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{4,}")
 _BEARER = re.compile(r"(?i)(bearer|authToken=|token=|key=)\s*[\w\-\.~+/=]{8,}")
 

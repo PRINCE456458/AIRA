@@ -1,0 +1,46 @@
+/* Tool URLs share the same AIRA app shell and navigation. */
+body.aira-standalone-page .shell {
+  display:grid!important;
+  grid-template-columns:var(--side,264px) minmax(0,1fr)!important;
+  min-height:100dvh;
+  background:#07050d;
+}
+body.aira-standalone-page #sidebar { display:flex!important; }
+body.aira-standalone-page .topbar { display:flex!important; }
+body.aira-standalone-page .main {
+  display:flex!important;
+  flex-direction:column;
+  min-width:0;
+  min-height:100dvh;
+  margin:0!important;
+  padding:0!important;
+}
+body.aira-standalone-page .aira-toolbar { display:none!important; }
+body.aira-standalone-page .main>.view {
+  width:100%;
+  max-width:1120px;
+  margin:0 auto;
+  padding:clamp(22px,4vw,48px) clamp(16px,4vw,36px) 72px;
+  min-height:calc(100dvh - 54px);
+}
+body.aira-standalone-page #view-chat {
+  width:100%;
+  max-width:none;
+  height:auto;
+  min-height:0;
+  padding:0;
+  overflow:visible;
+}
+@media(max-width:899px) {
+  body.aira-standalone-page .shell { grid-template-columns:minmax(0,1fr)!important; }
+  body.aira-standalone-page #sidebar {
+    position:fixed!important;
+    top:0;bottom:0;left:0;
+    width:min(280px,88vw);
+    z-index:41;
+    transform:translateX(-102%);
+  }
+  body.aira-standalone-page .shell.side-open #sidebar { transform:translateX(0); }
+  body.aira-standalone-page .main>.view { padding:18px 14px 56px; }
+  body.aira-standalone-page #view-chat { padding:0; }
+}

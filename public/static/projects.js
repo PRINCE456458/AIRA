@@ -7,10 +7,22 @@
   let projects = [], max = 10, loadedFor = null, view = null, detail = null, editing = null;
 
   async function call(path, method, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
     try {
-      const res = await fetch(path, { method: method || "GET", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      const res = await fetch(path, {
+        method: method || "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: controller.signal,
+        headers: { "Accept": "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
       return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-    } catch (e) { return { ok: false, status: 0, data: { error: "No internet connection." } }; }
+    } catch (e) {
+      const timedOut = e && e.name === "AbortError";
+      return { ok: false, status: timedOut ? 408 : 0, data: { error: timedOut ? "This request took too long. Please try again." : "Could not reach AIRA. Check your internet connection." } };
+    } finally { clearTimeout(timeout); }
   }
 
   async function loadProjects(force) {

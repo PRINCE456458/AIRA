@@ -1,0 +1,35 @@
+name: AIRA quality checks
+
+on:
+  push:
+    branches:
+      - aira/premium-dark-redesign
+  pull_request:
+    branches:
+      - aira/premium-dark-redesign
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile Python modules
+        run: python -m compileall -q app.py features.py auth_google.py site_workspace.py site_publisher.py
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find public/static -type f -name '*.js' -print0)
