@@ -5,6 +5,7 @@ whether it talks to a local file or to Turso. Only needs the `requests` library.
 """
 import base64
 import sqlite3
+import threading
 import time
 
 import requests
@@ -75,21 +76,33 @@ class Turso:
         self.endpoint = url + "/v2/pipeline"
         self.token = token
         self.timeout = timeout
-        self.http = None
-        self._new_session()
+        self._local = threading.local()
+
+    def _session(self):
+        """Return a per-thread HTTP session so concurrent workers never mutate shared connection state."""
+        http = getattr(self._local, "http", None)
+        if http is None:
+            http = requests.Session()
+            http.headers.update({"Authorization": "Bearer " + self.token, "Content-Type": "application/json"})
+            self._local.http = http
+        return http
 
     def _new_session(self):
-        """A fresh connection. A connection kept from an earlier request can be dead (the server frozen or
-        Turso closed it), so after any network error we never reuse it."""
-        self.http = requests.Session()
-        self.http.headers.update({"Authorization": "Bearer " + self.token, "Content-Type": "application/json"})
+        """Discard the current thread's connection after a network error so stale sockets are not reused."""
+        old = getattr(self._local, "http", None)
+        if old is not None:
+            try:
+                old.close()
+            except Exception:
+                pass
+        self._local.http = None
 
     def _post(self, payload, read_only):
-        """POST with up to 3 tries. Retries only what is safe: network errors and 429/502/503/504."""
+        """POST with up to 3 tries. Retries only what is safe for the statement type."""
         last = None
         for attempt in range(3):
             try:
-                reply = self.http.post(self.endpoint, json=payload, timeout=self.timeout)
+                reply = self._session().post(self.endpoint, json=payload, timeout=self.timeout)
             except requests.exceptions.RequestException as error:
                 self._new_session()
                 last = TursoError(f"could not reach the database ({type(error).__name__})", "network")
@@ -100,7 +113,8 @@ class Turso:
                     time.sleep(0.25 * (attempt + 1))
                     continue
                 raise last
-            if reply.status_code in (429, 502, 503, 504) and attempt < 2:
+            retryable_status = reply.status_code in (429, 503) or (read_only and reply.status_code in (502, 504))
+            if retryable_status and attempt < 2:
                 self._note(attempt, "busy", reply.status_code)
                 time.sleep(0.4 * (attempt + 1))
                 continue
