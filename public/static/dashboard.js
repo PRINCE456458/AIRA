@@ -276,8 +276,8 @@
   }
 
   function renderHello(s) {
-    const name = s.user ? s.user.split("@")[0] : "";
-    $("#homeHello").textContent = name ? "Welcome back, " + name : "Welcome to Aira";
+    const displayName = s.name || (s.user ? s.user.split("@")[0] : "");
+    $("#homeHello").textContent = displayName ? "Welcome back, " + displayName : "Welcome to AIRA";
   }
 
   // ---------- Help ----------
