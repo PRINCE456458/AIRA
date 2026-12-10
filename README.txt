@@ -22,7 +22,7 @@ STEP 3 - Put it online
   Add the same settings in the host's "Environment variables" page, plus TRUST_PROXY=1.
   Start command:   gunicorn app:app --workers 1 --threads 8
   Feedback is saved in a small database file, so choose a plan with a persistent disk (or the data will be lost on restart).
-  Set ADMIN_PASSWORD (long and unique) and read feedback at  https://YOUR-SITE/admin  (any username, that password).
+  Set ADMIN_EMAIL (and Google Sign-In env vars) and read feedback at  https://YOUR-SITE/admin.
 
 STEP 4 - Instagram
   Instagram profile > Edit profile > Links > Add external link > paste your website address.
@@ -34,7 +34,7 @@ NEW FEATURES (all work after Step 1; nothing else to install except "pip install
   - Search web: appears only if the extra library is installed:  pip install ddgs  (then Aira searches DuckDuckGo and shows source links).
   - Photo: appears only when AI_VISION_MODEL is set to an AI model that can see images.
   - Website builder: choose the mode, describe a site, then press Preview or Download under the code.
-  - Keep ADMIN_PASSWORD set; /admin also shows how many accounts exist.
+  - Set ADMIN_EMAIL + Google Sign-In to open /admin (/admin also shows how many accounts exist).
 
 Notes
   - Chats are stored only in each visitor's browser. The server stores only usage counts and feedback.
