@@ -13,9 +13,11 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
+import threading
 import time
 from urllib.parse import urlencode
 
@@ -36,6 +38,7 @@ EMAIL_OK = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
 
 _A = None
 _certs = {"keys": {}, "time": 0.0}
+_certs_lock = threading.Lock()
 
 ERROR_TEXT = {
     "not_configured": "Google sign-in is not set up on this site yet.",
@@ -141,29 +144,34 @@ def read_state_cookie(value):
 
 # ------------------------------------------------------------------ Google's public keys
 def _load_certs(force=False):
-    if not force and _certs["keys"] and time.time() - _certs["time"] < CERT_CACHE_SECONDS:
-        return
-    try:
-        reply = requests.get(GOOGLE_CERTS_URL, timeout=6)
-        reply.raise_for_status()
-        keys = {}
-        for jwk in reply.json().get("keys", []):
-            if jwk.get("kty") == "RSA" and jwk.get("kid") and jwk.get("n") and jwk.get("e"):
-                keys[jwk["kid"]] = (int.from_bytes(b64d(jwk["n"]), "big"), int.from_bytes(b64d(jwk["e"]), "big"))
-    except (requests.exceptions.RequestException, ValueError) as error:
-        raise AuthError("google", "could not load Google's public keys: %s" % type(error).__name__)
-    if not keys:
-        raise AuthError("google", "Google's public keys were empty")
-    _certs["keys"], _certs["time"] = keys, time.time()
+    with _certs_lock:
+        if not force and _certs["keys"] and time.time() - _certs["time"] < CERT_CACHE_SECONDS:
+            return
+        try:
+            reply = requests.get(GOOGLE_CERTS_URL, timeout=6)
+            reply.raise_for_status()
+            keys = {}
+            for jwk in reply.json().get("keys", []):
+                if jwk.get("kty") == "RSA" and jwk.get("kid") and jwk.get("n") and jwk.get("e"):
+                    keys[jwk["kid"]] = (int.from_bytes(b64d(jwk["n"]), "big"), int.from_bytes(b64d(jwk["e"]), "big"))
+        except (requests.exceptions.RequestException, ValueError) as error:
+            raise AuthError("google", "could not load Google's public keys: %s" % type(error).__name__)
+        if not keys:
+            raise AuthError("google", "Google's public keys were empty")
+        _certs["keys"], _certs["time"] = keys, time.time()
 
 
 def _key_for(kid):
     _load_certs()
-    if kid not in _certs["keys"]:
+    with _certs_lock:
+        key = _certs["keys"].get(kid)
+    if key is None:
         _load_certs(force=True)          # Google may have rotated its keys
-    if kid not in _certs["keys"]:
+        with _certs_lock:
+            key = _certs["keys"].get(kid)
+    if key is None:
         raise AuthError("token", "unknown signing key")
-    return _certs["keys"][kid]
+    return key
 
 
 def rsa_sha256_ok(message, signature, n, e):
@@ -171,7 +179,10 @@ def rsa_sha256_ok(message, signature, n, e):
     size = (n.bit_length() + 7) // 8
     if len(signature) != size:
         return False
-    decrypted = pow(int.from_bytes(signature, "big"), e, n).to_bytes(size, "big")
+    sig_int = int.from_bytes(signature, "big")
+    if sig_int >= n:
+        return False
+    decrypted = pow(sig_int, e, n).to_bytes(size, "big")
     digest_info = SHA256_PREFIX + hashlib.sha256(message).digest()
     expected = b"\x00\x01" + b"\xff" * (size - len(digest_info) - 3) + b"\x00" + digest_info
     return hmac.compare_digest(decrypted, expected)
@@ -208,6 +219,8 @@ def verify_id_token(token, expected_nonce, now=None):
         expires, issued = float(claims["exp"]), float(claims.get("iat", now))
     except (KeyError, TypeError, ValueError):
         raise AuthError("token", "no expiry")
+    if not (math.isfinite(expires) and math.isfinite(issued)):
+        raise AuthError("token", "invalid expiry")
     if expires < now - 30:
         raise AuthError("token", "token expired")
     if issued > now + 300:
