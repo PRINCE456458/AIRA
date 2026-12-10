@@ -597,7 +597,8 @@ def conversation_context_guidance(messages, latest_text):
     switch_pattern = r"\b(new topic|different topic|unrelated|change topic|forget that|leave it|instead|ab dusra|alag topic|naya topic)\b"
     is_topic_switch = bool(re.search(switch_pattern, latest))
 
-    if is_topic_switch:        return (
+    if is_topic_switch:
+        return (
             "\n\nConversation focus rule: The latest user message explicitly changes topic. "
             "Answer the new request on its own. Do not force the previous topic, project, or task into it; "
             "retain only clearly relevant stable constraints."
@@ -1197,6 +1198,7 @@ def signup():
     send_login_notice(email)
     return start_session(jsonify(ok=True, email=email), user_id)
 
+
 @app.post("/api/login")
 def login():
     data = request.get_json(silent=True) or {}
@@ -1795,7 +1797,8 @@ def identity_for(user):
     return user[0], (row[0] if row else None), user[1], name
 
 
-@app.post("/api/feedback")def feedback():
+@app.post("/api/feedback")
+def feedback():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify(error="Please try again."), 400
