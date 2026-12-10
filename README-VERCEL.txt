@@ -33,7 +33,8 @@ turso.tech > create a database named aira > copy its URL (starts with libsql://)
        AI_API_KEY           (your new Groq key)
        TURSO_DATABASE_URL   (libsql://...)
        TURSO_AUTH_TOKEN     (the long token)
-       ADMIN_PASSWORD       (a long password you invent)
+       ADMIN_EMAIL          (your Google email so only you can open /admin)
+       GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI / SESSION_SECRET (for Google login + /admin)
 4. Press Deploy and wait for "Congratulations".
 
 =========== STEP 4 - CHECK IT WORKS: open  YOUR-LINK/status ===========
