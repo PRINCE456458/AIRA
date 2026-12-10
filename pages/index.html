@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cabin+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=20261210-ui-upgrade">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -172,7 +172,7 @@
         <h3>Questions people ask</h3>
         <details><summary>Is Aira free?</summary><p>Yes. To keep it free for everyone, each person has a daily message limit. You can see how many you have left on the Home page.</p></details>
         <details><summary>Are my chats saved?</summary><p>If you are not logged in, your chat stays only in this browser. If you create an account, your chats are saved online and you can open them from any device.</p></details>
-        <details><summary>I forgot my password.</summary><p>There is no reset by email yet. Send feedback and say which email you used, and the owner can set a new password for you.</p></details>
+        <details><summary>I forgot my password.</summary><p>If you sign in with Google, manage your password through your Google account. For older email+password accounts, send feedback saying which email you used and the owner can reset it.</p></details>
         <details><summary>How do I make a website?</summary><p>Open AI Chat, choose the <b>Website builder</b> mode, and describe the site. When Aira writes the code, press <b>Preview</b> to see it or <b>Download</b> to save the file.</p></details>
         <details><summary>Aira said something wrong.</summary><p>Aira is an AI and can make mistakes. Check important facts, and do not rely on it for medical, legal or money decisions.</p></details>
         <details><summary>How do I delete my data?</summary><p>Log in, press <b>Account</b>, and choose <b>Delete account</b>. This erases your account and all saved chats.</p></details>
@@ -184,6 +184,7 @@
       <div class="chatbar">
         <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats" data-testid="chat-history-button">Chats</button>
         <button id="newChat" class="ghost" type="button" data-testid="new-chat-button-top">New chat</button>
+        <button id="exportChat" class="ghost" type="button" hidden>Export .md</button>
         <label class="projpick" id="projPick" hidden><span class="muted small">Project</span>
           <select id="projectSel" aria-label="Project for this chat"><option value="">No project</option></select>
         </label>
@@ -220,6 +221,7 @@
           </div>
         </section>
       </main>
+      <button id="scrollBottom" class="scroll-bottom" type="button" aria-label="Scroll to latest message" hidden>&darr; Latest</button>
 
       <footer class="bottom">
         <div class="controls">
@@ -229,10 +231,11 @@
           <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
           <input id="fileInput" type="file" accept="image/*" hidden>
           <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
+          <span id="charCount" class="char-count" hidden></span>
         </div>
         <form id="form" class="composer" autocomplete="off">
           <textarea id="input" rows="1" maxlength="2000" placeholder="Message Aira..." aria-label="Message" data-testid="chat-message-input"></textarea>
-          <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">⌕</button>
+          <button id="voiceInput" class="ghost icon voice-input" type="button" aria-label="Use voice input" title="Voice input" data-testid="voice-input-button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button">Send</button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button">Stop</button>
         </form>
@@ -346,15 +349,15 @@
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
-<script src="/static/app.js?v=core-chat-1"></script>
+<script src="/static/app.js?v=20261210-ui-ai-upgrade"></script>
 <script src="/static/kit.js"></script>
 <script src="/static/views1.js?v=20261202-cloudflare-image"></script>
-<script src="/static/views2.js"></script>
-<script src="/static/hologram.js"></script>
+<script src="/static/views2.js?v=20261210-upgrade"></script>
+<script src="/static/hologram.js?v=20261210-upgrade"></script>
 <script src="/static/guardian.js"></script>
-<script src="/static/dashboard.js?v=20261126-1603"></script>
+<script src="/static/dashboard.js?v=20261210-upgrade"></script>
 <script src="/static/projects.js"></script>
-<script src="static/vision.js"></script>
+<script src="/static/vision.js?v=20261210-upgrade"></script>
 <script src="/static/cosmic-motion.js" defer></script>
 </body>
 </html>
