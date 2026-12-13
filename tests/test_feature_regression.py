@@ -325,5 +325,61 @@ class FeatureApiRegressionTests(unittest.TestCase):
         self.assertIn("'=1+1", export)
 
 
+    def test_workflow_cannot_skip_dependencies_or_complete_without_results(self):
+        workflow_id = "a" * 16
+        stages = [
+            {"name": "Research", "tool": "research", "task": "Find evidence",
+             "status": "pending", "output": "", "depends_on": []},
+            {"name": "Build", "tool": "builder", "task": "Create prototype",
+             "status": "pending", "output": "", "depends_on": [0]},
+        ]
+        self.conn.execute(
+            "INSERT INTO workflows (id,user_id,title,goal,plan,status,created,updated) VALUES (?,?,?,?,?,?,?,?)",
+            (workflow_id, self.USER[0], "Test workflow", "Build after research",
+             __import__("json").dumps(stages), "approved", 1, 1),
+        )
+
+        skipped = self.client.patch(f"/api/workflows/{workflow_id}", json={
+            "status": "running", "stage_index": 1, "stage_status": "running"
+        })
+        self.assertEqual(skipped.status_code, 409)
+        self.assertIn("dependency", skipped.get_json()["error"].lower())
+
+        missing_output = self.client.patch(f"/api/workflows/{workflow_id}", json={
+            "status": "running", "stage_index": 0, "stage_status": "completed"
+        })
+        self.assertEqual(missing_output.status_code, 400)
+
+        first_done = self.client.patch(f"/api/workflows/{workflow_id}", json={
+            "status": "running", "stage_index": 0, "stage_status": "completed",
+            "output": "Research completed with relevant evidence and source limitations."
+        })
+        self.assertEqual(first_done.status_code, 200)
+
+        second_running = self.client.patch(f"/api/workflows/{workflow_id}", json={
+            "status": "running", "stage_index": 1, "stage_status": "running"
+        })
+        self.assertEqual(second_running.status_code, 200)
+
+        premature_finish = self.client.patch(f"/api/workflows/{workflow_id}", json={
+            "status": "completed"
+        })
+        self.assertEqual(premature_finish.status_code, 409)
+
+    def test_workflow_rejects_boolean_stage_index(self):
+        workflow_id = "b" * 16
+        stages = [{"name": "Only stage", "task": "Do work", "status": "pending",
+                   "output": "", "depends_on": []}]
+        self.conn.execute(
+            "INSERT INTO workflows (id,user_id,title,goal,plan,status,created,updated) VALUES (?,?,?,?,?,?,?,?)",
+            (workflow_id, self.USER[0], "Index test", "Validate stage index",
+             __import__("json").dumps(stages), "approved", 1, 1),
+        )
+        response = self.client.patch(f"/api/workflows/{workflow_id}", json={
+            "status": "running", "stage_index": True, "stage_status": "running"
+        })
+        self.assertEqual(response.status_code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()
