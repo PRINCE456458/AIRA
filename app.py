@@ -786,6 +786,19 @@ def adaptive_reasoning_effort(messages):
     return "medium"
 
 
+def adaptive_response_token_budget(messages, base_tokens, ceiling_tokens):
+    """Expand output room for genuinely complex tasks, bounded by the configured ceiling."""
+    try:
+        base = max(1, int(base_tokens))
+        ceiling = max(base, int(ceiling_tokens))
+    except (TypeError, ValueError, OverflowError):
+        return base_tokens
+    if adaptive_reasoning_effort(messages) != "high":
+        return base
+    # A modest expansion helps multi-part/code/reasoning answers without changing simple-task budgets.
+    return min(ceiling, max(base, int(base * 1.5)))
+
+
 def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
     """Give every provider a compact, task-sized solve-and-check protocol."""
     text = str(question or "").strip()
