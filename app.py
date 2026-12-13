@@ -839,6 +839,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
     if not providers:
         raise AIError("Aira has no usable AI provider configured. The owner should check /status.")
 
+    # Keep the combined fallback window inside the browser's 120-second request ceiling.
+    connect_timeout = 6
+    read_timeout = max(15, min(50, 90 // max(1, len(providers))))
     last_error = None
     for provider_index, provider in enumerate(providers):
         provider_name = str(provider.get("name") or "provider")[:32]
@@ -898,7 +901,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 headers=headers,
                 json=payload,
                 stream=True,
-                timeout=(8, 60),
+                timeout=(connect_timeout, read_timeout),
             )
             if reply.status_code != 200:
                 # Do not log provider response bodies: some gateways echo request details.
@@ -1663,7 +1666,7 @@ def chat():
                 refund_once()
                 yield "\u26a0 Aira hit an unexpected issue before the answer started. Please try again. (ref " + ref + ")"
             else:
-                yield "\n\n\u26a0 Aira's response was interrupted by an unexpected issue. Please try again. (ref " + ref + ")"
+                yield "\n\n\u26a0 The answer was cut off: an unexpected issue interrupted the response. Please try again. (ref " + ref + ")"
 
     headers = {"X-Messages-Left": str(left), "Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     return Response(generate(), mimetype="text/plain", headers=headers)
