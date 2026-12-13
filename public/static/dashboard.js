@@ -7,7 +7,7 @@
     [null, [["home", "Command Center", "i-home"], ["chat", "Aira Brain", "i-chat"], ["projects", "Projects", "i-folder"]]],
     ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"], ["builder", "Website Builder", "i-plug"], ["codelab", "AIRA Code Lab", "i-code"], ["repair", "Builder Lab", "i-cog"]]],
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["datastudio", "AIRA Data Studio", "i-brain"], ["planner", "Study Planner", "i-book"], ["agents", "AI Agents", "i-brain"], ["life", "Life Solver", "i-star"]]],
-    ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"], ["team", "Team Workspace", "i-folder"], ["offline", "Offline Workspace", "i-check"]]],
+    ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"], ["team", "Team Workspace", "i-folder"], ["cloudsync", "AIRA Cloud Sync", "i-brain"], ["offline", "Offline Workspace", "i-check"]]],
     ["Explore", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["knowledge", "Knowledge Universe", "i-brain"], ["simulab", "SIMULAB", "i-plug"], ["digitaltwin", "Digital Twin", "i-brain"], ["guardian", "AIRA Guardian", "i-cog"], ["sentinel", "AIRA Sentinel", "i-cog"]]],
     ["Account", [["settings", "Settings", "i-cog"], ["backup", "Backup & Restore", "i-folder"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
   ];
@@ -19,6 +19,7 @@
     digitaltwin: "Model real-world systems from CSV observations, test scenario assumptions, inspect trends and export reports.",
     team: "Collaborate on shared project task boards with invited members.",
     offline: "Prepare AIRA for low-connectivity use, check cached workspace files and update this device’s offline package.",
+    cloudsync: "Synchronize Code Lab projects and Data Studio datasets across devices with your private AIRA account and conflict protection.",
     life: "Get practical, step-by-step help with everyday real-world problems.",
     agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
     builder: "Create, preview, edit and download a responsive website with AI.",
