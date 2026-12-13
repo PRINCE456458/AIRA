@@ -1536,7 +1536,7 @@ def workspace_sync_status():
     try:
         with db() as conn:
             rows = conn.execute(
-                "SELECT tool, revision, updated, LENGTH(payload) FROM workspace_sync WHERE user_id = ?",
+                "SELECT tool, revision, updated, LENGTH(CAST(payload AS BLOB)) FROM workspace_sync WHERE user_id = ?",
                 (user[0],),
             ).fetchall()
         items = {
