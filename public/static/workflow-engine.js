@@ -240,7 +240,7 @@
       fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
         .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
         .then(async result => {
-          const output = toolName === "research" ? result.data.answer : (toolName === "writing" ? result.data.text : result.data.output);
+          const output = result.data.output;
           if (!result.ok || !output) {
             window.dispatchEvent(new CustomEvent("aira:task-status",{detail:{status:"failed",answer:result.data.error || "The connected tool did not return a result."}}));
             return;
