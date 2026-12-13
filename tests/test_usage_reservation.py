@@ -67,7 +67,7 @@ class UsageReservationTests(unittest.TestCase):
 
     def test_per_minute_limit_stops_before_reserving_daily_usage(self):
         self.conn.executemany("INSERT INTO hits VALUES (?, ?)", [
-            ("min:u1", 1000.0 + i) for i in range(8)
+            ("min:u1", 1990.0 + i) for i in range(8)
         ])
         with patch.object(aira.time, "time", return_value=2000.0):
             allowed, reason, left = aira.reserve("u1")
