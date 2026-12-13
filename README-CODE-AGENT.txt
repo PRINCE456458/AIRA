@@ -57,3 +57,34 @@ The feature is disabled until the GitHub App settings and Vercel environment var
 Next phase
 ----------
 A separate isolated runner will be added for task planning, file edits, test execution, branch creation and pull requests. The runner will not run inside a Vercel request. AIRA will show a diff and require approval before merge. Production deployment remains a separate action.
+
+
+PHASE 2 — AI CODING TASK PROPOSALS
+=================================
+
+What is now implemented
+-----------------------
+- A signed-in user can submit a coding task for a repository granted to the installed GitHub App.
+- AIRA reads the repository tree and lets the configured AI model select up to eight relevant text files.
+- AIRA sends the selected file contents to the model and stores a proposed complete-file patch.
+- The Code Agent page displays the plan and proposed file contents for review.
+- The user must explicitly approve before AIRA creates a new branch and writes the proposed files.
+- AIRA opens a draft pull request for review. It never merges or deploys.
+- Task history is scoped to the signed-in AIRA user.
+
+Safety and current limits
+-------------------------
+- The Vercel web process does not execute repository shell commands or run untrusted project code.
+- The current phase creates source-file patches using GitHub's Contents API; it is not yet a terminal-capable autonomous agent.
+- Up to 8 source files per task; each file is limited to 180 KB of input and 220 KB of generated output.
+- Environment files, credential-like paths, GitHub workflow files, generated folders and binary files are excluded.
+- Tasks are rate-limited and repository access is checked against the current GitHub App installation.
+- Review the complete draft PR diff and run the repository's tests before merging.
+
+AI configuration
+----------------
+Phase 2 uses the existing AI_BASE_URL, AI_API_KEY and AI_MODEL settings. The provider must support the OpenAI-compatible /chat/completions endpoint and JSON response mode.
+
+Next phase
+----------
+A separate ephemeral execution runner is still required for safe shell commands, dependency installation, build/test execution and test-result capture. It must be provisioned outside Vercel, use per-task isolation and strict CPU/memory/time/network limits, and never receive production secrets. Do not claim shell testing is available until that runner is configured and verified.
