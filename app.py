@@ -894,7 +894,7 @@ def filter_relevant_continuity(continuity, question):
         r"improve|karo|kar do|batao|samjhao|aur|aage|agla|agla step|phir|fir|"
         r"same karo|ye|yeh|isko|usko|isse|usse)"
         r"(?:\s+(?:it|this|that|one|more|again|please|now|aur|better|improve|karo|"
-        r"kar do|bana do|batao|samjhao|step|option)){0,6})[.!? ]*$",
+        r"kar do|bana do|batao|samjhao|step|option|next|continue|go on)){0,6})[.!? ]*$",
         latest
     ))
     if followup:
@@ -960,7 +960,7 @@ def contextual_understanding_guidance(messages, latest_text):
         r"improve|karo|kar do|batao|samjhao|aur|aage|agla|agla step|phir|fir|"
         r"same karo|ye|yeh|isko|usko|isse|usse)"
         r"(?:\s+(?:it|this|that|one|more|again|please|now|aur|better|improve|karo|"
-        r"kar do|bana do|batao|samjhao|step|option)){0,6})[.!? ]*$",
+        r"kar do|bana do|batao|samjhao|step|option|next|continue|go on)){0,6})[.!? ]*$",
         latest
     ))
     if topic_switch:
