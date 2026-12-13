@@ -1412,12 +1412,12 @@ def output_quality_guidance(text, mode_id="aira"):
     return "\n\nOutput quality contract (apply only where relevant): " + " ".join(rules)
 
 def answer_quality_review_guidance(messages, question, mode_id="aira", use_search=False):
-    """Add a compact internal review rubric for requests where quality checks matter."""
+    """Add a compact internal review rubric for task coverage and output-contract adherence."""
     prompt = str(question or "")
     lower = prompt.lower()
     checks = []
     if len(messages or []) >= 6 or len(prompt) > 700 or re.search(
-        r"\b(multiple|all of these|every|complete|comprehensive|in depth|deeply|step by step|compare|design|architecture|plan)\b",
+        r"\\b(multiple|all of these|every|complete|comprehensive|in depth|deeply|step by step|compare|design|architecture|plan)\\b",
         lower
     ):
         checks.append(
@@ -1425,14 +1425,14 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
             "if something cannot be completed, state the exact limitation."
         )
     if mode_id in ("coder", "repair", "builder") or re.search(
-        r"\b(code|coding|program|debug|bug|syntax|api|website|script|function)\b", lower
+        r"\\b(code|coding|program|debug|bug|syntax|api|website|script|function)\\b", lower
     ):
         checks.append(
             "Code correctness: check imports, names, control flow, input assumptions, consistency between snippets, "
             "and whether the proposed change preserves the stated stack and existing behavior. "
             "Do not label code as tested unless it was actually executed."
         )
-    if re.search(r"\b(math|calculate|solve|equation|integral|derivative|percentage|formula|numerical)\b", lower):
+    if re.search(r"\\b(math|calculate|solve|equation|integral|derivative|percentage|formula|numerical)\\b", lower):
         checks.append(
             "Numerical correctness: independently verify the method, arithmetic, signs, units and final value; "
             "show enough working for the user to audit the result."
@@ -1442,13 +1442,17 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
             "Evidence quality: make sure each important current or factual claim is supported by supplied search results; "
             "do not invent citations, dates, sources or details."
         )
-    if not checks:
+    if re.search(r"\\b(only|just|exactly|no extra|without explanation|in one line|bullet points|table|json|markdown)\\b", lower):
         checks.append(
-            "Relevance and clarity: answer the actual question first, remove repetition and unsupported detail, "
-            "and match the requested language, level and format."
+            "Output contract: obey explicit restrictions on format, length and included material; "
+            "do not add explanations, sections or alternatives the user explicitly excluded."
         )
+    checks.append(
+        "Instruction alignment: use the requested language and level, put the requested deliverable first, "
+        "preserve explicit constraints, and avoid unrelated feature suggestions or filler."
+    )
     return (
-        "\n\nAIRA silent answer-quality review (do not print this rubric or a score): "
+        "\\n\\nAIRA silent answer-quality review (do not print this rubric or a score): "
         + " ".join(checks)
         + " Before sending, fix any clear defect; if evidence is insufficient, qualify the claim rather than guessing."
     )
