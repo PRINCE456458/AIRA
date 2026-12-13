@@ -1,6 +1,7 @@
 """Regression tests for safe Google and phone account separation."""
 import sqlite3
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import sys
 
@@ -151,7 +152,7 @@ class GooglePhoneAccountLinkingTests(unittest.TestCase):
         self.assertEqual(row[0], "different-google-subject")
 
     def test_reserved_unverified_phone_email_is_never_sent_a_login_notice(self):
-        with unittest.mock.patch.object(aira.requests, "post") as post:
+        with patch.object(aira.requests, "post") as post:
             result = aira.send_login_notice("phone-account-17@accounts.aira.invalid")
         self.assertFalse(result)
         post.assert_not_called()
