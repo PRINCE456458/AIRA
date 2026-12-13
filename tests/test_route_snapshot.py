@@ -193,6 +193,7 @@ class WorkspaceRedirectRegressionTests(unittest.TestCase):
 
         with (
             patch.object(auth_google, "enabled", return_value=True),
+            patch.object(aira, "who_is", return_value="offline-visitor"),
             patch.object(aira, "too_many", return_value=False),
             patch.object(auth_google, "read_state_cookie", return_value=state),
             patch.object(auth_google.requests, "post", return_value=token_response),
