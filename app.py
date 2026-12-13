@@ -2023,7 +2023,7 @@ TOOL_ROUTES = {
     "tasks": "tasks", "reminders": "reminders", "expenses": "expenses",
     "library": "library", "memory": "memory", "toolbox": "toolbox",
     "vision": "vision", "hologram": "hologram", "guardian": "guardian",
-    "settings": "settings", "pro": "pro", "help": "help"
+    "settings": "settings", "backup": "backup", "pro": "pro", "help": "help"
 }
 
 
