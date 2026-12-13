@@ -385,7 +385,7 @@ def reserve(who, per_day=None, count_global=True):
             )
             params = (
                 day, who, day, who, per_day, day, CFG.global_day,
-                day, who, per_day, day, CFG.global_day,
+                day, day, who, per_day, day, CFG.global_day,
                 CFG.global_day, per_day,
             )
         else:
