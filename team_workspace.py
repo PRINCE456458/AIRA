@@ -163,7 +163,10 @@ def register(app, db, login_needed, too_many, project_id_re):
                     (user[0], now, token_hash, user[0], now, user[0]),
                 ),
             ]
-            results = batch(conn, statements)
+            if hasattr(conn, "batch"):
+                results = conn.batch(statements)
+            else:
+                results = [conn.execute(sql, params) for sql, params in statements]
             claimed = results[0].fetchone() if results else None
             if not claimed:
                 count = conn.execute(
