@@ -52,6 +52,29 @@ class ChatRuntimeTests(unittest.TestCase):
         self.reserve.assert_called_once()
         self.stream_ai.assert_called_once()
 
+    def test_live_chat_keeps_base_budget_for_simple_request(self):
+        with patch.object(aira.CFG, "max_tokens", 2048), patch.object(aira.CFG, "builder_tokens", 3500):
+            response = self.client.post("/api/chat", json=self.payload("hi"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.stream_ai.call_args.args[3], 2048)
+
+    def test_live_chat_expands_budget_for_complex_request(self):
+        question = "Deeply audit this architecture, compare trade-offs and edge cases"
+        with patch.object(aira.CFG, "max_tokens", 2048), patch.object(aira.CFG, "builder_tokens", 3500):
+            response = self.client.post("/api/chat", json=self.payload(question))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.stream_ai.call_args.args[3], 3072)
+
+    def test_live_chat_never_exceeds_configured_builder_ceiling(self):
+        question = "Deeply audit this architecture, compare trade-offs and edge cases"
+        with patch.object(aira.CFG, "max_tokens", 2048), patch.object(aira.CFG, "builder_tokens", 2500):
+            response = self.client.post("/api/chat", json=self.payload(question))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.stream_ai.call_args.args[3], 2500)
+
     def test_chat_composes_quality_and_untrusted_content_guidance_into_live_prompt(self):
         response = self.client.post("/api/chat", json=self.payload("Explain this clearly"))
 
