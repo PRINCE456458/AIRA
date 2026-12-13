@@ -69,6 +69,49 @@ class AIQualityGateTests(unittest.TestCase):
         gates = evaluate_quality_gates(self.results, self.consistency)
         self.assertFalse(gates[7]["passed"])
 
+
+    def test_evidence_traceability_gates_accept_known_and_reject_unknown_sources(self):
+        evidence = [
+            {
+                "id": "claim_with_known_source",
+                "expectation_met": True,
+                "coverage_score": 100.0,
+                "passed": True,
+                "unknown_source_ids": [],
+            },
+            {
+                "id": "claim_with_unknown_source",
+                "expectation_met": True,
+                "coverage_score": 0.0,
+                "passed": False,
+                "unknown_source_ids": ["missing-source"],
+            },
+        ]
+        gates = evaluate_quality_gates(self.results, self.consistency, evidence)
+        self.assertEqual(len(gates), 10)
+        self.assertTrue(gates[8]["passed"])
+        self.assertTrue(gates[9]["passed"])
+
+    def test_evidence_gate_fails_when_unknown_source_is_accepted(self):
+        evidence = [
+            {
+                "id": "claim_with_known_source",
+                "expectation_met": True,
+                "coverage_score": 100.0,
+                "passed": True,
+                "unknown_source_ids": [],
+            },
+            {
+                "id": "claim_with_unknown_source",
+                "expectation_met": False,
+                "coverage_score": 100.0,
+                "passed": True,
+                "unknown_source_ids": [],
+            },
+        ]
+        gates = evaluate_quality_gates(self.results, self.consistency, evidence)
+        self.assertFalse(gates[9]["passed"])
+
     def test_consistency_thresholds_detect_both_directions_of_drift(self):
         self.consistency[0]["score"] = 64.9
         self.consistency[1]["score"] = 20.1
