@@ -21,6 +21,17 @@
     {id:"bash",name:"Bash / Shell",ext:"sh",group:"Shell & config"},{id:"powershell",name:"PowerShell",ext:"ps1",group:"Shell & config"},{id:"dockerfile",name:"Dockerfile",ext:"Dockerfile",group:"Shell & config"},{id:"solidity",name:"Solidity",ext:"sol",group:"Smart contracts"}
   ];
   const LANG = Object.fromEntries(LANGUAGES.map(item => [item.id,item]));
+  // These languages execute in OneCompiler's embedded runtime. Data/config formats
+  // remain editable/downloadable but are not presented as executable programs.
+  const CLOUD_LANGUAGES = Object.freeze({
+    typescript:"typescript", python:"python", c:"c", cpp:"cpp", java:"java",
+    csharp:"csharp", go:"go", rust:"rust", ruby:"ruby", php:"php", kotlin:"kotlin",
+    swift:"swift", dart:"dart", lua:"lua", perl:"perl", scala:"scala", haskell:"haskell",
+    julia:"julia", elixir:"elixir", erlang:"erlang", fsharp:"fsharp", r:"r",
+    sql:"mysql", bash:"bash", powershell:"powershell", solidity:"solidity"
+  });
+  const ONECOMPILER_ORIGIN = "https://onecompiler.org";
+  const ONECOMPILER_EMBED_URL = ONECOMPILER_ORIGIN + "/embed/?listenToEvents=true&codeChangeEvent=true&theme=dark&fontSize=14";
   const CODE_STARTERS = {
     html:'<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>My page</title></head>\n<body>\n  <h1>Hello, world!</h1>\n  <p>My first HTML page.</p>\n</body>\n</html>',
     css:'body { font-family: system-ui, sans-serif; background: #100b1d; color: white; padding: 2rem; }\nh1 { color: #c4a4ff; }',
@@ -206,8 +217,14 @@
       frame.setAttribute("title", "AIRA Code Lab isolated webpage preview");
       frame.setAttribute("referrerpolicy", "no-referrer");
       frame.loading = "lazy";
-      const runtimeInfo = make("div", "cl-runtime-info", "Select a browser language to preview it.");
-      previewPanel.append(previewHead, frame, runtimeInfo);
+      const compilerFrame = make("iframe", "cl-compiler-frame");
+      compilerFrame.setAttribute("title", "AIRA embedded multi-language compiler");
+      compilerFrame.setAttribute("referrerpolicy", "no-referrer");
+      compilerFrame.setAttribute("loading", "lazy");
+      compilerFrame.setAttribute("allow", "clipboard-read; clipboard-write");
+      compilerFrame.hidden = true;
+      const runtimeInfo = make("div", "cl-runtime-info", "Select a language, then press Run.");
+      previewPanel.append(previewHead, frame, compilerFrame, runtimeInfo);
       main.appendChild(previewPanel);
       workspace.appendChild(main);
 
@@ -222,7 +239,7 @@
       consolePanel.append(consoleHead, consoleList);
       workspace.appendChild(consolePanel);
 
-      const note = make("p", "cl-safety-note", "HTML, CSS and JavaScript run in a restricted browser iframe. Other languages can be edited, saved and downloaded as source files; their compiler/runtime is not connected yet. Never put passwords or API keys in code.");
+      const note = make("p", "cl-safety-note", "HTML, CSS and JavaScript run in a restricted browser preview. Supported programming languages use the embedded OneCompiler runner; source code is sent to that service for execution. Never paste passwords, API keys or personal information.");
       workspace.appendChild(note);
       root.appendChild(workspace);
 
@@ -230,9 +247,11 @@
       let currentTab = "html";
       let saveTimer = null;
       let consoleCount = 0;
+      let activeCompilerRunId = "";
 
       function isWeb() { return project.language === "web"; }
       function currentLanguage() { return LANG[project.language] || LANG.web; }
+      function canRun() { return !!currentLanguage().run || !!CLOUD_LANGUAGES[project.language]; }
       function setStatus(text, bad) { status.textContent=text; status.classList.toggle("is-error",!!bad); }
       function updateCounts() {
         const value=editors[currentTab].value;
@@ -242,18 +261,25 @@
         charLabel.textContent=value.length+" characters";
       }
       function configureEditor() {
+        const localRun = !!currentLanguage().run;
+        const cloudRun = !!CLOUD_LANGUAGES[project.language];
+        compilerFrame.hidden = true;
         if(isWeb()) {
           sourceTab.hidden=true;
           ["html","css","js"].forEach(key=>{tabButtons[key].hidden=false;editors[key].hidden=key!==currentTab;});
-          runButton.disabled=false;runButton.textContent="▶ Run";frame.hidden=false;runtimeInfo.textContent="Combined HTML, CSS and JavaScript preview.";
+          runButton.disabled=false;runButton.textContent="▶ Run";frame.hidden=false;
+          runtimeInfo.textContent="HTML, CSS and JavaScript execute in a restricted browser preview.";
         } else {
           sourceTab.hidden=false;sourceTab.textContent=currentLanguage().name.toUpperCase();
           Object.keys(editors).forEach(key=>{tabButtons[key].hidden=true;editors[key].hidden=key!=="html";});
-          runButton.disabled=!currentLanguage().run;runButton.textContent=currentLanguage().run?"▶ Run":"Run unavailable";
-          frame.hidden=!currentLanguage().run;
-          runtimeInfo.textContent=currentLanguage().run?"Restricted browser preview for "+currentLanguage().name+".":currentLanguage().name+" source editing and download are available. Running it needs a secure runtime, which is not connected yet.";
+          runButton.disabled=!localRun && !cloudRun;
+          runButton.textContent=localRun?"▶ Run":cloudRun?"▶ Run code":"Not executable";
+          frame.hidden=!localRun;
+          if(localRun) runtimeInfo.textContent="Restricted browser preview for "+currentLanguage().name+".";
+          else if(cloudRun) runtimeInfo.textContent=currentLanguage().name+" runs in the embedded OneCompiler environment. Its Result and STDIN panels appear here when you press Run.";
+          else runtimeInfo.textContent=currentLanguage().name+" is a data, markup or configuration format, not a program runtime. You can still edit, save and download it.";
         }
-        runtimeInfo.classList.toggle("is-source-only",!currentLanguage().run);
+        runtimeInfo.classList.toggle("is-source-only",!localRun && !cloudRun);
         updateCounts();
       }
       function refreshTemplates() {
@@ -303,8 +329,8 @@
         return ok;
       }
       function loadProject(value) {
-        if(!value||!value.files)return;project=clone(value);applyProject();refreshProjectList();setStatus("Project opened");
-        if(currentLanguage().run)run();else consoleList.replaceChildren(make("p","cl-console-empty","Source editor ready. Download this file to run it in its language runtime."));
+        if(!value||!value.files)return;activeCompilerRunId=newId();project=clone(value);applyProject();refreshProjectList();setStatus("Project opened");
+        if(canRun())run();else consoleList.replaceChildren(make("p","cl-console-empty","This format can be edited, saved and downloaded, but it is not an executable program."));
       }
       function switchTab(kind) {
         currentTab = kind;
@@ -329,8 +355,59 @@
         if(project.language==="css")return {html:"<main><h1>AIRA CSS preview</h1><p>Edit CSS to style this page.</p></main>",css:editors.html.value,js:""};
         return {html:"<main><h1>JavaScript preview</h1><p>Use the output console to inspect logs.</p></main>",css:"body{font:16px system-ui;padding:24px;background:#100b1d;color:#f5f0ff}",js:editors.html.value};
       }
+      function submitCompilerCode() {
+        const compilerLanguage = CLOUD_LANGUAGES[project.language];
+        if(!compilerLanguage || !compilerFrame.contentWindow) return;
+        const lang = currentLanguage();
+        const baseName = project.language === "java" ? "Main" : project.language === "csharp" ? "Program" : "main";
+        const fileName = baseName + "." + lang.ext;
+        const runId = activeCompilerRunId;
+        compilerFrame.contentWindow.postMessage({
+          eventType:"populateCode",
+          language:compilerLanguage,
+          files:[{name:fileName,content:editors.html.value}]
+        }, ONECOMPILER_ORIGIN);
+        consoleCount = 0;
+        consoleList.replaceChildren(make("p","cl-console-empty","Execution output appears in the embedded runner's Result panel. Use its STDIN panel when your program asks for input."));
+        runtimeInfo.textContent=lang.name+" is running in OneCompiler. Results and input are shown inside the embedded runner.";
+        window.setTimeout(() => {
+          if(runId !== activeCompilerRunId || !compilerFrame.contentWindow) return;
+          compilerFrame.contentWindow.postMessage({eventType:"triggerRun"}, ONECOMPILER_ORIGIN);
+          setStatus("Execution started in OneCompiler");
+        }, 550);
+      }
+      function runCloud() {
+        activeCompilerRunId = newId();
+        storeCurrent(true);
+        frame.hidden=true;
+        compilerFrame.hidden=false;
+        setStatus("Connecting to compiler…");
+        runtimeInfo.textContent="Opening the embedded compiler. Your source code is sent to OneCompiler for execution; do not enter passwords, API keys or personal information.";
+        if(compilerFrame.dataset.ready === "1") {
+          submitCompilerCode();
+          return;
+        }
+        if(compilerFrame.dataset.loading === "1") return;
+        compilerFrame.dataset.loading="1";
+        compilerFrame.addEventListener("load", () => {
+          compilerFrame.dataset.ready="1";
+          delete compilerFrame.dataset.loading;
+          submitCompilerCode();
+        }, {once:true});
+        compilerFrame.addEventListener("error", () => {
+          delete compilerFrame.dataset.loading;
+          setStatus("Compiler could not load", true);
+          runtimeInfo.textContent="OneCompiler could not be loaded. Check your connection or try again later.";
+        }, {once:true});
+        compilerFrame.src=ONECOMPILER_EMBED_URL;
+      }
       function run() {
-        if(!currentLanguage().run)return;
+        if(!canRun())return;
+        if(!currentLanguage().run) {
+          runCloud();
+          return;
+        }
+        activeCompilerRunId = newId();
         storeCurrent(true);
         consoleCount = 0;
         consoleList.replaceChildren();
@@ -338,6 +415,7 @@
         consoleList.appendChild(consoleEmpty);
         activeRunId = newId();
         activeFrame = frame;
+        compilerFrame.hidden=true;
         frame.hidden=false;
         frame.srcdoc = makePreviewDocument(filesForPreview(), activeRunId);
         setStatus("Running preview…");
@@ -384,14 +462,14 @@
       saveButton.addEventListener("click", () => storeCurrent(false));
       newButton.addEventListener("click", () => {
         storeCurrent(true);project=starter(templateSelect.value,languageSelect.value);applyProject();setStatus("New project created");
-        if(currentLanguage().run)run();
+        if(canRun())run();
       });
       languageSelect.addEventListener("change", () => {
         const next=languageSelect.value;if(!LANG[next]||next===project.language)return;if(saveTimer)clearTimeout(saveTimer);
         const previous=project.language||"web";languageSelect.value=previous;storeCurrent(true);
         project=starter(next,next==="web"?"webpage":"default");languageSelect.value=next;applyProject();
-        if(currentLanguage().run)run();
-        else {consoleCount=0;consoleList.replaceChildren(make("p","cl-console-empty","Source editor ready. Download this file to run it in its language runtime."));setStatus("Source editor ready");}
+        if(canRun())run();
+        else {activeCompilerRunId=newId();consoleCount=0;consoleList.replaceChildren(make("p","cl-console-empty","This is a data or configuration format, so it can be edited and exported but not run as a program."));setStatus("Source editor ready");}
       });
       projectSelect.addEventListener("change", () => {
         const selected = readProjects().find(item => item.id === projectSelect.value);
@@ -427,8 +505,22 @@
 
       applyProject();
       refreshProjectList();
-      if(currentLanguage().run)run();
-      else consoleList.replaceChildren(make("p","cl-console-empty","Source editor ready. Run is disabled until a secure runtime is connected."));
+      if(canRun())run();
+      else consoleList.replaceChildren(make("p","cl-console-empty","This format is ready to edit and export; it does not have a program runtime."));
+
+      if (window.__airaOneCompilerMessage) window.removeEventListener("message", window.__airaOneCompilerMessage);
+      window.__airaOneCompilerMessage = event => {
+        if (event.origin !== ONECOMPILER_ORIGIN || event.source !== compilerFrame.contentWindow || !event.data) return;
+        const data = event.data;
+        if (typeof data.language !== "string" || !Array.isArray(data.files)) return;
+        if (data.language.toLowerCase() !== String(CLOUD_LANGUAGES[project.language] || "").toLowerCase()) return;
+        const changedFile = data.files.find(file => file && typeof file.content === "string");
+        if (changedFile && editors.html.value !== changedFile.content) {
+          editors.html.value = changedFile.content;
+          scheduleSave();
+        }
+      };
+      window.addEventListener("message", window.__airaOneCompilerMessage);
 
       if (window.__airaCodeLabMessage) window.removeEventListener("message", window.__airaCodeLabMessage);
       window.__airaCodeLabMessage = event => {
