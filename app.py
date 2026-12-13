@@ -218,7 +218,7 @@ CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
 def schema_version():
     """Changes by itself whenever a table, index or column is added above or in features.SCHEMA."""
-    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, code_agent.SCHEMA], sort_keys=True)
+    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, code_agent.SCHEMA, code_agent.TASK_SCHEMA], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
