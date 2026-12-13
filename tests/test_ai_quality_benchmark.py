@@ -149,6 +149,20 @@ class AnswerQualityBenchmarkTests(unittest.TestCase):
         )
         self.assertIn("latest explicit instruction overrides stale context", result)
 
+    def test_response_budget_keeps_simple_tasks_at_base(self):
+        self.assertEqual(
+            aira.adaptive_response_token_budget(
+                [{"role": "user", "content": "hi"}], 2048, 8192
+            ),
+            2048,
+        )
+
+    def test_response_budget_expands_complex_tasks_within_ceiling(self):
+        messages = [{"role": "user", "content":
+            "Deeply audit this architecture, compare trade-offs and edge cases"}]
+        self.assertEqual(aira.adaptive_response_token_budget(messages, 2048, 8192), 3072)
+        self.assertEqual(aira.adaptive_response_token_budget(messages, 2048, 2500), 2500)
+
     def test_reasoning_benchmark_keeps_greetings_fast(self):
         self.assertEqual(
             aira.adaptive_reasoning_effort([{"role": "user", "content": "hi"}]), "low"
