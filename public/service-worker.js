@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v7";
+const CACHE = "aira-shell-v8";
 const CORE_URLS = [
   "/chat",
   "/static/backup-center.css?v=aira-backup-center-20261213",
@@ -9,6 +9,8 @@ const CORE_URLS = [
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/calendar.css?v=aira-calendar-20261213",
   "/static/calendar.js?v=aira-calendar-20261213-3",
+  "/static/opportunity-tracker.css?v=aira-opportunity-tracker-20261213",
+  "/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213",
   "/static/site.webmanifest",
   "/static/logo.svg",
   "/static/apple-touch-icon.png",
@@ -78,7 +80,7 @@ const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",
   "builder","repair","voice","files","planner","study-planner","tasks","reminders",
   "expenses","library","memory","toolbox","vision","hologram","guardian","settings",
-  "pro","help","backup","cloudsync","calendar"
+  "pro","help","backup","cloudsync","calendar","opportunities"
 ]);
 
 async function cacheOne(cache, url) {
