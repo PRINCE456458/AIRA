@@ -1416,6 +1416,10 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
     prompt = str(question or "")
     lower = prompt.lower()
     checks = []
+    checks.append(
+        "Relevance and clarity: answer the actual question directly, use clear wording and an appropriate level of detail, "
+        "define necessary terms, and avoid unsupported assumptions."
+    )
     if len(messages or []) >= 6 or len(prompt) > 700 or re.search(
         r"\b(multiple|all of these|every|complete|comprehensive|in depth|deeply|step by step|compare|design|architecture|plan)\b",
         lower
