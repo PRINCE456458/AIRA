@@ -107,6 +107,7 @@ def evaluate_quality_gates(results, consistency_checks):
 
     similar = consistency_checks[0] if len(consistency_checks) > 0 else None
     different = consistency_checks[1] if len(consistency_checks) > 1 else None
+    unicode_distinction = consistency_checks[2] if len(consistency_checks) > 2 else None
     gates.extend([
         {
             "id": "matching_answers_minimum_similarity",
@@ -119,6 +120,16 @@ def evaluate_quality_gates(results, consistency_checks):
             "passed": bool(different and not different.get("passed") and different.get("score", 100) <= 20),
             "threshold": "similarity <= 20 and not passed",
             "observed_score": different.get("score") if different else None,
+        },
+        {
+            "id": "unicode_combining_marks_remain_distinct",
+            "passed": bool(
+                unicode_distinction
+                and not unicode_distinction.get("passed")
+                and unicode_distinction.get("score", 100) <= 20
+            ),
+            "threshold": "different Indic vowel marks must not collapse to the same token",
+            "observed_score": unicode_distinction.get("score") if unicode_distinction else None,
         },
     ])
     return gates
@@ -151,6 +162,7 @@ def main():
             "A Python loop repeats instructions.",
             "A database stores records and supports queries.",
         ),
+        compare_answer_consistency("किताब", "कुताब"),
     ]
     consistency_summary = {
         "comparisons": len(consistency_checks),
@@ -158,7 +170,9 @@ def main():
             sum(item["score"] for item in consistency_checks) / len(consistency_checks), 1
         ),
         "expected_outcomes_met": (
-            consistency_checks[0]["passed"] and not consistency_checks[1]["passed"]
+            consistency_checks[0]["passed"]
+            and not consistency_checks[1]["passed"]
+            and not consistency_checks[2]["passed"]
         ),
         "limitations": consistency_checks[0]["limitations"],
     }
@@ -168,7 +182,7 @@ def main():
 
     report = {
         "benchmark": "AIRA offline answer quality",
-        "version": 2,
+        "version": 3,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "mode": "offline deterministic fixtures; no provider calls",
         "summary": {
