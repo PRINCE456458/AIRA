@@ -440,7 +440,7 @@ def _valid_patch_path(path):
         return False
     lower = path.lower()
     blocked = (".env", "secrets", "credentials", "private_key", "id_rsa", ".pem")
-    if any(part.startswith(".env") or any(word in part for word in blocked) for part in parts):
+    if any(part.lower().startswith(".env") or any(word in part.lower() for word in blocked) for part in parts):
         return False
     if lower.startswith(".github/workflows/") or lower.startswith(".git/"):
         return False
