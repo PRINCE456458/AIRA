@@ -210,7 +210,7 @@
     note("Workflow approved. Run next stage manually, ya Run all stages se safe sequential execution start karo.");
     draw();
   });
-  function runStage() {
+  async function runStage() {
     if (!workflow || !workflow.approved || running || paused) return;
     const index = workflow.stages.findIndex(x => x.status !== "completed");
     if (index < 0) return;
@@ -220,19 +220,23 @@
     if (stage.status === "failed") { note("Retry the failed stage first."); return; }
     workflow.current = index; stage.status = "running"; running = true; awaiting = true; workflow.status = "running";
     saveWorkflowSnapshot("running");
-    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"running",stage_index:index,stage_status:"running"})}).catch(()=>{});
+    if (serverWorkflowId) {
+      try {
+        const saved = await fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"running",stage_index:index,stage_status:"running"})});
+        const savedData = await saved.json().catch(()=>({}));
+        if (!saved.ok) throw new Error(savedData.error || "Could not save workflow progress.");
+      } catch (error) {
+        stage.status = "pending"; running = false; awaiting = false; workflow.status = "needs attention";
+        saveWorkflowSnapshot(workflow.status); draw(); note(error.message || "Could not save workflow progress. No stage was started."); return;
+      }
+    }
     const prior = workflow.stages.slice(0, index).filter(x => x.output).map((x, i) => "Stage " + (i + 1) + " (" + x.name + ") result:\n" + x.output.slice(0, 2200)).join("\n\n");
     const prompt = "AIRA WORKFLOW — STAGE " + (index + 1) + " OF " + workflow.stages.length + "\nOriginal goal: " + workflow.goal + "\nCurrent stage: " + stage.name + "\nTask: " + stage.task + (prior ? "\n\nPrevious stage results (use as context, verify claims):\n" + prior : "") + "\n\nComplete only this stage. Clearly state its result and any limitations. Do not claim actions you did not perform.";
     stage.status = "running"; draw(); note("Running stage " + (index + 1) + ": " + stage.name);
-    if (["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal"].includes(String(stage.tool).toLowerCase())) {
+    if (["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "chat"].includes(String(stage.tool).toLowerCase())) {
       const toolName = String(stage.tool).toLowerCase();
-      const endpoint = ["builder", "study", "knowledge", "dev", "business", "multimodal"].includes(toolName) ? "/api/workflow-stage" : (toolName === "research" ? "/api/research" : "/api/write");
-      const stageContext = "Original goal: " + workflow.goal + "\nStage task: " + stage.task + (prior ? "\n\nEarlier workflow findings (verify before reuse): " + prior : "");
-      const body = toolName === "research"
-        ? {query: (workflow.goal + "\\nStage task: " + stage.task + (prior ? "\\nPrevious findings to verify: " + prior : "")).slice(0, 2000)}
-        : toolName === "writing"
-          ? {task:"article", tone:"friendly", length:"medium", topic:stageContext.slice(0, 580)}
-          : {tool:toolName, goal:workflow.goal, task:stage.task, context:prior.slice(0, 4500)};
+      const endpoint = "/api/workflow-stage";
+      const body = {tool:toolName, goal:workflow.goal, task:stage.task, context:prior.slice(0, 4500)};
       fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
         .then(async response => ({ok:response.ok,data:await response.json().catch(()=>({}))}))
         .then(async result => {
@@ -312,7 +316,7 @@
     saveWorkflowSnapshot("cancelled");
     note("Workflow cancelled. No further stages will run."); draw(); renderHistory();
   });
-  window.addEventListener("aira:task-status", (event) => {
+  window.addEventListener("aira:task-status", async (event) => {
     if (!workflow || !awaiting) return;
     const status = event.detail && event.detail.status;
     if (status === "running") return;
@@ -329,8 +333,18 @@
       note("All stages completed. Final review is ready in the chat.");
     } else { workflow.status = "approved"; note(autoRun ? "Stage complete. Starting the next approved stage..." : "Stage complete. Its result is attached to the next stage. Review it, then run the next stage."); }
     saveWorkflowSnapshot(workflow.status);
-    if(serverWorkflowId) fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})}).catch(()=>{});
-    draw(); renderHistory();
+    if (serverWorkflowId) {
+      try {
+        const saved = await fetch("/api/workflows/"+serverWorkflowId,{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status==="failed"?"needs attention":(workflow.stages.every(x=>x.status==="completed")?"completed":"approved"),stage_index:workflow.current,stage_status:status,output:stage.output})});
+        const savedData = await saved.json().catch(()=>({}));
+        if (!saved.ok) throw new Error(savedData.error || "Could not save stage result.");
+      } catch (error) {
+        autoRun = false; workflow.status = "needs attention";
+        stage.status = "failed"; stage.output = "";
+        note("Stage result could not be saved to your account. Retry after reconnecting. " + (error.message || ""));
+      }
+    }
+    saveWorkflowSnapshot(workflow.status); draw(); renderHistory();
     if (autoRun && workflow.status === "approved") setTimeout(() => { if (autoRun && !paused && workflow && workflow.status === "approved") runStage(); }, 350);
   });
 
