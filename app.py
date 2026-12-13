@@ -2312,7 +2312,10 @@ def delete_account():
         ]
         statements.extend(
             (f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
-            for table in ("items", "docs", "tasks", "calendar_events", "opportunities", "expenses", "memories", "settings")
+            for table in (
+                "items", "docs", "tasks", "calendar_events", "opportunities",
+                "expenses", "memories", "settings", "workflows", "site_workspaces",
+            )
         )
         statements.extend([
             ("DELETE FROM sessions WHERE user_id = ?", (user[0],)),
