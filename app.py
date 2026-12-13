@@ -1004,6 +1004,49 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
     )
 
 
+
+def self_correction_guidance(messages, question, mode_id="aira", use_search=False):
+    """Apply a risk-aware final consistency pass without another model call."""
+    text = str(question or "").strip()
+    if not text:
+        return ""
+    lower = text.lower()
+    effort = adaptive_reasoning_effort(messages)
+    checks = []
+    if effort == "high" or len(text) > 500 or len(messages or []) >= 10:
+        checks.append(
+            "Consistency pass: compare the draft's claims, numbers, names, steps and conclusion with one another "
+            "and with the latest request. Resolve contradictions, duplicated steps and missing dependencies."
+        )
+    if mode_id in ("coder", "repair", "builder") or re.search(
+        r"\b(code|coding|program|debug|bug|syntax|api|website|script|function|deploy)\b", lower
+    ):
+        checks.append(
+            "Code review pass: inspect the proposed code for undefined names, missing imports, incompatible interfaces, "
+            "incorrect branches, unsafe assumptions and regressions against stated constraints. If execution is unavailable, "
+            "describe this as a static review and never imply that tests passed."
+        )
+    if re.search(r"\b(math|calculate|solve|equation|integral|derivative|percentage|formula|numerical|price|total)\b", lower):
+        checks.append(
+            "Calculation review: recompute key values independently using the stated inputs; check signs, units, rounding "
+            "and whether the conclusion follows from the result. Correct any mismatch before answering."
+        )
+    if use_search:
+        checks.append(
+            "Evidence review: ensure each factual claim is actually supported by the supplied sources, keep dates and "
+            "attributions attached to the right claims, and remove unsupported precision."
+        )
+    if not checks:
+        checks.append(
+            "Final consistency pass: ensure the answer directly satisfies the latest request, does not contradict itself, "
+            "and clearly distinguishes confirmed information from assumptions or limitations."
+        )
+    return (
+        "\n\nAIRA self-correction pass (silent; do not reveal private reasoning or claim external verification): "
+        + " ".join(checks)
+        + " Make only corrections supported by the request or evidence; if a defect cannot be resolved safely, state the uncertainty."
+    )
+
 def aira_intelligence_guidance(messages, question, mode_id, has_image=False, use_search=False):
     """Build a deterministic task contract without adding another model call."""
     text = str(question or "")
@@ -1078,6 +1121,7 @@ def chat():
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
     system += answer_quality_review_guidance(messages, question, mode_id, use_search=use_search)
+    system += self_correction_guidance(messages, question, mode_id, use_search=use_search)
     if re.search(r"\b(website|web site|landing page|portfolio site|business site|web app|website builder|site builder)\b|\b(website banao|site banao|webpage banao)\b", question, re.I):
         system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: For a request to create or substantially modify a website, produce a complete static website as separate files, not one giant HTML file. Give a short summary first, then output every file using this exact format:\n### File: index.html\n```html\n...\n```\n### File: styles.css\n```css\n...\n```\n### File: script.js\n```javascript\n...\n```\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
     system += abbreviation_clarification_guidance(messages, question)
