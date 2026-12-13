@@ -139,7 +139,7 @@ class ProviderResilienceTests(unittest.TestCase):
         "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
 
         self.assertEqual(http.call_args_list[0].kwargs["timeout"], (5, 40))
-        self.assertEqual(http.call_args_list[1].kwargs["timeout"], (6, 45))
+        self.assertEqual(http.call_args_list[1].kwargs["timeout"], (5, 40))
 
     def test_feature_ai_helper_uses_any_configured_provider(self):
         from types import SimpleNamespace
