@@ -17,6 +17,7 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
         tables = [
             "chats", "projects", "workspace_sync", "items", "docs", "tasks",
             "calendar_events", "opportunities", "expenses", "memories", "settings", "sessions",
+            "workflows", "site_workspaces",
         ]
         for table in tables:
             conn.execute(f"CREATE TABLE {table} (user_id INTEGER)")
