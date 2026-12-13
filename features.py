@@ -1834,16 +1834,40 @@ def register(A):
         queries = {
             "chats": ("SELECT id, title, mode, project_id, updated, messages FROM chats WHERE user_id = ?", ["id", "title", "mode", "project_id", "updated", "messages"]),
             "projects": ("SELECT id, name, instructions FROM projects WHERE user_id = ?", ["id", "name", "instructions"]),
+            "workspace_sync": ("SELECT tool, revision, payload, updated FROM workspace_sync WHERE user_id = ?", ["tool", "revision", "payload", "updated"]),
+            "website_workspaces": ("SELECT id, title, files, created, updated FROM site_workspaces WHERE user_id = ?", ["id", "title", "files", "created", "updated"]),
+            "workflows": ("SELECT id, title, goal, plan, status, created, updated FROM workflows WHERE user_id = ?", ["id", "title", "goal", "plan", "status", "created", "updated"]),
             "library": ("SELECT id, kind, title, CASE WHEN kind = 'image' THEN '' ELSE body END, created FROM items WHERE user_id = ?", ["id", "kind", "title", "body", "created"]),
             "documents": ("SELECT id, name, text, pages FROM docs WHERE user_id = ?", ["id", "name", "text", "pages"]),
             "tasks": ("SELECT id, title, kind, due, done, priority, tag FROM tasks WHERE user_id = ?", ["id", "title", "kind", "due", "done", "priority", "tag"]),
+            "calendar_events": ("SELECT id, title, description, start_at, end_at, all_day, category, created, updated FROM calendar_events WHERE user_id = ?", ["id", "title", "description", "start_at", "end_at", "all_day", "category", "created", "updated"]),
             "opportunities": ("SELECT id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes FROM opportunities WHERE user_id = ?", ["id", "title", "organization", "kind", "stage", "deadline", "applied_on", "follow_up", "priority", "url", "notes"]),
             "expenses": ("SELECT id, amount, category, note, day FROM expenses WHERE user_id = ?", ["id", "amount", "category", "note", "day"]),
             "memories": ("SELECT id, text FROM memories WHERE user_id = ?", ["id", "text"]),
+            "message_feedback": ("SELECT chat_id, message_index, rating, message_preview, task_type, created FROM message_feedback WHERE user_id = ?", ["chat_id", "message_index", "rating", "message_preview", "task_type", "created"]),
         }
         with _db() as conn:
             for key, (sql, names) in queries.items():
                 out[key] = [dict(zip(names, row)) for row in conn.execute(sql, (uid,)).fetchall()]
+            out["team_projects"] = [
+                {"id": row[0], "name": row[1], "role": row[2]}
+                for row in conn.execute(
+                    "SELECT p.id, p.name, CASE WHEN p.user_id = ? THEN 'owner' ELSE 'editor' END "
+                    "FROM projects p LEFT JOIN team_members tm ON tm.project_id = p.id "
+                    "WHERE p.user_id = ? OR tm.user_id = ? ORDER BY p.updated DESC",
+                    (uid, uid, uid),
+                ).fetchall()
+            ]
+            out["team_tasks"] = [
+                dict(zip(("id", "project_id", "created_by", "assigned_to", "title", "priority", "status", "due_date", "created", "updated"), row))
+                for row in conn.execute(
+                    "SELECT t.id, t.project_id, t.created_by, t.assigned_to, t.title, t.priority, t.status, t.due_date, t.created, t.updated "
+                    "FROM team_tasks t JOIN projects p ON p.id = t.project_id "
+                    "LEFT JOIN team_members tm ON tm.project_id = p.id "
+                    "WHERE p.user_id = ? OR tm.user_id = ? ORDER BY t.updated DESC",
+                    (uid, uid),
+                ).fetchall()
+            ]
         return Response(json.dumps(out, ensure_ascii=False, indent=1), mimetype="application/json",
                         headers={"Content-Disposition": 'attachment; filename="aira-my-data.json"', "Cache-Control": "no-store"})
 

@@ -279,6 +279,11 @@ BASE_SQL = [
 ]
 USER_COLUMNS = {"google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
+USER_DATA_DELETE_TABLES = (
+    "chats", "projects", "workspace_sync", "site_workspaces", "message_feedback",
+    "workflows", "items", "docs", "tasks", "calendar_events", "opportunities",
+    "expenses", "memories", "settings", "sessions",
+)
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
 
@@ -2304,20 +2309,15 @@ def delete_account():
         elif not row or not isinstance(password, str) or not check_password(password, row[0]):
             return jsonify(error="Wrong password."), 400
         # Keep feedback text for the owner, but atomically remove identifying data and account records.
+        uid = user[0]
         statements = [
-            ("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM chats WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM projects WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM workspace_sync WHERE user_id = ?", (user[0],)),
+            ("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (uid,)),
+            ("DELETE FROM team_tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR created_by = ? OR assigned_to = ?", (uid, uid, uid)),
+            ("DELETE FROM team_invites WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR created_by = ?", (uid, uid)),
+            ("DELETE FROM team_members WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR user_id = ?", (uid, uid)),
         ]
-        statements.extend(
-            (f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
-            for table in ("items", "docs", "tasks", "calendar_events", "opportunities", "expenses", "memories", "settings")
-        )
-        statements.extend([
-            ("DELETE FROM sessions WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM users WHERE id = ?", (user[0],)),
-        ])
+        statements.extend((f"DELETE FROM {table} WHERE user_id = ?", (uid,)) for table in USER_DATA_DELETE_TABLES)
+        statements.append(("DELETE FROM users WHERE id = ?", (uid,)))
         batch(conn, statements)
     response = jsonify(ok=True)
     response.delete_cookie("aira_session")
