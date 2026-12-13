@@ -92,6 +92,33 @@ class ProviderResilienceTests(unittest.TestCase):
             next(stream)
         self.assertEqual(http.call_count, 1)
 
+    def test_rejects_stream_that_ends_without_completion_marker(self):
+        first = response(events=[event("partial but unconfirmed")])
+        http = self.run_stream([provider()], [first])
+        stream = aira.stream_ai([{"role": "user", "content": "hello"}])
+
+        self.assertEqual(next(stream), "partial but unconfirmed")
+        with self.assertRaisesRegex(aira.AIError, "before confirming"):
+            next(stream)
+        self.assertEqual(http.call_count, 1)
+        first.close.assert_called_once()
+
+    def test_accepts_finish_reason_as_completion_without_done_sentinel(self):
+        import json
+        final_event = "data: " + json.dumps({
+            "choices": [{
+                "delta": {"content": "complete answer"},
+                "finish_reason": "stop",
+            }]
+        })
+        first = response(events=[final_event])
+        self.run_stream([provider()], [first])
+
+        self.assertEqual(
+            "".join(aira.stream_ai([{"role": "user", "content": "hello"}])),
+            "complete answer",
+        )
+
     def test_accepts_typed_text_content_parts(self):
         import json
         typed = "data: " + json.dumps({
