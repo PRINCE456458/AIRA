@@ -4,7 +4,7 @@ const CACHE = "aira-shell-v3";
 const CORE_URLS = [
   "/chat",
   "/static/backup-center.css?v=aira-backup-center-20261213",
-  "/static/backup-center.js?v=aira-backup-center-20261213",
+  "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/site.webmanifest",
   "/static/logo.svg",
   "/static/apple-touch-icon.png",
