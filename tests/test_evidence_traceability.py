@@ -77,7 +77,7 @@ class EvidenceTraceabilityTests(unittest.TestCase):
         self.assertIn("malformed_claim", codes)
         self.assertIn("malformed_source", codes)
         self.assertIn("empty_claim_text", codes)
-        self.assertIn("claims_source_ids_must_be_list", codes)
+        self.assertIn("claim_source_ids_must_be_list", codes)
 
     def test_empty_input_does_not_pass_vacuously(self):
         result = evaluate_evidence_traceability([], [])
