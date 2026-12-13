@@ -96,5 +96,21 @@ class AnswerQualityEvaluatorTests(unittest.TestCase):
                             for item in result["limitations"]))
 
 
+    def test_unicode_hindi_text_is_tokenized_for_relevance(self):
+        result = evaluate_answer(
+            "पायथन लूप कैसे काम करता है",
+            "पायथन लूप निर्देशों को दोहराता है",
+        )
+        self.assertGreater(result["dimensions"]["relevance"], 0)
+
+    def test_unicode_consistency_handles_hindi_and_accented_words(self):
+        result = compare_answer_consistency(
+            "पायथन लूप निर्देश दोहराता है café",
+            "पायथन लूप निर्देश दोहराता है café",
+        )
+        self.assertEqual(result["score"], 100.0)
+        self.assertTrue(result["passed"])
+
+
 if __name__ == "__main__":
     unittest.main()
