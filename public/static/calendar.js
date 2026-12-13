@@ -150,7 +150,7 @@
       categoryField.appendChild(category);
       const editorActions=el("div","cal-editor-actions");
       const cancelBtn=K.button("Cancel","ghost",()=>closeEditorPanel());
-      const deleteBtn=K.button("Delete event","ghost cal-delete",deleteEvent);
+      const deleteBtn=K.button("Delete event","ghost cal-delete",()=>deleteEvent());
       const saveBtn=K.button("Save event","primary",saveEvent);
       editorActions.append(deleteBtn,cancelBtn,saveBtn);
       const editorStatus=K.status();
@@ -337,12 +337,13 @@
         saveBtn.disabled=false;saveBtn.textContent="Save event";
         if(!response.ok){K.say(editorStatus,response.data.error||"Could not save event.",true);return;}
         const saved=response.data.event;
-        if(editing)events=events.map(event=>event.id===saved.id?saved:event);
+        const wasEditing=!!editing;
+        if(wasEditing)events=events.map(event=>event.id===saved.id?saved:event);
         else events.push(saved);
         selected=saved.start_at.slice(0,10);
         cursor=new Date(parseDay(selected).getFullYear(),parseDay(selected).getMonth(),1,12);
         closeEditorPanel();render();
-        K.toast(editing?"Event updated.":"Event added.");
+        K.toast(wasEditing?"Event updated.":"Event added.");
       }
       async function deleteEvent(event){
         const target=event||editing;
