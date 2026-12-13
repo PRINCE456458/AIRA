@@ -495,95 +495,154 @@ def web_search(query, max_results=5):
     return results[:limit]
 
 
-def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None):
-    """Yield answer text and convert provider-side stream errors into safe user messages."""
-    headers = {"Content-Type": "application/json"}
-    if CFG.api_key:
-        headers["Authorization"] = "Bearer " + CFG.api_key
+def ai_provider_candidates(model=None, allow_fallback=True):
+    """Build an ordered provider list from server-side environment settings."""
     selected_model = model or CFG.model
-    payload = {
-        "model": selected_model, "stream": True, "temperature": 0.7,
-        "messages": [{"role": "system", "content": system}] + messages,
-    }
-    if selected_model.startswith("openai/gpt-oss-"):
-        # Groq GPT-OSS supports explicit reasoning effort and completion-token limits.
-        # Keep internal reasoning out of the user-facing stream.
-        payload["max_completion_tokens"] = max_tokens or CFG.max_tokens
-        effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
-        payload["reasoning_effort"] = effort
-        payload["include_reasoning"] = False
-    else:
-        payload["max_tokens"] = max_tokens or CFG.max_tokens
-    try:
-        reply = requests.post(CFG.base_url + "/chat/completions", headers=headers, json=payload,
-                              stream=True, timeout=(8, 60))
-    except requests.exceptions.Timeout:
-        raise AIError("The AI service took too long to connect. Please try again.")
-    except requests.exceptions.RequestException as error:
-        print(f"[ai] could not connect: {error}", file=sys.stderr, flush=True)
-        raise AIError("Aira could not reach its AI service. Please try again in a moment.")
-    try:
-        if reply.status_code != 200:
-            # Log only a short, bounded provider response; never send it to the browser.
-            print(f"[ai] provider answered {reply.status_code}: {reply.text[:200]!r}", file=sys.stderr, flush=True)
-            raise AIError(friendly_error(reply.status_code))
-        reply.encoding = "utf-8"
+    providers = []
+    if CFG.base_url and selected_model:
+        providers.append({
+            "name": "primary",
+            "base_url": CFG.base_url.rstrip("/"),
+            "api_key": CFG.api_key,
+            "model": selected_model,
+        })
+    # Optional OpenAI-compatible providers. Missing keys/models simply keep them disabled.
+    optional = [
+        ("gemini", "AI_GEMINI_API_KEY", "AI_GEMINI_MODEL",
+         "https://generativelanguage.googleapis.com/v1beta/openai"),
+        ("openrouter", "AI_OPENROUTER_API_KEY", "AI_OPENROUTER_MODEL",
+         "https://openrouter.ai/api/v1"),
+        ("cerebras", "AI_CEREBRAS_API_KEY", "AI_CEREBRAS_MODEL",
+         "https://api.cerebras.ai/v1"),
+    ]
+    if allow_fallback and model in (None, CFG.model):
+        for name, key_env, model_env, default_url in optional:
+            key = os.environ.get(key_env, "").strip()
+            provider_model = os.environ.get(model_env, "").strip()
+            if key and provider_model:
+                providers.append({
+                    "name": name,
+                    "base_url": os.environ.get("AI_" + name.upper() + "_BASE_URL", default_url).strip().rstrip("/"),
+                    "api_key": key,
+                    "model": provider_model,
+                })
+    return providers
+
+
+def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True):
+    """Stream from the primary model and fail over only before any answer text is sent."""
+    providers = ai_provider_candidates(model, allow_fallback=allow_fallback)
+    if not providers:
+        raise AIError("Aira has no AI provider configured. The owner must configure the primary AI settings.")
+
+    last_error = None
+    for provider_index, provider in enumerate(providers):
+        headers = {"Content-Type": "application/json"}
+        if provider["api_key"]:
+            headers["Authorization"] = "Bearer " + provider["api_key"]
+        payload = {
+            "model": provider["model"], "stream": True, "temperature": 0.7,
+            "messages": [{"role": "system", "content": system}] + messages,
+        }
+        if provider["model"].startswith("openai/gpt-oss-"):
+            payload["max_completion_tokens"] = max_tokens or CFG.max_tokens
+            effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
+            payload["reasoning_effort"] = effort
+            payload["include_reasoning"] = False
+        else:
+            payload["max_tokens"] = max_tokens or CFG.max_tokens
+
+        reply = None
         got_text = False
         finish_reason = None
-        for line in reply.iter_lines(decode_unicode=True):
-            if not line or not line.startswith("data:"):
+        try:
+            reply = requests.post(
+                provider["base_url"] + "/chat/completions",
+                headers=headers, json=payload, stream=True, timeout=(8, 60)
+            )
+            if reply.status_code != 200:
+                print(f"[ai] {provider['name']} answered {reply.status_code}: {reply.text[:200]!r}",
+                      file=sys.stderr, flush=True)
+                last_error = AIError(friendly_error(reply.status_code))
+                if provider_index + 1 < len(providers):
+                    continue
+                raise last_error
+
+            reply.encoding = "utf-8"
+            for line in reply.iter_lines(decode_unicode=True):
+                if not line or not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if chunk == "[DONE]":
+                    break
+                try:
+                    event = json.loads(chunk)
+                except (ValueError, TypeError):
+                    continue
+                provider_error = event.get("error") if isinstance(event, dict) else None
+                if provider_error:
+                    error_status = None
+                    if isinstance(provider_error, dict):
+                        raw_status = provider_error.get("status")
+                        raw_code = str(provider_error.get("code") or provider_error.get("type") or "").lower()
+                        try:
+                            error_status = int(raw_status)
+                        except (TypeError, ValueError):
+                            error_status = None
+                        if error_status is None:
+                            if "rate" in raw_code or "limit" in raw_code:
+                                error_status = 429
+                            elif "auth" in raw_code or "permission" in raw_code:
+                                error_status = 401
+                            elif "model" in raw_code or "request" in raw_code:
+                                error_status = 400
+                    print(f"[ai] {provider['name']} stream error (status={error_status or 'unknown'})",
+                          file=sys.stderr, flush=True)
+                    last_error = AIError(friendly_error(error_status))
+                    if not got_text and provider_index + 1 < len(providers):
+                        break
+                    raise last_error
+                try:
+                    choices = event.get("choices") or []
+                    choice = choices[0] if choices else {}
+                    delta = choice.get("delta") or {}
+                    piece = delta.get("content")
+                    if choice.get("finish_reason"):
+                        finish_reason = choice.get("finish_reason")
+                except (KeyError, IndexError, TypeError, AttributeError):
+                    continue
+                if isinstance(piece, str) and piece:
+                    got_text = True
+                    yield piece
+
+            if got_text:
+                if finish_reason == "length":
+                    raise AIError("The answer reached the AI response length limit. Ask Aira to continue from where it stopped.")
+                return
+            if last_error and provider_index + 1 < len(providers):
                 continue
-            chunk = line[5:].strip()
-            if chunk == "[DONE]":
-                break
-            try:
-                event = json.loads(chunk)
-            except (ValueError, TypeError):
+            if provider_index + 1 < len(providers):
+                last_error = AIError("The AI provider returned an empty answer.")
                 continue
-            provider_error = event.get("error") if isinstance(event, dict) else None
-            if provider_error:
-                error_status = None
-                if isinstance(provider_error, dict):
-                    raw_status = provider_error.get("status")
-                    raw_code = str(provider_error.get("code") or provider_error.get("type") or "").lower()
-                    try:
-                        error_status = int(raw_status)
-                    except (TypeError, ValueError):
-                        error_status = None
-                    if error_status is None:
-                        if "rate" in raw_code or "limit" in raw_code:
-                            error_status = 429
-                        elif "auth" in raw_code or "permission" in raw_code:
-                            error_status = 401
-                        elif "model" in raw_code or "request" in raw_code:
-                            error_status = 400
-                # Provider messages can contain internal details; expose only our safe mapping.
-                print(f"[ai] provider stream error (status={error_status or 'unknown'})", file=sys.stderr, flush=True)
-                raise AIError(friendly_error(error_status))
-            try:
-                choices = event.get("choices") or []
-                choice = choices[0] if choices else {}
-                delta = choice.get("delta") or {}
-                piece = delta.get("content")
-                if choice.get("finish_reason"):
-                    finish_reason = choice.get("finish_reason")
-            except (KeyError, IndexError, TypeError, AttributeError):
-                continue
-            if isinstance(piece, str) and piece:
-                got_text = True
-                yield piece
-        if not got_text:
             raise AIError("The AI sent an empty answer. Please try asking in another way.")
-        if finish_reason == "length":
-            raise AIError("The answer reached the AI response length limit. Ask Aira to continue from where it stopped.")
-    except requests.exceptions.Timeout as error:
-        print(f"[ai] stream timed out: {error}", file=sys.stderr, flush=True)
-        raise AIError("The AI service took too long to respond. Please try again.")
-    except requests.exceptions.RequestException as error:
-        print(f"[ai] connection dropped: {error}", file=sys.stderr, flush=True)
-        raise AIError("The connection to the AI service dropped.")
-    finally:
-        reply.close()
+
+        except requests.exceptions.Timeout:
+            last_error = AIError("The AI service took too long to respond. Please try again.")
+            print(f"[ai] {provider['name']} timed out", file=sys.stderr, flush=True)
+            if provider_index + 1 < len(providers):
+                continue
+            raise last_error
+        except requests.exceptions.RequestException as error:
+            last_error = AIError("Aira could not reach its AI service. Please try again in a moment.")
+            print(f"[ai] {provider['name']} connection failed: {error}", file=sys.stderr, flush=True)
+            if provider_index + 1 < len(providers):
+                continue
+            raise last_error
+        finally:
+            if reply is not None:
+                reply.close()
+
+    raise last_error or AIError("All configured AI providers are currently unavailable.")
 
 
 
@@ -896,7 +955,7 @@ def chat():
                     system_full = system + " (A web search was tried but gave no results. Say so if it matters.)"
             else:
                 system_full = system
-            for piece in stream_ai(messages, system_full, model, tokens):
+            for piece in stream_ai(messages, system_full, model, tokens, allow_fallback=not bool(image)):
                 started = True
                 yield piece
             if sources:
