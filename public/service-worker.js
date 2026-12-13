@@ -1,31 +1,184 @@
-const CACHE = "aira-shell-v2";
+"use strict";
+
+const CACHE = "aira-shell-v3";
+const CORE_URLS = [
+  "/chat",
+  "/static/site.webmanifest",
+  "/static/logo.svg",
+  "/static/apple-touch-icon.png",
+  "/static/style.css?v=aira-chat-intelligence-removed-20261207",
+  "/static/standalone-tools.css?v=aira-chat-finish-20261206",
+  "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
+  "/static/desktop-install.css?v=aira-desktop-app-20261208",
+  "/static/offline-workspace.css?v=aira-offline-workspace-20261213",
+  "/static/team-workspace.css?v=aira-team-workspace-20261208-2",
+  "/static/simulab.css?v=aira-simulab-20261208",
+  "/static/digital-twin.css?v=aira-digital-twin-20261209",
+  "/static/sentinel.css?v=aira-sentinel-20261209",
+  "/static/code-lab.css?v=aira-code-lab-multiruntime-20261213",
+  "/static/data-studio.css?v=aira-data-studio-20261213",
+  "/static/chat-first.css?v=aira-layout-recovery-20261210-1",
+  "/static/route-entry.js?v=aira-chat-finish-20261206",
+  "/static/app.js?v=aira-workspace-20261209-1",
+  "/static/chat-avatar.js?v=20261205-1",
+  "/static/kit.js?v=aira-tool-reliability-20261207",
+  "/static/views1.js?v=aira-research-module-load-fix-20261208",
+  "/static/views2.js?v=aira-profile-settings-privacy-20261208",
+  "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
+  "/static/desktop-install.js?v=aira-desktop-app-20261208",
+  "/static/offline-workspace.js?v=aira-offline-workspace-20261213",
+  "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
+  "/static/simulab.js?v=aira-simulab-20261208",
+  "/static/digital-twin.js?v=aira-digital-twin-20261209",
+  "/static/sentinel.js?v=aira-sentinel-20261209",
+  "/static/code-lab.js?v=aira-code-lab-multiruntime-20261213",
+  "/static/data-studio.js?v=aira-data-studio-20261213",
+  "/static/agents.js?v=20261203-tools",
+  "/static/lifesolver.js?v=20261203-tools",
+  "/static/builder.js?v=aira-app-factory-save-20261208",
+  "/static/repair-lab.js?v=20261205-1",
+  "/static/autoheal.js?v=20261205-autoheal-1",
+  "/static/hologram.js?v=aira-voice-control-20261207",
+  "/static/guardian.js",
+  "/static/dashboard.js?v=aira-full-tools-restore-20261210",
+  "/static/workflow-engine.css?v=aira-autopilot-expansion-20261208",
+  "/static/workflow-engine.js?v=aira-autopilot-expansion-20261208",
+  "/static/command-center.js?v=aira-team-knowledge-20261208",
+  "/static/workspace-os.js?v=20261203-1",
+  "/static/focus-studio.js?v=aira-visual-polish-1",
+  "/static/decision-lab.js?v=20261203-1",
+  "/static/daily-brief.js?v=aira-visual-polish-1",
+  "/static/habit-tracker.js?v=20261203-1",
+  "/static/ai-mission.js?v=20261203-1",
+  "/static/neural-arena.js?v=20261203-1",
+  "/static/creator-room.js?v=20261203-1",
+  "/static/prompt-forge.js?v=20261203-1",
+  "/static/snippet-vault.js?v=20261203-1",
+  "/static/learning-analytics.js?v=aira-visual-polish-2",
+  "/static/flashcard-studio.js?v=20261203-1",
+  "/static/interview-gym.js?v=20261203-1",
+  "/static/future-simulator.js?v=aira-visual-polish-1",
+  "/static/cyber-arena.js?v=aira-visual-polish-1",
+  "/static/portfolio-forge.js?v=20261203-1",
+  "/static/intelligence-core.js?v=20261203-1",
+  "/static/aira-workbench.js?v=20261203-2",
+  "/static/aira-creator-suite.js?v=aira-visual-polish-2",
+  "/static/goal-orbit.js?v=aira-visual-polish-1",
+  "/static/achievement-vault.js?v=aira-visual-polish-1",
+  "/static/projects.js?v=aira-project-reliability-20261207",
+  "/static/cosmic-motion.js"
+];
+const WORKSPACE_ROOTS = new Set([
+  "chat","writing","write","image","research","pdf","docs","projects","life","agents",
+  "builder","repair","voice","files","planner","study-planner","tasks","reminders",
+  "expenses","library","memory","toolbox","vision","hologram","guardian","settings",
+  "pro","help"
+]);
+
+async function cacheOne(cache, url) {
+  try {
+    const request = new Request(url, { cache: "reload", credentials: "same-origin" });
+    const response = await fetch(request);
+    if (!response.ok || response.type === "opaque") return false;
+    await cache.put(request, response.clone());
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function refreshCore() {
+  const cache = await caches.open(CACHE);
+  const results = await Promise.all(CORE_URLS.map(url => cacheOne(cache, url)));
+  return {
+    cachedAssets: results.filter(Boolean).length,
+    expectedAssets: CORE_URLS.length,
+    failedAssets: results.filter(value => !value).length,
+    version: CACHE
+  };
+}
+
+async function getStatus() {
+  const cache = await caches.open(CACHE);
+  let cachedAssets = 0;
+  await Promise.all(CORE_URLS.map(async url => {
+    if (await cache.match(url)) cachedAssets += 1;
+  }));
+  return { cachedAssets, expectedAssets: CORE_URLS.length, version: CACHE };
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.add("/").catch(() => null)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    await refreshCore();
+    await self.skipWaiting();
+  })());
 });
+
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("aira-shell-") && key !== CACHE).map(key => caches.delete(key)))));
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith("aira-shell-") && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
+
+self.addEventListener("message", event => {
+  const type = event.data && event.data.type;
+  if (type !== "GET_STATUS" && type !== "REFRESH_CACHE") return;
+  const port = event.ports && event.ports[0];
+  event.waitUntil((async () => {
+    try {
+      const result = type === "REFRESH_CACHE" ? await refreshCore() : await getStatus();
+      if (port) port.postMessage(result);
+    } catch (error) {
+      if (port) port.postMessage({ error: error && error.message ? error.message : "Offline cache request failed." });
+    }
+  })());
+});
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
-      if (response.ok && url.pathname === "/") caches.open(CACHE).then(cache => cache.put("/", response.clone()));
-      return response;
-    }).catch(async () => {
-      if (url.pathname === "/") return (await caches.match("/")) || new Response("AIRA is offline. Reconnect to use your workspace.", {status: 503, headers: {"Content-Type":"text/plain; charset=utf-8"}});
-      return new Response("This page needs an internet connection.", {status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
-    }));
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.headers.get("content-type")?.includes("text/html")) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (_) {
+        const cache = await caches.open(CACHE);
+        const exact = await cache.match(request, { ignoreSearch: true });
+        if (exact) return exact;
+        const firstPath = url.pathname.split("/").filter(Boolean)[0] || "";
+        if (url.pathname === "/" || WORKSPACE_ROOTS.has(firstPath) || /^projects\/[a-f0-9]{16}$/.test(url.pathname.slice(1))) {
+          const workspace = await cache.match("/chat");
+          if (workspace) return workspace;
+        }
+        return new Response(
+          "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>AIRA offline</title><body style=\"font:16px system-ui;background:#09080f;color:#f2effa;padding:10vh 8vw\"><h1>AIRA is offline</h1><p>This page is not saved on this device yet. Reconnect once and open the workspace to make it available offline.</p><a href=\"/chat\" style=\"color:#c3a6ff\">Open saved workspace</a></body></html>",
+          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
+    })());
     return;
   }
-  if (url.pathname.startsWith("/static/") && /\\.(js|css|svg|webmanifest|png|ico)$/i.test(url.pathname)) {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
+
+  if (url.pathname.startsWith("/static/")) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
       return response;
-    })));
+    })());
   }
 });
