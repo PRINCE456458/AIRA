@@ -766,10 +766,13 @@
       .filter((m) => (m.role === "user" || m.role === "assistant") &&
         typeof m.content === "string" && m.content.trim() &&
         !m.content.startsWith("(photo) "))
-      .slice(-12)
-      .map((m) => (m.role === "user" ? "User: " : "AIRA: ") +
-        String(m.content).replace(/\\s+/g, " ").slice(0, 360));
-    const contextSummary = olderConversation.join("\\n").slice(0, 2400);
+      .slice(-10)
+      .map((m) => {
+        const limit = m.role === "user" ? 320 : 240;
+        const clean = String(m.content).replace(/\s+/g, " ").trim().slice(0, limit);
+        return (m.role === "user" ? "User: " : "AIRA: ") + clean;
+      });
+    const contextSummary = olderConversation.join("\n").slice(0, 2200);
     const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
     const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); pinned = true;
