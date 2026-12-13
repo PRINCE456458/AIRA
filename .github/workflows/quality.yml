@@ -31,6 +31,14 @@ jobs:
         run: python -m compileall -q app.py features.py auth_google.py site_workspace.py site_publisher.py dbx.py diag.py team_workspace.py
       - name: Run offline AI reliability tests
         run: python -m unittest discover -s tests -v
+      - name: Generate offline AI quality report
+        run: python scripts/run_ai_quality_benchmark.py
+      - name: Upload AI quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: aira-ai-quality-report
+          path: artifacts/ai-quality-report.json
+          if-no-files-found: error
       - name: Check JavaScript syntax
         shell: bash
         run: |
