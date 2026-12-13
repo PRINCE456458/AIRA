@@ -1,8 +1,8 @@
 {
   "name": "AIRA — Your Personal AI Workspace",
   "short_name": "AIRA",
-  "description": "Think, learn, create and get things done with your personal AI workspace.",
-  "start_url": "/",
+  "description": "A personal AI workspace with local-first tools and offline access to saved work.",
+  "start_url": "/chat",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0b0911",
