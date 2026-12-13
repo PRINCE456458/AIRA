@@ -71,6 +71,27 @@ def main():
         if not matches:
             mismatches.append(case_id)
 
+    consistency_checks = [
+        compare_answer_consistency(
+            "A Python loop repeats instructions for each item.",
+            "A Python loop repeats instructions for every item.",
+        ),
+        compare_answer_consistency(
+            "A Python loop repeats instructions.",
+            "A database stores records and supports queries.",
+        ),
+    ]
+    consistency_summary = {
+        "comparisons": len(consistency_checks),
+        "average_similarity": round(
+            sum(item["score"] for item in consistency_checks) / len(consistency_checks), 1
+        ),
+        "expected_outcomes_met": (
+            consistency_checks[0]["passed"] and not consistency_checks[1]["passed"]
+        ),
+        "limitations": consistency_checks[0]["limitations"],
+    }
+
     report = {
         "benchmark": "AIRA offline answer quality",
         "version": 1,
@@ -93,26 +114,7 @@ def main():
         ],
     }
 
-    consistency_checks = [
-        compare_answer_consistency(
-            "A Python loop repeats instructions for each item.",
-            "A Python loop repeats instructions for every item.",
-        ),
-        compare_answer_consistency(
-            "A Python loop repeats instructions.",
-            "A database stores records and supports queries.",
-        ),
-    ]
-    consistency_summary = {
-        "comparisons": len(consistency_checks),
-        "average_similarity": round(
-            sum(item["score"] for item in consistency_checks) / len(consistency_checks), 1
-        ),
-        "expected_outcomes_met": (
-            consistency_checks[0]["passed"] and not consistency_checks[1]["passed"]
-        ),
-        "limitations": consistency_checks[0]["limitations"],
-    }
+
 
     output = ROOT / "artifacts" / "ai-quality-report.json"
     output.parent.mkdir(parents=True, exist_ok=True)
