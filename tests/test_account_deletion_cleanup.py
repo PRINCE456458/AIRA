@@ -22,6 +22,7 @@ class AccountDeletionCleanupTests(unittest.TestCase):
         executed = []
 
         with (
+            patch.object(aira, "ensure_db"),
             patch.object(aira, "current_user", return_value=(17, "owner@example.test")),
             patch.object(aira, "too_many", return_value=False),
             patch.object(aira, "check_password", return_value=True),
