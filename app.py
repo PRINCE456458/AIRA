@@ -887,6 +887,49 @@ def output_quality_guidance(text, mode_id="aira"):
         )
     return "\n\nOutput quality contract (apply only where relevant): " + " ".join(rules)
 
+def answer_quality_review_guidance(messages, question, mode_id="aira", use_search=False):
+    """Add a compact internal review rubric for requests where quality checks matter."""
+    prompt = str(question or "")
+    lower = prompt.lower()
+    checks = []
+    if len(messages or []) >= 6 or len(prompt) > 700 or re.search(
+        r"\\b(multiple|all of these|every|complete|comprehensive|in depth|deeply|step by step|compare|design|architecture|plan)\\b",
+        lower
+    ):
+        checks.append(
+            "Completeness: identify each requested deliverable and ensure none is silently skipped; "
+            "if something cannot be completed, state the exact limitation."
+        )
+    if mode_id in ("coder", "repair", "builder") or re.search(
+        r"\\b(code|coding|program|debug|bug|syntax|api|website|script|function)\\b", lower
+    ):
+        checks.append(
+            "Code correctness: check imports, names, control flow, input assumptions, consistency between snippets, "
+            "and whether the proposed change preserves the stated stack and existing behavior. "
+            "Do not label code as tested unless it was actually executed."
+        )
+    if re.search(r"\\b(math|calculate|solve|equation|integral|derivative|percentage|formula|numerical)\\b", lower):
+        checks.append(
+            "Numerical correctness: independently verify the method, arithmetic, signs, units and final value; "
+            "show enough working for the user to audit the result."
+        )
+    if use_search:
+        checks.append(
+            "Evidence quality: make sure each important current or factual claim is supported by supplied search results; "
+            "do not invent citations, dates, sources or details."
+        )
+    if not checks:
+        checks.append(
+            "Relevance and clarity: answer the actual question first, remove repetition and unsupported detail, "
+            "and match the requested language, level and format."
+        )
+    return (
+        "\\n\\nAIRA silent answer-quality review (do not print this rubric or a score): "
+        + " ".join(checks)
+        + " Before sending, fix any clear defect; if evidence is insufficient, qualify the claim rather than guessing."
+    )
+
+
 def aira_intelligence_guidance(messages, question, mode_id, has_image=False, use_search=False):
     """Build a deterministic task contract without adding another model call."""
     text = str(question or "")
@@ -959,6 +1002,7 @@ def chat():
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
+    system += answer_quality_review_guidance(messages, question, mode_id, use_search=use_search)
     if re.search(r"\b(website|web site|landing page|portfolio site|business site|web app|website builder|site builder)\b|\b(website banao|site banao|webpage banao)\b", question, re.I):
         system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: For a request to create or substantially modify a website, produce a complete static website as separate files, not one giant HTML file. Give a short summary first, then output every file using this exact format:\n### File: index.html\n```html\n...\n```\n### File: styles.css\n```css\n...\n```\n### File: script.js\n```javascript\n...\n```\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
     system += abbreviation_clarification_guidance(messages, question)
