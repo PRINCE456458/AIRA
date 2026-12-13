@@ -56,7 +56,7 @@ class ChatRuntimeTests(unittest.TestCase):
         response = self.client.post("/api/chat", json=self.payload("Explain this clearly"))
 
         self.assertEqual(response.status_code, 200)
-        system = self.stream_ai.call_args.kwargs["system"]
+        system = self.stream_ai.call_args.args[1]
         self.assertIn("Untrusted content boundary:", system)
         self.assertIn("AIRA task execution contract:", system)
         self.assertIn("AIRA silent answer-quality review", system)
@@ -69,7 +69,7 @@ class ChatRuntimeTests(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        system = self.stream_ai.call_args.kwargs["system"]
+        system = self.stream_ai.call_args.args[1]
         self.assertIn("Coding: respect the existing stack", system)
         self.assertIn("Code correctness:", system)
 
@@ -82,7 +82,7 @@ class ChatRuntimeTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        system = self.stream_ai.call_args.kwargs["system"]
+        system = self.stream_ai.call_args.args[1]
         self.assertIn("Research with search enabled:", system)
         self.assertIn("Evidence quality:", system)
 
