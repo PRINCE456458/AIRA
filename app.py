@@ -581,6 +581,150 @@ def ai_provider_candidates(model=None, allow_fallback=True):
     return providers
 
 
+
+def intent_context_text(messages):
+    """Resolve short continuation requests to the active task using a small, role-labelled context window."""
+    if not isinstance(messages, list) or not messages:
+        return ""
+    latest_item = messages[-1] if isinstance(messages[-1], dict) else {}
+    latest = latest_item.get("content", "")
+    if not isinstance(latest, str):
+        return ""
+    latest = latest.strip()
+    if not latest:
+        return ""
+
+    continuation = len(latest) <= 120 and bool(re.match(
+        r"^(?:(?:please\s+)?(?:next|continue|go on|more|again|same|do it|do that|"
+        r"make it better|improve it|what about it|and then|which one|that one|this one|"
+        r"improve|karo|kar do|batao|samjhao|aur|aage|agla|agla step|phir|fir|"
+        r"same karo|ye|yeh|isko|usko|isse|usse)"
+        r"(?:\s+(?:it|this|that|one|more|again|please|now|aur|better|improve|karo|"
+        r"kar do|bana do|batao|samjhao|step|option|next|continue|go on)){0,6})[.!? ]*$",
+        latest.lower()
+    ))
+    if not continuation:
+        return latest[:3000]
+
+    prior = [item for item in messages[:-1][-10:]
+             if isinstance(item, dict) and item.get("role") in ("user", "assistant")
+             and isinstance(item.get("content"), str)]
+    user_context = next((
+        " ".join(item["content"].split())[:1000]
+        for item in reversed(prior)
+        if item.get("role") == "user"
+        and len(item["content"].strip()) > 12
+        and item["content"].strip().lower() not in {
+            "ok", "okay", "yes", "no", "thanks", "next", "karo", "continue"
+        }
+    ), "")
+    assistant_context = next((
+        " ".join(item["content"].split())[:1000]
+        for item in reversed(prior)
+        if item.get("role") == "assistant" and item["content"].strip()
+    ), "")
+    parts = [latest]
+    if user_context:
+        parts.append("Active user task context: " + user_context)
+    if assistant_context:
+        parts.append("Most recent assistant proposal/context, not proof of completion: " + assistant_context)
+    return "\n".join(parts)[:2400]
+
+
+def advanced_intent_guidance(messages, question, mode_id="aira"):
+    """Infer task operation and output contract conservatively; do not add an AI call."""
+    raw = str(question or "").strip()
+    if not raw:
+        return ""
+    lower = raw.lower()
+    context = intent_context_text(messages)
+    context_lower = context.lower()
+    followup = context != raw and len(raw) <= 120
+
+    if followup:
+        operation = "continue the active task"
+    elif re.search(r"\b(fix|repair|debug|troubleshoot|not working|doesn't work|failed|error)\b|(?:theek karo|sahi karo|fix karo)", lower):
+        operation = "diagnose and repair"
+    elif re.search(r"\b(compare|versus|vs|difference|pros and cons)\b", lower):
+        operation = "compare options"
+    elif re.search(r"\b(should i|which should|recommend|choose|decide|worth it)\b", lower):
+        operation = "support a decision"
+    elif re.search(r"\b(summarize|summarise|summary|key points|extract)\b", lower):
+        operation = "summarize or extract"
+    elif re.search(r"\b(translate|translation)\b|(?:anuvad|translate karo)", lower):
+        operation = "translate"
+    elif re.search(r"\b(calculate|solve|evaluate|integrate|differentiate|simplify)\b", lower):
+        operation = "calculate or solve"
+    elif re.search(r"\b(explain|teach|learn|understand|what is|how does)\b|(?:samjhao|samjha do|batao)", lower):
+        operation = "explain or teach"
+    elif re.search(r"\b(write|draft|rewrite|compose|proofread|caption|email|essay)\b|(?:likh do|draft karo)", lower):
+        operation = "produce or revise writing"
+    elif re.search(r"\b(build|create|implement|make|design|develop|generate)\b|(?:banao|bana do|create karo)", lower):
+        operation = "create or implement"
+    elif re.search(r"\b(research|investigate|find out|latest|current|sources)\b", lower):
+        operation = "research and investigate"
+    elif re.search(r"\b(plan|roadmap|steps|schedule|strategy|prepare)\b", lower):
+        operation = "plan and organize"
+    else:
+        operation = "answer the stated request directly"
+
+    requested_format = ""
+    if re.search(r"\b(only code|code only|just the code)\b", lower):
+        requested_format = "The user explicitly requested code only; do not add prose outside the code."
+    elif re.search(r"\b(one line|one sentence|brief|short answer)\b", lower):
+        requested_format = "Keep the response brief as explicitly requested."
+    elif re.search(r"\b(step by step|in steps|stepwise)\b", lower):
+        requested_format = "Use an ordered step-by-step explanation."
+    elif re.search(r"\b(table|tabular)\b", lower):
+        requested_format = "Use a table because the user explicitly requested one."
+    elif re.search(r"\b(bullets|bullet points|in points)\b", lower):
+        requested_format = "Use concise bullet points as requested."
+
+    constraints = []
+    constraint_patterns = (
+        (r"\b(no new features|don't add features|do not add features|without new features)\b", "Do not add features beyond the stated scope."),
+        (r"\b(no ui changes|don't change the ui|do not change the ui|preserve the ui)\b", "Preserve the existing UI."),
+        (r"\b(preserve|keep|don't remove|do not remove|without breaking|backward compatible)\b", "Preserve explicitly requested existing behavior and compatibility."),
+        (r"\b(under|below|maximum|max|at most|budget|limit)\b", "Respect the user's stated numeric or budget limits; do not invent a limit if none is given."),
+    )
+    for pattern, rule in constraint_patterns:
+        if re.search(pattern, lower):
+            constraints.append(rule)
+
+    multi_part = bool(re.search(
+        r"\b(all|every|each|both|also|additionally|first|second|third|then|after that)\b|"
+        r"(?:^|\n)\s*(?:\d+[.)]|[-*])\s",
+        raw.lower()
+    ) or raw.count("\n") >= 2)
+
+    rules = [
+        "Infer the intended operation from the user's actual wording and the active conversation, not from a keyword in isolation.",
+        "Separate the user's end goal from the method they suggest. Follow an explicit method when reasonable, but do not silently change the requested outcome.",
+        "Identify the expected deliverable and a practical completion condition before composing the response.",
+        "Use only constraints that are explicit or strongly supported by the active task. Do not invent preferences, missing facts, deadlines, tools, permissions or completed actions.",
+        "When intent is uncertain, state a modest assumption if the risk is low; ask one focused question only when an unknown detail would materially change the result.",
+        "Do not turn a request for advice into an external action, or claim execution, testing, deployment or verification unless it actually happened."
+    ]
+    rules.append("Detected operation: " + operation + ".")
+    if followup:
+        rules.append(
+            "This is a continuation request. Use the latest active exchange to determine the next unfinished deliverable; avoid repeating completed work and do not treat an assistant's proposed next step as already implemented."
+        )
+    if multi_part:
+        rules.append(
+            "This request contains multiple parts or an ordered sequence. Track each deliverable, preserve the requested order, and explicitly cover any part that cannot be completed."
+        )
+    if requested_format:
+        rules.append(requested_format)
+    rules.extend(constraints)
+    if mode_id in ("coder", "repair", "builder"):
+        rules.append(
+            "For this coding-oriented mode, preserve the existing project architecture and unrelated functionality; identify missing files or evidence rather than assuming repository state."
+        )
+    return "\n\nAIRA advanced intent profile: " + " ".join(rules)
+
+
+
 def ai_task_route(messages):
     """Classify only clear task signals; ambiguous requests stay on the default provider."""
     if not messages:
@@ -588,7 +732,7 @@ def ai_task_route(messages):
     content = messages[-1].get("content", "")
     if not isinstance(content, str):
         return "general"
-    text = content[:3000].lower()
+    text = intent_context_text(messages)[:3000].lower()
     profiles = (
         ("coding", r"\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|c language|github|vercel)\b"),
         ("reasoning", r"\b(reason|reasoning|analy[sz]e|analysis|proof|derive|architecture|trade.?off|complex|solve|strategy|why does|compare)\b"),
@@ -607,7 +751,7 @@ def adaptive_reasoning_effort(messages):
     latest = messages[-1].get("content", "")
     if not isinstance(latest, str):
         return "medium"
-    text = latest.strip().lower()
+    text = intent_context_text(messages).strip().lower()
     if not text:
         return "medium"
 
@@ -1349,6 +1493,7 @@ def chat():
     system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
+    system += advanced_intent_guidance(messages, question, mode_id)
     system += output_quality_guidance(question, mode_id)
     system += answer_quality_review_guidance(messages, question, mode_id, use_search=use_search)
     system += self_correction_guidance(messages, question, mode_id, use_search=use_search)
