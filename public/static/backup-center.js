@@ -133,7 +133,7 @@
       return JSON.stringify(out);
     }
     if (a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) {
-      return JSON.stringify(Object.assign({}, a, b));
+      return JSON.stringify(Object.assign(Object.create(null), a, b));
     }
     return current;
   };
