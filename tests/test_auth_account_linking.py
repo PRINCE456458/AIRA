@@ -90,6 +90,48 @@ class GooglePhoneAccountLinkingTests(unittest.TestCase):
         ).fetchone()
         self.assertEqual(session[0], phone_user_id)
 
+    def test_unverified_email_with_phone_is_not_auto_linked_even_if_phone_flag_is_false(self):
+        cursor = self.conn.execute(
+            """INSERT INTO users
+               (email, pw, created, name, email_verified, phone, phone_verified)
+               VALUES (?, 'existing-password-hash', '2026-01-01', 'Phone user', 0, ?, 0)""",
+            ("owner@example.test", "+919876543210"),
+        )
+        phone_user_id = cursor.lastrowid
+        self.conn.execute(
+            "INSERT INTO sessions (token, user_id, expires) VALUES (?, ?, ?)",
+            ("unverified-phone-session", phone_user_id, 9999999999),
+        )
+
+        google_user_id = auth_google.save_google_user(self.conn, self.claims)
+
+        self.assertNotEqual(google_user_id, phone_user_id)
+        phone_user = self.conn.execute(
+            "SELECT email, google_sub, pw, phone, phone_verified, email_verified FROM users WHERE id = ?",
+            (phone_user_id,),
+        ).fetchone()
+        self.assertEqual(
+            phone_user,
+            (
+                f"phone-account-{phone_user_id}@accounts.aira.invalid",
+                None,
+                "existing-password-hash",
+                "+919876543210",
+                0,
+                0,
+            ),
+        )
+        google_user = self.conn.execute(
+            "SELECT email, google_sub, email_verified FROM users WHERE id = ?",
+            (google_user_id,),
+        ).fetchone()
+        self.assertEqual(google_user, ("owner@example.test", "google-subject-owner", 1))
+        session = self.conn.execute(
+            "SELECT user_id FROM sessions WHERE token = ?",
+            ("unverified-phone-session",),
+        ).fetchone()
+        self.assertEqual(session[0], phone_user_id)
+
     def test_verified_google_owner_can_still_link_legacy_password_account(self):
         cursor = self.conn.execute(
             """INSERT INTO users
@@ -107,10 +149,10 @@ class GooglePhoneAccountLinkingTests(unittest.TestCase):
 
         self.assertEqual(linked_id, legacy_user_id)
         row = self.conn.execute(
-            "SELECT google_sub, pw, email_verified FROM users WHERE id = ?",
+            "SELECT google_sub, pw, email_verified, phone, phone_verified FROM users WHERE id = ?",
             (legacy_user_id,),
         ).fetchone()
-        self.assertEqual(row, ("google-subject-owner", "", 1))
+        self.assertEqual(row, ("google-subject-owner", "", 1, None, 0))
         self.assertIsNone(self.conn.execute(
             "SELECT token FROM sessions WHERE token = ?", ("legacy-session",)
         ).fetchone())
