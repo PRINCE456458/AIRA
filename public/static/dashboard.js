@@ -21,7 +21,7 @@
     life: "Get practical, step-by-step help with everyday real-world problems.",
     agents: "Choose a specialist AI agent for research, study, coding, writing or planning.",
     builder: "Create, preview, edit and download a responsive website with AI.",
-    codelab: "Write and run HTML, CSS and JavaScript in an isolated browser preview; save drafts locally and export webpages.",
+    codelab: "Write, save and run browser projects plus supported compiled languages in the embedded multi-language Code Lab.",
     repair: "Diagnose errors, review code, run safe checks and prepare repair patches.",
     write: "Blogs, emails, captions, rewriting and grammar fixes.",
     image: "Turn a description into a picture.",
