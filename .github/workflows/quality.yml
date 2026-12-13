@@ -25,8 +25,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q app.py features.py auth_google.py site_workspace.py site_publisher.py
+        run: python -m compileall -q app.py features.py auth_google.py site_workspace.py site_publisher.py dbx.py diag.py team_workspace.py
+      - name: Run offline AI reliability tests
+        run: python -m unittest discover -s tests -v
       - name: Check JavaScript syntax
         shell: bash
         run: |
