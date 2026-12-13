@@ -1632,13 +1632,13 @@ def register(A):
                 "FROM opportunities WHERE user_id = ? ORDER BY created DESC", (user[0],),
             ).fetchall()
         out = io.StringIO(newline="")
-        writer = csv.writer(out, lineterminator="\\r\\n")
+        writer = csv.writer(out, lineterminator="\r\n")
         writer.writerow(["title", "organisation", "type", "stage", "deadline", "applied_on", "follow_up", "priority", "website", "notes"])
         for row in rows:
             safe = []
             for value in row:
                 cell = str(value or "")
-                safe.append("'" + cell if cell[:1] in ("=", "+", "-", "@", "\\t", "\\r") else cell)
+                safe.append("'" + cell if cell[:1] in ("=", "+", "-", "@", "\t", "\r") else cell)
             writer.writerow(safe)
         return Response(out.getvalue(), mimetype="text/csv; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="aira-opportunities.csv"', "Cache-Control": "no-store"})
