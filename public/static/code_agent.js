@@ -93,6 +93,12 @@
       '    <p class="ca-note">No code is being changed or executed from this page yet. The next phase will add task planning, file patches, test runs and pull requests with review before merge.</p>',
       '  </section>',
       '</div>',
+      '<section class="ca-card ca-task-section"><div class="ca-repo-heading"><div><span class="ca-eyebrow">AI CODING WORKFLOW · PHASE 2</span><h3>Give AIRA a coding task</h3></div><span class="ca-pill">Review before changes</span></div>',
+      '  <form data-task-form class="ca-task-form"><label class="ca-label" for="ca-repository">Repository</label><select id="ca-repository" name="repository" required disabled><option value="">Connect GitHub first</option></select>',
+      '  <label class="ca-label" for="ca-task">What should AIRA change?</label><textarea id="ca-task" name="task" rows="4" minlength="15" maxlength="4000" placeholder="Example: Fix the chat response bug. Inspect the relevant backend and frontend code, preserve existing routes and features, and add appropriate error handling." required></textarea>',
+      '  <button class="primary" type="submit" data-task-submit disabled>Plan coding task</button><p class="ca-note">AIRA reads a limited set of relevant text files and creates a proposed full-file patch. No source changes are made until you approve the proposal.</p></form>',
+      '  <div class="ca-task-result" data-task-result aria-live="polite"></div><div class="ca-task-history" data-task-history></div>',
+      '</section>',
       '<section class="ca-card ca-repo-section"><div class="ca-repo-heading"><div><span class="ca-eyebrow">CONNECTED SOURCE</span><h3>Your repositories</h3></div>',
       '  <div class="ca-repo-tools"><span data-repo-count class="ca-note">Not loaded</span><button type="button" class="ghost" data-refresh hidden>Refresh</button></div></div>',
       '  <div class="ca-repositories" data-repositories><p class="ca-note">Connect GitHub to list repositories you have granted access to.</p></div>',
@@ -166,6 +172,7 @@
     refresh.hidden = false;
     refresh.onclick = () => loadRepositories(section);
     await loadRepositories(section);
+    bindTaskForm(section);
   }
 
   async function loadRepositories(section) {
@@ -180,11 +187,110 @@
       return;
     }
     renderRepositories(section, response.data.repositories || []);
+    const selector = section.querySelector("#ca-repository");
+    const submit = section.querySelector("[data-task-submit]");
+    if (selector) {
+      const previous = selector.value;
+      selector.replaceChildren(new Option("Choose a repository", ""));
+      (response.data.repositories || []).forEach((repo) => selector.add(new Option(repo.full_name, repo.full_name)));
+      if ((response.data.repositories || []).some((repo) => repo.full_name === previous)) selector.value = previous;
+      selector.disabled = !(response.data.repositories || []).length;
+    }
+    if (submit) submit.disabled = !(response.data.repositories || []).length;
+    loadTaskHistory(section);
+  }
+
+  function showTask(section, task) {
+    const box = section.querySelector("[data-task-result]");
+    box.replaceChildren();
+    const title = el("h3", "", task.summary || "Coding proposal");
+    const meta = el("p", "ca-note", task.repository + " · " + task.status + " · " + task.branch);
+    box.append(title, meta);
+    if (Array.isArray(task.plan) && task.plan.length) {
+      const list = el("ol", "ca-setup-list");
+      task.plan.forEach((step) => list.appendChild(el("li", "", step)));
+      box.appendChild(list);
+    }
+    const files = Array.isArray(task.files) ? task.files : [];
+    files.forEach((file) => {
+      const details = el("details", "ca-patch");
+      const summary = el("summary", "", file.path + " — " + (file.reason || "Proposed change"));
+      const pre = el("pre", "ca-patch-content", file.content || "");
+      details.append(summary, pre);
+      box.appendChild(details);
+    });
+    if (task.status === "awaiting_approval") {
+      box.appendChild(note("Review every proposed file above. Approving creates a new branch and a draft pull request; it does not merge or deploy."));
+      box.appendChild(button("Approve changes & create draft PR", "primary", async () => {
+        if (!window.confirm("Apply these proposed files to a new GitHub branch and open a draft pull request?")) return;
+        const approve = button("Applying changes…", "primary");
+        approve.disabled = true;
+        box.appendChild(approve);
+        const result = await api("/api/code-agent/tasks/" + encodeURIComponent(task.id) + "/approve", "POST", {});
+        approve.remove();
+        if (result.ok) {
+          box.appendChild(pill("Draft PR created", "ca-good"));
+          const link = el("a", "ca-repo-name", "Open draft pull request");
+          link.href = result.data.pullRequest;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          box.appendChild(link);
+          toast("Changes applied to a new branch and draft PR created.");
+          loadTaskHistory(section);
+        } else {
+          box.appendChild(note(result.data.error || "Could not apply the proposal."));
+          toast(result.data.error || "Could not apply the proposal.", true);
+        }
+      }));
+    }
+  }
+
+  async function loadTaskHistory(section) {
+    const history = section.querySelector("[data-task-history]");
+    if (!history) return;
+    history.replaceChildren(note("Loading coding task history…"));
+    const result = await api("/api/code-agent/tasks");
+    if (!result.ok) { history.replaceChildren(note(result.data.error || "Could not load tasks.")); return; }
+    history.replaceChildren();
+    if (!(result.data.tasks || []).length) { history.appendChild(note("No coding tasks yet.")); return; }
+    history.appendChild(el("h4", "", "Recent coding tasks"));
+    result.data.tasks.forEach((task) => {
+      const item = el("button", "ca-task-item", (task.status || "task") + " · " + task.repository + " · " + task.task);
+      item.type = "button";
+      item.addEventListener("click", async () => {
+        const detail = await api("/api/code-agent/tasks/" + encodeURIComponent(task.id));
+        if (detail.ok) showTask(section, detail.data.task);
+        else toast(detail.data.error || "Could not load task.", true);
+      });
+      history.appendChild(item);
+    });
+  }
+
+  function bindTaskForm(section) {
+    const form = section.querySelector("[data-task-form]");
+    if (!form || form.dataset.bound) return;
+    form.dataset.bound = "1";
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const repository = form.elements.repository.value;
+      const task = form.elements.task.value.trim();
+      if (!repository || task.length < 15) { toast("Choose a repository and describe the task in at least 15 characters.", true); return; }
+      const submit = form.querySelector("[data-task-submit]");
+      submit.disabled = true;
+      submit.textContent = "AIRA is analysing the repository…";
+      const result = await api("/api/code-agent/tasks", "POST", { repository, task });
+      submit.disabled = false;
+      submit.textContent = "Plan coding task";
+      if (!result.ok) { toast(result.data.error || "Could not create coding task.", true); return; }
+      showTask(section, result.data.task);
+      loadTaskHistory(section);
+      toast("Coding proposal is ready for review.");
+    });
   }
 
   window.AiraViews = window.AiraViews || {};
   window.AiraViews.codeagent = {
-    mount(section) { renderShell(section); },
+    mount(section) { renderShell(section); bindTaskForm(section); },
     show,
   };
 

@@ -48,3 +48,18 @@
   .ca-repo { align-items:flex-start; flex-direction:column; }
   .ca-permissions { justify-content:flex-start; }
 }
+
+.ca-task-section { margin-top:14px; }
+.ca-task-form { display:grid; gap:8px; max-width:850px; }
+.ca-task-form select,.ca-task-form textarea { width:100%; border:1px solid var(--line); border-radius:11px; padding:11px 12px; background:var(--subtle-bg); color:var(--text); font:inherit; font-size:13px; outline:none; }
+.ca-task-form textarea { resize:vertical; min-height:110px; line-height:1.6; }
+.ca-task-form select:focus,.ca-task-form textarea:focus { border-color:var(--accent2); box-shadow:0 0 0 3px rgba(139,92,246,.12); }
+.ca-task-form button { justify-self:start; margin-top:5px; }
+.ca-task-result { margin-top:16px; overflow:hidden; }
+.ca-patch { margin:9px 0; border:1px solid var(--line); border-radius:10px; background:var(--subtle-bg); overflow:hidden; }
+.ca-patch summary { cursor:pointer; padding:11px 13px; font-size:12px; font-weight:700; overflow-wrap:anywhere; }
+.ca-patch-content { max-height:440px; overflow:auto; padding:13px; margin:0; border-top:1px solid var(--line); color:var(--code-text); background:var(--code); font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre; }
+.ca-task-history { margin-top:18px; display:grid; gap:7px; }
+.ca-task-history h4 { margin:0 0 4px; font-size:13px; }
+.ca-task-item { text-align:left; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--subtle-bg); color:var(--text); font-size:12px; overflow-wrap:anywhere; cursor:pointer; }
+.ca-task-item:hover { border-color:var(--accent2); }
