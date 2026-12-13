@@ -840,8 +840,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         raise AIError("Aira has no usable AI provider configured. The owner should check /status.")
 
     # Keep the combined fallback window inside the browser's 120-second request ceiling.
-    connect_timeout = 6
-    read_timeout = max(15, min(50, 90 // max(1, len(providers))))
+    connect_timeout = 5
+    read_timeout = max(20, min(50, 80 // max(1, len(providers))))
     last_error = None
     for provider_index, provider in enumerate(providers):
         provider_name = str(provider.get("name") or "provider")[:32]
