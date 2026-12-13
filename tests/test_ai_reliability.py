@@ -183,6 +183,20 @@ class ProviderResilienceTests(unittest.TestCase):
         self.assertEqual(error[1], 502)
         refund_mock.assert_called_once_with("u1")
 
+    def test_redacts_optional_provider_keys_from_diagnostic_text(self):
+        secrets = {
+            "AI_GEMINI_API_KEY": "gemini-secret-test-123",
+            "AI_OPENROUTER_API_KEY": "openrouter-secret-test-456",
+            "AI_CEREBRAS_API_KEY": "cerebras-secret-test-789",
+        }
+        raw = " ".join(secrets.values())
+        with patch.dict(os.environ, secrets, clear=False):
+            cleaned = aira.diag.redact(raw)
+
+        for secret in secrets.values():
+            self.assertNotIn(secret, cleaned)
+        self.assertEqual(cleaned.count("***"), len(secrets))
+
     def test_optional_provider_can_be_the_only_configured_provider(self):
         with patch.object(aira.CFG, "base_url", ""), patch.object(aira.CFG, "model", ""):
             with patch.dict(os.environ, {
