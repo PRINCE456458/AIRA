@@ -1,0 +1,135 @@
+"""Offline regression tests for AIRA's provider resilience.
+
+These tests mock provider HTTP responses; they never contact an AI vendor or require API keys.
+"""
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import app as aira
+
+
+def provider(name="primary", base_url="https://provider.example/v1", model="test-model"):
+    return {
+        "name": name,
+        "base_url": base_url,
+        "api_key": "test-key",
+        "model": model,
+    }
+
+
+def response(status=200, events=()):
+    item = MagicMock()
+    item.status_code = status
+    item.iter_lines.return_value = iter(events)
+    return item
+
+
+def event(text):
+    import json
+    return "data: " + json.dumps({"choices": [{"delta": {"content": text}, "finish_reason": None}]})
+
+
+class ProviderResilienceTests(unittest.TestCase):
+    def setUp(self):
+        self.routing = patch.object(aira.CFG, "routing_enabled", False)
+        self.routing.start()
+        self.addCleanup(self.routing.stop)
+        self.log = patch.object(aira.diag, "log")
+        self.log.start()
+        self.addCleanup(self.log.stop)
+
+    def run_stream(self, providers, http_side_effect, messages=None):
+        provider_patch = patch.object(aira, "ai_provider_candidates", return_value=providers)
+        http_patch = patch.object(aira.requests, "post", side_effect=http_side_effect)
+        provider_patch.start()
+        http_patch.start()
+        self.addCleanup(provider_patch.stop)
+        self.addCleanup(http_patch.stop)
+        return http_patch
+
+    def test_falls_back_after_http_error_before_any_text(self):
+        first = response(status=503)
+        second = response(events=[event("recovered"), "data: [DONE]"])
+        http = self.run_stream([provider(), provider("gemini")], [first, second])
+
+        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
+
+        self.assertEqual(output, "recovered")
+        self.assertEqual(http.call_count, 2)
+        first.close.assert_called_once()
+        second.close.assert_called_once()
+
+    def test_falls_back_after_stream_disconnect_before_any_text(self):
+        first = response()
+        first.iter_lines.side_effect = aira.requests.exceptions.ChunkedEncodingError("connection ended")
+        second = response(events=[event("fallback answer"), "data: [DONE]"])
+        http = self.run_stream([provider(), provider("openrouter")], [first, second])
+
+        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
+
+        self.assertEqual(output, "fallback answer")
+        self.assertEqual(http.call_count, 2)
+
+    def test_does_not_restart_on_another_provider_after_partial_output(self):
+        first = response()
+
+        def broken_stream():
+            yield event("partial answer")
+            raise aira.requests.exceptions.ChunkedEncodingError("connection ended")
+
+        first.iter_lines.side_effect = broken_stream()
+        http = self.run_stream([provider(), provider("gemini")], [first])
+        stream = aira.stream_ai([{"role": "user", "content": "hello"}])
+
+        self.assertEqual(next(stream), "partial answer")
+        with self.assertRaises(aira.AIError):
+            next(stream)
+        self.assertEqual(http.call_count, 1)
+
+    def test_accepts_typed_text_content_parts(self):
+        import json
+        typed = "data: " + json.dumps({
+            "choices": [{
+                "delta": {"content": [{"type": "text", "text": "typed "}, {"type": "text", "text": "answer"}]},
+                "finish_reason": None,
+            }]
+        })
+        first = response(events=[typed, "data: [DONE]"])
+        self.run_stream([provider()], [first])
+
+        self.assertEqual(
+            "".join(aira.stream_ai([{"role": "user", "content": "hello"}])),
+            "typed answer",
+        )
+
+    def test_skips_invalid_provider_url_and_uses_next_provider(self):
+        second = response(events=[event("valid provider"), "data: [DONE]"])
+        http = self.run_stream(
+            [provider(base_url="javascript:alert(1)"), provider("gemini")],
+            [second],
+        )
+
+        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
+
+        self.assertEqual(output, "valid provider")
+        self.assertEqual(http.call_count, 1)
+
+    def test_optional_provider_can_be_the_only_configured_provider(self):
+        with patch.object(aira.CFG, "base_url", ""), patch.object(aira.CFG, "model", ""):
+            with patch.dict(os.environ, {
+                "AI_GEMINI_API_KEY": "offline-test-key",
+                "AI_GEMINI_MODEL": "gemini-test-model",
+            }, clear=False):
+                providers = aira.ai_provider_candidates(model=None, allow_fallback=True)
+
+        self.assertTrue(any(item["name"] == "gemini" for item in providers))
+        self.assertFalse(any(item["name"] == "primary" for item in providers))
+
+
+if __name__ == "__main__":
+    unittest.main()
