@@ -285,7 +285,7 @@
         const entries=dataset.rows.map((row,index)=>({row,index}));
         return entries.filter(({row})=>{
           const matchesSearch=!query||row.some(cell=>String(cell).toLowerCase().includes(query));
-          const matchesColumn=!value||selectedColumn<0||String(row[selectedColumn]||"").toLowerCase().includes(value);
+          const matchesColumn=!value||(selectedColumn<0?row.some(cell=>String(cell||"").toLowerCase().includes(value)):String(row[selectedColumn]||"").toLowerCase().includes(value));
           return matchesSearch&&matchesColumn;
         });
       }
@@ -379,8 +379,9 @@
       function renderAll() {
         if (!dataset) return;
         renderMetrics();renderSchema();renderChart();renderTable();
-        exportButton.disabled=!dataset.rows.length;
-        exportJsonButton.disabled=!dataset.rows.length;
+        const hasRows=dataset.rows.length>0;
+        [saveButton,exportButton,exportJsonButton,trimButton,emptyButton,duplicateButton,fillButton].forEach(button=>button.disabled=!hasRows);
+        undoButton.disabled=!undoSnapshot;
       }
       function mutate(mutator, label) {
         if(!dataset)return;
