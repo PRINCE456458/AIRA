@@ -465,6 +465,8 @@ def _create_task(user, data):
         raise GitHubError("Choose a valid connected repository.", 400)
     if not isinstance(task_text, str) or not 15 <= len(task_text.strip()) <= 4000:
         raise GitHubError("Describe the coding task in 15–4,000 characters.", 400)
+    if A_TOO_MANY(user[0]):
+        raise GitHubError("You have created too many coding tasks. Please wait before trying again.", 429)
     row = _connection(user[0])
     if not row:
         raise GitHubError("Connect GitHub before creating a coding task.", 409)
@@ -472,9 +474,6 @@ def _create_task(user, data):
     base_branch = data.get("baseBranch") or repo["default_branch"]
     if not isinstance(base_branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", base_branch) or ".." in base_branch:
         raise GitHubError("Invalid base branch.", 400)
-    if A_TOO_MANY(user[0]):
-        raise GitHubError("You have created too many coding tasks. Please wait before trying again.", 429)
-
     token, tree = _repo_tree(row[0], full_name, base_branch)
     if not tree:
         raise GitHubError("No supported text files were found in this repository.", 422)
@@ -488,7 +487,7 @@ def _create_task(user, data):
         )
     try:
         selection = _model_json(
-            "You are a senior software engineer. Select only the smallest set of source files needed for the user's task. Never select secrets, environment files, credentials, lockfiles, generated bundles, or GitHub workflow files. Return strict JSON: {\\"files\\":[{\\"path\\":string,\\"reason\\":string}],\\"plan\\":[string]}. Choose at most 8 files and only paths present in the supplied tree. If no safe change is appropriate, return an empty files array and explain in plan.",
+            'You are a senior software engineer. Select only the smallest set of source files needed for the task. Never select secrets, environment files, credentials, lockfiles, generated bundles, or GitHub workflow files. Return a JSON object with a files array (each item has path and reason) and a plan array of short strings. Choose at most 8 files and only paths present in the supplied tree. If no safe change is appropriate, return an empty files array and explain in plan.',
             json.dumps({"task": task_text.strip(), "repository": full_name, "branch": base_branch, "tree": tree[:1800]}, ensure_ascii=False),
             1800,
         )
