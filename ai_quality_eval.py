@@ -6,7 +6,7 @@ factual correctness, truthfulness, or live-model intelligence.
 import json
 import re
 
-_WORD_RE = re.compile(r"[^\\W_]+(?:_[^\\W_]+)*", re.UNICODE | re.IGNORECASE)
+_WORD_RE = re.compile(r"[^\W_]+(?:_[^\W_]+)*", re.UNICODE | re.IGNORECASE)
 _SENTENCE_RE = re.compile(r"[^.!?]+[.!?]?")
 _STOP_WORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
