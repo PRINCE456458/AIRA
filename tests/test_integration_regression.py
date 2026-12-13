@@ -307,7 +307,7 @@ class GoogleOAuthIntegrationTests(unittest.TestCase):
             response = aira.app.test_client().get("/auth/google")
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login?auth_error=not_configured", response.headers["Location"])
-        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store, max-age=0")
 
 
 class ImageStudioIntegrationTests(unittest.TestCase):
