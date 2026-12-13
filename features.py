@@ -36,6 +36,8 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS docs_user ON docs (user_id, created)",
     "CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, kind TEXT, due TEXT, done INTEGER, priority INTEGER, tag TEXT, created REAL)",
     "CREATE INDEX IF NOT EXISTS tasks_user ON tasks (user_id, done, due)",
+    "CREATE TABLE IF NOT EXISTS calendar_events (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', start_at TEXT NOT NULL, end_at TEXT NOT NULL, all_day INTEGER NOT NULL DEFAULT 0, category TEXT NOT NULL DEFAULT 'personal', created REAL NOT NULL, updated REAL NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS calendar_events_user_start ON calendar_events (user_id, start_at)",
     "CREATE TABLE IF NOT EXISTS expenses (id TEXT PRIMARY KEY, user_id INTEGER, amount REAL, category TEXT, note TEXT, day TEXT, created REAL)",
     "CREATE INDEX IF NOT EXISTS expenses_user ON expenses (user_id, day)",
     "CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, user_id INTEGER, text TEXT, created REAL)",
@@ -1335,6 +1337,154 @@ def register(A):
             tips = text
             _save_item(user[0], "plan", f"{name} (exam {exam_day.isoformat()})", tips, {"subjects": subjects})
         return jsonify(created=len(schedule), tips=tips, tips_error="" if tips else "Study tips are not available right now, but your schedule was saved."), 201
+
+
+    # ---- calendar events
+    CALENDAR_CATEGORIES = ("study", "personal", "work", "other")
+
+    def calendar_event_json(row):
+        return {
+            "id": row[0], "title": row[1], "description": row[2],
+            "start_at": row[3], "end_at": row[4], "all_day": bool(row[5]),
+            "category": row[6], "created": row[7], "updated": row[8],
+        }
+
+    def clean_calendar_event(data, partial=False):
+        if not isinstance(data, dict):
+            return None, "Send calendar event details."
+        out = {}
+        if "title" in data or not partial:
+            title = _text(data.get("title"), 120)
+            if not title:
+                return None, "Please add an event title."
+            out["title"] = title
+        if "description" in data or not partial:
+            out["description"] = _multiline(data.get("description", ""), 2000)
+        if "category" in data or not partial:
+            category = data.get("category", "personal")
+            if category not in CALENDAR_CATEGORIES:
+                return None, "Choose a valid event category."
+            out["category"] = category
+        if "all_day" in data or not partial:
+            value = data.get("all_day", False)
+            if not isinstance(value, bool):
+                return None, "All-day must be true or false."
+            out["all_day"] = 1 if value else 0
+        if "start_at" in data or "end_at" in data or not partial:
+            all_day = bool(out.get("all_day", data.get("all_day", False)))
+            start, end = data.get("start_at"), data.get("end_at")
+            if all_day:
+                try:
+                    start_day = datetime.strptime(start, "%Y-%m-%d").date()
+                    end_day = datetime.strptime(end, "%Y-%m-%d").date()
+                except (TypeError, ValueError):
+                    return None, "Choose valid start and end dates."
+                if end_day < start_day:
+                    return None, "The end date must be on or after the start date."
+                if (end_day - start_day).days > 30:
+                    return None, "An all-day event can last up to 31 days."
+                out["start_at"], out["end_at"] = start_day.isoformat(), end_day.isoformat()
+            else:
+                try:
+                    start_dt = datetime.strptime(start, "%Y-%m-%dT%H:%M")
+                    end_dt = datetime.strptime(end, "%Y-%m-%dT%H:%M")
+                except (TypeError, ValueError):
+                    return None, "Choose valid start and end times."
+                if end_dt <= start_dt:
+                    return None, "The end time must be after the start time."
+                if (end_dt - start_dt).total_seconds() > 72 * 3600:
+                    return None, "An event can last up to 72 hours."
+                out["start_at"], out["end_at"] = start_dt.strftime("%Y-%m-%dT%H:%M"), end_dt.strftime("%Y-%m-%dT%H:%M")
+        return out, ""
+
+    @app.get("/api/calendar/events")
+    def list_calendar_events():
+        user, error = _user()
+        if error:
+            return error
+        start_day, end_day = request.args.get("from", ""), request.args.get("to", "")
+        try:
+            start = datetime.strptime(start_day, "%Y-%m-%d").date()
+            end = datetime.strptime(end_day, "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            return jsonify(error="Choose a valid calendar date range."), 400
+        if end < start or (end - start).days > 93:
+            return jsonify(error="Calendar ranges can cover up to 94 days."), 400
+        with _db() as conn:
+            rows = conn.execute(
+                "SELECT id, title, description, start_at, end_at, all_day, category, created, updated "
+                "FROM calendar_events WHERE user_id = ? AND substr(start_at, 1, 10) <= ? "
+                "AND substr(end_at, 1, 10) >= ? ORDER BY start_at, title",
+                (user[0], end_day, start_day),
+            ).fetchall()
+        return jsonify(events=[calendar_event_json(row) for row in rows])
+
+    @app.post("/api/calendar/events")
+    def create_calendar_event():
+        user, error = _user()
+        if error:
+            return error
+        fields, problem = clean_calendar_event(_body())
+        if problem:
+            return jsonify(error=problem), 400
+        with _db() as conn:
+            if conn.execute("SELECT COUNT(*) FROM calendar_events WHERE user_id = ?", (user[0],)).fetchone()[0] >= 500:
+                return jsonify(error="You have reached the 500-event limit. Delete an old event first."), 400
+            event_id, now = _new_id(), _now()
+            conn.execute(
+                "INSERT INTO calendar_events (id, user_id, title, description, start_at, end_at, all_day, category, created, updated) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (event_id, user[0], fields["title"], fields["description"], fields["start_at"], fields["end_at"], fields["all_day"], fields["category"], now, now),
+            )
+            row = conn.execute(
+                "SELECT id, title, description, start_at, end_at, all_day, category, created, updated "
+                "FROM calendar_events WHERE id = ? AND user_id = ?", (event_id, user[0]),
+            ).fetchone()
+        return jsonify(event=calendar_event_json(row)), 201
+
+    @app.patch("/api/calendar/events/<event_id>")
+    def update_calendar_event(event_id):
+        user, error = _user()
+        if error:
+            return error
+        if not ID_RE.match(event_id):
+            return jsonify(error="Calendar event not found."), 404
+        fields, problem = clean_calendar_event(_body(), partial=True)
+        if problem:
+            return jsonify(error=problem), 400
+        if not fields:
+            return jsonify(error="Nothing to update."), 400
+        with _db() as conn:
+            current = conn.execute(
+                "SELECT all_day FROM calendar_events WHERE id = ? AND user_id = ?", (event_id, user[0]),
+            ).fetchone()
+            if not current:
+                return jsonify(error="Calendar event not found."), 404
+            if "all_day" in fields and ("start_at" not in fields or "end_at" not in fields):
+                return jsonify(error="Send start and end values when changing all-day settings."), 400
+            sets = ", ".join(key + " = ?" for key in fields)
+            conn.execute(
+                "UPDATE calendar_events SET " + sets + ", updated = ? WHERE id = ? AND user_id = ?",
+                (*fields.values(), _now(), event_id, user[0]),
+            )
+            row = conn.execute(
+                "SELECT id, title, description, start_at, end_at, all_day, category, created, updated "
+                "FROM calendar_events WHERE id = ? AND user_id = ?", (event_id, user[0]),
+            ).fetchone()
+        return jsonify(event=calendar_event_json(row))
+
+    @app.delete("/api/calendar/events/<event_id>")
+    def delete_calendar_event(event_id):
+        user, error = _user()
+        if error:
+            return error
+        if not ID_RE.match(event_id):
+            return jsonify(error="Calendar event not found."), 404
+        with _db() as conn:
+            changed = conn.execute(
+                "DELETE FROM calendar_events WHERE id = ? AND user_id = ?", (event_id, user[0]),
+            ).rowcount
+        return jsonify(ok=True) if changed else (jsonify(error="Calendar event not found."), 404)
 
     # ---- expenses
     @app.get("/api/expenses")
