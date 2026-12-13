@@ -629,12 +629,16 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         except requests.exceptions.Timeout:
             last_error = AIError("The AI service took too long to respond. Please try again.")
             print(f"[ai] {provider['name']} timed out", file=sys.stderr, flush=True)
+            if got_text:
+                raise AIError("The AI connection stopped during the answer. Please try again.")
             if provider_index + 1 < len(providers):
                 continue
             raise last_error
         except requests.exceptions.RequestException as error:
             last_error = AIError("Aira could not reach its AI service. Please try again in a moment.")
             print(f"[ai] {provider['name']} connection failed: {error}", file=sys.stderr, flush=True)
+            if got_text:
+                raise AIError("The AI connection stopped during the answer. Please try again.")
             if provider_index + 1 < len(providers):
                 continue
             raise last_error
