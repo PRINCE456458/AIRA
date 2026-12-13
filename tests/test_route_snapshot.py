@@ -7,10 +7,13 @@ aira/premium-dark-redesign baseline. New routes are allowed; an existing
 from pathlib import Path
 import sys
 import unittest
+from contextlib import nullcontext
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app as aira
+import auth_google
 
 
 def _route(path, method):
@@ -159,6 +162,61 @@ class RouteSnapshotTests(unittest.TestCase):
             "Existing Flask routes or methods disappeared:\n"
             + "\n".join(f"{path} {', '.join(methods)}" for path, methods in missing),
         )
+
+
+class WorkspaceRedirectRegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.client = aira.app.test_client()
+        aira.app.config.update(TESTING=True)
+        ensure_db_patch = patch.object(aira, "ensure_db")
+        ensure_db_patch.start()
+        self.addCleanup(ensure_db_patch.stop)
+
+    def test_workspace_and_app_redirect_to_public_homepage(self):
+        for path in ("/workspace", "/app"):
+            with self.subTest(path=path):
+                response = self.client.get(path, follow_redirects=False)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.headers.get("Location"), "/")
+
+    def test_successful_google_callback_target_does_not_return_500(self):
+        token_response = Mock()
+        token_response.status_code = 200
+        token_response.json.return_value = {"id_token": "offline-test-id-token"}
+        claims = {
+            "sub": "offline-google-subject",
+            "email": "owner@example.test",
+            "email_verified": True,
+            "name": "Offline Test Owner",
+        }
+        state = {"s": "offline-state", "n": "offline-nonce", "v": "offline-verifier"}
+
+        with (
+            patch.object(auth_google, "enabled", return_value=True),
+            patch.object(aira, "too_many", return_value=False),
+            patch.object(auth_google, "read_state_cookie", return_value=state),
+            patch.object(auth_google.requests, "post", return_value=token_response),
+            patch.object(auth_google, "verify_id_token", return_value=claims),
+            patch.object(aira, "db", return_value=nullcontext(None)),
+            patch.object(auth_google, "save_google_user", return_value=23),
+            patch.object(aira, "send_login_notice"),
+            patch.object(aira, "start_session", side_effect=lambda response, _user_id: response),
+        ):
+            callback = self.client.get(
+                "/auth/google/callback?state=offline-state&code=offline-code",
+                headers={"Cookie": "aira_oauth=offline-state-cookie"},
+                follow_redirects=False,
+            )
+
+        self.assertEqual(callback.status_code, 302)
+        self.assertEqual(callback.headers.get("Location"), "/workspace#/home")
+
+        target_path = callback.headers["Location"].split("#", 1)[0]
+        target = self.client.get(target_path, follow_redirects=False)
+        self.assertEqual(target.status_code, 302)
+        self.assertEqual(target.headers.get("Location"), "/")
+
+
 
 
 if __name__ == "__main__":

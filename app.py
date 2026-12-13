@@ -35,7 +35,7 @@ import requests
 import dbx
 
 dbx.LOG = diag.log   # database retries are written to the log
-from flask import Flask, Response, g, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
