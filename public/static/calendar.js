@@ -280,7 +280,7 @@
         start.setFullYear(date.getFullYear(),date.getMonth(),date.getDate());
         const end=new Date(start.getTime()+60*60000);
         startInput.value=localDateTime(date,start.getHours(),start.getMinutes());
-        endInput.value=localDateTime(date,end.getHours(),end.getMinutes());
+        endInput.value=localDateTime(end,end.getHours(),end.getMinutes());
       }
       function switchAllDayFields(value){
         startInput.type=value?"date":"datetime-local";
