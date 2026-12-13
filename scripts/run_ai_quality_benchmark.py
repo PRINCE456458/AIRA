@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ai_quality_eval import compare_answer_consistency, evaluate_answer
+from ai_quality_eval import (\n    compare_answer_consistency, evaluate_answer, evaluate_evidence_traceability,\n)
 
 
 CASES = [
@@ -52,8 +52,27 @@ CASES = [
     },
 ]
 
+EVIDENCE_CASES = [
+    {
+        "id": "claim_with_known_source",
+        "claims": [
+            {"id": "claim-1", "text": "Python documentation is available online.", "source_ids": ["source-1"]}
+        ],
+        "sources": [{"id": "source-1", "url": "https://docs.python.org/3/"}],
+        "expected_pass": True,
+    },
+    {
+        "id": "claim_with_unknown_source",
+        "claims": [
+            {"id": "claim-2", "text": "An unsupported factual statement.", "source_ids": ["missing-source"]}
+        ],
+        "sources": [{"id": "source-1", "url": "https://example.com/source"}],
+        "expected_pass": False,
+    },
+]
 
-def evaluate_quality_gates(results, consistency_checks):
+
+def evaluate_quality_gates(results, consistency_checks, evidence_checks=()):
     """Apply fixed quality thresholds to deterministic benchmark fixtures."""
     by_id = {item.get("id"): item for item in results}
 
@@ -132,6 +151,38 @@ def evaluate_quality_gates(results, consistency_checks):
             "observed_score": unicode_distinction.get("score") if unicode_distinction else None,
         },
     ])
+
+    if evidence_checks:
+        known_source_case = next(
+            (item for item in evidence_checks if item.get("id") == "claim_with_known_source"),
+            None,
+        )
+        unknown_source_case = next(
+            (item for item in evidence_checks if item.get("id") == "claim_with_unknown_source"),
+            None,
+        )
+        gates.extend([
+            {
+                "id": "known_source_reference_is_accepted",
+                "passed": bool(known_source_case and known_source_case.get("expectation_met")),
+                "threshold": "a claim citing a known HTTP(S) source passes structural validation",
+                "observed_coverage": (
+                    known_source_case.get("coverage_score") if known_source_case else None
+                ),
+            },
+            {
+                "id": "unknown_source_reference_is_rejected",
+                "passed": bool(
+                    unknown_source_case
+                    and not unknown_source_case.get("passed")
+                    and "missing-source" in unknown_source_case.get("unknown_source_ids", [])
+                ),
+                "threshold": "unknown source IDs must fail structural validation",
+                "observed_coverage": (
+                    unknown_source_case.get("coverage_score") if unknown_source_case else None
+                ),
+            },
+        ])
     return gates
 
 
@@ -177,12 +228,29 @@ def main():
         "limitations": consistency_checks[0]["limitations"],
     }
 
-    quality_gates = evaluate_quality_gates(results, consistency_checks)
+    evidence_results = []
+    evidence_mismatches = []
+    for case in EVIDENCE_CASES:
+        case = dict(case)
+        expected = case.pop("expected_pass")
+        case_id = case.pop("id")
+        result = evaluate_evidence_traceability(**case)
+        matches = result["passed"] is expected
+        evidence_results.append({
+            "id": case_id,
+            "expected_pass": expected,
+            "expectation_met": matches,
+            **result,
+        })
+        if not matches:
+            evidence_mismatches.append(case_id)
+
+    quality_gates = evaluate_quality_gates(results, consistency_checks, evidence_results)
     gate_failures = [item["id"] for item in quality_gates if not item["passed"]]
 
     report = {
         "benchmark": "AIRA offline answer quality",
-        "version": 3,
+        "version": 4,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "mode": "offline deterministic fixtures; no provider calls",
         "summary": {
@@ -195,14 +263,27 @@ def main():
             "quality_gates": len(quality_gates),
             "quality_gates_passed": len(quality_gates) - len(gate_failures),
             "quality_gate_failures": len(gate_failures),
+            "evidence_cases": len(evidence_results),
+            "evidence_expectations_met": len(evidence_results) - len(evidence_mismatches),
+            "evidence_expectation_mismatches": len(evidence_mismatches),
         },
         "cases": results,
         "consistency": consistency_summary,
+        "evidence_traceability": {
+            "cases": evidence_results,
+            "expected_outcomes_met": not evidence_mismatches,
+            "limitations": [
+                "Source URLs are syntax-checked only and are not fetched.",
+                "A valid URL does not prove a source supports its claim.",
+                "This check does not verify truth or detect semantic contradictions.",
+            ],
+        },
         "quality_gates": quality_gates,
         "limitations": [
             "Synthetic fixtures do not measure live model quality.",
             "The score is heuristic and is not proof of factual accuracy.",
             "Citation presence is checked, not citation validity.",
+            "Evidence traceability validates reference structure, not claim truth.",
         ],
     }
 
@@ -213,8 +294,13 @@ def main():
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
     print(f"Report written to {output.relative_to(ROOT)}")
-    if mismatches or not consistency_summary["expected_outcomes_met"] or gate_failures:
-        failures = mismatches + gate_failures
+    if (
+        mismatches
+        or evidence_mismatches
+        or not consistency_summary["expected_outcomes_met"]
+        or gate_failures
+    ):
+        failures = mismatches + evidence_mismatches + gate_failures
         print("Unexpected benchmark outcomes: " + ", ".join(failures), file=sys.stderr)
         return 1
     return 0
