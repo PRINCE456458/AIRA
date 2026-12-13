@@ -35,6 +35,32 @@ class FeatureHelpersTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "real PDF"):
             features.extract_text("notes.pdf", b"not a pdf")
 
+    def test_ddgs_dependency_is_installed_and_web_search_uses_supported_api(self):
+        from ddgs import DDGS
+
+        self.assertTrue(callable(DDGS))
+        fake_results = [
+            {
+                "title": "  AIRA Search Result  ",
+                "href": "https://example.test/search-result",
+                "body": "  A normalized search snippet.  ",
+                "date": "2026-12-01",
+            },
+            {"title": "Ignore unsafe URL", "href": "javascript:alert(1)", "body": "not a URL"},
+        ]
+        with patch("ddgs.DDGS") as ddgs:
+            ddgs.return_value.text.return_value = fake_results
+            results = aira.web_search("sample query", max_results=99)
+
+        ddgs.assert_called_once_with(timeout=8)
+        ddgs.return_value.text.assert_called_once_with("sample query", max_results=10)
+        self.assertEqual(results, [{
+            "title": "AIRA Search Result",
+            "url": "https://example.test/search-result",
+            "body": "A normalized search snippet.",
+            "date": "2026-12-01",
+        }])
+
     def test_research_url_canonicalization_removes_tracking(self):
         canonical = features._canonical_source_url(
             "HTTPS://Example.COM/story/?utm_source=newsletter&gclid=abc&topic=ai#section"
