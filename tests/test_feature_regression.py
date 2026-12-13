@@ -79,6 +79,27 @@ class FeatureHelpersTests(unittest.TestCase):
         self.assertIn("Heading", xml)
         self.assertIn("Item", xml)
 
+    def test_docx_rejects_main_document_xml_over_decompression_limit(self):
+        expanded_xml = (
+            b"<?xml version='1.0' encoding='UTF-8'?>"
+            b"<w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'>"
+            b"<w:body><w:p><w:r><w:t>"
+            + (b"A" * (features.DOCX_XML_MAX_BYTES + 1))
+            + b"</w:t></w:r></w:p></w:body></w:document>"
+        )
+        bomb = io.BytesIO()
+        with zipfile.ZipFile(bomb, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("word/document.xml", expanded_xml)
+
+        with zipfile.ZipFile(io.BytesIO(bomb.getvalue())) as archive:
+            self.assertGreater(
+                archive.getinfo("word/document.xml").file_size,
+                features.DOCX_XML_MAX_BYTES,
+            )
+
+        with self.assertRaisesRegex(ValueError, "too large to extract safely"):
+            features.extract_text("oversized.docx", bomb.getvalue())
+
     def test_generated_pdf_has_pdf_signature(self):
         raw = features.make_pdf("Test title", "A short document body.")
         self.assertTrue(raw.startswith(b"%PDF-"))

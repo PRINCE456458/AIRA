@@ -24,6 +24,7 @@ from flask import Response, jsonify, request
 _A = None  # the app module, set by register()
 
 ID_RE = re.compile(r"^[a-f0-9]{16}$")
+DOCX_XML_MAX_BYTES = 5 * 1024 * 1024  # 5 MiB decompressed main-document XML limit
 DUE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$")
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -307,7 +308,13 @@ def extract_text(name, raw):
     if lower.endswith(".docx"):
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                xml = z.read("word/document.xml").decode("utf-8", "replace")
+                document_info = z.getinfo("word/document.xml")
+                if document_info.file_size > DOCX_XML_MAX_BYTES:
+                    raise ValueError(
+                        "That Word document is too large to extract safely. "
+                        "The main document XML must be 5 MB or smaller."
+                    )
+                xml = z.read(document_info).decode("utf-8", "replace")
         except (zipfile.BadZipFile, KeyError):
             raise ValueError("That file does not look like a real Word document.")
         xml = re.sub(r"</w:p>", "\n", xml)
