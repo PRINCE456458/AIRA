@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app as aira
+import features as aira_features
 
 
 def provider(name="primary", base_url="https://provider.example/v1", model="test-model"):
@@ -118,6 +119,45 @@ class ProviderResilienceTests(unittest.TestCase):
 
         self.assertEqual(output, "valid provider")
         self.assertEqual(http.call_count, 1)
+
+    def test_falls_back_after_unexpected_stream_error_before_any_text(self):
+        first = response()
+        first.iter_lines.side_effect = RuntimeError("provider parser failed")
+        second = response(events=[event("recovered after parser error"), "data: [DONE]"])
+        http = self.run_stream([provider(), provider("gemini")], [first, second])
+
+        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
+
+        self.assertEqual(output, "recovered after parser error")
+        self.assertEqual(http.call_count, 2)
+
+    def test_fallback_timeout_budget_scales_with_provider_count(self):
+        first = response(status=503)
+        second = response(events=[event("answer"), "data: [DONE]"])
+        http = self.run_stream([provider(), provider("gemini")], [first, second])
+
+        "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
+
+        self.assertEqual(http.call_args_list[0].kwargs["timeout"], (6, 45))
+        self.assertEqual(http.call_args_list[1].kwargs["timeout"], (6, 45))
+
+    def test_feature_ai_helper_uses_any_configured_provider(self):
+        from types import SimpleNamespace
+
+        fake_app = SimpleNamespace(
+            CFG=SimpleNamespace(user_per_day=80),
+            ai_provider_candidates=lambda allow_fallback=True: [{"name": "gemini"}],
+            reserve=lambda who, limit: (True, "", 10),
+            stream_ai=lambda *args: iter(["feature answer"]),
+            AIError=aira.AIError,
+            refund=MagicMock(),
+            diag=SimpleNamespace(log=MagicMock()),
+        )
+        with patch.object(aira_features, "_A", fake_app):
+            result, error = aira_features.ai_text(1, "system", "write a note", 256)
+
+        self.assertEqual(result, "feature answer")
+        self.assertIsNone(error)
 
     def test_optional_provider_can_be_the_only_configured_provider(self):
         with patch.object(aira.CFG, "base_url", ""), patch.object(aira.CFG, "model", ""):
