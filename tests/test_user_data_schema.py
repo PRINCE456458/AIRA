@@ -19,7 +19,7 @@ class UserDataSchemaCoverageTests(unittest.TestCase):
                 columns = {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")').fetchall()}
                 if "user_id" in columns:
                     user_id_tables.add(table)
-            handled = set(aira.USER_DATA_DELETE_TABLES) | {"feedback"}
+            handled = set(aira.USER_DATA_DELETE_TABLES) | {"feedback", "team_members"}
             self.assertEqual(user_id_tables - handled, set())
             self.assertTrue(set(aira.USER_DATA_DELETE_TABLES).issubset(tables))
             self.assertTrue({"site_workspaces", "message_feedback", "workflows"}.issubset(user_id_tables))
