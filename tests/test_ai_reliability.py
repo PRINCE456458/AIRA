@@ -41,7 +41,7 @@ class ProviderResilienceTests(unittest.TestCase):
         self.routing.start()
         self.addCleanup(self.routing.stop)
         self.log = patch.object(aira.diag, "log")
-        self.log.start()
+        self.log_mock = self.log.start()
         self.addCleanup(self.log.stop)
 
     def run_stream(self, providers, http_side_effect, messages=None):
@@ -138,6 +138,49 @@ class ProviderResilienceTests(unittest.TestCase):
                     expected_temperature,
                 )
                 fake_response.close.assert_called_once()
+
+    def test_provider_success_logs_latency_without_prompt_or_output_text(self):
+        prompt = "private prompt phrase that must not enter diagnostics"
+        generated = "private generated answer text"
+        first = response(events=[event(generated), "data: [DONE]"])
+        self.run_stream([provider()], [first])
+
+        self.assertEqual(
+            "".join(aira.stream_ai([{"role": "user", "content": prompt}])),
+            generated,
+        )
+        records = [
+            call for call in self.log_mock.call_args_list
+            if len(call.args) > 1 and call.args[1] == "ai_provider_stream_complete"
+        ]
+        self.assertEqual(len(records), 1)
+        fields = records[0].kwargs
+        self.assertEqual(fields["outcome"], "complete")
+        self.assertEqual(fields["provider"], "primary")
+        self.assertEqual(fields["output_chars"], len(generated))
+        self.assertIsInstance(fields["elapsed_ms"], int)
+        self.assertIsInstance(fields["first_token_ms"], int)
+        self.assertLessEqual(fields["first_token_ms"], fields["elapsed_ms"])
+        logged = repr(records[0])
+        self.assertNotIn(prompt, logged)
+        self.assertNotIn(generated, logged)
+        self.assertNotIn("test-key", logged)
+
+    def test_incomplete_stream_logs_outcome_without_content(self):
+        generated = "partial secret-free text"
+        first = response(events=[event(generated)])
+        stream = aira.stream_ai([{"role": "user", "content": "hello"}])
+        with patch.object(aira, "ai_provider_candidates", return_value=[provider()]):
+            with self.assertRaises(aira.AIError):
+                "".join(stream)
+        records = [
+            call for call in self.log_mock.call_args_list
+            if len(call.args) > 1 and call.args[1] == "ai_provider_stream_complete"
+        ]
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0].kwargs["outcome"], "incomplete")
+        self.assertEqual(records[0].kwargs["output_chars"], len(generated))
+        self.assertNotIn(generated, repr(records[0]))
 
     def test_accepts_typed_text_content_parts(self):
         import json
