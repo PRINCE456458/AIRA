@@ -188,6 +188,7 @@ class Config:
         self.max_tokens = _int("MAX_TOKENS", 2048)
         self.history = max(4, min(24, _int("HISTORY_MESSAGES", 24)))
         self.reasoning_effort = e("AI_REASONING_EFFORT", "medium").lower()
+        self.routing_enabled = e("AI_ROUTING_ENABLED", "1") != "0"
         self.max_chars = _int("MAX_MESSAGE_CHARS", 2000)
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
         self.trust_proxy = e("TRUST_PROXY") == "1" or bool(os.environ.get("VERCEL"))
@@ -529,9 +530,45 @@ def ai_provider_candidates(model=None, allow_fallback=True):
     return providers
 
 
+def ai_task_route(messages):
+    """Classify only clear task signals; ambiguous requests stay on the default provider."""
+    if not messages:
+        return "general"
+    content = messages[-1].get("content", "")
+    if not isinstance(content, str):
+        return "general"
+    text = content[:3000].lower()
+    profiles = (
+        ("coding", r"\\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|c language|github|vercel)\\b"),
+        ("reasoning", r"\\b(reason|reasoning|analy[sz]e|analysis|proof|derive|architecture|trade.?off|complex|solve|strategy|why does|compare)\\b"),
+        ("writing", r"\\b(write|rewrite|draft|essay|article|email|story|script|caption|summari[sz]e|proofread)\\b"),
+    )
+    for route, pattern in profiles:
+        if re.search(pattern, text):
+            return route
+    return "general"
+
+
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True):
-    """Stream from the primary model and fail over only before any answer text is sent."""
+    """Route clear task types to a preferred configured provider, then fail over before output."""
     providers = ai_provider_candidates(model, allow_fallback=allow_fallback)
+    if CFG.routing_enabled and len(providers) > 1 and model in (None, CFG.model):
+        route = ai_task_route(messages)
+        env_name = {
+            "coding": "AI_ROUTE_CODING_PROVIDER",
+            "reasoning": "AI_ROUTE_REASONING_PROVIDER",
+            "writing": "AI_ROUTE_WRITING_PROVIDER",
+            "general": "AI_ROUTE_GENERAL_PROVIDER",
+        }.get(route, "AI_ROUTE_GENERAL_PROVIDER")
+        preferred = os.environ.get(env_name, "").strip().lower()
+        if not preferred:
+            preferred = {"coding": "cerebras", "reasoning": "gemini",
+                         "writing": "gemini", "general": "primary"}.get(route, "primary")
+        by_name = {provider["name"]: provider for provider in providers}
+        if preferred in by_name:
+            providers = [by_name[preferred]] + [p for p in providers if p["name"] != preferred]
+        print(f"[ai] route={route} preferred={preferred if preferred in by_name else 'primary'}",
+              file=sys.stderr, flush=True)
     if not providers:
         raise AIError("Aira has no AI provider configured. The owner must configure the primary AI settings.")
 
