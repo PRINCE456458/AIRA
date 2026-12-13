@@ -149,6 +149,30 @@ class AnswerQualityBenchmarkTests(unittest.TestCase):
         )
         self.assertIn("latest explicit instruction overrides stale context", result)
 
+    def test_task_temperature_is_conservative_for_coding(self):
+        self.assertEqual(
+            aira.ai_task_temperature([{"role": "user", "content": "Debug this Python function"}]),
+            0.2,
+        )
+
+    def test_task_temperature_is_balanced_for_reasoning(self):
+        self.assertEqual(
+            aira.ai_task_temperature([{"role": "user", "content": "Compare these strategies and trade-offs"}]),
+            0.25,
+        )
+
+    def test_task_temperature_allows_creativity_for_writing(self):
+        self.assertEqual(
+            aira.ai_task_temperature([{"role": "user", "content": "Write a short story"}]),
+            0.8,
+        )
+
+    def test_task_temperature_uses_general_default_for_simple_chat(self):
+        self.assertEqual(
+            aira.ai_task_temperature([{"role": "user", "content": "Hello there"}]),
+            0.6,
+        )
+
     def test_response_budget_keeps_simple_tasks_at_base(self):
         self.assertEqual(
             aira.adaptive_response_token_budget(
