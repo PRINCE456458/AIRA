@@ -549,6 +549,77 @@ def ai_task_route(messages):
     return "general"
 
 
+def adaptive_reasoning_effort(messages):
+    """Select a bounded reasoning budget from observable task complexity, without another model call."""
+    if not messages:
+        return "medium"
+    latest = messages[-1].get("content", "")
+    if not isinstance(latest, str):
+        return "medium"
+    text = latest.strip().lower()
+    if not text:
+        return "medium"
+
+    # Explicitly simple requests should stay fast and inexpensive.
+    simple = (
+        r"^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|bye|good morning|good night)[.!? ]*$",
+        r"^(translate|meaning of|define|what is) .{1,100}$",
+    )
+    if len(text) <= 100 and any(re.search(pattern, text) for pattern in simple):
+        return "low"
+
+    score = 0
+    if len(text) > 900:
+        score += 2
+    elif len(text) > 350:
+        score += 1
+    if len(messages) >= 12:
+        score += 1
+    if re.search(r"\b(deeply|in depth|deep dive|comprehensive|architecture|system design|proof|derive|optimize|optimise|root cause|multi.?step|edge cases|trade.?offs|security review)\b", text):
+        score += 2
+    if re.search(r"\b(compare|evaluate|audit|debug|troubleshoot|design|plan|strategy|reasoning|analyze|analyse)\b", text):
+        score += 1
+    if len(re.findall(r"\b(and|also|plus|additionally|first|second|third|then)\b", text)) >= 4:
+        score += 1
+    if text.count("\n") >= 5:
+        score += 1
+
+    if score >= 3:
+        return "high"
+    if score == 0:
+        return "low"
+    return "medium"
+
+
+def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
+    """Give every provider a compact, task-sized solve-and-check protocol."""
+    text = str(question or "").strip()
+    if not text:
+        return ""
+    effort = adaptive_reasoning_effort(messages)
+    if effort == "high":
+        protocol = (
+            "Use a deliberate solve-and-check process: decompose the request into its essential subproblems; "
+            "identify dependencies, constraints and assumptions; solve each part using the strongest suitable method; "
+            "test important alternatives or edge cases; then verify the result against the original request. "
+            "Present the conclusion, key rationale and verifiable steps, not private chain-of-thought."
+        )
+    elif effort == "medium":
+        protocol = (
+            "Use enough analysis to identify the right method, important assumptions and likely pitfalls. "
+            "Check the result once for consistency, then give a clear answer with the essential reasoning."
+        )
+    else:
+        protocol = (
+            "Prefer a direct answer for this straightforward request. Check basic accuracy, but avoid unnecessary "
+            "multi-step analysis, lengthy preambles or over-explanation."
+        )
+    return (
+        "\\n\\nAdaptive reasoning profile (" + effort + "): " + protocol
+        + " If information is missing, state the limitation or ask one focused question rather than inventing details."
+    )
+
+
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True):
     """Route clear task types to a preferred configured provider, then fail over before output."""
     providers = ai_provider_candidates(model, allow_fallback=allow_fallback)
@@ -583,7 +654,10 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         }
         if provider["model"].startswith("openai/gpt-oss-"):
             payload["max_completion_tokens"] = max_tokens or CFG.max_tokens
-            effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
+            configured_effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
+            adaptive_effort = adaptive_reasoning_effort(messages)
+            # An explicit high setting remains a user-configured floor; otherwise adapt per request.
+            effort = "high" if configured_effort == "high" else adaptive_effort
             payload["reasoning_effort"] = effort
             payload["include_reasoning"] = False
         else:
@@ -999,6 +1073,7 @@ def chat():
     question = messages[-1]["content"] or "Describe this picture."
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
+    system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
     system += output_quality_guidance(question, mode_id)
