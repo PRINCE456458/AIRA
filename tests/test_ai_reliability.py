@@ -83,7 +83,7 @@ class ProviderResilienceTests(unittest.TestCase):
             yield event("partial answer")
             raise aira.requests.exceptions.ChunkedEncodingError("connection ended")
 
-        first.iter_lines.side_effect = broken_stream()
+        first.iter_lines.return_value = broken_stream()
         http = self.run_stream([provider(), provider("gemini")], [first])
         stream = aira.stream_ai([{"role": "user", "content": "hello"}])
 
