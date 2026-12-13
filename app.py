@@ -615,7 +615,7 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
             "multi-step analysis, lengthy preambles or over-explanation."
         )
     return (
-        "\\n\\nAdaptive reasoning profile (" + effort + "): " + protocol
+        "\n\nAdaptive reasoning profile (" + effort + "): " + protocol
         + " If information is missing, state the limitation or ask one focused question rather than inventing details."
     )
 
