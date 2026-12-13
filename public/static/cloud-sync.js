@@ -249,6 +249,7 @@
         delete p.upload.dataset.conflict;
         if(response.ok){
           cloudItems[tool]={revision:response.data.revision,updated:response.data.updated,bytes:response.data.bytes};
+          p.upload.textContent="Upload local";
           p.cardStatus.textContent="Uploaded successfully · cloud revision "+response.data.revision+". Your local copy was kept.";
           renderAll();
         }else if(response.status===409){
