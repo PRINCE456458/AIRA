@@ -250,6 +250,7 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)",
     "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT, pinned INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, instructions TEXT, created REAL, updated REAL)",
+    "CREATE TABLE IF NOT EXISTS workspace_sync (user_id INTEGER NOT NULL, tool TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, payload TEXT NOT NULL, updated REAL NOT NULL, PRIMARY KEY (user_id, tool))",
     "CREATE TABLE IF NOT EXISTS team_members (project_id TEXT NOT NULL, user_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'editor', added REAL NOT NULL, PRIMARY KEY (project_id, user_id))",
     "CREATE TABLE IF NOT EXISTS team_invites (token_hash TEXT PRIMARY KEY, project_id TEXT NOT NULL, created_by INTEGER NOT NULL, created REAL NOT NULL, expires REAL NOT NULL, used_by INTEGER, used REAL)",
     "CREATE TABLE IF NOT EXISTS team_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, created_by INTEGER NOT NULL, assigned_to INTEGER, title TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Medium', status TEXT NOT NULL DEFAULT 'Backlog', due_date TEXT, created REAL NOT NULL, updated REAL NOT NULL)",
@@ -1412,6 +1413,7 @@ def delete_account():
         conn.execute("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM chats WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM projects WHERE user_id = ?", (user[0],))
+        conn.execute("DELETE FROM workspace_sync WHERE user_id = ?", (user[0],))
         for table in ("items", "docs", "tasks", "expenses", "memories", "settings"):
             conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user[0],))
@@ -1427,6 +1429,193 @@ def login_needed():
     if not user:
         return None, (jsonify(error="Please log in first."), 401)
     return user, None
+
+
+# ---------------- cross-device local workspace sync ----------------
+WORKSPACE_SYNC_LIMITS = {
+    "code-lab": 1_500_000,
+    "data-studio": 3_000_000,
+}
+WORKSPACE_SYNC_LANGUAGES = {
+    "web", "html", "css", "javascript", "typescript", "python", "c", "cpp",
+    "java", "csharp", "go", "rust", "ruby", "php", "kotlin", "swift", "dart",
+    "lua", "perl", "scala", "haskell", "julia", "elixir", "erlang", "fsharp",
+    "r", "sql", "json", "yaml", "xml", "markdown", "toml", "bash",
+    "powershell", "dockerfile", "solidity",
+}
+
+
+def validate_workspace_sync_payload(tool, payload):
+    """Accept only known local-tool data shapes; never sync browser credentials or arbitrary keys."""
+    try:
+        blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return None, "Workspace data must be valid JSON."
+    if len(blob.encode("utf-8")) > WORKSPACE_SYNC_LIMITS[tool]:
+        return None, "This workspace is too large to sync. Export a local backup or reduce the saved data first."
+
+    if tool == "code-lab":
+        if not isinstance(payload, list) or len(payload) > 20:
+            return None, "Code Lab sync must contain a list of up to 20 saved projects."
+        clean = []
+        for project in payload:
+            if not isinstance(project, dict):
+                return None, "A saved Code Lab project has an invalid format."
+            project_id = project.get("id")
+            name = project.get("name")
+            language = project.get("language")
+            files = project.get("files")
+            if not isinstance(project_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", project_id):
+                return None, "A Code Lab project has an invalid ID."
+            if not isinstance(name, str) or not name.strip() or len(name) > 50:
+                return None, "A Code Lab project has an invalid name."
+            if language not in WORKSPACE_SYNC_LANGUAGES or not isinstance(files, dict):
+                return None, "A Code Lab project has an unsupported language or file set."
+            keys = ("html", "css", "js") if language == "web" else (("code",) if "code" in files else ("html",))
+            safe_files = {}
+            for key in keys:
+                value = files.get(key, "")
+                if not isinstance(value, str):
+                    return None, "Code Lab files must contain text only."
+                safe_files[key] = value
+            updated_at = project.get("updatedAt", 0)
+            if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)):
+                updated_at = 0
+            clean_project = {
+                "id": project_id,
+                "name": name.strip(),
+                "language": language,
+                "updatedAt": updated_at,
+                "files": safe_files,
+            }
+            starter = project.get("starter")
+            if isinstance(starter, str) and len(starter) <= 40:
+                clean_project["starter"] = starter
+            clean.append(clean_project)
+        clean_blob = json.dumps(clean, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        return clean_blob, None
+
+    if not isinstance(payload, dict):
+        return None, "Data Studio sync must contain one dataset object."
+    name = payload.get("name")
+    headers = payload.get("headers")
+    rows = payload.get("rows")
+    if not isinstance(name, str) or not name.strip() or len(name) > 240:
+        return None, "The dataset name is invalid."
+    if not isinstance(headers, list) or not 1 <= len(headers) <= 80:
+        return None, "A synced dataset must contain between 1 and 80 columns."
+    if any(not isinstance(header, str) or len(header) > 160 for header in headers):
+        return None, "Dataset column names must be text (maximum 160 characters)."
+    if not isinstance(rows, list) or len(rows) > 25000:
+        return None, "A synced dataset cannot contain more than 25,000 rows."
+    for row in rows:
+        if not isinstance(row, list) or len(row) != len(headers):
+            return None, "A dataset row does not match its column count."
+        if any(not isinstance(value, str) or len(value) > 100000 for value in row):
+            return None, "Dataset cells must contain text only."
+    updated_at = payload.get("updatedAt", 0)
+    if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)):
+        updated_at = 0
+    clean_dataset = {
+        "name": name.strip(),
+        "headers": headers,
+        "rows": rows,
+        "updatedAt": updated_at,
+    }
+    clean_blob = json.dumps(clean_dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    if len(clean_blob.encode("utf-8")) > WORKSPACE_SYNC_LIMITS[tool]:
+        return None, "This dataset is too large to sync. Export it as CSV and use a smaller dataset."
+    return clean_blob, None
+
+
+@app.get("/api/workspace-sync")
+def workspace_sync_status():
+    user, bad = login_needed()
+    if bad:
+        return bad
+    try:
+        with db() as conn:
+            rows = conn.execute(
+                "SELECT tool, revision, updated, LENGTH(payload) FROM workspace_sync WHERE user_id = ?",
+                (user[0],),
+            ).fetchall()
+        items = {
+            row[0]: {"revision": int(row[1]), "updated": row[2], "bytes": int(row[3] or 0)}
+            for row in rows
+        }
+        return jsonify(items=items, tools=sorted(WORKSPACE_SYNC_LIMITS.keys()))
+    except Exception as error:
+        diag.log("warn", "workspace_sync_status_failed", category=diag.classify(error), message=str(error))
+        return jsonify(error="Could not load cloud sync status. Please try again."), 503
+
+
+@app.get("/api/workspace-sync/<tool>")
+def workspace_sync_download(tool):
+    user, bad = login_needed()
+    if bad:
+        return bad
+    if tool not in WORKSPACE_SYNC_LIMITS:
+        return jsonify(error="That workspace type is not supported for sync."), 404
+    try:
+        with db() as conn:
+            row = conn.execute(
+                "SELECT revision, updated, payload FROM workspace_sync WHERE user_id = ? AND tool = ?",
+                (user[0], tool),
+            ).fetchone()
+        if not row:
+            return jsonify(error="No cloud copy exists for this workspace yet."), 404
+        return jsonify(tool=tool, revision=int(row[0]), updated=row[1], payload=json.loads(row[2]))
+    except Exception as error:
+        diag.log("warn", "workspace_sync_download_failed", category=diag.classify(error), message=str(error))
+        return jsonify(error="Could not download this cloud workspace. Please try again."), 503
+
+
+@app.put("/api/workspace-sync/<tool>")
+def workspace_sync_upload(tool):
+    user, bad = login_needed()
+    if bad:
+        return bad
+    if tool not in WORKSPACE_SYNC_LIMITS:
+        return jsonify(error="That workspace type is not supported for sync."), 404
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "payload" not in data:
+        return jsonify(error="Send workspace data to sync."), 400
+    revision = data.get("revision")
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+        return jsonify(error="The cloud revision is invalid. Refresh sync status and retry."), 400
+    payload_json, problem = validate_workspace_sync_payload(tool, data["payload"])
+    if problem:
+        return jsonify(error=problem), 400
+    if too_many("workspace-sync:" + str(user[0]), 24, 300):
+        return jsonify(error="Cloud sync is temporarily rate limited. Please wait and retry."), 429
+
+    now = time.time()
+    try:
+        with db() as conn:
+            saved = conn.execute(
+                "INSERT INTO workspace_sync (user_id, tool, revision, payload, updated) "
+                "SELECT ?, ?, 1, ?, ? WHERE ? = 0 "
+                "ON CONFLICT(user_id, tool) DO UPDATE SET "
+                "revision = workspace_sync.revision + 1, payload = excluded.payload, updated = excluded.updated "
+                "WHERE workspace_sync.revision = ? "
+                "RETURNING revision, updated",
+                (user[0], tool, payload_json, now, revision, revision),
+            ).fetchone()
+            if not saved:
+                latest = conn.execute(
+                    "SELECT revision, updated FROM workspace_sync WHERE user_id = ? AND tool = ?",
+                    (user[0], tool),
+                ).fetchone()
+                return jsonify(
+                    error="A newer cloud copy exists. Review its version before replacing it.",
+                    conflict=True,
+                    current_revision=int(latest[0]) if latest else 0,
+                    updated=latest[1] if latest else None,
+                ), 409
+        return jsonify(ok=True, tool=tool, revision=int(saved[0]), updated=saved[1], bytes=len(payload_json.encode("utf-8")))
+    except Exception as error:
+        diag.log("warn", "workspace_sync_upload_failed", category=diag.classify(error), message=str(error))
+        return jsonify(error="Cloud sync could not save this workspace. Your local copy is unchanged."), 503
 
 
 @app.get("/api/chats")
