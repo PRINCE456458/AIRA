@@ -65,6 +65,28 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
     answer_text = str(answer or "")
     normal_answer = _normalise(answer_text)
 
+    if not answer_text.strip():
+        return {
+            "score": 0.0,
+            "passed": False,
+            "dimensions": {
+                "relevance": 0.0,
+                "completeness": 0.0,
+                "instruction_following": 0.0,
+                "clarity_heuristic": 0.0,
+            },
+            "checks": {
+                "required_points_total": len(required_points),
+                "required_points_covered": 0,
+                "format": False if expected_format else None,
+                "citations": False if require_citations else None,
+            },
+            "limitations": [
+                "Empty answers receive zero in every quality dimension.",
+                "This evaluator does not verify factual accuracy or detect hallucinations.",
+            ],
+        }
+
     relevance = (100.0 if not prompt_tokens else
                  100.0 * len(prompt_tokens & answer_tokens) / len(prompt_tokens))
     covered = [point for point in required_points
