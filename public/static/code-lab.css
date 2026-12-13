@@ -47,3 +47,9 @@
   .cl-button { min-width: 0; padding: 9px 8px; font-size: 12px; }
   .cl-editor { font-size: 11px; padding: 11px; }
 }
+.cl-language-select { flex: 1 1 210px; min-width: 190px; }
+.cl-template-select:disabled { opacity: .55; cursor: not-allowed; }
+.cl-runtime-info { min-height: 38px; padding: 12px 14px; color: var(--muted, #a897c9); background: rgba(8,5,16,.32); font-size: 12px; line-height: 1.6; }
+.cl-runtime-info.is-source-only { display: flex; align-items: center; justify-content: center; min-height: 405px; padding: 24px; text-align: center; font-size: 13px; }
+.cl-tab[hidden], .cl-editor[hidden] { display: none !important; }
+@media (max-width: 560px) { .cl-language-select { grid-column: 1 / -1; width: 100%; } }
