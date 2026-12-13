@@ -237,10 +237,8 @@ def db():
 
 def batch(conn, statements):
     if hasattr(conn, "batch"):
-        conn.batch(statements)
-    else:
-        for sql, params in statements:
-            conn.execute(sql, params)
+        return conn.batch(statements)
+    return [conn.execute(sql, params) for sql, params in statements]
 
 
 def add_columns(conn, table, wanted):
@@ -359,26 +357,70 @@ def who_is():
 
 # ---------------- usage limits ----------------
 def reserve(who, per_day=None, count_global=True):
-    """Count one message. Returns (allowed, reason, messages_left_today)."""
-    per_day = per_day or CFG.per_day
+    """Atomically reserve daily usage; returns (allowed, reason, messages_left_today)."""
+    per_day = CFG.per_day if per_day is None else max(0, int(per_day))
     now = time.time()
     day = today()
-    keys = (who, "*") if count_global else (who,)
     with db() as conn:
-        recent = conn.execute("SELECT COUNT(*) FROM hits WHERE key = ? AND ts > ?", ("min:" + who, now - 60)).fetchone()[0]
+        recent = conn.execute(
+            "SELECT COUNT(*) FROM hits WHERE key = ? AND ts > ?",
+            ("min:" + who, now - 60),
+        ).fetchone()[0]
         if recent >= CFG.per_minute:
             return False, "You are sending messages very fast. Please wait a moment.", None
-        used = (conn.execute("SELECT count FROM usage WHERE day=? AND who=?", (day, who)).fetchone() or [0])[0]
-        total = (conn.execute("SELECT count FROM usage WHERE day=? AND who='*'", (day,)).fetchone() or [0])[0]
-        if count_global and total >= CFG.global_day:
-            return False, "Aira has reached today's free limit for everyone. Please come back tomorrow!", 0
-        if used >= per_day:
-            return False, f"You have used all {per_day} free messages for today. Come back tomorrow!", 0
-        statements = [("INSERT INTO usage VALUES (?, ?, 1) ON CONFLICT(day, who) DO UPDATE SET count = count + 1", (day, key))
-                      for key in keys]
-        statements.append(("INSERT INTO hits VALUES (?, ?)", ("min:" + who, now)))
-        batch(conn, statements)
-    return True, "", per_day - used - 1
+
+        if count_global:
+            sql = (
+                "INSERT INTO usage (day, who, count) "
+                "SELECT ?, ?, 1 WHERE "
+                "COALESCE((SELECT count FROM usage WHERE day = ? AND who = ?), 0) < ? "
+                "AND COALESCE((SELECT count FROM usage WHERE day = ? AND who = '*'), 0) < ? "
+                "UNION ALL "
+                "SELECT ?, '*', 1 WHERE "
+                "COALESCE((SELECT count FROM usage WHERE day = ? AND who = ?), 0) < ? "
+                "AND COALESCE((SELECT count FROM usage WHERE day = ? AND who = '*'), 0) < ? "
+                "ON CONFLICT(day, who) DO UPDATE SET count = count + 1 "
+                "WHERE count < CASE WHEN excluded.who = '*' THEN ? ELSE ? END "
+                "RETURNING who, count"
+            )
+            params = (
+                day, who, day, who, per_day, day, CFG.global_day,
+                day, day, who, per_day, day, CFG.global_day,
+                CFG.global_day, per_day,
+            )
+        else:
+            sql = (
+                "INSERT INTO usage (day, who, count) VALUES (?, ?, 1) "
+                "ON CONFLICT(day, who) DO UPDATE SET count = count + 1 "
+                "WHERE count < ? RETURNING count"
+            )
+            params = (day, who, per_day)
+
+        reserved = conn.execute(sql, params).fetchall()
+        if count_global:
+            user_count = next((row[1] for row in reserved if row[0] == who), None)
+        else:
+            user_count = reserved[0][0] if reserved else None
+
+        if user_count is None:
+            counts = conn.execute(
+                "SELECT "
+                "COALESCE((SELECT count FROM usage WHERE day = ? AND who = ?), 0), "
+                "COALESCE((SELECT count FROM usage WHERE day = ? AND who = '*'), 0), "
+                "(SELECT COUNT(*) FROM hits WHERE key = ? AND ts > ?)",
+                (day, who, day, "min:" + who, now - 60),
+            ).fetchone()
+            used, total, recent = counts
+            if recent >= CFG.per_minute:
+                return False, "You are sending messages very fast. Please wait a moment.", None
+            if count_global and total >= CFG.global_day:
+                return False, "Aira has reached today's free limit for everyone. Please come back tomorrow!", 0
+            if used >= per_day:
+                return False, f"You have used all {per_day} free messages for today. Come back tomorrow!", 0
+            return False, "Your message could not be reserved. Please try again.", None
+
+        conn.execute("INSERT INTO hits VALUES (?, ?)", ("min:" + who, now))
+    return True, "", max(per_day - user_count, 0)
 
 
 def refund(who, count_global=True):
@@ -2261,15 +2303,22 @@ def delete_account():
                 return jsonify(error="Type your email address exactly to confirm."), 400
         elif not row or not isinstance(password, str) or not check_password(password, row[0]):
             return jsonify(error="Wrong password."), 400
-        # keep the feedback text for the owner, but remove who wrote it
-        conn.execute("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM chats WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM projects WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM workspace_sync WHERE user_id = ?", (user[0],))
-        for table in ("items", "docs", "tasks", "calendar_events", "opportunities", "expenses", "memories", "settings"):
-            conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user[0],))
-        conn.execute("DELETE FROM users WHERE id = ?", (user[0],))
+        # Keep feedback text for the owner, but atomically remove identifying data and account records.
+        statements = [
+            ("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM chats WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM projects WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM workspace_sync WHERE user_id = ?", (user[0],)),
+        ]
+        statements.extend(
+            (f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
+            for table in ("items", "docs", "tasks", "calendar_events", "opportunities", "expenses", "memories", "settings")
+        )
+        statements.extend([
+            ("DELETE FROM sessions WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM users WHERE id = ?", (user[0],)),
+        ])
+        batch(conn, statements)
     response = jsonify(ok=True)
     response.delete_cookie("aira_session")
     return response

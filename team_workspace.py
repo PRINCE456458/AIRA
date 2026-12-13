@@ -142,15 +142,39 @@ def register(app, db, login_needed, too_many, project_id_re):
                 ).fetchone()[0]
                 if count >= 5:
                     return jsonify(error="This workspace has reached its five-member limit."), 400
-                conn.execute(
-                    "INSERT INTO team_members (project_id, user_id, role, added) "
-                    "VALUES (?, ?, 'editor', ?)",
-                    (invite[0], user[0], now),
-                )
-            conn.execute(
-                "UPDATE team_invites SET used_by = ?, used = ? WHERE token_hash = ? AND used_by IS NULL",
-                (user[0], now, token_hash),
-            )
+
+            # Claim the invite before adding the member. Both writes share one atomic
+            # database batch, and the membership insert is guarded by this request's claim.
+            statements = [
+                (
+                    "UPDATE team_invites SET used_by = ?, used = ? "
+                    "WHERE token_hash = ? AND used_by IS NULL AND expires >= ? "
+                    "AND EXISTS (SELECT 1 FROM projects WHERE id = team_invites.project_id) "
+                    "AND (EXISTS (SELECT 1 FROM team_members WHERE project_id = team_invites.project_id AND user_id = ?) "
+                    "OR (SELECT COUNT(*) FROM team_members WHERE project_id = team_invites.project_id) < 5) "
+                    "RETURNING project_id",
+                    (user[0], now, token_hash, now, user[0]),
+                ),
+                (
+                    "INSERT OR IGNORE INTO team_members (project_id, user_id, role, added) "
+                    "SELECT project_id, ?, 'editor', ? FROM team_invites "
+                    "WHERE token_hash = ? AND used_by = ? AND used = ? "
+                    "AND NOT EXISTS (SELECT 1 FROM team_members WHERE project_id = team_invites.project_id AND user_id = ?)",
+                    (user[0], now, token_hash, user[0], now, user[0]),
+                ),
+            ]
+            if hasattr(conn, "batch"):
+                results = conn.batch(statements)
+            else:
+                results = [conn.execute(sql, params) for sql, params in statements]
+            claimed = results[0].fetchone() if results else None
+            if not claimed:
+                count = conn.execute(
+                    "SELECT COUNT(*) FROM team_members WHERE project_id = ?", (invite[0],)
+                ).fetchone()[0]
+                if count >= 5 and not existing:
+                    return jsonify(error="This workspace has reached its five-member limit."), 400
+                return jsonify(error="This invite link has expired or has already been used."), 410
         return jsonify(ok=True, project_id=invite[0])
 
     @bp.post("/api/team/projects/<project_id>/tasks")
