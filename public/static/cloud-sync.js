@@ -164,6 +164,7 @@
         "Cloud Sync stores tool data on AIRA's database. Do not sync passwords, API keys or private credentials inside source files."
       ].forEach(item=>safetyList.appendChild(el("li","",item)));
       safety.appendChild(safetyList);
+      safety.append(el("p","cs-privacy-warning","Privacy note: Cloud Sync sends workspace contents to AIRA's database and scopes them to your account, but it is not end-to-end encrypted. Do not sync API keys, passwords or private credentials. Use the encrypted Backup & Restore feature for password-protected backup files."));
       root.appendChild(safety);
 
       let cloudItems={};
