@@ -1639,6 +1639,8 @@ def chat():
         messages[-1] = {"role": "user", "content": [
             {"type": "text", "text": question}, {"type": "image_url", "image_url": {"url": image}}]}
     tokens = CFG.builder_tokens if mode["long"] else CFG.max_tokens
+    if not image:
+        tokens = adaptive_response_token_budget(messages, tokens, CFG.builder_tokens)
 
     def generate():
         started = False
