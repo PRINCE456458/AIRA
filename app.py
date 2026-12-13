@@ -2312,7 +2312,8 @@ def delete_account():
         uid = user[0]
         statements = [
             ("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (uid,)),
-            ("DELETE FROM team_tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR created_by = ? OR assigned_to = ?", (uid, uid, uid)),
+            ("DELETE FROM team_tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR created_by = ?", (uid, uid)),
+            ("UPDATE team_tasks SET assigned_to = NULL WHERE assigned_to = ?", (uid,)),
             ("DELETE FROM team_invites WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR created_by = ?", (uid, uid)),
             ("DELETE FROM team_members WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?) OR user_id = ?", (uid, uid)),
         ]
