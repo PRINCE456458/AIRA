@@ -47,10 +47,10 @@ class ProviderResilienceTests(unittest.TestCase):
         provider_patch = patch.object(aira, "ai_provider_candidates", return_value=providers)
         http_patch = patch.object(aira.requests, "post", side_effect=http_side_effect)
         provider_patch.start()
-        http_patch.start()
+        http_mock = http_patch.start()
         self.addCleanup(provider_patch.stop)
         self.addCleanup(http_patch.stop)
-        return http_patch
+        return http_mock
 
     def test_falls_back_after_http_error_before_any_text(self):
         first = response(status=503)
