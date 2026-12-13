@@ -201,10 +201,10 @@ def memory_prompt(uid, query=""):
         return ""
 
 def ai_text(user_id, system, content, max_tokens):
-    """One non-streaming AI call that counts against the user's daily messages. Returns (text, error_response)."""
+    """Use any configured text provider with shared fallback; return (text, error_response)."""
     A = _A
-    if not A.CFG.base_url or not A.CFG.model:
-        return None, (jsonify(error="Aira is not set up yet. The owner must set AI_BASE_URL and AI_MODEL."), 503)
+    if not A.ai_provider_candidates(allow_fallback=True):
+        return None, (jsonify(error="Aira has no configured AI provider. The owner must configure at least one provider in the server environment."), 503)
     who = f"u{user_id}"
     allowed, reason, _left = A.reserve(who, A.CFG.user_per_day)
     if not allowed:
@@ -218,13 +218,28 @@ def ai_text(user_id, system, content, max_tokens):
         "Keep the response complete but avoid repetition and unrelated extras. Preserve the requested output format, including plain text when explicitly required."
     )
     system = (system or "") + shared_quality
+
+    def refund_safely():
+        try:
+            A.refund(who)
+        except Exception as refund_error:
+            A.diag.log("error", "feature_ai_usage_refund_failed",
+                       exc=type(refund_error).__name__, message=str(refund_error))
+
     try:
         text = "".join(A.stream_ai([{"role": "user", "content": content}], system, None, max_tokens)).strip()
+        if not text:
+            refund_safely()
+            return None, (jsonify(error="The AI provider returned an empty answer. Please try again."), 502)
     except A.AIError as error:
-        A.refund(who)
+        refund_safely()
         return None, (jsonify(error=str(error)), 502)
+    except Exception as error:
+        A.diag.log("error", "feature_ai_generation_failed",
+                   exc=type(error).__name__, message=str(error))
+        refund_safely()
+        return None, (jsonify(error="Aira encountered an unexpected AI service issue. Please try again."), 502)
     return text, None
-
 
 def _save_item(uid, kind, title, body, meta=None):
     item_id = _new_id()
