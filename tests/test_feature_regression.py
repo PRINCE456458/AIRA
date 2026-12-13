@@ -325,6 +325,51 @@ class FeatureApiRegressionTests(unittest.TestCase):
         self.assertIn("'=1+1", export)
 
 
+    def test_workflow_stage_supports_research_writing_and_chat_tools(self):
+        source_results = [{
+            "title": "Official source", "url": "https://example.test/official",
+            "body": "A relevant source excerpt.", "date": "2026-12-01",
+        }]
+        with (
+            patch.object(features, "ai_text", return_value=("A completed stage result with evidence [1].", None)),
+            patch.object(features, "_save_item", return_value="a" * 16),
+            patch.object(aira, "too_many", return_value=False),
+            patch.object(aira, "search_available", return_value=True),
+            patch.object(aira, "web_search", return_value=source_results),
+        ):
+            for tool in ("research", "writing", "chat"):
+                response = self.client.post("/api/workflow-stage", json={
+                    "tool": tool, "goal": "Prepare a useful AI project report",
+                    "task": "Complete the requested report stage",
+                })
+                self.assertEqual(response.status_code, 200, response.get_json())
+                payload = response.get_json()
+                self.assertEqual(payload["tool"], tool)
+                self.assertGreaterEqual(len(payload["output"]), 20)
+                if tool == "research":
+                    self.assertEqual(payload["citation_check"]["available"], 1)
+                    self.assertEqual(payload["sources"][0]["title"], "Official source")
+
+    def test_workflow_research_stage_requires_search_and_reports_empty_sources(self):
+        with patch.object(aira, "too_many", return_value=False), patch.object(aira, "search_available", return_value=False):
+            unavailable = self.client.post("/api/workflow-stage", json={
+                "tool": "research", "goal": "Prepare an AI project report",
+                "task": "Find reliable recent sources",
+            })
+        self.assertEqual(unavailable.status_code, 503)
+
+        with (
+            patch.object(aira, "too_many", return_value=False),
+            patch.object(aira, "search_available", return_value=True),
+            patch.object(aira, "web_search", return_value=[]),
+        ):
+            empty = self.client.post("/api/workflow-stage", json={
+                "tool": "research", "goal": "Prepare an AI project report",
+                "task": "Find reliable recent sources",
+            })
+        self.assertEqual(empty.status_code, 502)
+        self.assertIn("no usable sources", empty.get_json()["error"].lower())
+
     def test_workflow_cannot_skip_dependencies_or_complete_without_results(self):
         workflow_id = "a" * 16
         stages = [
