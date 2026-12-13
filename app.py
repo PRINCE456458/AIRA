@@ -539,9 +539,9 @@ def ai_task_route(messages):
         return "general"
     text = content[:3000].lower()
     profiles = (
-        ("coding", r"\\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|c language|github|vercel)\\b"),
-        ("reasoning", r"\\b(reason|reasoning|analy[sz]e|analysis|proof|derive|architecture|trade.?off|complex|solve|strategy|why does|compare)\\b"),
-        ("writing", r"\\b(write|rewrite|draft|essay|article|email|story|script|caption|summari[sz]e|proofread)\\b"),
+        ("coding", r"\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|c language|github|vercel)\b"),
+        ("reasoning", r"\b(reason|reasoning|analy[sz]e|analysis|proof|derive|architecture|trade.?off|complex|solve|strategy|why does|compare)\b"),
+        ("writing", r"\b(write|rewrite|draft|essay|article|email|story|script|caption|summari[sz]e|proofread)\b"),
     )
     for route, pattern in profiles:
         if re.search(pattern, text):
