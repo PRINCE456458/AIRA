@@ -3,7 +3,7 @@
 
   const V = window.AiraViews = window.AiraViews || {};
   const LAST_REFRESH_KEY = "aira_offline_cache_refreshed_v1";
-  const EXPECTED_ASSETS = 64;
+  const EXPECTED_ASSETS = 65;
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -42,7 +42,9 @@
         channel.port1.onmessage = event => {
           window.clearTimeout(timeout);
           channel.port1.close();
-          resolve(event.data || {});
+          const data = event.data || {};
+          if (data.error) reject(new Error(data.error));
+          else resolve(data);
         };
         worker.postMessage({ type }, [channel.port2]);
       } catch (error) {
