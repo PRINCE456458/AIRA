@@ -5,6 +5,50 @@
   const V = window.AiraViews = window.AiraViews || {};
   const STORAGE_KEY = "aira_code_lab_projects_v1";
   const MAX_PROJECTS = 20;
+
+  const LANGUAGES = [
+    {id:"web",name:"Web (HTML + CSS + JavaScript)",ext:"html",group:"Web",run:true},
+    {id:"html",name:"HTML",ext:"html",group:"Web",run:true},
+    {id:"css",name:"CSS",ext:"css",group:"Web",run:true},
+    {id:"javascript",name:"JavaScript",ext:"js",group:"Web",run:true},
+    {id:"typescript",name:"TypeScript",ext:"ts",group:"Web"},
+    {id:"python",name:"Python",ext:"py",group:"General purpose"},{id:"c",name:"C",ext:"c",group:"General purpose"},{id:"cpp",name:"C++",ext:"cpp",group:"General purpose"},
+    {id:"java",name:"Java",ext:"java",group:"General purpose"},{id:"csharp",name:"C#",ext:"cs",group:"General purpose"},{id:"go",name:"Go",ext:"go",group:"General purpose"},{id:"rust",name:"Rust",ext:"rs",group:"General purpose"},
+    {id:"ruby",name:"Ruby",ext:"rb",group:"General purpose"},{id:"php",name:"PHP",ext:"php",group:"General purpose"},{id:"kotlin",name:"Kotlin",ext:"kt",group:"General purpose"},{id:"swift",name:"Swift",ext:"swift",group:"General purpose"},
+    {id:"dart",name:"Dart",ext:"dart",group:"General purpose"},{id:"lua",name:"Lua",ext:"lua",group:"General purpose"},{id:"perl",name:"Perl",ext:"pl",group:"General purpose"},{id:"scala",name:"Scala",ext:"scala",group:"General purpose"},
+    {id:"haskell",name:"Haskell",ext:"hs",group:"General purpose"},{id:"julia",name:"Julia",ext:"jl",group:"General purpose"},{id:"elixir",name:"Elixir",ext:"ex",group:"General purpose"},{id:"erlang",name:"Erlang",ext:"erl",group:"General purpose"},{id:"fsharp",name:"F#",ext:"fs",group:"General purpose"},
+    {id:"r",name:"R",ext:"r",group:"Data & query"},{id:"sql",name:"SQL",ext:"sql",group:"Data & query"},{id:"json",name:"JSON",ext:"json",group:"Data & query"},{id:"yaml",name:"YAML",ext:"yaml",group:"Data & query"},{id:"xml",name:"XML",ext:"xml",group:"Data & query"},{id:"markdown",name:"Markdown",ext:"md",group:"Data & query"},{id:"toml",name:"TOML",ext:"toml",group:"Data & query"},
+    {id:"bash",name:"Bash / Shell",ext:"sh",group:"Shell & config"},{id:"powershell",name:"PowerShell",ext:"ps1",group:"Shell & config"},{id:"dockerfile",name:"Dockerfile",ext:"Dockerfile",group:"Shell & config"},{id:"solidity",name:"Solidity",ext:"sol",group:"Smart contracts"}
+  ];
+  const LANG = Object.fromEntries(LANGUAGES.map(item => [item.id,item]));
+  const CODE_STARTERS = {
+    html:'<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>My page</title></head>\n<body>\n  <h1>Hello, world!</h1>\n  <p>My first HTML page.</p>\n</body>\n</html>',
+    css:'body { font-family: system-ui, sans-serif; background: #100b1d; color: white; padding: 2rem; }\nh1 { color: #c4a4ff; }',
+    javascript:'const message = "Hello from JavaScript!";\nconsole.log(message);\nconst heading = document.createElement("h1");\nheading.textContent = message;\ndocument.body.appendChild(heading);',
+    typescript:'type User = { name: string; year: number };\nconst user: User = { name: "AIRA", year: 2026 };\nconsole.log("Hello, " + user.name);',
+    python:'def greet(name):\n    return "Hello, " + name + "!"\n\nprint(greet("AIRA"))',
+    c:'#include <stdio.h>\n\nint main(void) {\n    printf("Hello, world!\\n");\n    return 0;\n}',
+    cpp:'#include <iostream>\nusing namespace std;\nint main() { cout << "Hello, world!" << endl; return 0; }',
+    java:'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, world!");\n    }\n}',
+    csharp:'using System;\nclass Program { static void Main() { Console.WriteLine("Hello, world!"); } }',
+    go:'package main\nimport "fmt"\nfunc main() { fmt.Println("Hello, world!") }',
+    rust:'fn main() {\n    println!("Hello, world!");\n}',
+    ruby:'def greet(name)\n  "Hello, " + name + "!"\nend\nputs greet("AIRA")',
+    php:'<?php\n$name = "AIRA";\necho "Hello, " . $name . "!\\n";\n?>',
+    kotlin:'fun main() { println("Hello, world!") }',swift:'let name = "AIRA"\nprint("Hello, " + name + "!")',dart:'void main() { print("Hello, world!"); }',
+    lua:'local name = "AIRA"\nprint("Hello, " .. name .. "!")',perl:'use strict;\nuse warnings;\nmy $name = "AIRA";\nprint "Hello, $name!\\n";',
+    scala:'object Main { def main(args: Array[String]): Unit = println("Hello, world!") }',haskell:'main :: IO ()\nmain = putStrLn "Hello, world!"',julia:'name = "AIRA"\nprintln("Hello, ", name, "!")',
+    elixir:'name = "AIRA"\nIO.puts("Hello, " <> name <> "!")',erlang:'-module(main).\n-export([start/0]).\nstart() -> io:format("Hello, world!~n").',fsharp:'printfn "Hello, world!"',
+    r:'name <- "AIRA"\nmessage <- paste("Hello,", name, "!")\nprint(message)',
+    sql:'CREATE TABLE students (id INTEGER PRIMARY KEY, name VARCHAR(80));\nINSERT INTO students (id, name) VALUES (1, \'AIRA\');\nSELECT * FROM students;',
+    json:'{\n  "name": "AIRA",\n  "version": 1,\n  "active": true\n}',yaml:'app:\n  name: AIRA\n  version: 1\n  enabled: true',
+    xml:'<?xml version="1.0" encoding="UTF-8"?>\n<app><name>AIRA</name><version>1</version></app>',
+    markdown:'# My Notes\n\nWrite **bold** text, lists, links, and code:\n\n- First point\n- Second point',
+    toml:'name = "AIRA"\nversion = "1.0.0"\nenabled = true\n\n[settings]\ntheme = "dark"',
+    bash:'#!/usr/bin/env bash\nset -euo pipefail\nname="AIRA"\necho "Hello, $name!"',powershell:'$name = "AIRA"\nWrite-Output "Hello, $name!"',
+    dockerfile:'FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nCMD ["python", "app.py"]',
+    solidity:'// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\ncontract HelloAira { string public message = "Hello, world!"; }'
+  };
   let activeFrame = null;
   let activeRunId = "";
 
@@ -50,9 +94,11 @@
       return true;
     } catch (_) { return false; }
   }
-  function starter(key) {
+  function starter(key, language) {
+    const selected = LANG[language || "web"] || LANG.web;
+    if (selected.id !== "web") return { id:newId(), name:selected.name+" project", language:selected.id, starter:"default", updatedAt:Date.now(), files:{code:CODE_STARTERS[selected.id]||""} };
     const source = STARTERS[key] || STARTERS.webpage;
-    return { id: newId(), name: source.label, starter: key, updatedAt: Date.now(), files: { html: source.html, css: source.css, js: source.js } };
+    return { id:newId(), name:source.label, starter:key, language:"web", updatedAt:Date.now(), files:{html:source.html,css:source.css,js:source.js} };
   }
   function escapeForInlineScript(value) {
     return encodeURIComponent(value);
@@ -98,6 +144,13 @@
       const toolbar = make("div", "cl-toolbar");
       const nameField = make("input", "cl-project-name");
       nameField.type = "text"; nameField.maxLength = 50; nameField.placeholder = "Project name"; nameField.setAttribute("aria-label", "Project name");
+      const languageSelect = make("select", "cl-language-select");
+      languageSelect.setAttribute("aria-label", "Programming language");
+      let previousGroup = "", optionGroup = null;
+      LANGUAGES.forEach(lang => {
+        if (lang.group !== previousGroup) { previousGroup = lang.group; optionGroup = document.createElement("optgroup"); optionGroup.label = previousGroup; languageSelect.appendChild(optionGroup); }
+        const option = make("option", "", lang.name); option.value = lang.id; optionGroup.appendChild(option);
+      });
       const projectSelect = make("select", "cl-project-select");
       projectSelect.setAttribute("aria-label", "Saved local projects");
       const templateSelect = make("select", "cl-template-select");
@@ -107,7 +160,7 @@
       });
       const newButton = make("button", "cl-button secondary", "New project");
       const saveButton = make("button", "cl-button secondary", "Save draft");
-      toolbar.append(nameField, projectSelect, templateSelect, newButton, saveButton);
+      toolbar.append(nameField, languageSelect, projectSelect, templateSelect, newButton, saveButton);
       workspace.appendChild(toolbar);
 
       const actions = make("div", "cl-actions");
@@ -133,11 +186,14 @@
         tabBar.appendChild(tab); editors[kind] = area; tabButtons[kind] = tab;
         editorPanel.appendChild(area);
       });
+      const sourceTab = make("button", "cl-tab", "SOURCE");
+      sourceTab.type = "button"; sourceTab.setAttribute("aria-pressed", "true"); tabBar.appendChild(sourceTab);
       const editorFoot = make("div", "cl-editor-foot");
       const languageLabel = make("span", "", "HTML");
+      const extensionLabel = make("span", "", ".html");
       const lineLabel = make("span", "", "1 line");
       const charLabel = make("span", "", "0 characters");
-      editorFoot.append(languageLabel, lineLabel, charLabel);
+      editorFoot.append(languageLabel, extensionLabel, lineLabel, charLabel);
       editorPanel.insertBefore(tabBar, editors.html);
       editorPanel.appendChild(editorFoot);
       main.appendChild(editorPanel);
@@ -150,7 +206,8 @@
       frame.setAttribute("title", "AIRA Code Lab isolated webpage preview");
       frame.setAttribute("referrerpolicy", "no-referrer");
       frame.loading = "lazy";
-      previewPanel.append(previewHead, frame);
+      const runtimeInfo = make("div", "cl-runtime-info", "Select a browser language to preview it.");
+      previewPanel.append(previewHead, frame, runtimeInfo);
       main.appendChild(previewPanel);
       workspace.appendChild(main);
 
@@ -165,24 +222,60 @@
       consolePanel.append(consoleHead, consoleList);
       workspace.appendChild(consolePanel);
 
-      const note = make("p", "cl-safety-note", "Runs in your browser, not on AIRA servers. The preview blocks network requests and access to the main AIRA page. Avoid putting passwords, API keys or other secrets in test code.");
+      const note = make("p", "cl-safety-note", "HTML, CSS and JavaScript run in a restricted browser iframe. Other languages can be edited, saved and downloaded as source files; their compiler/runtime is not connected yet. Never put passwords or API keys in code.");
       workspace.appendChild(note);
       root.appendChild(workspace);
 
-      let project = starter("webpage");
+      let project = starter("webpage", "web");
       let currentTab = "html";
       let saveTimer = null;
       let consoleCount = 0;
 
-      function setStatus(text, bad) {
-        status.textContent = text;
-        status.classList.toggle("is-error", !!bad);
-      }
+      function isWeb() { return project.language === "web"; }
+      function currentLanguage() { return LANG[project.language] || LANG.web; }
+      function setStatus(text, bad) { status.textContent=text; status.classList.toggle("is-error",!!bad); }
       function updateCounts() {
-        const value = editors[currentTab].value;
-        languageLabel.textContent = currentTab.toUpperCase();
-        lineLabel.textContent = (value ? value.split("\n").length : 1) + " lines";
-        charLabel.textContent = value.length + " characters";
+        const value=editors[currentTab].value;
+        languageLabel.textContent=isWeb()?currentTab.toUpperCase():currentLanguage().name;
+        extensionLabel.textContent="."+(isWeb()?({html:"html",css:"css",js:"js"}[currentTab]):currentLanguage().ext);
+        lineLabel.textContent=(value?value.split("\n").length:1)+" lines";
+        charLabel.textContent=value.length+" characters";
+      }
+      function configureEditor() {
+        if(isWeb()) {
+          sourceTab.hidden=true;
+          ["html","css","js"].forEach(key=>{tabButtons[key].hidden=false;editors[key].hidden=key!==currentTab;});
+          runButton.disabled=false;runButton.textContent="▶ Run";frame.hidden=false;runtimeInfo.textContent="Combined HTML, CSS and JavaScript preview.";
+        } else {
+          sourceTab.hidden=false;sourceTab.textContent=currentLanguage().name.toUpperCase();
+          Object.keys(editors).forEach(key=>{tabButtons[key].hidden=true;editors[key].hidden=key!=="html";});
+          runButton.disabled=!currentLanguage().run;runButton.textContent=currentLanguage().run?"▶ Run":"Run unavailable";
+          frame.hidden=!currentLanguage().run;
+          runtimeInfo.textContent=currentLanguage().run?"Restricted browser preview for "+currentLanguage().name+".":currentLanguage().name+" source editing and download are available. Running it needs a secure runtime, which is not connected yet.";
+        }
+        runtimeInfo.classList.toggle("is-source-only",!currentLanguage().run);
+        updateCounts();
+      }
+      function refreshTemplates() {
+        templateSelect.replaceChildren();
+        if(isWeb()) {
+          Object.keys(STARTERS).forEach(key=>{const option=make("option","",STARTERS[key].label);option.value=key;templateSelect.appendChild(option);});
+          templateSelect.disabled=false;templateSelect.value=project.starter||"webpage";
+        } else {
+          const option=make("option","","Default "+currentLanguage().name+" starter");option.value="default";templateSelect.appendChild(option);templateSelect.disabled=true;
+        }
+      }
+      function applyProject() {
+        project.language=project.language||(project.files&&Object.prototype.hasOwnProperty.call(project.files,"code")?"python":"web");
+        languageSelect.value=LANG[project.language]?project.language:"web";project.language=languageSelect.value;
+        nameField.value=project.name||"Untitled project";currentTab="html";
+        if(isWeb()) {
+          editors.html.value=String(project.files.html||"");editors.css.value=String(project.files.css||"");editors.js.value=String(project.files.js||"");
+        } else {
+          editors.html.value=String(project.files.code!==undefined?project.files.code:(project.files.html||CODE_STARTERS[project.language]||""));
+          editors.css.value="";editors.js.value="";
+        }
+        configureEditor();refreshTemplates();
       }
       function refreshProjectList() {
         const items = readProjects();
@@ -191,14 +284,15 @@
         current.value = "";
         projectSelect.appendChild(current);
         items.forEach(item => {
-          const option = make("option", "", item.name || "Untitled project");
+          const lang = LANG[item.language || "web"] || LANG.web;
+          const option = make("option", "", (item.name || "Untitled project") + " · " + lang.name);
           option.value = item.id; projectSelect.appendChild(option);
         });
         projectSelect.value = "";
       }
       function storeCurrent(quiet) {
         project.name = (nameField.value.trim() || "Untitled project").slice(0, 50);
-        project.files = { html: editors.html.value, css: editors.css.value, js: editors.js.value };
+        project.files = isWeb() ? { html:editors.html.value,css:editors.css.value,js:editors.js.value } : { code:editors.html.value };
         project.updatedAt = Date.now();
         const items = readProjects().filter(item => item.id !== project.id);
         items.unshift(clone(project));
@@ -209,13 +303,8 @@
         return ok;
       }
       function loadProject(value) {
-        if (!value || !value.files) return;
-        project = clone(value);
-        nameField.value = project.name || "Untitled project";
-        ["html", "css", "js"].forEach(key => { editors[key].value = String(project.files[key] || ""); });
-        refreshProjectList();
-        updateCounts();
-        setStatus("Project opened");
+        if(!value||!value.files)return;project=clone(value);applyProject();refreshProjectList();setStatus("Project opened");
+        if(currentLanguage().run)run();else consoleList.replaceChildren(make("p","cl-console-empty","Source editor ready. Download this file to run it in its language runtime."));
       }
       function switchTab(kind) {
         currentTab = kind;
@@ -234,7 +323,14 @@
         consoleList.appendChild(row);
         while (consoleList.children.length > 100) consoleList.firstElementChild.remove();
       }
+      function filesForPreview() {
+        if(isWeb())return {html:editors.html.value,css:editors.css.value,js:editors.js.value};
+        if(project.language==="html")return {html:editors.html.value,css:"",js:""};
+        if(project.language==="css")return {html:"<main><h1>AIRA CSS preview</h1><p>Edit CSS to style this page.</p></main>",css:editors.html.value,js:""};
+        return {html:"<main><h1>JavaScript preview</h1><p>Use the output console to inspect logs.</p></main>",css:"body{font:16px system-ui;padding:24px;background:#100b1d;color:#f5f0ff}",js:editors.html.value};
+      }
       function run() {
+        if(!currentLanguage().run)return;
         storeCurrent(true);
         consoleCount = 0;
         consoleList.replaceChildren();
@@ -242,7 +338,8 @@
         consoleList.appendChild(consoleEmpty);
         activeRunId = newId();
         activeFrame = frame;
-        frame.srcdoc = makePreviewDocument({ html: editors.html.value, css: editors.css.value, js: editors.js.value }, activeRunId);
+        frame.hidden=false;
+        frame.srcdoc = makePreviewDocument(filesForPreview(), activeRunId);
         setStatus("Running preview…");
       }
       function scheduleSave() {
@@ -253,9 +350,16 @@
       }
       function downloadHTML() {
         storeCurrent(true);
-        const content = makeExport({ html: editors.html.value, css: editors.css.value, js: editors.js.value }, nameField.value);
-        K.download((nameField.value.trim() || "aira-webpage").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase() + ".html", content, "text/html;charset=utf-8");
-        setStatus("HTML file downloaded");
+        const safe=(nameField.value.trim()||"aira-project").replace(/[^a-z0-9-_]+/gi,"-").toLowerCase();
+        if(isWeb()) {
+          const content=makeExport({html:editors.html.value,css:editors.css.value,js:editors.js.value},nameField.value);
+          K.download(safe+".html",content,"text/html;charset=utf-8");
+        } else {
+          const ext=currentLanguage().ext;
+          const mime=({js:"text/javascript",json:"application/json",md:"text/markdown",html:"text/html",css:"text/css"})[ext]||"text/plain";
+          K.download(safe+"."+ext,editors.html.value,mime+";charset=utf-8");
+        }
+        setStatus("Source file downloaded");
       }
 
       nameField.value = project.name;
@@ -279,17 +383,22 @@
       runButton.addEventListener("click", run);
       saveButton.addEventListener("click", () => storeCurrent(false));
       newButton.addEventListener("click", () => {
-        storeCurrent(true);
-        project = starter(templateSelect.value);
-        nameField.value = project.name;
-        ["html", "css", "js"].forEach(key => { editors[key].value = project.files[key]; });
-        updateCounts(); setStatus("New project created"); run();
+        storeCurrent(true);project=starter(templateSelect.value,languageSelect.value);applyProject();setStatus("New project created");
+        if(currentLanguage().run)run();
+      });
+      languageSelect.addEventListener("change", () => {
+        const next=languageSelect.value;if(!LANG[next]||next===project.language)return;if(saveTimer)clearTimeout(saveTimer);
+        const previous=project.language||"web";languageSelect.value=previous;storeCurrent(true);
+        project=starter(next,next==="web"?"webpage":"default");languageSelect.value=next;applyProject();
+        if(currentLanguage().run)run();
+        else {consoleCount=0;consoleList.replaceChildren(make("p","cl-console-empty","Source editor ready. Download this file to run it in its language runtime."));setStatus("Source editor ready");}
       });
       projectSelect.addEventListener("change", () => {
         const selected = readProjects().find(item => item.id === projectSelect.value);
         if (selected) loadProject(selected);
       });
       templateSelect.addEventListener("change", () => {
+        if (!isWeb()) return;
         const selected = STARTERS[templateSelect.value];
         if (!selected) return;
         project.files = { html: selected.html, css: selected.css, js: selected.js };
@@ -298,16 +407,16 @@
         scheduleSave();
       });
       resetButton.addEventListener("click", () => {
-        const selected = STARTERS[project.starter] || STARTERS.webpage;
-        if (!window.confirm("Replace the current code with the selected starter template?")) return;
-        ["html", "css", "js"].forEach(key => { editors[key].value = selected[key]; });
-        scheduleSave(); run();
+        if(!window.confirm("Replace the current code with the selected starter template?"))return;
+        if(isWeb()){const selected=STARTERS[project.starter]||STARTERS.webpage;["html","css","js"].forEach(key=>{editors[key].value=selected[key];});}
+        else editors.html.value=CODE_STARTERS[project.language]||"";
+        scheduleSave();if(currentLanguage().run)run();
       });
       downloadButton.addEventListener("click", downloadHTML);
       exportButton.addEventListener("click", () => {
         storeCurrent(true);
         K.download((nameField.value.trim() || "aira-project").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase() + ".json",
-          JSON.stringify({ name: nameField.value, files: { html: editors.html.value, css: editors.css.value, js: editors.js.value } }, null, 2),
+          JSON.stringify({ name: nameField.value, language: project.language, files: project.files }, null, 2),
           "application/json;charset=utf-8");
         setStatus("Project JSON exported");
       });
@@ -316,9 +425,10 @@
         consoleList.appendChild(make("p", "cl-console-empty", "Console cleared."));
       });
 
+      applyProject();
       refreshProjectList();
-      updateCounts();
-      run();
+      if(currentLanguage().run)run();
+      else consoleList.replaceChildren(make("p","cl-console-empty","Source editor ready. Run is disabled until a secure runtime is connected."));
 
       if (window.__airaCodeLabMessage) window.removeEventListener("message", window.__airaCodeLabMessage);
       window.__airaCodeLabMessage = event => {
