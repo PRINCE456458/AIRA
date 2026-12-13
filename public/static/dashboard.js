@@ -9,7 +9,7 @@
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["datastudio", "AIRA Data Studio", "i-brain"], ["planner", "Study Planner", "i-book"], ["agents", "AI Agents", "i-brain"], ["life", "Life Solver", "i-star"]]],
     ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"], ["team", "Team Workspace", "i-folder"], ["offline", "Offline Workspace", "i-check"]]],
     ["Explore", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["knowledge", "Knowledge Universe", "i-brain"], ["simulab", "SIMULAB", "i-plug"], ["digitaltwin", "Digital Twin", "i-brain"], ["guardian", "AIRA Guardian", "i-cog"], ["sentinel", "AIRA Sentinel", "i-cog"]]],
-    ["Account", [["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
+    ["Account", [["settings", "Settings", "i-cog"], ["backup", "Backup & Restore", "i-folder"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
   ];
   const VIEWS = {};
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
@@ -42,6 +42,7 @@
     guardian: "Review browser security and privacy signals.",
     sentinel: "Review selected source files for common security risks and get remediation guidance.",
     settings: "Your name, default mode and your data.",
+    backup: "Create password-encrypted backups of local AIRA projects, datasets, preferences and drafts; validate and restore them safely.",
     projects: "Group chats and give Aira standing instructions.",
     pro: "See your plan and limits.",
   };
