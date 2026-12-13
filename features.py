@@ -668,15 +668,42 @@ def register(A):
             try: stages=json.loads(row[0])
             except (ValueError,TypeError): return jsonify(error="Workflow data is invalid."),500
             status=data.get("status",row[1])
-            if status not in ("awaiting approval","approved","running","paused","cancelled","completed","needs attention"):
+            allowed_statuses=("awaiting approval","approved","running","paused","cancelled","completed","needs attention")
+            if status not in allowed_statuses:
                 return jsonify(error="Invalid workflow status."),400
             index=data.get("stage_index")
             if index is not None:
-                if not isinstance(index,int) or index<0 or index>=len(stages): return jsonify(error="Invalid stage."),400
+                if isinstance(index,bool) or not isinstance(index,int) or index<0 or index>=len(stages):
+                    return jsonify(error="Invalid stage."),400
                 stage_status=data.get("stage_status")
-                if stage_status not in ("pending","running","completed","failed"): return jsonify(error="Invalid stage status."),400
+                if stage_status not in ("pending","running","completed","failed"):
+                    return jsonify(error="Invalid stage status."),400
+                dependencies=stages[index].get("depends_on",[])
+                if not isinstance(dependencies,list) or any(
+                    isinstance(dep,bool) or not isinstance(dep,int) or dep<0 or dep>=index
+                    for dep in dependencies
+                ):
+                    return jsonify(error="Workflow dependencies are invalid. Rebuild this workflow plan."),409
+                if stage_status in ("running","completed") and status not in ("approved","running","completed"):
+                    return jsonify(error="Approve the workflow before running stages."),409
+                if stage_status in ("running","completed") and any(
+                    stages[dep].get("status")!="completed" or len(str(stages[dep].get("output") or "").strip())<20
+                    for dep in dependencies
+                ):
+                    return jsonify(error="This stage is blocked until every dependency has a completed result."),409
+                if stage_status=="completed":
+                    output=_multiline(data.get("output",stages[index].get("output","")),4000)
+                    if len(output.strip())<20:
+                        return jsonify(error="A stage needs a captured result before it can be marked completed."),400
+                    stages[index]["output"]=output
+                elif "output" in data:
+                    stages[index]["output"]=_multiline(data.get("output"),4000)
                 stages[index]["status"]=stage_status
-                if "output" in data: stages[index]["output"]=_multiline(data.get("output"),4000)
+            if status=="completed" and not all(
+                stage.get("status")=="completed" and len(str(stage.get("output") or "").strip())>=20
+                for stage in stages
+            ):
+                return jsonify(error="A workflow cannot be completed until every stage has a verified result."),409
             conn.execute("UPDATE workflows SET plan=?,status=?,updated=? WHERE id=? AND user_id=?",
                          (json.dumps(stages,ensure_ascii=False),status,_now(),workflow_id,user[0]))
         return jsonify(ok=True,status=status,stages=stages)
