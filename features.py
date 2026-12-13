@@ -38,6 +38,8 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS tasks_user ON tasks (user_id, done, due)",
     "CREATE TABLE IF NOT EXISTS calendar_events (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', start_at TEXT NOT NULL, end_at TEXT NOT NULL, all_day INTEGER NOT NULL DEFAULT 0, category TEXT NOT NULL DEFAULT 'personal', created REAL NOT NULL, updated REAL NOT NULL)",
     "CREATE INDEX IF NOT EXISTS calendar_events_user_start ON calendar_events (user_id, start_at)",
+"CREATE TABLE IF NOT EXISTS opportunities (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, organization TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'Other', stage TEXT NOT NULL DEFAULT 'Interested', deadline TEXT NOT NULL DEFAULT '', applied_on TEXT NOT NULL DEFAULT '', follow_up TEXT NOT NULL DEFAULT '', priority TEXT NOT NULL DEFAULT 'Normal', url TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', created REAL NOT NULL, updated REAL NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS opportunities_user_deadline ON opportunities (user_id, deadline, stage)",
     "CREATE TABLE IF NOT EXISTS expenses (id TEXT PRIMARY KEY, user_id INTEGER, amount REAL, category TEXT, note TEXT, day TEXT, created REAL)",
     "CREATE INDEX IF NOT EXISTS expenses_user ON expenses (user_id, day)",
     "CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, user_id INTEGER, text TEXT, created REAL)",
@@ -1484,7 +1486,162 @@ def register(A):
             changed = conn.execute(
                 "DELETE FROM calendar_events WHERE id = ? AND user_id = ?", (event_id, user[0]),
             ).rowcount
+
         return jsonify(ok=True) if changed else (jsonify(error="Calendar event not found."), 404)
+
+    # ---- opportunity tracker
+    OPPORTUNITY_TYPES = ("Internship", "Hackathon", "Scholarship", "Competition", "Course", "Program", "Other")
+    OPPORTUNITY_STAGES = ("Interested", "Preparing", "Applied", "Shortlisted", "Selected", "Not selected", "Withdrawn")
+    OPPORTUNITY_PRIORITIES = ("Low", "Normal", "High")
+
+    def clean_opportunity(data):
+        if not isinstance(data, dict):
+            return None, "Send opportunity details."
+        title = _text(data.get("title"), 120)
+        if not title:
+            return None, "Please add an opportunity title."
+        kind = data.get("kind", "Other")
+        stage = data.get("stage", "Interested")
+        priority = data.get("priority", "Normal")
+        if kind not in OPPORTUNITY_TYPES:
+            return None, "Choose a valid opportunity type."
+        if stage not in OPPORTUNITY_STAGES:
+            return None, "Choose a valid application stage."
+        if priority not in OPPORTUNITY_PRIORITIES:
+            return None, "Choose a valid priority."
+        dates = {}
+        for key, label in (("deadline", "Deadline"), ("applied_on", "Applied date"), ("follow_up", "Follow-up date")):
+            value = _text(data.get(key), 10)
+            if value:
+                try:
+                    datetime.strptime(value, "%Y-%m-%d")
+                except (TypeError, ValueError):
+                    return None, label + " must be a valid date."
+            dates[key] = value
+        url = _text(data.get("url"), 500)
+        if url:
+            try:
+                parsed = urlsplit(url)
+                if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc or not parsed.hostname or parsed.username or parsed.password:
+                    raise ValueError()
+            except (TypeError, ValueError):
+                return None, "Website must be a valid http or https link."
+        return {
+            "title": title,
+            "organization": _text(data.get("organization"), 120),
+            "kind": kind,
+            "stage": stage,
+            "deadline": dates["deadline"],
+            "applied_on": dates["applied_on"],
+            "follow_up": dates["follow_up"],
+            "priority": priority,
+            "url": url,
+            "notes": _multiline(data.get("notes"), 2000),
+        }, ""
+
+    def opportunity_json(row):
+        return {
+            "id": row[0], "title": row[1], "organization": row[2], "kind": row[3],
+            "stage": row[4], "deadline": row[5], "applied_on": row[6], "follow_up": row[7],
+            "priority": row[8], "url": row[9], "notes": row[10], "created": row[11], "updated": row[12],
+        }
+
+    @app.get("/api/opportunities")
+    def list_opportunities():
+        user, error = _user()
+        if error:
+            return error
+        with _db() as conn:
+            rows = conn.execute(
+                "SELECT id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes, created, updated "
+                "FROM opportunities WHERE user_id = ? ORDER BY CASE WHEN deadline = '' THEN 1 ELSE 0 END, deadline, updated DESC LIMIT 250",
+                (user[0],),
+            ).fetchall()
+        return jsonify(opportunities=[opportunity_json(row) for row in rows], max=250)
+
+    @app.post("/api/opportunities")
+    def create_opportunity():
+        user, error = _user()
+        if error:
+            return error
+        fields, problem = clean_opportunity(_body())
+        if problem:
+            return jsonify(error=problem), 400
+        with _db() as conn:
+            if conn.execute("SELECT COUNT(*) FROM opportunities WHERE user_id = ?", (user[0],)).fetchone()[0] >= 250:
+                return jsonify(error="You have reached the 250-opportunity limit. Export or remove an old record first."), 400
+            record_id, now = _new_id(), _now()
+            conn.execute(
+                "INSERT INTO opportunities (id, user_id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes, created, updated) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (record_id, user[0], fields["title"], fields["organization"], fields["kind"], fields["stage"],
+                 fields["deadline"], fields["applied_on"], fields["follow_up"], fields["priority"], fields["url"], fields["notes"], now, now),
+            )
+            row = conn.execute(
+                "SELECT id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes, created, updated "
+                "FROM opportunities WHERE id = ? AND user_id = ?", (record_id, user[0]),
+            ).fetchone()
+        return jsonify(opportunity=opportunity_json(row)), 201
+
+    @app.patch("/api/opportunities/<opportunity_id>")
+    def update_opportunity(opportunity_id):
+        user, error = _user()
+        if error:
+            return error
+        if not ID_RE.match(opportunity_id):
+            return jsonify(error="Opportunity not found."), 404
+        fields, problem = clean_opportunity(_body())
+        if problem:
+            return jsonify(error=problem), 400
+        columns = ("title", "organization", "kind", "stage", "deadline", "applied_on", "follow_up", "priority", "url", "notes")
+        with _db() as conn:
+            changed = conn.execute(
+                "UPDATE opportunities SET title = ?, organization = ?, kind = ?, stage = ?, deadline = ?, applied_on = ?, follow_up = ?, priority = ?, url = ?, notes = ?, updated = ? "
+                "WHERE id = ? AND user_id = ?",
+                (*(fields[key] for key in columns), _now(), opportunity_id, user[0]),
+            ).rowcount
+            if not changed:
+                return jsonify(error="Opportunity not found."), 404
+            row = conn.execute(
+                "SELECT id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes, created, updated "
+                "FROM opportunities WHERE id = ? AND user_id = ?", (opportunity_id, user[0]),
+            ).fetchone()
+        return jsonify(opportunity=opportunity_json(row))
+
+    @app.delete("/api/opportunities/<opportunity_id>")
+    def delete_opportunity(opportunity_id):
+        user, error = _user()
+        if error:
+            return error
+        if not ID_RE.match(opportunity_id):
+            return jsonify(error="Opportunity not found."), 404
+        with _db() as conn:
+            changed = conn.execute(
+                "DELETE FROM opportunities WHERE id = ? AND user_id = ?", (opportunity_id, user[0]),
+            ).rowcount
+        return jsonify(ok=True) if changed else (jsonify(error="Opportunity not found."), 404)
+
+    @app.get("/api/opportunities.csv")
+    def export_opportunities_csv():
+        user, error = _user()
+        if error:
+            return error
+        with _db() as conn:
+            rows = conn.execute(
+                "SELECT title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes "
+                "FROM opportunities WHERE user_id = ? ORDER BY created DESC", (user[0],),
+            ).fetchall()
+        out = io.StringIO(newline="")
+        writer = csv.writer(out, lineterminator="\\r\\n")
+        writer.writerow(["title", "organisation", "type", "stage", "deadline", "applied_on", "follow_up", "priority", "website", "notes"])
+        for row in rows:
+            safe = []
+            for value in row:
+                cell = str(value or "")
+                safe.append("'" + cell if cell[:1] in ("=", "+", "-", "@", "\\t", "\\r") else cell)
+            writer.writerow(safe)
+        return Response(out.getvalue(), mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="aira-opportunities.csv"', "Cache-Control": "no-store"})
 
     # ---- expenses
     @app.get("/api/expenses")
@@ -1658,6 +1815,7 @@ def register(A):
             "library": ("SELECT id, kind, title, CASE WHEN kind = 'image' THEN '' ELSE body END, created FROM items WHERE user_id = ?", ["id", "kind", "title", "body", "created"]),
             "documents": ("SELECT id, name, text, pages FROM docs WHERE user_id = ?", ["id", "name", "text", "pages"]),
             "tasks": ("SELECT id, title, kind, due, done, priority, tag FROM tasks WHERE user_id = ?", ["id", "title", "kind", "due", "done", "priority", "tag"]),
+            "opportunities": ("SELECT id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes FROM opportunities WHERE user_id = ?", ["id", "title", "organization", "kind", "stage", "deadline", "applied_on", "follow_up", "priority", "url", "notes"]),
             "expenses": ("SELECT id, amount, category, note, day FROM expenses WHERE user_id = ?", ["id", "amount", "category", "note", "day"]),
             "memories": ("SELECT id, text FROM memories WHERE user_id = ?", ["id", "text"]),
         }
