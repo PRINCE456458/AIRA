@@ -893,7 +893,7 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
     lower = prompt.lower()
     checks = []
     if len(messages or []) >= 6 or len(prompt) > 700 or re.search(
-        r"\\b(multiple|all of these|every|complete|comprehensive|in depth|deeply|step by step|compare|design|architecture|plan)\\b",
+        r"\b(multiple|all of these|every|complete|comprehensive|in depth|deeply|step by step|compare|design|architecture|plan)\b",
         lower
     ):
         checks.append(
@@ -901,14 +901,14 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
             "if something cannot be completed, state the exact limitation."
         )
     if mode_id in ("coder", "repair", "builder") or re.search(
-        r"\\b(code|coding|program|debug|bug|syntax|api|website|script|function)\\b", lower
+        r"\b(code|coding|program|debug|bug|syntax|api|website|script|function)\b", lower
     ):
         checks.append(
             "Code correctness: check imports, names, control flow, input assumptions, consistency between snippets, "
             "and whether the proposed change preserves the stated stack and existing behavior. "
             "Do not label code as tested unless it was actually executed."
         )
-    if re.search(r"\\b(math|calculate|solve|equation|integral|derivative|percentage|formula|numerical)\\b", lower):
+    if re.search(r"\b(math|calculate|solve|equation|integral|derivative|percentage|formula|numerical)\b", lower):
         checks.append(
             "Numerical correctness: independently verify the method, arithmetic, signs, units and final value; "
             "show enough working for the user to audit the result."
@@ -924,7 +924,7 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
             "and match the requested language, level and format."
         )
     return (
-        "\\n\\nAIRA silent answer-quality review (do not print this rubric or a score): "
+        "\n\nAIRA silent answer-quality review (do not print this rubric or a score): "
         + " ".join(checks)
         + " Before sending, fix any clear defect; if evidence is insufficient, qualify the claim rather than guessing."
     )
