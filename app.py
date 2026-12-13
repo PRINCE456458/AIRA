@@ -744,6 +744,17 @@ def ai_task_route(messages):
     return "general"
 
 
+def ai_task_temperature(messages):
+    """Choose a conservative sampling temperature for the detected task type."""
+    route = ai_task_route(messages)
+    return {
+        "coding": 0.2,
+        "reasoning": 0.25,
+        "writing": 0.8,
+        "general": 0.6,
+    }.get(route, 0.6)
+
+
 def adaptive_reasoning_effort(messages):
     """Select a bounded reasoning budget from observable task complexity, without another model call."""
     if not messages:
@@ -891,7 +902,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         payload = {
             "model": provider_model.strip(),
             "stream": True,
-            "temperature": 0.7,
+            "temperature": ai_task_temperature(messages),
             "messages": [{"role": "system", "content": system}] + messages,
         }
         if provider_model.startswith("openai/gpt-oss-"):
