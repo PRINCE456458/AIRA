@@ -6,6 +6,7 @@ factual correctness, truthfulness, or live-model intelligence.
 import json
 import re
 import unicodedata
+from urllib.parse import urlparse
 
 _WORD_RE = re.compile(r"[^\W_]+(?:_[^\W_]+)*", re.UNICODE | re.IGNORECASE)
 _SENTENCE_RE = re.compile(r"[^.!?]+[.!?]?")
@@ -173,6 +174,170 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
         ],
     }
 
+
+
+def evaluate_evidence_traceability(claims, sources):
+    """Validate claim-to-source reference structure without judging truth.
+
+    Claims use {"id", "text", "source_ids": [...]} and sources use
+    {"id", "url"}. URLs are syntax-checked only; no network access or semantic
+    claim verification is performed.
+    """
+    issues = []
+    claim_rows = claims if isinstance(claims, (list, tuple)) else []
+    source_rows = sources if isinstance(sources, (list, tuple)) else []
+    if not isinstance(claims, (list, tuple)):
+        issues.append({"code": "claims_must_be_list"})
+    if not isinstance(sources, (list, tuple)):
+        issues.append({"code": "sources_must_be_list"})
+
+    claim_ids = set()
+    source_ids = {}
+    source_references = set()
+    cited_claim_count = 0
+    unknown_references = []
+    invalid_sources = []
+    malformed_claims = 0
+    malformed_sources = 0
+
+    if not claim_rows:
+        issues.append({"code": "no_claims_provided"})
+
+    for index, claim in enumerate(claim_rows):
+        if not isinstance(claim, dict):
+            malformed_claims += 1
+            issues.append({"code": "malformed_claim", "claim_index": index})
+            continue
+
+        claim_id = str(claim.get("id") or "").strip()
+        claim_text = str(claim.get("text") or "").strip()
+        raw_refs = claim.get("source_ids", [])
+        if not claim_id:
+            issues.append({"code": "missing_claim_id", "claim_index": index})
+        elif claim_id in claim_ids:
+            issues.append({"code": "duplicate_claim_id", "claim_id": claim_id})
+        claim_ids.add(claim_id) if claim_id else None
+
+        if not claim_text:
+            issues.append({"code": "empty_claim_text", "claim_id": claim_id or None})
+
+        if not isinstance(raw_refs, (list, tuple)):
+            issues.append({"code": "claim_source_ids_must_be_list", "claim_id": claim_id or None})
+            raw_refs = []
+        refs = []
+        for raw_ref in raw_refs:
+            ref_id = str(raw_ref or "").strip()
+            if not ref_id:
+                issues.append({"code": "empty_source_reference", "claim_id": claim_id or None})
+                continue
+            if ref_id in refs:
+                issues.append({
+                    "code": "duplicate_source_reference",
+                    "claim_id": claim_id or None,
+                    "source_id": ref_id,
+                })
+                continue
+            refs.append(ref_id)
+            source_references.add(ref_id)
+        if refs:
+            cited_claim_count += 1
+        else:
+            issues.append({"code": "claim_has_no_source", "claim_id": claim_id or None})
+
+    for index, source in enumerate(source_rows):
+        if not isinstance(source, dict):
+            malformed_sources += 1
+            issues.append({"code": "malformed_source", "source_index": index})
+            continue
+
+        source_id = str(source.get("id") or "").strip()
+        source_url = str(source.get("url") or "").strip()
+        if not source_id:
+            issues.append({"code": "missing_source_id", "source_index": index})
+            continue
+        if source_id in source_ids:
+            issues.append({"code": "duplicate_source_id", "source_id": source_id})
+            continue
+
+        url_valid = False
+        try:
+            parsed = urlparse(source_url)
+            url_valid = (
+                parsed.scheme in ("http", "https")
+                and bool(parsed.netloc)
+                and bool(parsed.hostname)
+                and not any(char.isspace() for char in source_url)
+            )
+        except ValueError:
+            url_valid = False
+
+        source_ids[source_id] = {"url_valid": url_valid}
+        if not url_valid:
+            invalid_sources.append(source_id)
+            issues.append({"code": "invalid_source_url", "source_id": source_id})
+
+    known_references = set()
+    for ref_id in sorted(source_references):
+        if ref_id in source_ids:
+            known_references.add(ref_id)
+        else:
+            unknown_references.append(ref_id)
+            issues.append({"code": "unknown_source_reference", "source_id": ref_id})
+
+    valid_reference_ids = {
+        ref_id for ref_id in known_references if source_ids[ref_id]["url_valid"]
+    }
+    validly_cited_claims = 0
+    for claim in claim_rows:
+        if not isinstance(claim, dict):
+            continue
+        refs = claim.get("source_ids", [])
+        if not isinstance(refs, (list, tuple)):
+            continue
+        if any(str(ref or "").strip() in valid_reference_ids for ref in refs):
+            validly_cited_claims += 1
+
+    total_claims = len(claim_rows)
+    coverage = (100.0 * validly_cited_claims / total_claims) if total_claims else 0.0
+    passed = bool(
+        total_claims > 0
+        and malformed_claims == 0
+        and malformed_sources == 0
+        and validly_cited_claims == total_claims
+        and not unknown_references
+        and not invalid_sources
+        and not any(item["code"] in (
+            "missing_claim_id", "duplicate_claim_id", "empty_claim_text",
+            "claim_source_ids_must_be_list", "empty_source_reference",
+            "duplicate_source_reference", "claim_has_no_source",
+            "missing_source_id", "duplicate_source_id",
+        ) for item in issues)
+    )
+
+    referenced_source_ids = known_references
+    orphan_source_ids = sorted(set(source_ids) - referenced_source_ids)
+    return {
+        "passed": passed,
+        "coverage_score": round(coverage, 1),
+        "metrics": {
+            "claims_total": total_claims,
+            "claims_with_valid_source": validly_cited_claims,
+            "source_records_total": len(source_rows),
+            "known_source_references": len(known_references),
+            "unknown_source_references": len(unknown_references),
+            "invalid_source_urls": len(invalid_sources),
+            "orphan_source_records": len(orphan_source_ids),
+        },
+        "unknown_source_ids": unknown_references,
+        "invalid_source_ids": invalid_sources,
+        "orphan_source_ids": orphan_source_ids,
+        "issues": issues,
+        "limitations": [
+            "URL syntax is checked, but sources are not fetched or authenticated.",
+            "A valid source URL does not prove that the source supports its claim.",
+            "This evaluator does not verify factual accuracy or detect contradictions.",
+        ],
+    }
 
 
 def compare_answer_consistency(answer_a, answer_b, minimum_similarity=0.6):
