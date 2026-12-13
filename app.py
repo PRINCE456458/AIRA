@@ -926,11 +926,13 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 raise last_error
 
             reply.encoding = "utf-8"
+            stream_completed = False
             for line in reply.iter_lines(decode_unicode=True):
                 if not line or not isinstance(line, str) or not line.startswith("data:"):
                     continue
                 chunk = line[5:].strip()
                 if chunk == "[DONE]":
+                    stream_completed = True
                     break
                 try:
                     event = json.loads(chunk)
@@ -974,6 +976,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                     continue
                 if choice.get("finish_reason"):
                     finish_reason = choice.get("finish_reason")
+                    stream_completed = True
 
                 raw_piece = delta.get("content")
                 if isinstance(raw_piece, str):
@@ -995,6 +998,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
             if got_text:
                 if finish_reason == "length":
                     raise AIError("The answer reached the AI response length limit. Ask Aira to continue from where it stopped.")
+                if not stream_completed:
+                    raise AIError("The AI connection ended before confirming that the answer was complete. Please try again.")
                 return
 
             if provider_failed:
