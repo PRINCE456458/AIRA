@@ -169,10 +169,9 @@ class ProviderResilienceTests(unittest.TestCase):
     def test_incomplete_stream_logs_outcome_without_content(self):
         generated = "partial secret-free text"
         first = response(events=[event(generated)])
-        stream = aira.stream_ai([{"role": "user", "content": "hello"}])
-        with patch.object(aira, "ai_provider_candidates", return_value=[provider()]):
-            with self.assertRaises(aira.AIError):
-                "".join(stream)
+        self.run_stream([provider()], [first])
+        with self.assertRaises(aira.AIError):
+            "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
         records = [
             call for call in self.log_mock.call_args_list
             if len(call.args) > 1 and call.args[1] == "ai_provider_stream_complete"
