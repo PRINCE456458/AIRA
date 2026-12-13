@@ -52,6 +52,40 @@ class ChatRuntimeTests(unittest.TestCase):
         self.reserve.assert_called_once()
         self.stream_ai.assert_called_once()
 
+    def test_chat_composes_quality_and_untrusted_content_guidance_into_live_prompt(self):
+        response = self.client.post("/api/chat", json=self.payload("Explain this clearly"))
+
+        self.assertEqual(response.status_code, 200)
+        system = self.stream_ai.call_args.kwargs["system"]
+        self.assertIn("Untrusted content boundary:", system)
+        self.assertIn("AIRA task execution contract:", system)
+        self.assertIn("AIRA silent answer-quality review", system)
+        self.assertIn("AIRA self-correction pass", system)
+
+    def test_coder_mode_adds_code_specific_checks_to_live_prompt(self):
+        response = self.client.post(
+            "/api/chat",
+            json=self.payload("Debug this Python function", mode="coder"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        system = self.stream_ai.call_args.kwargs["system"]
+        self.assertIn("Coding: respect the existing stack", system)
+        self.assertIn("Code correctness:", system)
+
+    def test_search_mode_adds_evidence_checks_when_search_is_available(self):
+        self.search_available.return_value = True
+        with patch.object(aira, "web_search", return_value=[]):
+            response = self.client.post(
+                "/api/chat",
+                json=self.payload("Research current facts", search=True),
+            )
+
+        self.assertEqual(response.status_code, 200)
+        system = self.stream_ai.call_args.kwargs["system"]
+        self.assertIn("Research with search enabled:", system)
+        self.assertIn("Evidence quality:", system)
+
     def test_chat_rejects_empty_or_malformed_message_list(self):
         response = self.client.post("/api/chat", json={"messages": []})
 
