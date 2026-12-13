@@ -57,18 +57,6 @@ def evaluate_quality_gates(results, consistency_checks):
     """Apply fixed quality thresholds to deterministic benchmark fixtures."""
     by_id = {item.get("id"): item for item in results}
 
-    def case_gate(case_id, rule, predicate, threshold=None):
-        item = by_id.get(case_id)
-        observed = None if item is None else predicate(item, "value")
-        # The predicate receives the item twice only to keep the checks compact.
-        passed = bool(item is not None and predicate(item, "check"))
-        gate = {"id": rule, "passed": passed, "case": case_id}
-        if threshold is not None:
-            gate["threshold"] = threshold
-        if item is not None:
-            gate["observed_score"] = item.get("score")
-        return gate
-
     clear = by_id.get("clear_explanation")
     missing = by_id.get("missing_required_coverage")
     invalid_json = by_id.get("invalid_requested_json")
