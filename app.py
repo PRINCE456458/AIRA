@@ -919,6 +919,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         got_text = False
         finish_reason = None
         provider_failed = False
+        request_started = time.perf_counter()
+        first_token_ms = None
+        output_chars = 0
         try:
             reply = requests.post(
                 base_url + "/chat/completions",
@@ -930,7 +933,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
             if reply.status_code != 200:
                 # Do not log provider response bodies: some gateways echo request details.
                 diag.log("warning", "ai_provider_http_error", provider=provider_name,
-                         status=int(reply.status_code))
+                         status=int(reply.status_code),
+                         elapsed_ms=round((time.perf_counter() - request_started) * 1000))
                 last_error = AIError(friendly_error(reply.status_code))
                 if provider_index + 1 < len(providers):
                     continue
@@ -1003,20 +1007,37 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                     piece = ""
 
                 if piece:
+                    if first_token_ms is None:
+                        first_token_ms = round((time.perf_counter() - request_started) * 1000)
                     got_text = True
+                    output_chars += len(piece)
                     yield piece
 
             if got_text:
                 if finish_reason == "length":
+                    diag.log("warning", "ai_provider_stream_complete", provider=provider_name,
+                             outcome="length_limited", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                             first_token_ms=first_token_ms, output_chars=output_chars, finish_reason="length")
                     raise AIError("The answer reached the AI response length limit. Ask Aira to continue from where it stopped.")
                 if not stream_completed:
+                    diag.log("warning", "ai_provider_stream_complete", provider=provider_name,
+                             outcome="incomplete", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                             first_token_ms=first_token_ms, output_chars=output_chars,
+                             finish_reason=finish_reason or "missing_completion_marker")
                     raise AIError("The AI connection ended before confirming that the answer was complete. Please try again.")
+                diag.log("info", "ai_provider_stream_complete", provider=provider_name,
+                         outcome="complete", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                         first_token_ms=first_token_ms, output_chars=output_chars,
+                         finish_reason=finish_reason or "done_sentinel")
                 return
 
             if provider_failed:
                 if provider_index + 1 < len(providers):
                     continue
                 raise last_error or AIError("The AI provider could not complete the request.")
+            diag.log("warning", "ai_provider_stream_complete", provider=provider_name,
+                     outcome="empty", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                     first_token_ms=None, output_chars=0, finish_reason="none")
             last_error = AIError("The AI provider returned an empty answer.")
             if provider_index + 1 < len(providers):
                 continue
@@ -1025,7 +1046,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         except AIError:
             raise
         except requests.exceptions.Timeout:
-            diag.log("warning", "ai_provider_timeout", provider=provider_name)
+            diag.log("warning", "ai_provider_timeout", provider=provider_name,
+                     elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                     first_token_ms=first_token_ms, output_chars=output_chars)
             last_error = AIError("The AI service took too long to respond. Please try again.")
             if got_text:
                 raise AIError("The AI connection stopped during the answer. Please try again.")
@@ -1034,7 +1057,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
             raise last_error
         except requests.exceptions.RequestException as error:
             diag.log("warning", "ai_provider_connection_error", provider=provider_name,
-                     exc=type(error).__name__, message=str(error))
+                     exc=type(error).__name__, message=str(error),
+                     elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                     first_token_ms=first_token_ms, output_chars=output_chars)
             last_error = AIError("Aira could not reach its AI service. Please try again in a moment.")
             if got_text:
                 raise AIError("The AI connection stopped during the answer. Please try again.")
@@ -1044,7 +1069,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         except Exception as error:
             # A provider-specific parser/stream failure should not crash the Flask response generator.
             diag.log("error", "ai_provider_unexpected_error", provider=provider_name,
-                     exc=type(error).__name__, message=str(error))
+                     exc=type(error).__name__, message=str(error),
+                     elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                     first_token_ms=first_token_ms, output_chars=output_chars)
             last_error = AIError("An AI provider response could not be processed. Please try again.")
             if got_text:
                 raise AIError("The AI connection stopped during the answer. Please try again.")
