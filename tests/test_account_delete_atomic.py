@@ -14,13 +14,22 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
         conn = sqlite3.connect(":memory:")
         conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, pw TEXT)")
         conn.execute("CREATE TABLE feedback (user_id INTEGER, google_sub TEXT, email TEXT, name TEXT, whatsapp TEXT, consent INTEGER)")
+        conn.execute("CREATE TABLE projects (id TEXT, user_id INTEGER)")
+        conn.execute("INSERT INTO projects VALUES ('owned-project', 7)")
+        conn.execute("CREATE TABLE team_members (project_id TEXT, user_id INTEGER)")
+        conn.execute("INSERT INTO team_members VALUES ('owned-project', 8)")
         tables = [
-            "chats", "projects", "workspace_sync", "items", "docs", "tasks",
-            "calendar_events", "opportunities", "expenses", "memories", "settings", "sessions",
+            "chats", "workspace_sync", "site_workspaces", "message_feedback", "workflows",
+            "items", "docs", "tasks", "calendar_events", "opportunities", "expenses",
+            "memories", "settings", "sessions",
         ]
         for table in tables:
             conn.execute(f"CREATE TABLE {table} (user_id INTEGER)")
             conn.execute(f"INSERT INTO {table} VALUES (7)")
+        conn.execute("CREATE TABLE team_tasks (id INTEGER PRIMARY KEY, project_id TEXT, created_by INTEGER, assigned_to INTEGER)")
+        conn.execute("INSERT INTO team_tasks VALUES (1, 'owned-project', 7, 8)")
+        conn.execute("CREATE TABLE team_invites (token_hash TEXT PRIMARY KEY, project_id TEXT, created_by INTEGER)")
+        conn.execute("INSERT INTO team_invites VALUES ('invite-hash', 'owned-project', 7)")
         conn.execute("INSERT INTO users VALUES (7, 'hashed-password')")
         conn.execute("INSERT INTO feedback VALUES (7, 'sub', 'user@example.test', 'User', '123', 1)")
         if block_project_delete:
@@ -48,6 +57,8 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM users WHERE id=7").fetchone()[0], 1)
             self.assertEqual(conn.execute("SELECT user_id, email FROM feedback").fetchone(), (7, "user@example.test"))
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM chats WHERE user_id=7").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_tasks").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_invites").fetchone()[0], 1)
         finally:
             conn.close()
 
@@ -58,9 +69,11 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIsNone(conn.execute("SELECT id FROM users WHERE id=7").fetchone())
             self.assertEqual(conn.execute("SELECT user_id, email, consent FROM feedback").fetchone(), (None, None, 0))
-            for table in ("chats", "projects", "workspace_sync", "items", "docs", "tasks",
-                          "calendar_events", "opportunities", "expenses", "memories", "settings", "sessions"):
+            for table in aira.USER_DATA_DELETE_TABLES:
                 self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_members WHERE project_id='owned-project' OR user_id=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_tasks").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_invites").fetchone()[0], 0)
         finally:
             conn.close()
 
