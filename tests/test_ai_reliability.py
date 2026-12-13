@@ -119,6 +119,26 @@ class ProviderResilienceTests(unittest.TestCase):
             "complete answer",
         )
 
+    def test_provider_request_uses_task_specific_temperature(self):
+        cases = (
+            ("Debug this Python function", 0.2),
+            ("Compare these strategies and trade-offs", 0.25),
+            ("Write a short story", 0.8),
+            ("Hello there", 0.6),
+        )
+        for prompt, expected_temperature in cases:
+            with self.subTest(prompt=prompt):
+                fake_response = response(events=[event("answer"), "data: [DONE]"])
+                with patch.object(aira, "ai_provider_candidates", return_value=[provider()]), \\
+                     patch.object(aira.requests, "post", return_value=fake_response) as http:
+                    output = "".join(aira.stream_ai([{"role": "user", "content": prompt}]))
+                self.assertEqual(output, "answer")
+                self.assertEqual(
+                    http.call_args.kwargs["json"]["temperature"],
+                    expected_temperature,
+                )
+                fake_response.close.assert_called_once()
+
     def test_accepts_typed_text_content_parts(self):
         import json
         typed = "data: " + json.dumps({
