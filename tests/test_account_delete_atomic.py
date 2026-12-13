@@ -44,7 +44,7 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
         conn = self.make_database(block_project_delete=True)
         try:
             response = self.invoke(conn)
-            self.assertEqual(response.status_code, 500)
+            self.assertEqual(response.status_code, 503)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM users WHERE id=7").fetchone()[0], 1)
             self.assertEqual(conn.execute("SELECT user_id, email FROM feedback").fetchone(), (7, "user@example.test"))
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM chats WHERE user_id=7").fetchone()[0], 1)
