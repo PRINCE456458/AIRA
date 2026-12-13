@@ -188,6 +188,14 @@
         const start=startOfMonthGrid(cursor);
         return {start,end:addDays(start,41)};
       }
+      function selectDate(key){
+        selected=key;
+        const date=parseDay(key);
+        if(mode==="month" && date.getMonth()!==cursor.getMonth()){
+          cursor=new Date(date.getFullYear(),date.getMonth(),1,12);
+          load();
+        }else render();
+      }
       function dayEntries(key){
         const taskItems=tasks.filter(task=>task.due&&String(task.due).slice(0,10)===key).map(task=>({
           type:task.kind==="reminder"?"reminder":"task",id:task.id,title:task.title,time:task.kind==="reminder"?task.due:"",done:!!task.done,priority:task.priority,tag:task.tag,source:task
@@ -216,7 +224,7 @@
           const date=addDays(start,i), key=dayKey(date);
           const cell=el("div","cal-day"+(date.getMonth()!==cursor.getMonth()&&mode==="month"?" is-outside":"")+(key===dayKey(new Date())?" is-today":"")+(key===selected?" is-selected":""));
           const top=el("div","cal-day-top");
-          const dayBtn=K.button(String(date.getDate()),"cal-day-number",()=>{selected=key;render();});
+          const dayBtn=K.button(String(date.getDate()),"cal-day-number",()=>selectDate(key));
           top.appendChild(dayBtn);
           if(dayEntries(key).length>0)top.appendChild(el("span","cal-day-count",String(dayEntries(key).length)));
           cell.appendChild(top);
@@ -224,7 +232,7 @@
             const chip=el("button","cal-chip "+item.type,item.title);
             chip.type="button";
             chip.title=item.title+(item.time?" · "+(item.time.includes("T")?timeText(item.time):""):"");
-            chip.addEventListener("click",()=>{selected=key;render();if(item.source && item.type!=="task"&&item.type!=="reminder")openEditor(item.source);});
+            chip.addEventListener("click",()=>{selectDate(key);if(item.source && item.type!=="task"&&item.type!=="reminder")openEditor(item.source);});
             cell.appendChild(chip);
           });
           const remaining=dayEntries(key).length-3;
