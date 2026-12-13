@@ -117,7 +117,7 @@ class AnswerQualityEvaluatorTests(unittest.TestCase):
         self.assertFalse(result["passed"])
 
     def test_unicode_normalization_matches_decomposed_accents(self):
-        result = compare_answer_consistency("café", "cafe\\u0301")
+        result = compare_answer_consistency("café", "cafe\u0301")
         self.assertEqual(result["score"], 100.0)
         self.assertTrue(result["passed"])
 
