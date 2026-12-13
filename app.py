@@ -251,6 +251,7 @@ def migrate(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_user ON feedback (user_id)")
     batch(conn, [(sql, ()) for sql in features.SCHEMA])   # Phase 3 tables (library, documents, tasks, expenses, memory, settings)
     batch(conn, [(sql, ()) for sql in code_agent.SCHEMA])  # Cloud Code Agent connection state
+    batch(conn, [(sql, ()) for sql in code_agent.TASK_SCHEMA])  # Cloud Code Agent tasks
 
 
 def init_db():
@@ -1369,6 +1370,7 @@ def safety_headers(response):
 
 features.register(sys.modules[__name__])
 code_agent.register(sys.modules[__name__])
+code_agent.register_phase2(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
 
 _ready = []
