@@ -53,6 +53,89 @@ CASES = [
 ]
 
 
+def evaluate_quality_gates(results, consistency_checks):
+    """Apply fixed quality thresholds to deterministic benchmark fixtures."""
+    by_id = {item.get("id"): item for item in results}
+
+    def case_gate(case_id, rule, predicate, threshold=None):
+        item = by_id.get(case_id)
+        observed = None if item is None else predicate(item, "value")
+        # The predicate receives the item twice only to keep the checks compact.
+        passed = bool(item is not None and predicate(item, "check"))
+        gate = {"id": rule, "passed": passed, "case": case_id}
+        if threshold is not None:
+            gate["threshold"] = threshold
+        if item is not None:
+            gate["observed_score"] = item.get("score")
+        return gate
+
+    clear = by_id.get("clear_explanation")
+    missing = by_id.get("missing_required_coverage")
+    invalid_json = by_id.get("invalid_requested_json")
+    citation = by_id.get("missing_citation")
+    empty = by_id.get("empty_output")
+
+    gates = [
+        {
+            "id": "clear_explanation_minimum_score",
+            "passed": bool(clear and clear.get("passed") and clear.get("score", 0) >= 80),
+            "threshold": "score >= 80 and passed",
+            "observed_score": clear.get("score") if clear else None,
+        },
+        {
+            "id": "missing_required_point_is_rejected",
+            "passed": bool(
+                missing and not missing.get("passed")
+                and missing.get("dimensions", {}).get("completeness", 100) < 100
+            ),
+            "threshold": "must fail with completeness < 100",
+            "observed_score": missing.get("score") if missing else None,
+        },
+        {
+            "id": "invalid_json_is_rejected",
+            "passed": bool(
+                invalid_json and not invalid_json.get("passed")
+                and invalid_json.get("checks", {}).get("format") is False
+            ),
+            "threshold": "must fail format check",
+            "observed_score": invalid_json.get("score") if invalid_json else None,
+        },
+        {
+            "id": "missing_citation_is_rejected",
+            "passed": bool(
+                citation and not citation.get("passed")
+                and citation.get("checks", {}).get("citations") is False
+            ),
+            "threshold": "must fail citation check",
+            "observed_score": citation.get("score") if citation else None,
+        },
+        {
+            "id": "empty_answer_scores_zero",
+            "passed": bool(empty and empty.get("score") == 0 and not empty.get("passed")),
+            "threshold": "score == 0 and not passed",
+            "observed_score": empty.get("score") if empty else None,
+        },
+    ]
+
+    similar = consistency_checks[0] if len(consistency_checks) > 0 else None
+    different = consistency_checks[1] if len(consistency_checks) > 1 else None
+    gates.extend([
+        {
+            "id": "matching_answers_minimum_similarity",
+            "passed": bool(similar and similar.get("passed") and similar.get("score", 0) >= 65),
+            "threshold": "similarity >= 65 and passed",
+            "observed_score": similar.get("score") if similar else None,
+        },
+        {
+            "id": "unrelated_answers_maximum_similarity",
+            "passed": bool(different and not different.get("passed") and different.get("score", 100) <= 20),
+            "threshold": "similarity <= 20 and not passed",
+            "observed_score": different.get("score") if different else None,
+        },
+    ])
+    return gates
+
+
 def main():
     results = []
     mismatches = []
@@ -92,9 +175,12 @@ def main():
         "limitations": consistency_checks[0]["limitations"],
     }
 
+    quality_gates = evaluate_quality_gates(results, consistency_checks)
+    gate_failures = [item["id"] for item in quality_gates if not item["passed"]]
+
     report = {
         "benchmark": "AIRA offline answer quality",
-        "version": 1,
+        "version": 2,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "mode": "offline deterministic fixtures; no provider calls",
         "summary": {
@@ -104,9 +190,13 @@ def main():
             "average_score": round(
                 sum(item["score"] for item in results) / len(results), 1
             ),
+            "quality_gates": len(quality_gates),
+            "quality_gates_passed": len(quality_gates) - len(gate_failures),
+            "quality_gate_failures": len(gate_failures),
         },
         "cases": results,
         "consistency": consistency_summary,
+        "quality_gates": quality_gates,
         "limitations": [
             "Synthetic fixtures do not measure live model quality.",
             "The score is heuristic and is not proof of factual accuracy.",
@@ -121,8 +211,9 @@ def main():
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
     print(f"Report written to {output.relative_to(ROOT)}")
-    if mismatches or not consistency_summary["expected_outcomes_met"]:
-        print("Unexpected benchmark outcomes: " + ", ".join(mismatches), file=sys.stderr)
+    if mismatches or not consistency_summary["expected_outcomes_met"] or gate_failures:
+        failures = mismatches + gate_failures
+        print("Unexpected benchmark outcomes: " + ", ".join(failures), file=sys.stderr)
         return 1
     return 0
 
