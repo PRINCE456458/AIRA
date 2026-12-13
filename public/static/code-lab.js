@@ -461,7 +461,7 @@
       runButton.addEventListener("click", run);
       saveButton.addEventListener("click", () => storeCurrent(false));
       newButton.addEventListener("click", () => {
-        storeCurrent(true);project=starter(templateSelect.value,languageSelect.value);applyProject();setStatus("New project created");
+        activeCompilerRunId=newId();storeCurrent(true);project=starter(templateSelect.value,languageSelect.value);applyProject();setStatus("New project created");
         if(canRun())run();
       });
       languageSelect.addEventListener("change", () => {
@@ -488,7 +488,7 @@
         if(!window.confirm("Replace the current code with the selected starter template?"))return;
         if(isWeb()){const selected=STARTERS[project.starter]||STARTERS.webpage;["html","css","js"].forEach(key=>{editors[key].value=selected[key];});}
         else editors.html.value=CODE_STARTERS[project.language]||"";
-        scheduleSave();if(currentLanguage().run)run();
+        scheduleSave();if(canRun())run();
       });
       downloadButton.addEventListener("click", downloadHTML);
       exportButton.addEventListener("click", () => {
