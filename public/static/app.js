@@ -800,7 +800,7 @@
       requestTimer = setTimeout(() => {
         timedOut = true;
         requestController.abort();
-      }, 45000);
+      }, 120000);
       const res = await fetch("/api/chat", {
         method: "POST",
         cache: "no-store",
@@ -882,7 +882,7 @@
         } else {
           botRow.classList.add("error");
           bubble.textContent = timedOut
-            ? "AIRA did not finish responding within 45 seconds."
+            ? "AIRA did not finish responding within 120 seconds."
             : "Response stopped.";
           if (isCurrentChat()) messages.pop();
           if (timedOut) offerRetry();
