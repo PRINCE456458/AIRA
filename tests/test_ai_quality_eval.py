@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from ai_quality_eval import evaluate_answer
+from ai_quality_eval import compare_answer_consistency, evaluate_answer
 
 
 class AnswerQualityEvaluatorTests(unittest.TestCase):
@@ -63,6 +63,37 @@ class AnswerQualityEvaluatorTests(unittest.TestCase):
     def test_report_discloses_factual_accuracy_limit(self):
         result = evaluate_answer("Explain a fact", "A concise answer.")
         self.assertTrue(any("factual accuracy" in item for item in result["limitations"]))
+
+
+    def test_consistency_scores_matching_answers(self):
+        result = compare_answer_consistency(
+            "Python loops repeat instructions over a sequence.",
+            "Python loops repeat instructions over a sequence.",
+        )
+        self.assertEqual(result["score"], 100.0)
+        self.assertTrue(result["passed"])
+
+    def test_consistency_detects_major_lexical_drift(self):
+        result = compare_answer_consistency(
+            "Python loops repeat instructions over a sequence.",
+            "Databases store records and support queries.",
+        )
+        self.assertLess(result["score"], 20.0)
+        self.assertFalse(result["passed"])
+
+    def test_consistency_does_not_treat_empty_answers_as_consistent(self):
+        result = compare_answer_consistency("", "")
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["score"], 0.0)
+
+    def test_consistency_discloses_semantic_and_factuality_limits(self):
+        result = compare_answer_consistency(
+            "The result is 42.", "The answer equals 42."
+        )
+        self.assertTrue(any("not semantic equivalence" in item
+                            for item in result["limitations"]))
+        self.assertTrue(any("factual accuracy" in item
+                            for item in result["limitations"]))
 
 
 if __name__ == "__main__":
