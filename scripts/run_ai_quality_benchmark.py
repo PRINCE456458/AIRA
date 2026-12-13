@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ai_quality_eval import evaluate_answer
+from ai_quality_eval import compare_answer_consistency, evaluate_answer
 
 
 CASES = [
@@ -85,6 +85,7 @@ def main():
             ),
         },
         "cases": results,
+        "consistency": consistency_summary,
         "limitations": [
             "Synthetic fixtures do not measure live model quality.",
             "The score is heuristic and is not proof of factual accuracy.",
@@ -92,12 +93,33 @@ def main():
         ],
     }
 
+    consistency_checks = [
+        compare_answer_consistency(
+            "A Python loop repeats instructions for each item.",
+            "A Python loop repeats instructions for every item.",
+        ),
+        compare_answer_consistency(
+            "A Python loop repeats instructions.",
+            "A database stores records and supports queries.",
+        ),
+    ]
+    consistency_summary = {
+        "comparisons": len(consistency_checks),
+        "average_similarity": round(
+            sum(item["score"] for item in consistency_checks) / len(consistency_checks), 1
+        ),
+        "expected_outcomes_met": (
+            consistency_checks[0]["passed"] and not consistency_checks[1]["passed"]
+        ),
+        "limitations": consistency_checks[0]["limitations"],
+    }
+
     output = ROOT / "artifacts" / "ai-quality-report.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
     print(f"Report written to {output.relative_to(ROOT)}")
-    if mismatches:
+    if mismatches or not consistency_summary["expected_outcomes_met"]:
         print("Unexpected benchmark outcomes: " + ", ".join(mismatches), file=sys.stderr)
         return 1
     return 0
