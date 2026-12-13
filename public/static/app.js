@@ -760,10 +760,16 @@
     clearDraft();
     const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
     sendList[sendList.length - 1].content = text;
-    // Preserve a compact reminder of older user topics when a long chat exceeds the normal window.
-    const olderUserTurns = messages.slice(0, -24).filter((m) => m.role === "user" && m.content)
-      .slice(-8).map((m) => String(m.content).replace(/\\s+/g, " ").slice(0, 260));
-    const contextSummary = olderUserTurns.join(" | ").slice(0, 2200);
+    // Preserve both sides of older exchanges so long chats retain decisions and answers,
+    // not just a list of earlier questions. Recent 24 messages remain in the main history.
+    const olderConversation = messages.slice(0, -24)
+      .filter((m) => (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" && m.content.trim() &&
+        !m.content.startsWith("(photo) "))
+      .slice(-12)
+      .map((m) => (m.role === "user" ? "User: " : "AIRA: ") +
+        String(m.content).replace(/\\s+/g, " ").slice(0, 360));
+    const contextSummary = olderConversation.join("\\n").slice(0, 2400);
     const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
     const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); pinned = true;
