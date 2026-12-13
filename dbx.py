@@ -150,5 +150,75 @@ class Turso:
         return self._run([(sql, tuple(params))])[0]
 
     def batch(self, statements):
-        """Run several statements in ONE request. statements = [(sql, params), ...]"""
-        self._run([(sql, tuple(params)) for sql, params in statements])
+        """Run statements atomically in one Hrana batch transaction."""
+        statements = [(sql, tuple(params)) for sql, params in statements]
+        if not statements:
+            return []
+
+        def stmt(sql, params=()):
+            return {"sql": sql, "args": [_arg(value) for value in params]}
+
+        steps = [{"stmt": stmt("BEGIN IMMEDIATE")}]
+        previous = 0
+        for sql, params in statements:
+            steps.append({
+                "condition": {"type": "ok", "step": previous},
+                "stmt": stmt(sql, params),
+            })
+            previous = len(steps) - 1
+
+        commit_step = len(steps)
+        steps.append({
+            "condition": {"type": "ok", "step": previous},
+            "stmt": stmt("COMMIT"),
+        })
+        steps.append({
+            "condition": {"type": "not", "cond": {"type": "ok", "step": commit_step}},
+            "stmt": stmt("ROLLBACK"),
+        })
+
+        reply = self._post({
+            "requests": [
+                {"type": "batch", "batch": {"steps": steps}},
+                {"type": "close"},
+            ]
+        }, read_only=False)
+        if reply.status_code != 200:
+            body = reply.text[:160].replace(self.token, "***") if self.token else reply.text[:160]
+            if reply.status_code in (401, 403):
+                raise TursoError(f"database refused the login (HTTP {reply.status_code}): {body}", "auth", reply.status_code)
+            if reply.status_code in (400, 404):
+                raise TursoError(f"database address not accepted (HTTP {reply.status_code}): {body}", "url", reply.status_code)
+            raise TursoError(f"database answered HTTP {reply.status_code}: {body}", "busy" if reply.status_code >= 500 or reply.status_code == 429 else "sql", reply.status_code)
+
+        try:
+            results = reply.json().get("results", [])
+        except ValueError:
+            raise TursoError("the database sent an unreadable answer", "busy", reply.status_code)
+        if not results or results[0].get("type") != "ok":
+            error = (results[0].get("error") or {}) if results else {}
+            raise TursoError(error.get("message", "the database rejected the transaction batch"), "sql")
+
+        batch_result = results[0].get("response", {}).get("result", {})
+        step_results = batch_result.get("step_results", [])
+        step_errors = batch_result.get("step_errors", [])
+        first_error = next((error for error in step_errors if error), None)
+        if first_error:
+            message = first_error.get("message", "database batch step failed")
+            lowered = message.lower()
+            if "constraint failed" in lowered or "unique constraint" in lowered:
+                raise sqlite3.IntegrityError(message)
+            raise TursoError(message, "sql")
+        if len(step_results) < commit_step + 1 or step_results[commit_step] is None:
+            raise TursoError("database transaction did not commit; all changes were rolled back", "sql")
+
+        cursors = []
+        for result in step_results[1:1 + len(statements)]:
+            if result is None:
+                cursors.append(Cursor())
+                continue
+            rows = [tuple(_value(cell) for cell in row) for row in result.get("rows", [])]
+            last = result.get("last_insert_rowid")
+            cursors.append(Cursor(rows, result.get("affected_row_count", 0) or 0,
+                                  int(last) if last is not None else None))
+        return cursors
