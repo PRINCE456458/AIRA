@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v5";
+const CACHE = "aira-shell-v6";
 const CORE_URLS = [
   "/chat",
   "/static/backup-center.css?v=aira-backup-center-20261213",
@@ -8,7 +8,7 @@ const CORE_URLS = [
   "/static/cloud-sync.css?v=aira-cloud-sync-20261213-2",
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/calendar.css?v=aira-calendar-20261213",
-  "/static/calendar.js?v=aira-calendar-20261213",
+  "/static/calendar.js?v=aira-calendar-20261213-2",
   "/static/site.webmanifest",
   "/static/logo.svg",
   "/static/apple-touch-icon.png",
