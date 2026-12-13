@@ -7,7 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ai_quality_eval import (\n    compare_answer_consistency, evaluate_answer, evaluate_evidence_traceability,\n)
+from ai_quality_eval import (
+    compare_answer_consistency, evaluate_answer, evaluate_evidence_traceability,
+)
 
 
 CASES = [
