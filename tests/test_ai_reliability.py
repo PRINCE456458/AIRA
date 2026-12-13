@@ -129,9 +129,9 @@ class ProviderResilienceTests(unittest.TestCase):
         for prompt, expected_temperature in cases:
             with self.subTest(prompt=prompt):
                 fake_response = response(events=[event("answer"), "data: [DONE]"])
-                with patch.object(aira, "ai_provider_candidates", return_value=[provider()]), \\
-                     patch.object(aira.requests, "post", return_value=fake_response) as http:
-                    output = "".join(aira.stream_ai([{"role": "user", "content": prompt}]))
+                with patch.object(aira, "ai_provider_candidates", return_value=[provider()]):
+                    with patch.object(aira.requests, "post", return_value=fake_response) as http:
+                        output = "".join(aira.stream_ai([{"role": "user", "content": prompt}]))
                 self.assertEqual(output, "answer")
                 self.assertEqual(
                     http.call_args.kwargs["json"]["temperature"],
