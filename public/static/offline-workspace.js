@@ -86,8 +86,8 @@
       const actions = el("div", "off-actions");
       const refresh = el("button", "primary off-refresh", "↻ Update offline files");
       refresh.type = "button";
-      const refreshStatus = el("span", "off-refresh-status", "Last update: " + lastRefresh());
-      actions.append(refresh, refreshStatus);
+      const refreshMeta = el("span", "off-refresh-status", "Last update: " + lastRefresh());
+      actions.append(refresh, refreshMeta);
       root.appendChild(actions);
 
       const capabilities = el("section", "off-capabilities");
@@ -154,9 +154,9 @@
           const result = await requestWorker("REFRESH_CACHE");
           cacheValue.textContent = (Number(result.cachedAssets) || 0) + " / " + (Number(result.expectedAssets) || EXPECTED_ASSETS) + " files";
           cacheDetail.textContent = result.failedAssets ? result.failedAssets + " files could not be cached. Keep AIRA online and retry." : "All offline workspace files have been refreshed.";
-          refreshStatus.textContent = "Last update: " + new Date().toLocaleString();
+          refreshMeta.textContent = "Last update: " + new Date().toLocaleString();
           try { localStorage.setItem(LAST_REFRESH_KEY, String(Date.now())); } catch (_) {}
-          if (result.failedAssets) refreshStatus.textContent += " · " + result.failedAssets + " errors";
+          if (result.failedAssets) refreshMeta.textContent += " · " + result.failedAssets + " errors";
         } catch (error) {
           cacheDetail.textContent = error.message || "Could not update offline files.";
         } finally {
@@ -168,7 +168,7 @@
 
       const refreshStatusAndStorage = async () => {
         await refreshStatus();
-        refreshStatus.textContent = "Last update: " + lastRefresh();
+        refreshMeta.textContent = "Last update: " + lastRefresh();
       };
       if (window.__airaOfflineConnectionHandler) {
         window.removeEventListener("online", window.__airaOfflineConnectionHandler);
