@@ -138,7 +138,7 @@ class ProviderResilienceTests(unittest.TestCase):
 
         "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
 
-        self.assertEqual(http.call_args_list[0].kwargs["timeout"], (6, 45))
+        self.assertEqual(http.call_args_list[0].kwargs["timeout"], (5, 40))
         self.assertEqual(http.call_args_list[1].kwargs["timeout"], (6, 45))
 
     def test_feature_ai_helper_uses_any_configured_provider(self):
@@ -158,6 +158,30 @@ class ProviderResilienceTests(unittest.TestCase):
 
         self.assertEqual(result, "feature answer")
         self.assertIsNone(error)
+
+    def test_feature_ai_helper_refunds_quota_after_ai_error(self):
+        from types import SimpleNamespace
+
+        def fail_stream(*args):
+            raise aira.AIError("provider unavailable")
+
+        refund_mock = MagicMock()
+        fake_app = SimpleNamespace(
+            CFG=SimpleNamespace(user_per_day=80),
+            ai_provider_candidates=lambda allow_fallback=True: [{"name": "gemini"}],
+            reserve=lambda who, limit: (True, "", 10),
+            stream_ai=fail_stream,
+            AIError=aira.AIError,
+            refund=refund_mock,
+            diag=SimpleNamespace(log=MagicMock()),
+        )
+        with patch.object(aira_features, "_A", fake_app):
+            with aira.app.app_context():
+                result, error = aira_features.ai_text(1, "system", "write a note", 256)
+
+        self.assertIsNone(result)
+        self.assertEqual(error[1], 502)
+        refund_mock.assert_called_once_with("u1")
 
     def test_optional_provider_can_be_the_only_configured_provider(self):
         with patch.object(aira.CFG, "base_url", ""), patch.object(aira.CFG, "model", ""):
