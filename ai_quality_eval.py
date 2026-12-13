@@ -139,3 +139,42 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
             "This evaluator does not verify factual accuracy or detect hallucinations.",
         ],
     }
+
+
+
+def compare_answer_consistency(answer_a, answer_b, minimum_similarity=0.6):
+    """Compare two answer drafts lexically; this is not semantic fact checking.
+
+    Returns a stable 0-100 token-set similarity score and transparent diagnostics.
+    Empty outputs never pass. Similar wording does not prove that either answer is
+    correct, and different wording does not necessarily mean the answers conflict.
+    """
+    left_text = str(answer_a or "").strip()
+    right_text = str(answer_b or "").strip()
+    left_tokens = _tokens(left_text)
+    right_tokens = _tokens(right_text)
+
+    union = left_tokens | right_tokens
+    intersection = left_tokens & right_tokens
+    similarity = 100.0 * len(intersection) / len(union) if union else 0.0
+    length_ratio = (
+        min(len(left_tokens), len(right_tokens)) / max(len(left_tokens), len(right_tokens))
+        if union else 0.0
+    )
+    both_present = bool(left_text and right_text)
+
+    return {
+        "score": round(similarity, 1),
+        "passed": bool(both_present and similarity >= float(minimum_similarity) * 100),
+        "metrics": {
+            "shared_key_terms": len(intersection),
+            "unique_key_terms": len(union),
+            "token_set_similarity": round(similarity, 1),
+            "length_balance": round(length_ratio * 100, 1),
+        },
+        "limitations": [
+            "Lexical similarity is not semantic equivalence or contradiction detection.",
+            "Paraphrases can score low even when their meaning matches.",
+            "Similar answers can both be incorrect; factual accuracy is not verified.",
+        ],
+    }
