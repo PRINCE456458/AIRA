@@ -233,6 +233,13 @@
         p.cardStatus.textContent="";
         let payload;
         try { payload=readLocal(tool); } catch(error){p.cardStatus.textContent=error.message;return;}
+        if(tool==="code-lab" && Array.isArray(payload)) {
+          payload=payload.map(project=>{
+            if(!project || typeof project!=="object" || project.language) return project;
+            const legacyCode=project.files && Object.prototype.hasOwnProperty.call(project.files,"code");
+            return Object.assign({},project,{language:legacyCode?"python":"web"});
+          });
+        }
         const local=localSummary(tool,payload);
         if(!local.ok||local.empty){p.cardStatus.textContent=local.detail;return;}
         const existing=cloudItems[tool];
