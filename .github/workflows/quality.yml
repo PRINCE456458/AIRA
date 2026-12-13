@@ -29,6 +29,12 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q app.py features.py auth_google.py site_workspace.py site_publisher.py dbx.py diag.py team_workspace.py
+      - name: Smoke test Flask application startup
+        run: python -c "import app; assert app.app is not None; print('AIRA Flask app startup OK')"
+      - name: Check undefined Python names with Ruff
+        run: |
+          python -m pip install ruff
+          python -m ruff check --select F821 .
       - name: Run offline AI reliability tests
         run: python -m unittest discover -s tests -v
       - name: Generate offline AI quality report

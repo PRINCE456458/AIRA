@@ -35,6 +35,32 @@ class FeatureHelpersTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "real PDF"):
             features.extract_text("notes.pdf", b"not a pdf")
 
+    def test_ddgs_dependency_is_installed_and_web_search_uses_supported_api(self):
+        from ddgs import DDGS
+
+        self.assertTrue(callable(DDGS))
+        fake_results = [
+            {
+                "title": "  AIRA Search Result  ",
+                "href": "https://example.test/search-result",
+                "body": "  A normalized search snippet.  ",
+                "date": "2026-12-01",
+            },
+            {"title": "Ignore unsafe URL", "href": "javascript:alert(1)", "body": "not a URL"},
+        ]
+        with patch("ddgs.DDGS") as ddgs:
+            ddgs.return_value.text.return_value = fake_results
+            results = aira.web_search("sample query", max_results=99)
+
+        ddgs.assert_called_once_with(timeout=8)
+        ddgs.return_value.text.assert_called_once_with("sample query", max_results=10)
+        self.assertEqual(results, [{
+            "title": "AIRA Search Result",
+            "url": "https://example.test/search-result",
+            "body": "A normalized search snippet.",
+            "date": "2026-12-01",
+        }])
+
     def test_research_url_canonicalization_removes_tracking(self):
         canonical = features._canonical_source_url(
             "HTTPS://Example.COM/story/?utm_source=newsletter&gclid=abc&topic=ai#section"
@@ -78,6 +104,27 @@ class FeatureHelpersTests(unittest.TestCase):
         self.assertIn("Test title", xml)
         self.assertIn("Heading", xml)
         self.assertIn("Item", xml)
+
+    def test_docx_rejects_main_document_xml_over_decompression_limit(self):
+        expanded_xml = (
+            b"<?xml version='1.0' encoding='UTF-8'?>"
+            b"<w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'>"
+            b"<w:body><w:p><w:r><w:t>"
+            + (b"A" * (features.DOCX_XML_MAX_BYTES + 1))
+            + b"</w:t></w:r></w:p></w:body></w:document>"
+        )
+        bomb = io.BytesIO()
+        with zipfile.ZipFile(bomb, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("word/document.xml", expanded_xml)
+
+        with zipfile.ZipFile(io.BytesIO(bomb.getvalue())) as archive:
+            self.assertGreater(
+                archive.getinfo("word/document.xml").file_size,
+                features.DOCX_XML_MAX_BYTES,
+            )
+
+        with self.assertRaisesRegex(ValueError, "too large to extract safely"):
+            features.extract_text("oversized.docx", bomb.getvalue())
 
     def test_generated_pdf_has_pdf_signature(self):
         raw = features.make_pdf("Test title", "A short document body.")

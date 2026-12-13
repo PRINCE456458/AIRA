@@ -2,3 +2,4 @@ flask
 requests
 gunicorn
 pypdf
+ddgs>=9.16.1,<10

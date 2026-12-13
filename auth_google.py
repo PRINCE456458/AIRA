@@ -245,17 +245,18 @@ def save_google_user(conn, claims):
         return row[0]
 
     old = conn.execute(
-        "SELECT id, google_sub, COALESCE(phone_verified, 0) FROM users WHERE email = ?",
+        """SELECT id, google_sub, COALESCE(phone_verified, 0),
+                  COALESCE(email_verified, 0), COALESCE(phone, '')
+             FROM users WHERE email = ?""",
         (email,),
     ).fetchone()
     if old and old[1]:
         raise AuthError("conflict")
-    if old and bool(old[2]):
+    if old and not bool(old[3]) and str(old[4] or "").strip():
         # Phone OTP proves control of the phone, not of the email typed at sign-up.
-        # Never bind a Google identity to that unverified email or the phone owner
-        # could retain access to the Google owner's account through OTP sign-in.
-        # Keep the phone account and its data intact, but release the unverified
-        # address so the verified Google identity receives its own account.
+        # Never bind a Google identity to an unverified email that has a phone
+        # attached. Keep that account and its OTP state intact, but release the
+        # unverified address so the verified Google identity gets a separate row.
         reserved_email = "phone-account-%s@accounts.aira.invalid" % int(old[0])
         conn.execute(
             "UPDATE users SET email = ?, email_verified = 0 WHERE id = ? AND google_sub IS NULL",
@@ -265,8 +266,25 @@ def save_google_user(conn, claims):
     if old:
         # A legacy email/password account can be linked after Google proves email ownership.
         # Clear the old password and revoke sessions so the prior credential cannot retain access.
-        conn.execute("UPDATE users SET google_sub = ?, name = ?, picture = ?, last_login = ?, email_verified = 1, pw = '' WHERE id = ?",
-                     (sub, name, picture, stamp, old[0]))
+        if not bool(old[3]):
+            # Email was never verified on this legacy account. Google now proves
+            # ownership of the address, so remove any stale phone login binding
+            # and revoke existing sessions before completing the identity link.
+            conn.execute(
+                """UPDATE users
+                   SET google_sub = ?, name = ?, picture = ?, last_login = ?,
+                       email_verified = 1, pw = '', phone = NULL, phone_verified = 0
+                   WHERE id = ?""",
+                (sub, name, picture, stamp, old[0]),
+            )
+        else:
+            conn.execute(
+                """UPDATE users
+                   SET google_sub = ?, name = ?, picture = ?, last_login = ?,
+                       email_verified = 1, pw = ''
+                   WHERE id = ?""",
+                (sub, name, picture, stamp, old[0]),
+            )
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (old[0],))
         return old[0]
     cursor = conn.execute(

@@ -35,7 +35,7 @@ import requests
 import dbx
 
 dbx.LOG = diag.log   # database retries are written to the log
-from flask import Flask, Response, g, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -3180,6 +3180,10 @@ def run_status(test_ai):
 
 @app.get("/status")
 def status_page():
+    refusal = admin_gate(False)
+    if refusal:
+        return refusal
+
     test = request.args.get("test") == "1"
     rows = run_status(test)
     body = ["<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>",
