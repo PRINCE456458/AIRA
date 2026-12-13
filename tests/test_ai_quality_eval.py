@@ -111,6 +111,24 @@ class AnswerQualityEvaluatorTests(unittest.TestCase):
         self.assertEqual(result["score"], 100.0)
         self.assertTrue(result["passed"])
 
+    def test_unicode_consistency_preserves_hindi_vowel_marks(self):
+        result = compare_answer_consistency("किताब", "कुताब")
+        self.assertEqual(result["score"], 0.0)
+        self.assertFalse(result["passed"])
+
+    def test_unicode_normalization_matches_decomposed_accents(self):
+        result = compare_answer_consistency("café", "cafe\\u0301")
+        self.assertEqual(result["score"], 100.0)
+        self.assertTrue(result["passed"])
+
+    def test_required_point_matching_preserves_indic_script_marks(self):
+        result = evaluate_answer(
+            "किताब का अर्थ बताइए",
+            "किताब पढ़ने की एक पुस्तक है।",
+            required_points=("किताब",),
+        )
+        self.assertEqual(result["checks"]["required_points_covered"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
