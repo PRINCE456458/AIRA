@@ -1657,7 +1657,7 @@ def chat():
                 refund_once()
                 yield "\u26a0 " + str(error)
             else:
-                yield "\n\n\u26a0 The answer was interrupted: " + str(error)
+                yield "\n\n\u26a0 The answer was cut off: " + str(error)
         except Exception as error:
             ref = secrets.token_hex(4)
             diag.log("error", "ai_response_stream_failed", ref=ref,
