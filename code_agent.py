@@ -237,7 +237,7 @@ def register(A):
         if bad:
             return bad
         row = _connection(user[0])
-        return jsonify(
+        response = jsonify(
             configured=configured(),
             connected=bool(row),
             account=(row[1] if row else ""),
@@ -246,6 +246,8 @@ def register(A):
             setupUrl="https://github.com/apps/%s" % _env("GITHUB_APP_SLUG") if configured() else "",
             runnerReady=False,
         )
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/api/code-agent/github/connect")
     def code_agent_connect():
@@ -299,6 +301,8 @@ def register(A):
         user, bad = A.login_needed()
         if bad:
             return bad
+        if A.too_many("codeagent-repositories:" + str(user[0]), 20, 60):
+            return jsonify(error="Too many repository refreshes. Please wait a moment."), 429
         row = _connection(user[0])
         if not row:
             return jsonify(error="Connect a GitHub App installation first."), 409
@@ -306,7 +310,9 @@ def register(A):
             repositories = _list_repositories(row[0])
         except GitHubError as error:
             return _api_error(error)
-        return jsonify(account=row[1], repositories=repositories)
+        response = jsonify(account=row[1], repositories=repositories)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.post("/api/code-agent/github/disconnect")
     def code_agent_disconnect():
