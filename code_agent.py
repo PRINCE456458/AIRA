@@ -46,7 +46,7 @@ def _env(name):
 
 
 def _private_key_text():
-    return _env("GITHUB_APP_PRIVATE_KEY").replace("\\\\n", "\\n")
+    return _env("GITHUB_APP_PRIVATE_KEY").replace("\\n", "\n")
 
 
 def configured():
@@ -171,6 +171,8 @@ def _installation_details(installation_id):
 
 
 def _list_repositories(installation_id):
+    installation = _github("GET", "https://api.github.com/app/installations/%s" % installation_id, _app_jwt())
+    app_permissions = installation.get("permissions") if isinstance(installation, dict) and isinstance(installation.get("permissions"), dict) else {}
     token = _installation_token(installation_id)
     repos = []
     for page in range(1, 4):  # Cap the response at 300 repositories per request.
@@ -185,7 +187,7 @@ def _list_repositories(installation_id):
         for repo in items:
             if not isinstance(repo, dict) or not isinstance(repo.get("full_name"), str):
                 continue
-            permissions = repo.get("permissions") if isinstance(repo.get("permissions"), dict) else {}
+            permissions = app_permissions
             repos.append({
                 "full_name": repo["full_name"],
                 "name": str(repo.get("name") or repo["full_name"].split("/")[-1])[:100],
