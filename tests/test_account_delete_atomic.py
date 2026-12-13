@@ -43,8 +43,8 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
     def test_failed_delete_rolls_back_feedback_and_prior_table_deletes(self):
         conn = self.make_database(block_project_delete=True)
         try:
-            with self.assertRaises(sqlite3.IntegrityError):
-                self.invoke(conn)
+            response = self.invoke(conn)
+            self.assertEqual(response.status_code, 500)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM users WHERE id=7").fetchone()[0], 1)
             self.assertEqual(conn.execute("SELECT user_id, email FROM feedback").fetchone(), (7, "user@example.test"))
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM chats WHERE user_id=7").fetchone()[0], 1)
