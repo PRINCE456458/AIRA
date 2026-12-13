@@ -89,7 +89,7 @@
 
       const toolbar=el("section","cal-toolbar");
       const left=el("div","cal-toolbar-left");
-      const todayBtn=K.button("Today","ghost cal-today",()=>{const now=new Date();cursor=new Date(now.getFullYear(),now.getMonth(),1,12);selected=dayKey(now);render();});
+      const todayBtn=K.button("Today","ghost cal-today",()=>{const now=new Date();cursor=new Date(now.getFullYear(),now.getMonth(),1,12);selected=dayKey(now);load();});
       const prevBtn=K.button("‹","ghost cal-arrow",()=>move(-1));
       const nextBtn=K.button("›","ghost cal-arrow",()=>move(1));
       const period=el("strong","cal-period","");
@@ -171,14 +171,14 @@
           selected=dayKey(addDays(parseDay(selected),direction*7));
           cursor=new Date(parseDay(selected).getFullYear(),parseDay(selected).getMonth(),1,12);
         }
-        render();
+        load();
       }
       function setMode(next){
         mode=next;
         monthBtn.classList.toggle("is-active",mode==="month");
         weekBtn.classList.toggle("is-active",mode==="week");
         if(mode==="week")cursor=new Date(parseDay(selected).getFullYear(),parseDay(selected).getMonth(),1,12);
-        render();
+        load();
       }
       function visibleRange(){
         if(mode==="week"){
@@ -380,7 +380,6 @@
         });
         tasks.filter(task=>task.due&&task.due.slice(0,10)>=from&&task.due.slice(0,10)<=to).forEach(task=>{
           const timed=task.kind==="reminder"&&task.due.includes("T");
-          const end=timed?localDateTime(new Date(parseDay(task.due).getFullYear(),parseDay(task.due).getMonth(),parseDay(task.due).getDate(),Number(task.due.slice(11,13)),Number(task.due.slice(14,16))+30),new Date(task.due).getHours(),new Date(task.due).getMinutes()):"";
           const start=task.due;
           const finalEnd=timed?(()=>{const d=new Date(start);d.setMinutes(d.getMinutes()+30);return localDateTime(d,d.getHours(),d.getMinutes());})():start;
           icsEvent(lines,{id:task.id,title:task.title,start, end:timed?finalEnd:start,allDay:!timed,description:task.tag?"Study plan: "+task.tag:"",category:task.kind.toUpperCase(),status:task.done?"CONFIRMED":"TENTATIVE",type:task.kind.toUpperCase()});
