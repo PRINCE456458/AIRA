@@ -1414,7 +1414,7 @@ def delete_account():
         conn.execute("DELETE FROM chats WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM projects WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM workspace_sync WHERE user_id = ?", (user[0],))
-        for table in ("items", "docs", "tasks", "calendar_events", "expenses", "memories", "settings"):
+        for table in ("items", "docs", "tasks", "calendar_events", "opportunities", "expenses", "memories", "settings"):
             conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user[0],))
         conn.execute("DELETE FROM users WHERE id = ?", (user[0],))
@@ -2212,7 +2212,7 @@ TOOL_ROUTES = {
     "tasks": "tasks", "reminders": "reminders", "expenses": "expenses",
     "library": "library", "memory": "memory", "toolbox": "toolbox",
     "vision": "vision", "hologram": "hologram", "guardian": "guardian",
-    "settings": "settings", "backup": "backup", "cloudsync": "cloudsync", "calendar": "calendar", "pro": "pro", "help": "help"
+    "settings": "settings", "backup": "backup", "cloudsync": "cloudsync", "calendar": "calendar", "opportunities": "opportunities", "pro": "pro", "help": "help"
 }
 
 
