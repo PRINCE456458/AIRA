@@ -5,6 +5,7 @@ factual correctness, truthfulness, or live-model intelligence.
 """
 import json
 import re
+import unicodedata
 
 _WORD_RE = re.compile(r"[^\W_]+(?:_[^\W_]+)*", re.UNICODE | re.IGNORECASE)
 _SENTENCE_RE = re.compile(r"[^.!?]+[.!?]?")
@@ -15,12 +16,44 @@ _STOP_WORDS = {
 }
 
 
+def _unicode_words(value):
+    """Split text while retaining Unicode letters, numbers and combining marks.
+
+    NFKC normalisation makes canonically equivalent spellings compare alike.
+    Combining marks remain attached to their base character, which is important
+    for Indic scripts and decomposed accented text.
+    """
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    words = []
+    current = []
+
+    for index, char in enumerate(text):
+        category = unicodedata.category(char)
+        if category[0] in ("L", "N") or (category[0] == "M" and current):
+            current.append(char)
+        elif (
+            char == "_"
+            and current
+            and index + 1 < len(text)
+            and unicodedata.category(text[index + 1])[0] in ("L", "N")
+        ):
+            current.append(char)
+        else:
+            if current:
+                words.append("".join(current))
+                current = []
+
+    if current:
+        words.append("".join(current))
+    return words
+
+
 def _normalise(value):
-    return " ".join(_WORD_RE.findall(str(value or "").lower()))
+    return " ".join(_unicode_words(value))
 
 
 def _tokens(value):
-    return {word for word in _WORD_RE.findall(str(value or "").lower())
+    return {word for word in _unicode_words(value)
             if word not in _STOP_WORDS and len(word) > 1}
 
 
