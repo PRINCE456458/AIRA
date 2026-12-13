@@ -35,11 +35,12 @@ class AIQualityGateTests(unittest.TestCase):
         self.consistency = [
             {"score": 71.4, "passed": True},
             {"score": 0.0, "passed": False},
+            {"score": 0.0, "passed": False},
         ]
 
     def test_all_expected_quality_gates_pass(self):
         gates = evaluate_quality_gates(self.results, self.consistency)
-        self.assertEqual(len(gates), 7)
+        self.assertEqual(len(gates), 8)
         self.assertTrue(all(gate["passed"] for gate in gates))
 
     def test_clear_answer_below_minimum_score_fails_gate(self):
@@ -60,6 +61,13 @@ class AIQualityGateTests(unittest.TestCase):
         self.results[4]["score"] = 0.1
         gates = evaluate_quality_gates(self.results, self.consistency)
         self.assertFalse(gates[4]["passed"])
+
+
+    def test_unicode_mark_distinction_is_a_required_quality_gate(self):
+        self.consistency[2]["score"] = 100.0
+        self.consistency[2]["passed"] = True
+        gates = evaluate_quality_gates(self.results, self.consistency)
+        self.assertFalse(gates[7]["passed"])
 
     def test_consistency_thresholds_detect_both_directions_of_drift(self):
         self.consistency[0]["score"] = 64.9
