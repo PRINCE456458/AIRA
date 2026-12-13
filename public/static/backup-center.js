@@ -342,6 +342,7 @@
 
       fileInput.addEventListener("change", async () => {
         selectedBackup = null; unlocked = null; restoreButton.disabled=true; restoreButton.textContent="Unlock backup first";
+        restorePassword.disabled = false; restorePassword.value = "";
         restoreStatus.textContent = "";
         preview.replaceChildren(el("b","","Checking backup file…"));
         try {
