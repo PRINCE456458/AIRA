@@ -2082,7 +2082,11 @@ def send_login_notice(email):
     """Send a best-effort login alert. Authentication must never fail if email is unavailable."""
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
     sender = os.environ.get("AIRA_EMAIL_FROM", "").strip()
-    if not api_key or not sender or not email or not EMAIL_RE.match(email):
+    if (
+        not api_key or not sender or not email
+        or str(email).strip().lower().endswith(".invalid")
+        or not EMAIL_RE.match(email)
+    ):
         return False
     payload = {
         "from": sender,
