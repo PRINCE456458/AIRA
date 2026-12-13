@@ -6,7 +6,8 @@
     ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"]]],
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["planner", "Study Planner", "i-book"]]],
     ["Organise", [["tasks", "Tasks", "i-check"], ["reminders", "Reminders", "i-bell"], ["expenses", "Expenses", "i-wallet"], ["library", "Library", "i-folder"], ["memory", "Aira Memory", "i-brain"]]],
-   ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
+   ["Develop", [["codeagent", "Code Agent", "i-doc"]]],
+    ["More", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["guardian", "AIRA Guardian", "i-cog"], ["settings", "Settings", "i-cog"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
   ];
   const VIEWS = {};
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
@@ -23,6 +24,7 @@
     expenses: "Track spending by category and month.",
     library: "Everything you saved, in one place.",
     memory: "Tell Aira things to remember about you.",
+    codeagent: "Connect GitHub repositories for AIRA cloud coding tasks.",
     toolbox: "Word counter, CGPA calculator, timer and more.",
     hologram: "Open AIRA as an interactive fullscreen 3D human hologram.",
     guardian: "Review browser security and privacy signals.",

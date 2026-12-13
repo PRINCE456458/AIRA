@@ -10,6 +10,7 @@ import getpass
 import hashlib
 import hmac
 import auth_google
+import code_agent
 import diag
 import features
 import json
@@ -217,7 +218,7 @@ CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
 def schema_version():
     """Changes by itself whenever a table, index or column is added above or in features.SCHEMA."""
-    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA], sort_keys=True)
+    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, code_agent.SCHEMA], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
@@ -249,6 +250,7 @@ def migrate(conn):
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_user ON feedback (user_id)")
     batch(conn, [(sql, ()) for sql in features.SCHEMA])   # Phase 3 tables (library, documents, tasks, expenses, memory, settings)
+    batch(conn, [(sql, ()) for sql in code_agent.SCHEMA])  # Cloud Code Agent connection state
 
 
 def init_db():
@@ -1366,6 +1368,7 @@ def safety_headers(response):
 
 
 features.register(sys.modules[__name__])
+code_agent.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
 
 _ready = []
