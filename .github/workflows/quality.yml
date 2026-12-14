@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - aira/premium-dark-redesign
+      - aira/phase-2-task-7
+      - aira/mobile-experience-phase-1
   pull_request:
     branches:
       - aira/premium-dark-redesign
+      - aira/phase-2-task-7
+      - aira/mobile-experience-phase-1
 
 permissions:
   contents: read
@@ -51,3 +55,4 @@ jobs:
           while IFS= read -r -d '' file; do
             node --check "$file"
           done < <(find public/static -type f -name '*.js' -print0)
+          node --check public/service-worker.js

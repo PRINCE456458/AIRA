@@ -5,7 +5,7 @@ All provider, quota, identity and database-boundary calls are mocked. No live se
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import call, MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -28,7 +28,7 @@ class ChatRuntimeTests(unittest.TestCase):
             patch.object(aira, "reserve", return_value=(True, "", 39)),
             patch.object(aira, "refund"),
             patch.object(aira, "search_available", return_value=False),
-            patch.object(aira, "stream_ai", return_value=iter(["AIRA test response"])),
+            patch.object(aira, "stream_ai", side_effect=lambda *args, **kwargs: iter(["AIRA test response"])),
         ]
         self.mocks = [item.start() for item in self.patches]
         for item in self.patches:
@@ -51,6 +51,19 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(response.headers.get("X-Messages-Left"), "39")
         self.reserve.assert_called_once()
         self.stream_ai.assert_called_once()
+
+    def test_chat_falls_back_to_default_mode_for_non_string_mode(self):
+        for invalid_mode in ([], {}, 42):
+            with self.subTest(mode=invalid_mode):
+                response = self.client.post(
+                    "/api/chat",
+                    json=self.payload("Hello", mode=invalid_mode),
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("AIRA test response", response.get_data(as_text=True))
+
+        self.assertEqual(self.stream_ai.call_count, 3)
 
     def test_live_chat_keeps_base_budget_for_simple_request(self):
         with patch.object(aira.CFG, "max_tokens", 2048), patch.object(aira.CFG, "builder_tokens", 3500):
@@ -109,6 +122,33 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertIn("Research with search enabled:", system)
         self.assertIn("Evidence quality:", system)
 
+    def test_chat_rejects_invalid_json_without_calling_ai(self):
+        response = self.client.post(
+            "/api/chat",
+            data='{"messages": [',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.get_json())
+        self.reserve.assert_not_called()
+        self.stream_ai.assert_not_called()
+
+    def test_chat_rejects_non_object_json_without_calling_ai(self):
+        for payload in ("[]", '"hello"', "null", "42"):
+            with self.subTest(payload=payload):
+                response = self.client.post(
+                    "/api/chat",
+                    data=payload,
+                    content_type="application/json",
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.get_json())
+
+        self.reserve.assert_not_called()
+        self.stream_ai.assert_not_called()
+
     def test_chat_rejects_empty_or_malformed_message_list(self):
         response = self.client.post("/api/chat", json={"messages": []})
 
@@ -138,6 +178,27 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("simulated provider outage", response.get_data(as_text=True))
         self.refund.assert_called_once_with("visitor-test")
+
+    def test_failed_image_generation_refunds_message_and_image_quotas(self):
+        def fail_before_output(*args, **kwargs):
+            if False:
+                yield ""
+            raise aira.AIError("simulated vision provider outage")
+
+        self.stream_ai.side_effect = fail_before_output
+        image = "data:image/jpeg;base64,/9j/"
+        with patch.object(aira.CFG, "vision_model", "offline-vision-model"):
+            response = self.client.post(
+                "/api/chat",
+                json=self.payload("Describe this picture", image=image),
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("simulated vision provider outage", response.get_data(as_text=True))
+        self.assertEqual(
+            self.refund.call_args_list,
+            [call("visitor-test"), call("visitor-test|img", count_global=False)],
+        )
 
     def test_partial_stream_is_marked_incomplete_and_not_refunded(self):
         def fail_after_partial_output(*args, **kwargs):
@@ -173,6 +234,18 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("AIRA test response", response.get_data(as_text=True))
         self.assertNotIn("\nSources:", response.get_data(as_text=True))
+
+    def test_chat_rejects_payload_over_configured_request_limit(self):
+        response = self.client.post(
+            "/api/chat",
+            data=b"x" * (aira.app.config["MAX_CONTENT_LENGTH"] + 1),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("error", response.get_json())
+        self.reserve.assert_not_called()
+        self.stream_ai.assert_not_called()
 
 
 if __name__ == "__main__":

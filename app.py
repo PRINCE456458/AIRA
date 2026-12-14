@@ -1655,7 +1655,7 @@ def chat():
         return jsonify(error="Aira has no configured AI provider. The owner must configure at least one provider in the server environment."), 503
     data = request.get_json(silent=True)
     requested_mode = data.get("mode") if isinstance(data, dict) else "aira"
-    mode_id = requested_mode if requested_mode in MODES else "aira"
+    mode_id = requested_mode if isinstance(requested_mode, str) and requested_mode in MODES else "aira"
     image, problem = clean_image(data.get("image") if isinstance(data, dict) else None)
     if not problem and image and not CFG.vision_model:
         problem = "Looking at pictures is not turned on yet."

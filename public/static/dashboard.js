@@ -78,13 +78,36 @@
 
   // ---------- sidebar ----------
   const shell = $("#shell"), sideScrim = $("#sideScrim");
+  const sideBtn = $("#sideBtn"), sidebar = $("#sidebar");
   const isMobile = () => window.matchMedia("(max-width: 899px)").matches;
-  function openSide() { shell.classList.add("side-open"); sideScrim.hidden = false; }
-  function closeSide() { shell.classList.remove("side-open"); sideScrim.hidden = true; }
-  $("#sideBtn").addEventListener("click", () => (shell.classList.contains("side-open") ? closeSide() : openSide()));
-  sideScrim.addEventListener("click", closeSide);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSide(); });
-  window.addEventListener("resize", () => { if (!isMobile()) closeSide(); });
+  function syncSideAccessibility() {
+    const open = shell.classList.contains("side-open");
+    sideBtn.setAttribute("aria-expanded", String(open));
+    sideBtn.setAttribute("aria-controls", "sidebar");
+    const visuallyHidden = isMobile() && !open;
+    sidebar.setAttribute("aria-hidden", String(visuallyHidden));
+    sidebar.inert = visuallyHidden;
+  }
+  function openSide() {
+    shell.classList.add("side-open");
+    sideScrim.hidden = false;
+    syncSideAccessibility();
+  }
+  function closeSide(restoreFocus = false) {
+    const wasOpen = shell.classList.contains("side-open");
+    shell.classList.remove("side-open");
+    sideScrim.hidden = true;
+    syncSideAccessibility();
+    if (restoreFocus && wasOpen && isMobile()) sideBtn.focus({ preventScroll: true });
+  }
+  sideBtn.addEventListener("click", () => (shell.classList.contains("side-open") ? closeSide() : openSide()));
+  sideScrim.addEventListener("click", () => closeSide(true));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSide(true); });
+  window.addEventListener("resize", () => {
+    if (!isMobile()) closeSide();
+    else syncSideAccessibility();
+  });
+  syncSideAccessibility();
   try { if (localStorage.getItem(COLLAPSE_KEY) === "1") shell.classList.add("collapsed"); } catch (e) { /* ignore */ }
   $("#collapseBtn").addEventListener("click", () => {
     shell.classList.toggle("collapsed");
