@@ -109,6 +109,33 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertIn("Research with search enabled:", system)
         self.assertIn("Evidence quality:", system)
 
+    def test_chat_rejects_invalid_json_without_calling_ai(self):
+        response = self.client.post(
+            "/api/chat",
+            data='{"messages": [',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.get_json())
+        self.reserve.assert_not_called()
+        self.stream_ai.assert_not_called()
+
+    def test_chat_rejects_non_object_json_without_calling_ai(self):
+        for payload in ("[]", '"hello"', "null", "42"):
+            with self.subTest(payload=payload):
+                response = self.client.post(
+                    "/api/chat",
+                    data=payload,
+                    content_type="application/json",
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.get_json())
+
+        self.reserve.assert_not_called()
+        self.stream_ai.assert_not_called()
+
     def test_chat_rejects_empty_or_malformed_message_list(self):
         response = self.client.post("/api/chat", json={"messages": []})
 
