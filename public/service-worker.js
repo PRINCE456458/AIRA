@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v8";
+const CACHE = "aira-shell-v9";
 const CORE_URLS = [
   "/chat",
   "/static/backup-center.css?v=aira-backup-center-20261213",
@@ -26,6 +26,8 @@ const CORE_URLS = [
   "/static/code-lab.css?v=aira-code-lab-multiruntime-20261213",
   "/static/data-studio.css?v=aira-data-studio-20261213",
   "/static/chat-first.css?v=aira-layout-recovery-20261210-1",
+  "/static/mobile-experience.css?v=aira-mobile-experience-20261214-1",
+  "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
   "/static/route-entry.js?v=aira-cloud-sync-route-20261213",
   "/static/app.js?v=aira-workspace-20261209-1",
   "/static/chat-avatar.js?v=20261205-1",
@@ -48,7 +50,7 @@ const CORE_URLS = [
   "/static/autoheal.js?v=20261205-autoheal-1",
   "/static/hologram.js?v=aira-voice-control-20261207",
   "/static/guardian.js",
-  "/static/dashboard.js?v=aira-full-tools-restore-20261210",
+  "/static/dashboard.js?v=aira-mobile-sidebar-accessibility-20261214-1",
   "/static/workflow-engine.css?v=aira-autopilot-expansion-20261208",
   "/static/workflow-engine.js?v=aira-autopilot-expansion-20261208",
   "/static/command-center.js?v=aira-team-knowledge-20261208",
