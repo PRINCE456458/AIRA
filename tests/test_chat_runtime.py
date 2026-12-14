@@ -214,6 +214,18 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertIn("AIRA test response", response.get_data(as_text=True))
         self.assertNotIn("\nSources:", response.get_data(as_text=True))
 
+    def test_chat_rejects_payload_over_configured_request_limit(self):
+        response = self.client.post(
+            "/api/chat",
+            data=b"x" * (aira.app.config["MAX_CONTENT_LENGTH"] + 1),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("error", response.get_json())
+        self.reserve.assert_not_called()
+        self.stream_ai.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
