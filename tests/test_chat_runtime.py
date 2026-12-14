@@ -5,7 +5,7 @@ All provider, quota, identity and database-boundary calls are mocked. No live se
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import call, MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -178,6 +178,27 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("simulated provider outage", response.get_data(as_text=True))
         self.refund.assert_called_once_with("visitor-test")
+
+    def test_failed_image_generation_refunds_message_and_image_quotas(self):
+        def fail_before_output(*args, **kwargs):
+            if False:
+                yield ""
+            raise aira.AIError("simulated vision provider outage")
+
+        self.stream_ai.side_effect = fail_before_output
+        image = "data:image/jpeg;base64,/9j/"
+        with patch.object(aira.CFG, "vision_model", "offline-vision-model"):
+            response = self.client.post(
+                "/api/chat",
+                json=self.payload("Describe this picture", image=image),
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("simulated vision provider outage", response.get_data(as_text=True))
+        self.assertEqual(
+            self.refund.call_args_list,
+            [call("visitor-test"), call("visitor-test|img", count_global=False)],
+        )
 
     def test_partial_stream_is_marked_incomplete_and_not_refunded(self):
         def fail_after_partial_output(*args, **kwargs):
