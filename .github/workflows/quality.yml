@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - aira/premium-dark-redesign
+      - aira/phase-2-task-7
+      - aira/mobile-experience-phase-1
   pull_request:
     branches:
       - aira/premium-dark-redesign
+      - aira/phase-2-task-7
+      - aira/mobile-experience-phase-1
 
 permissions:
   contents: read
