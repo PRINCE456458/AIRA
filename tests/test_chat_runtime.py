@@ -28,7 +28,7 @@ class ChatRuntimeTests(unittest.TestCase):
             patch.object(aira, "reserve", return_value=(True, "", 39)),
             patch.object(aira, "refund"),
             patch.object(aira, "search_available", return_value=False),
-            patch.object(aira, "stream_ai", return_value=iter(["AIRA test response"])),
+            patch.object(aira, "stream_ai", side_effect=lambda *args, **kwargs: iter(["AIRA test response"])),
         ]
         self.mocks = [item.start() for item in self.patches]
         for item in self.patches:
