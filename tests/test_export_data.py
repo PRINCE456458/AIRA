@@ -64,7 +64,7 @@ class ExportDataTests(unittest.TestCase):
         self.assertEqual({t["id"] for t in data["team_tasks"]}, {"t1", "t2"})
 
     def test_export_requires_login(self):
-        with patch.object(features, "_user", return_value=(None, (jsonify_error := (aira.jsonify({"error": "login"}), 401)))):
+        with patch.object(features, "_user", return_value=(None, ("login required", 401))):
             response = self.client.get("/api/export")
         self.assertEqual(response.status_code, 401)
 
