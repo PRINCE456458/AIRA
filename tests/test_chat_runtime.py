@@ -28,7 +28,7 @@ class ChatRuntimeTests(unittest.TestCase):
             patch.object(aira, "reserve", return_value=(True, "", 39)),
             patch.object(aira, "refund"),
             patch.object(aira, "search_available", return_value=False),
-            patch.object(aira, "stream_ai", return_value=iter(["AIRA test response"])),
+            patch.object(aira, "stream_ai", side_effect=lambda *args, **kwargs: iter(["AIRA test response"])),
         ]
         self.mocks = [item.start() for item in self.patches]
         for item in self.patches:
@@ -51,6 +51,19 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(response.headers.get("X-Messages-Left"), "39")
         self.reserve.assert_called_once()
         self.stream_ai.assert_called_once()
+
+    def test_chat_falls_back_to_default_mode_for_non_string_mode(self):
+        for invalid_mode in ([], {}, 42):
+            with self.subTest(mode=invalid_mode):
+                response = self.client.post(
+                    "/api/chat",
+                    json=self.payload("Hello", mode=invalid_mode),
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("AIRA test response", response.get_data(as_text=True))
+
+        self.assertEqual(self.stream_ai.call_count, 3)
 
     def test_live_chat_keeps_base_budget_for_simple_request(self):
         with patch.object(aira.CFG, "max_tokens", 2048), patch.object(aira.CFG, "builder_tokens", 3500):
