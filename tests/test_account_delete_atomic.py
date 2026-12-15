@@ -1,4 +1,4 @@
-"""Account deletion must roll back all user-data changes if any delete fails."""
+"""Account deletion cleans team references and every user_id-owned table atomically."""
 import sqlite3
 import sys
 import unittest
@@ -14,14 +14,20 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
         conn = sqlite3.connect(":memory:")
         conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, pw TEXT)")
         conn.execute("CREATE TABLE feedback (user_id INTEGER, google_sub TEXT, email TEXT, name TEXT, whatsapp TEXT, consent INTEGER)")
+        conn.execute("CREATE TABLE projects (id TEXT PRIMARY KEY, user_id INTEGER)")
         tables = [
-            "chats", "projects", "workspace_sync", "items", "docs", "tasks",
-            "calendar_events", "opportunities", "expenses", "memories", "settings", "sessions",
-            "workflows", "site_workspaces",
+            "chats", "workspace_sync", "items", "docs", "tasks",
+            "calendar_events", "opportunities", "expenses", "memories",
+            "settings", "sessions", "workflows", "site_workspaces",
+            "message_feedback", "future_user_data",
         ]
         for table in tables:
             conn.execute(f"CREATE TABLE {table} (user_id INTEGER)")
             conn.execute(f"INSERT INTO {table} VALUES (7)")
+        conn.execute("INSERT INTO projects VALUES ('owned-project', 7)")
+        conn.execute("CREATE TABLE team_members (project_id TEXT, user_id INTEGER, role TEXT, added REAL)")
+        conn.execute("CREATE TABLE team_invites (token_hash TEXT, project_id TEXT, created_by INTEGER, created REAL, expires REAL, used_by INTEGER, used REAL)")
+        conn.execute("CREATE TABLE team_tasks (id INTEGER PRIMARY KEY, project_id TEXT, created_by INTEGER, assigned_to INTEGER, title TEXT, priority TEXT, status TEXT, due_date TEXT, created REAL, updated REAL)")
         conn.execute("INSERT INTO users VALUES (7, 'hashed-password')")
         conn.execute("INSERT INTO feedback VALUES (7, 'sub', 'user@example.test', 'User', '123', 1)")
         if block_project_delete:
@@ -52,16 +58,40 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
         finally:
             conn.close()
 
-    def test_successful_delete_removes_account_and_anonymizes_feedback(self):
+    def test_account_deletion_cleans_team_references_and_discovers_new_user_tables(self):
         conn = self.make_database()
         try:
+            conn.execute("INSERT INTO projects VALUES ('shared-project', 8)")
+            conn.executemany(
+                "INSERT INTO team_members VALUES (?, ?, 'editor', 1)",
+                [("owned-project", 8), ("shared-project", 7)],
+            )
+            conn.executemany(
+                "INSERT INTO team_tasks VALUES (?, ?, ?, ?, 'Task', 'Medium', 'Backlog', NULL, 1, 1)",
+                [
+                    (1, "owned-project", 8, 7),
+                    (2, "shared-project", 7, 7),
+                    (3, "shared-project", 8, 7),
+                ],
+            )
+            conn.executemany(
+                "INSERT INTO team_invites VALUES (?, ?, ?, 1, 9999999999, NULL, NULL)",
+                [("owned-invite", "owned-project", 8), ("created-invite", "shared-project", 7)],
+            )
+            conn.commit()
+
             response = self.invoke(conn)
+
             self.assertEqual(response.status_code, 200)
-            self.assertIsNone(conn.execute("SELECT id FROM users WHERE id=7").fetchone())
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM users WHERE id=7").fetchone()[0], 0)
             self.assertEqual(conn.execute("SELECT user_id, email, consent FROM feedback").fetchone(), (None, None, 0))
-            for table in ("chats", "projects", "workspace_sync", "items", "docs", "tasks",
-                          "calendar_events", "opportunities", "expenses", "memories", "settings", "sessions"):
-                self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM message_feedback WHERE user_id=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM future_user_data WHERE user_id=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_members WHERE project_id='owned-project' OR user_id=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_tasks WHERE project_id='owned-project' OR assigned_to=7 OR created_by=7").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT created_by, assigned_to FROM team_tasks WHERE id=2").fetchone(), (8, None))
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM team_invites WHERE created_by=7 OR project_id='owned-project'").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM projects WHERE user_id=7").fetchone()[0], 0)
         finally:
             conn.close()
 
