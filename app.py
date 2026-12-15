@@ -2303,22 +2303,40 @@ def delete_account():
                 return jsonify(error="Type your email address exactly to confirm."), 400
         elif not row or not isinstance(password, str) or not check_password(password, row[0]):
             return jsonify(error="Wrong password."), 400
-        # Keep feedback text for the owner, but atomically remove identifying data and account records.
+        # Discover every user-owned table so newly added user_id tables cannot be
+        # silently omitted. Feedback is anonymized rather than deleted.
+        table_rows = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+        user_tables = []
+        for table_row in table_rows:
+            table_name = table_row[0]
+            if not isinstance(table_name, str) or not table_name:
+                continue
+            safe_table_name = table_name.replace('"', '""')
+            columns = conn.execute(f'PRAGMA table_info("{safe_table_name}")').fetchall()
+            if any(column[1] == "user_id" for column in columns):
+                user_tables.append(table_name)
+
         statements = [
             ("UPDATE feedback SET user_id = NULL, google_sub = NULL, email = NULL, name = NULL, whatsapp = NULL, consent = 0 WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM chats WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM projects WHERE user_id = ?", (user[0],)),
-            ("DELETE FROM workspace_sync WHERE user_id = ?", (user[0],)),
+            # Remove team data belonging to projects the user owns before deleting
+            # those projects. Memberships and invitations created by the user are
+            # removed even when the project belongs to someone else.
+            ("DELETE FROM team_tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)", (user[0],)),
+            ("UPDATE team_tasks SET assigned_to = NULL WHERE assigned_to = ?", (user[0],)),
+            ("UPDATE team_tasks SET created_by = (SELECT user_id FROM projects WHERE projects.id = team_tasks.project_id) WHERE created_by = ? AND EXISTS (SELECT 1 FROM projects WHERE projects.id = team_tasks.project_id AND projects.user_id != ?)", (user[0], user[0])),
+            ("DELETE FROM team_invites WHERE created_by = ?", (user[0],)),
+            ("DELETE FROM team_invites WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)", (user[0],)),
+            ("DELETE FROM team_members WHERE user_id = ?", (user[0],)),
+            ("DELETE FROM team_members WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)", (user[0],)),
         ]
         statements.extend(
-            (f"DELETE FROM {table} WHERE user_id = ?", (user[0],))
-            for table in (
-                "items", "docs", "tasks", "calendar_events", "opportunities",
-                "expenses", "memories", "settings", "workflows", "site_workspaces",
-            )
+            (f'DELETE FROM "{table}" WHERE user_id = ?', (user[0],))
+            for table in user_tables
+            if table != "feedback"
         )
         statements.extend([
-            ("DELETE FROM sessions WHERE user_id = ?", (user[0],)),
             ("DELETE FROM users WHERE id = ?", (user[0],)),
         ])
         batch(conn, statements)
