@@ -1913,7 +1913,7 @@ def register(A):
         if error:
             return error
         uid = user[0]
-        out = {"email": user[1], "exported": datetime.utcnow().isoformat() + "Z", "settings": _settings(uid)}
+        out = {"email": user[1], "exported": datetime.now(timezone.utc).isoformat(), "settings": _settings(uid)}
         queries = {
             "chats": ("SELECT id, title, mode, project_id, updated, messages FROM chats WHERE user_id = ?", ["id", "title", "mode", "project_id", "updated", "messages"]),
             "projects": ("SELECT id, name, instructions FROM projects WHERE user_id = ?", ["id", "name", "instructions"]),
@@ -1936,8 +1936,10 @@ def register(A):
                 {"id": row[0], "name": row[1], "role": row[2]}
                 for row in conn.execute(
                     "SELECT p.id, p.name, CASE WHEN p.user_id = ? THEN 'owner' ELSE 'editor' END "
-                    "FROM projects p LEFT JOIN team_members tm ON tm.project_id = p.id "
-                    "WHERE p.user_id = ? OR tm.user_id = ? ORDER BY p.updated DESC",
+                    "FROM projects p "
+                    "WHERE p.user_id = ? OR EXISTS ("
+                    "SELECT 1 FROM team_members tm WHERE tm.project_id = p.id AND tm.user_id = ?"
+                    ") ORDER BY p.updated DESC",
                     (uid, uid, uid),
                 ).fetchall()
             ]
@@ -1946,8 +1948,9 @@ def register(A):
                 for row in conn.execute(
                     "SELECT t.id, t.project_id, t.created_by, t.assigned_to, t.title, t.priority, t.status, t.due_date, t.created, t.updated "
                     "FROM team_tasks t JOIN projects p ON p.id = t.project_id "
-                    "LEFT JOIN team_members tm ON tm.project_id = p.id "
-                    "WHERE p.user_id = ? OR tm.user_id = ? ORDER BY t.updated DESC",
+                    "WHERE p.user_id = ? OR EXISTS ("
+                    "SELECT 1 FROM team_members tm WHERE tm.project_id = p.id AND tm.user_id = ?"
+                    ") ORDER BY t.updated DESC",
                     (uid, uid),
                 ).fetchall()
             ]

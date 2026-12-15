@@ -63,6 +63,31 @@ class ExportDataTests(unittest.TestCase):
         self.assertEqual({p["id"] for p in data["team_projects"]}, {"own", "shared"})
         self.assertEqual({t["id"] for t in data["team_tasks"]}, {"t1", "t2"})
 
+    def test_team_export_has_no_duplicate_rows_for_owner_or_members(self):
+        self.conn.executemany(
+            "INSERT INTO team_members VALUES ('own', ?)",
+            [(8,), (9,)],
+        )
+        self.conn.execute(
+            "INSERT INTO team_tasks VALUES ('t3', 'own', 7, 8, 'Shared task', 'normal', 'open', '', 1, 2)"
+        )
+
+        for user_id in (7, 8, 9):
+            with self.subTest(user_id=user_id):
+                with patch.object(
+                    features,
+                    "_user",
+                    return_value=((user_id, f"user{user_id}@example.test"), None),
+                ):
+                    response = self.client.get("/api/export")
+                self.assertEqual(response.status_code, 200)
+                data = json.loads(response.get_data(as_text=True))
+                own_projects = [p for p in data["team_projects"] if p["id"] == "own"]
+                own_tasks = [task for task in data["team_tasks"] if task["project_id"] == "own"]
+                self.assertEqual(len(own_projects), 1)
+                self.assertEqual(len(own_tasks), 1)
+                self.assertEqual(own_projects[0]["role"], "owner" if user_id == 7 else "editor")
+
     def test_export_requires_login(self):
         with patch.object(features, "_user", return_value=(None, ("login required", 401))):
             response = self.client.get("/api/export")
