@@ -64,15 +64,16 @@ class ExportDataTests(unittest.TestCase):
         self.assertEqual({t["id"] for t in data["team_tasks"]}, {"t1", "t2"})
 
     def test_team_export_has_no_duplicate_rows_for_owner_or_members(self):
+        self.conn.execute("INSERT INTO projects VALUES ('multi', 'Multi-member', '', 70, 30)")
         self.conn.executemany(
-            "INSERT INTO team_members VALUES ('own', ?)",
-            [(8,), (9,)],
+            "INSERT INTO team_members VALUES ('multi', ?)",
+            [(80,), (90,)],
         )
         self.conn.execute(
-            "INSERT INTO team_tasks VALUES ('t3', 'own', 7, 8, 'Shared task', 'normal', 'open', '', 1, 2)"
+            "INSERT INTO team_tasks VALUES ('tm1', 'multi', 70, 80, 'Shared task', 'normal', 'open', '', 1, 2)"
         )
 
-        for user_id in (7, 8, 9):
+        for user_id in (70, 80, 90):
             with self.subTest(user_id=user_id):
                 with patch.object(
                     features,
@@ -82,11 +83,11 @@ class ExportDataTests(unittest.TestCase):
                     response = self.client.get("/api/export")
                 self.assertEqual(response.status_code, 200)
                 data = json.loads(response.get_data(as_text=True))
-                own_projects = [p for p in data["team_projects"] if p["id"] == "own"]
-                own_tasks = [task for task in data["team_tasks"] if task["project_id"] == "own"]
+                own_projects = [p for p in data["team_projects"] if p["id"] == "multi"]
+                own_tasks = [task for task in data["team_tasks"] if task["project_id"] == "multi"]
                 self.assertEqual(len(own_projects), 1)
                 self.assertEqual(len(own_tasks), 1)
-                self.assertEqual(own_projects[0]["role"], "owner" if user_id == 7 else "editor")
+                self.assertEqual(own_projects[0]["role"], "owner" if user_id == 70 else "editor")
 
     def test_export_requires_login(self):
         with patch.object(features, "_user", return_value=(None, ("login required", 401))):
