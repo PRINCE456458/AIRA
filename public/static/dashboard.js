@@ -200,17 +200,18 @@
   }
   function renderUsage() {
     const text = $("#usageText"), note = $("#usageNote"), bar = $("#usageBar");
+    if (!text) return;
     if (!usage) {
       text.textContent = "Not available right now";
-      note.textContent = "Usage could not be loaded. Chat still works.";
-      bar.style.width = "0%";
+      if (note) note.textContent = "Usage could not be loaded. Chat still works.";
+      if (bar) bar.style.width = "0%";
       return;
     }
     text.textContent = usage.left + " of " + usage.limit + " messages left";
     const pct = Math.min(100, Math.round((usage.used / Math.max(usage.limit, 1)) * 100));
-    bar.style.width = pct + "%";
+    if (bar) bar.style.width = pct + "%";
     $("#usageBarWrap").setAttribute("aria-valuenow", String(pct));
-    note.textContent = usage.loggedIn ? "Logged-in accounts get a higher daily limit. It resets every day." : "Log in for a higher daily limit. It resets every day.";
+    if (note) note.textContent = usage.loggedIn ? "Logged-in accounts get a higher daily limit. It resets every day." : "Log in for a higher daily limit. It resets every day.";
   }
 
   function renderModes(s) {
@@ -233,7 +234,7 @@
   function renderRecent(s) {
     const list = $("#recentList"), empty = $("#recentEmpty"), login = $("#homeLogin");
     list.replaceChildren();
-    login.hidden = !!s.user;
+    if (login) login.hidden = !!s.user;
     if (s.user) {
       if (!s.savedChats.length) { empty.textContent = "No saved chats yet. Start one and it will appear here."; return; }
       empty.textContent = "";
@@ -255,6 +256,7 @@
 
   function renderCaps(s) {
     const caps = $("#capList");
+    if (!caps) return;
     caps.replaceChildren();
     const rows = [
       ["AI chat with 5 modes", true],
@@ -282,15 +284,17 @@
 
   // ---------- Help ----------
   async function setupHelp() {
-    $("#helpFeedback").addEventListener("click", () => $("#openFeedback").click());
+    const helpFeedback = $("#helpFeedback");
+    if (helpFeedback) helpFeedback.addEventListener("click", () => $("#openFeedback").click());
     try {
       const cfg = await (await fetch("/api/config")).json();
-      if (cfg.whatsapp && /^https:\/\/wa\.me\//.test(cfg.whatsapp)) { const a = $("#helpWhatsapp"); a.href = cfg.whatsapp; a.hidden = false; }
-      if (cfg.instagram && /^https:\/\//.test(cfg.instagram)) { const a = $("#helpInsta"); a.href = cfg.instagram; a.hidden = false; }
+      if (cfg.whatsapp && /^https:\/\/wa\.me\//.test(cfg.whatsapp)) { const a = $("#helpWhatsapp"); if (a) { a.href = cfg.whatsapp; a.hidden = false; } }
+      if (cfg.instagram && /^https:\/\//.test(cfg.instagram)) { const a = $("#helpInsta"); if (a) { a.href = cfg.instagram; a.hidden = false; } }
     } catch (e) { /* help still works without these */ }
   }
 
-  $("#homeLogin").addEventListener("click", () => $("#accountBtn").click());
+  const homeLogin = $("#homeLogin");
+  if (homeLogin) homeLogin.addEventListener("click", () => $("#accountBtn").click());
 
   function render() {
     const s = state();
@@ -303,6 +307,7 @@
   }
   function renderTools() {
     const box = $("#toolCards");
+    if (!box) return;
     if (box.dataset.done) return;
     box.dataset.done = "1";
     NAV.forEach(([, items]) => items.forEach(([id, name]) => {

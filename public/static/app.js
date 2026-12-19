@@ -58,6 +58,53 @@
     });
   }
 
+  // ---------- input auto-resize ----------
+  if (input) {
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 160) + "px";
+    });
+  }
+
+  // ---------- sidebar mobile handling ----------
+  const shell = $("#shell"), sideBtn = $("#sideBtn"), sideScrim = $("#sideScrim");
+  if (sideBtn) {
+    sideBtn.addEventListener("click", () => {
+      shell.classList.toggle("side-open");
+      if (sideScrim) sideScrim.hidden = !shell.classList.contains("side-open");
+    });
+  }
+  if (sideScrim) {
+    sideScrim.addEventListener("click", () => {
+      shell.classList.remove("side-open");
+      sideScrim.hidden = true;
+    });
+  }
+  const collapseBtn = $("#collapseBtn");
+  if (collapseBtn) {
+    collapseBtn.addEventListener("click", () => {
+      shell.classList.toggle("collapsed");
+      try {
+        const prefs = readPrefs();
+        prefs.collapsed = shell.classList.contains("collapsed");
+        writePrefs(prefs);
+      } catch (e) {}
+    });
+  }
+  {
+    const prefs = readPrefs();
+    if (shell && prefs.collapsed) shell.classList.add("collapsed");
+  }
+
+  // ---------- chat history menu ----------
+  const menuBtn = $("#menuBtn");
+  if (menuBtn) {
+    menuBtn.addEventListener("click", () => {
+      $("#drawer").hidden = false;
+      $("#scrim").hidden = false;
+    });
+  }
+
   // ---------- small helpers ----------
   async function api(path, method, body) {
     try {
@@ -460,7 +507,8 @@
   // ---------- photo attach ----------
   attachBtn.addEventListener("click", () => fileInput.click());
   function clearPhoto() { attached = null; thumbWrap.hidden = true; thumb.removeAttribute("src"); fileInput.value = ""; }
-  $("#thumbX").addEventListener("click", clearPhoto);
+  const thumbX = $("#delThumb");
+  if (thumbX) thumbX.addEventListener("click", clearPhoto);
   fileInput.addEventListener("change", () => {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
@@ -606,7 +654,6 @@
   let chatFilter = null;      // search results shown in the drawer (null = show all saved chats)
   function openDrawer() { drawer.hidden = false; scrim.hidden = false; }
   function closeDrawer() { drawer.hidden = true; scrim.hidden = true; }
-  $("#menuBtn").addEventListener("click", openDrawer);
   $("#drawerClose").addEventListener("click", closeDrawer);
   scrim.addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
@@ -674,7 +721,7 @@
   }
 
   // ---------- login / account ----------
-  const authDialog = $("#authDialog"), authStatus = $("#authStatus"), accountDialog = $("#accountDialog");
+  const authDialog = $("#authDialog"), authStatus = $("#authError"), accountDialog = $("#accountDialog");
   let signupMode = false;
   function setAuthMode(signup) {
     signupMode = signup;
@@ -721,11 +768,17 @@
       $("#accountEmail").textContent = user;
       const pic = $("#accountPic");
       if (me.picture && /^https:\/\//.test(me.picture)) { pic.src = me.picture; pic.hidden = false; } else { pic.removeAttribute("src"); pic.hidden = true; }
-      $("#adminLink").hidden = !me.admin;
+      const adminLink = $("#adminLink");
+      if (adminLink) adminLink.hidden = !me.admin;
       const usesPassword = me.hasPassword !== false;
-      $("#delLabel").textContent = usesPassword ? "To delete your account and all saved chats, type your password:" : "To delete your account and all saved data, type your email address:";
-      $("#delPass").type = usesPassword ? "password" : "email"; $("#delPass").autocomplete = usesPassword ? "current-password" : "off";
-      $("#accountStatus").textContent = ""; $("#delPass").value = ""; openDialog(accountDialog);
+      const delLabel = $("#delLabel");
+      if (delLabel) delLabel.textContent = usesPassword ? "To delete your account and all saved chats, type your password:" : "To delete your account and all saved data, type your email address:";
+      const delPass = $("#delPass");
+      if (delPass) { delPass.type = usesPassword ? "password" : "email"; delPass.autocomplete = usesPassword ? "current-password" : "off"; }
+      const accountStatus = $("#accountStatus");
+      if (accountStatus) accountStatus.textContent = "";
+      if (delPass) delPass.value = "";
+      openDialog(accountDialog);
     } else { setAuthMode(false); showAuthError(""); openDialog(authDialog); }
   });
   $("#authSwitch").addEventListener("click", () => setAuthMode(!signupMode));
@@ -749,42 +802,54 @@
     await api("/api/logout", "POST", {});
     accountDialog.close(); setUser(null); savedChats = []; drawList(); newChat();
   });
-  $("#deleteBtn").addEventListener("click", async () => {
-    const st = $("#accountStatus"); st.classList.remove("bad");
-    const byEmail = me.hasPassword === false;
-    if (!$("#delPass").value) { st.textContent = byEmail ? "Type your email address first." : "Type your password first."; st.classList.add("bad"); return; }
-    if (!confirm("Delete your account and all saved chats? This cannot be undone.")) return;
-    const r = await api("/api/delete-account", "POST", byEmail ? { confirm: $("#delPass").value } : { password: $("#delPass").value });
-    if (!r.ok) { st.textContent = r.data.error || "Could not delete."; st.classList.add("bad"); return; }
-    accountDialog.close(); setUser(null); savedChats = []; drawList(); newChat();
-  });
+  const deleteBtn = $("#deleteBtn");
+  if (deleteBtn) {
+    deleteBtn.addEventListener("click", async () => {
+      const st = $("#accountStatus"); st.classList.remove("bad");
+      const byEmail = me.hasPassword === false;
+      const delPass = $("#delPass");
+      if (!delPass || !delPass.value) { st.textContent = byEmail ? "Type your email address first." : "Type your password first."; st.classList.add("bad"); return; }
+      if (!confirm("Delete your account and all saved chats? This cannot be undone.")) return;
+      const r = await api("/api/delete-account", "POST", byEmail ? { confirm: delPass.value } : { password: delPass.value });
+      if (!r.ok) { st.textContent = r.data.error || "Could not delete."; st.classList.add("bad"); return; }
+      accountDialog.close(); setUser(null); savedChats = []; drawList(); newChat();
+    });
+  }
 
   // ---------- feedback ----------
-  const dialog = $("#feedbackDialog"), fbStatus = $("#fbStatus"), fbSend = $("#fbSend");
+  const dialog = $("#feedbackDialog"), fbSend = $("#fbSend");
+  const fbStatus = $("#fbStatus");
   let rating = 0;
   const starButtons = Array.from(document.querySelectorAll("#stars button"));
   function paintStars() {
     starButtons.forEach((b) => { const on = Number(b.dataset.v) <= rating; b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; });
   }
   starButtons.forEach((b) => b.addEventListener("click", () => { rating = rating === Number(b.dataset.v) ? 0 : Number(b.dataset.v); paintStars(); }));
-  function say(text, bad) { fbStatus.textContent = text; fbStatus.classList.toggle("bad", !!bad); }
+  function say(text, bad) { if (fbStatus) { fbStatus.textContent = text; fbStatus.classList.toggle("bad", !!bad); } }
   function prepareFeedback() {
     say("");
-    $("#fbWho").hidden = !user; $("#fbWaBlock").hidden = !user; $("#fbGuest").hidden = !!user;
-    if (user) $("#fbWho").textContent = "You are sending this as " + (me.name || user.split("@")[0]) + " (" + user + "). The owner will see your name and email.";
+    const fbWho = $("#fbWho");
+    if (fbWho) { fbWho.hidden = !user; if (user) fbWho.textContent = "You are sending this as " + (me.name || user.split("@")[0]) + " (" + user + "). The owner will see your name and email."; }
+    const fbWaBlock = $("#fbWaBlock");
+    if (fbWaBlock) fbWaBlock.hidden = !user;
+    const fbGuest = $("#fbGuest");
+    if (fbGuest) fbGuest.hidden = !!user;
   }
   $("#openFeedback").addEventListener("click", () => { prepareFeedback(); openDialog(dialog); });
   $("#fbCancel").addEventListener("click", () => dialog.close());
   $("#feedbackForm").addEventListener("submit", async (e) => {
-    e.preventDefault(); fbSend.disabled = true; say("Sending...");
+    e.preventDefault(); if (fbSend) fbSend.disabled = true; say("Sending...");
     const body = { type: $("#fbType").value, rating, text: $("#fbText").value };
-    if (user) { const wa = $("#fbWhatsapp").value.trim(); if (wa) { body.whatsapp = wa; body.consent = $("#fbConsent").checked; } }
-    else body.contact = $("#fbContact").value;
+    if (user) { const waEl = $("#fbWhatsapp"); if (waEl) { const wa = waEl.value.trim(); if (wa) { body.whatsapp = wa; const fbConsent = $("#fbConsent"); if (fbConsent) body.consent = fbConsent.checked; } } }
+    else { const fbContact = $("#fbContact"); if (fbContact) body.contact = fbContact.value; }
     const r = await api("/api/feedback", "POST", body);
-    fbSend.disabled = false;
+    if (fbSend) fbSend.disabled = false;
     if (r.ok) {
       say("Thank you! Your feedback was sent.");
-      $("#fbText").value = ""; $("#fbWhatsapp").value = ""; $("#fbConsent").checked = false; rating = 0; paintStars();
+      $("#fbText").value = "";
+      const waEl2 = $("#fbWhatsapp"); if (waEl2) waEl2.value = "";
+      const fbConsent2 = $("#fbConsent"); if (fbConsent2) fbConsent2.checked = false;
+      rating = 0; paintStars();
       setTimeout(() => { if (dialog.open) dialog.close(); }, 1400);
     } else say(r.data.error || "Could not send. Please try again.", true);
   });
@@ -802,7 +867,7 @@
       loginOptions = { google: !!cfg.googleEnabled, password: cfg.passwordLogin !== false };
       applyLoginOptions();
       if (cfg.name) document.title = cfg.name + " - your free AI assistant";
-      if (cfg.instagram && /^https:\/\//.test(cfg.instagram)) { const l = $("#instaLink"); l.href = cfg.instagram; l.hidden = false; }
+      if (cfg.instagram && /^https:\/\//.test(cfg.instagram)) { const l = $("#instaLink"); if (l) { l.href = cfg.instagram; l.hidden = false; } }
     }
     if (!modeSel.options.length) { const o = document.createElement("option"); o.value = "aira"; o.textContent = "Aira (general)"; modeSel.appendChild(o); }
     const serverMode = meRes.ok && meRes.data.defaultMode ? meRes.data.defaultMode : null;
