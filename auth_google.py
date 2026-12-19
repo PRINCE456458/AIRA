@@ -311,8 +311,10 @@ def register(A):
             "code_challenge": challenge, "code_challenge_method": "S256", "prompt": "select_account",
         })
         resp = redirect(GOOGLE_AUTH_URL + "?" + query)
+        uri = redirect_uri()
+        is_localhost = uri.startswith("http://localhost") or uri.startswith("http://127.0.0.1")
         resp.set_cookie(STATE_COOKIE, make_state_cookie(state, nonce, verifier), max_age=STATE_SECONDS, httponly=True,
-                        samesite="Lax", secure=redirect_uri().startswith("https://"), path="/auth")
+                        samesite="Lax", secure=not is_localhost, path="/auth")
         resp.headers["Cache-Control"] = "no-store"
         return resp
 

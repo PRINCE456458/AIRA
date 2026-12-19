@@ -175,9 +175,15 @@ def _save_item(uid, kind, title, body, meta=None):
 
 # ------------------------------------------------------------------ text extraction
 def _pdf_text_fallback(raw):
-    """Very small PDF reader used only when the pypdf library is missing. Handles simple text PDFs."""
+    """Very small PDF reader used only when the pypdf library is missing. Handles simple text PDFs.
+
+    Size-bounded to avoid catastrophic backtracking (ReDoS) on malformed PDFs:
+    only the first 5 MB of the file is scanned and only the first 50 streams are processed.
+    """
     out = []
-    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
+    scanned = raw[:5 * 1024 * 1024]
+    streams = list(re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", scanned, re.S))[:50]
+    for match in streams:
         data = match.group(1)
         try:
             data = zlib.decompress(data)
@@ -190,9 +196,13 @@ def _pdf_text_fallback(raw):
             for s in re.finditer(rb"\(((?:\\.|[^\\)])*)\)", chunk, re.S):
                 piece = re.sub(rb"\\([nrtbf()\\])", lambda m: {b"n": b"\n", b"r": b"", b"t": b" ", b"b": b"", b"f": b""}.get(m.group(1), m.group(1)), s.group(1))
                 piece = re.sub(rb"\\([0-7]{1,3})", lambda m: bytes([int(m.group(1), 8) & 255]), piece)
-                out.append(piece.decode("cp1252", "replace"))
+                # Try UTF-8 first, fall back to cp1252 for legacy PDF text encodings.
+                try:
+                    out.append(piece.decode("utf-8"))
+                except UnicodeDecodeError:
+                    out.append(piece.decode("cp1252", "replace"))
             out.append("\n")
-    return re.sub(r"[ \t]*\n[ \t\n]*", "\n", "".join(out)).strip(), max(1, len(re.findall(rb"/Type\s*/Page[^s]", raw)))
+    return re.sub(r"[ \t]*\n[ \t\n]*", "\n", "".join(out)).strip(), max(1, len(re.findall(rb"/Type\s*/Page[^s]", raw[:5 * 1024 * 1024])))
 
 
 def extract_text(name, raw):
@@ -507,6 +517,8 @@ def register(A):
         if not file or not file.filename:
             return jsonify(error="Choose a file first."), 400
         name = _text(os.path.basename(file.filename), 80) or "document"
+        if not name.lower().endswith((".pdf", ".docx", ".txt", ".md")):
+            return jsonify(error="Only PDF, DOCX, TXT and MD files are supported."), 400
         raw = file.read(A.app.config["MAX_CONTENT_LENGTH"] + 1)
         if len(raw) > 3 * 1024 * 1024:
             return jsonify(error="That file is too big. The limit is 3 MB."), 413
@@ -518,7 +530,8 @@ def register(A):
         except ValueError as problem:
             return jsonify(error=str(problem)), 400
         truncated = len(text) > LIMITS["doc_chars"]
-        text = text[:LIMITS["doc_chars"]]
+        if truncated:
+            text = text[:LIMITS["doc_chars"]]
         doc_id = _new_id()
         with _db() as conn:
             conn.execute("INSERT INTO docs (id, user_id, name, text, pages, chars, created) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -734,17 +747,23 @@ def register(A):
             return jsonify(error="The image generation daily-limit settings are invalid. The owner must check the environment variables."), 503
 
         who = f"img:u{user[0]}"
-        allowed, _reason, _left = A.reserve(who, per_day, count_global=False)
-        if not allowed:
-            return jsonify(error=f"You can make {per_day} pictures per day. Try again tomorrow."), 429
 
+        # Reserve the shared global slot FIRST so we never consume a user's
+        # daily quota when the global limit is already exhausted. This closes
+        # a race where two concurrent requests both passed the per-user check
+        # and then both grabbed the last remaining global slots.
         global_reserved = False
         if use_cloudflare:
             global_ok, _reason, _left = A.reserve("img:global", global_cap, count_global=False)
             if not global_ok:
-                A.refund(who, count_global=False)
                 return jsonify(error="AIRA has reached today's shared free image-generation limit. Please try again tomorrow."), 429
             global_reserved = True
+
+        allowed, _reason, _left = A.reserve(who, per_day, count_global=False)
+        if not allowed:
+            if global_reserved:
+                A.refund("img:global", count_global=False)
+            return jsonify(error=f"You can make {per_day} pictures per day. Try again tomorrow."), 429
 
         raw, problem = None, "The image service did not return a picture."
         try:
@@ -799,14 +818,15 @@ def register(A):
             print(f"[image] failed: {exc}", file=sys.stderr, flush=True)
             problem = "Aira could not reach the image service. Please try again in a moment."
 
-        if not raw or not _image_mime(raw) or len(raw) > 3 * 1024 * 1024:
+        max_image_bytes = getattr(A.CFG, "max_image_bytes", 3 * 1024 * 1024)
+        if not raw or not _image_mime(raw) or len(raw) > max_image_bytes:
             A.refund(who, count_global=False)
             if global_reserved:
                 A.refund("img:global", count_global=False)
             return jsonify(error=problem if not raw else "The image service sent something that is not a usable picture."), 502
 
         saved = None
-        if len(raw) <= 1500000:
+        if len(raw) <= max_image_bytes:
             saved = _save_item(user[0], "image", prompt, base64.b64encode(raw).decode(), {"prompt": prompt})
         result = {"id": saved, "prompt": prompt}
         if not saved:
@@ -945,7 +965,8 @@ def register(A):
         name = _text(data.get("name"), 40) or "Study plan"
         schedule = build_schedule(subjects, today, exam_day, hours)
         with _db() as conn:
-            if conn.execute("SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user[0],)).fetchone()[0] + len(schedule) > LIMITS["tasks"]:
+            task_count = conn.execute("SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user[0],)).fetchone()[0]
+            if task_count + len(schedule) > LIMITS["tasks"]:
                 return jsonify(error="That plan has too many tasks for your 300-task limit. Delete finished tasks first or shorten the plan."), 400
             statements = [("INSERT INTO tasks (id, user_id, title, kind, due, done, priority, tag, created) VALUES (?, ?, ?, 'task', ?, 0, 1, ?, ?)",
                            (_new_id(), user[0], title, d.isoformat(), name, _now())) for d, title in schedule]
