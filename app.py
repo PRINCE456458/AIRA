@@ -152,7 +152,7 @@ if CFG.trust_proxy:
 
 _salt_cache = []
 _turso = []
-_db_lock = threading.Lock()
+_db_lock = threading.RLock()
 
 
 # ---------------- database ----------------
@@ -614,8 +614,12 @@ def too_many(key, limit, seconds):
 
 
 def start_session(response, user_id):
-    token = secrets.token_urlsafe(32)
+    # Rotate the session on every login: invalidate any existing sessions
+    # for this user so an old (possibly attacker-fixed) session cookie
+    # can no longer be used. This protects against session fixation.
     with db() as conn:
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        token = secrets.token_urlsafe(32)
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
     response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
                         samesite="Lax", secure=request.is_secure)
@@ -990,7 +994,9 @@ def make_preview():
         return jsonify(error="Nothing to preview."), 400
     if len(html) > 300000:
         return jsonify(error="That page is too big to preview."), 400
-    if too_many("preview:" + who_is(), 30, 3600):
+    user = current_user()
+    preview_key = f"preview:u{user[0]}" if user else "preview:" + who_is()
+    if too_many(preview_key, 10, 3600):
         return jsonify(error="Too many previews. Please try later."), 429
     preview_id = secrets.token_urlsafe(12)
     with db() as conn:
