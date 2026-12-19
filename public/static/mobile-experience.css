@@ -1,0 +1,181 @@
+/* AIRA Mobile Experience — isolated responsive layer.
+   Loaded after the existing styles so this layer improves phone ergonomics
+   without replacing module-specific layouts or changing application behavior. */
+:root {
+  --aira-viewport-height: 100dvh;
+  --aira-safe-top: env(safe-area-inset-top, 0px);
+  --aira-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html, body { min-height: 100%; }
+#shell.shell, #shell .main {
+  height: var(--aira-viewport-height, 100dvh);
+  min-height: 0;
+}
+#shell .main { min-width: 0; }
+#shell .view { min-width: 0; }
+#shell button, #shell a, #shell summary, #shell select,
+#shell input, #shell textarea, .dialog button, .dialog input,
+.dialog select, .dialog textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+#shell button, #shell .nav-item, #shell .chip, #shell .cc-module {
+  touch-action: manipulation;
+}
+#shell img, #shell video, #shell canvas, #shell iframe { max-width: 100%; }
+
+@media (max-width: 899px) {
+  #shell.shell { grid-template-columns: minmax(0, 1fr) !important; }
+  #shell .main {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  #shell .topbar {
+    flex: 0 0 auto;
+    padding-top: max(8px, var(--aira-safe-top));
+  }
+  #shell .sidebar {
+    height: var(--aira-viewport-height, 100dvh);
+    max-height: var(--aira-viewport-height, 100dvh);
+    padding-top: max(14px, var(--aira-safe-top));
+    padding-bottom: max(14px, var(--aira-safe-bottom));
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  #shell .side-nav { min-height: 0; overflow-y: auto; }
+  #shell .main > .view:not([hidden]) {
+    min-width: 0;
+    max-width: 100%;
+    overscroll-behavior-y: contain;
+  }
+  #shell .page-wrap {
+    width: 100%;
+    max-width: 100%;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: max(36px, var(--aira-safe-bottom));
+  }
+  #shell .topbar .actions { flex-wrap: nowrap; }
+  #shell .dialog {
+    width: min(560px, calc(100vw - 20px));
+    max-width: calc(100vw - 20px);
+    max-height: calc(var(--aira-viewport-height, 100dvh) - 24px - var(--aira-safe-top));
+    margin: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  #shell .wide-dialog {
+    width: calc(100vw - 12px);
+    max-width: calc(100vw - 12px);
+    height: calc(var(--aira-viewport-height, 100dvh) - 20px);
+    max-height: calc(var(--aira-viewport-height, 100dvh) - 20px);
+  }
+  #shell .table-wrap, #shell .decision-table-wrap, #shell .acs-table-wrap,
+  #shell .md-table-wrap, #shell pre, #shell .codeblock {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+  }
+}
+
+@media (max-width: 899px) {
+  #shell #view-chat:not([hidden]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  #shell #view-chat .chatbar {
+    flex: 0 0 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  #shell #view-chat .chat {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-bottom: 20px;
+  }
+  #shell #view-chat .bottom {
+    position: relative;
+    flex: 0 0 auto;
+    z-index: 12;
+    padding-bottom: max(10px, var(--aira-safe-bottom));
+    background: #0e0c14;
+  }
+  #shell #view-chat .composer {
+    align-items: flex-end;
+    gap: 7px;
+    padding: 8px 0 0;
+  }
+  #shell #view-chat .composer textarea {
+    width: 0;
+    min-width: 0;
+    min-height: 46px;
+    max-height: min(28dvh, 150px);
+    padding: 11px 12px;
+    line-height: 1.45;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #shell #view-chat .send {
+    flex: 0 0 48px;
+    width: 48px;
+    min-width: 48px;
+    min-height: 46px;
+    padding: 0 8px;
+  }
+  #shell #view-chat .chat-scroll-bottom {
+    right: 12px;
+    bottom: calc(100% + 10px);
+  }
+}
+
+@media (max-width: 520px) {
+  #shell .topbar { gap: 5px; padding-left: 9px; padding-right: 9px; }
+  #shell .topbar .actions { gap: 3px; }
+  #shell .topbar .actions > button { min-width: 40px; min-height: 42px; }
+  #shell .view-title { overflow: hidden; text-overflow: ellipsis; }
+  #shell .cc-modules, #shell .cc-suggestions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #shell .cc-module, #shell .cc-suggestion { min-width: 0; }
+  #shell .controls, #shell .toolbar, #shell .form-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  #shell .controls > *, #shell .toolbar > * { min-width: 0; max-width: 100%; }
+  #shell input, #shell select, #shell textarea { max-width: 100%; }
+  #shell .chatbar { padding-left: 9px; padding-right: 9px; }
+  #shell #view-chat .chat { padding: 16px 12px 22px; }
+  #shell #view-chat .welcome { padding-top: clamp(24px, 6dvh, 54px); }
+  #shell #view-chat .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #shell #view-chat .chip { min-width: 0; overflow-wrap: anywhere; }
+  #shell #view-chat .bubble { max-width: 96%; }
+  #shell #view-chat .codeblock pre {
+    max-width: calc(100vw - 48px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #shell .acs-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  #shell .acs-tab { flex: 0 0 auto; }
+}
+
+@media (max-width: 380px) {
+  #shell .topbar .actions > button { min-width: 38px; padding-inline: 6px; }
+  #shell .cc-modules, #shell .cc-suggestions { grid-template-columns: 1fr; }
+  #shell #view-chat .chips { grid-template-columns: 1fr; }
+  #shell #view-chat .chip { min-height: 54px; }
+  #shell .page-wrap { padding-left: 11px; padding-right: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #shell .sidebar, #shell .nav-item, #shell button { scroll-behavior: auto; transition-duration: .01ms; }
+}
