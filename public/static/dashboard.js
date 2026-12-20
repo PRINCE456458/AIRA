@@ -239,21 +239,32 @@
         });
         preview.replaceChildren();
         address.querySelector(".aira-simulation-url").textContent = "aira.ai / workspace / " + feature.id;
-        preview.append(el("div", "aira-studio-loading", "Opening " + feature.name + "…"));
+        const site = el("div", "aira-sim-site aira-sim-site-" + id);
+        const siteHead = el("header", "aira-sim-site-head");
+        const brand = el("div", "aira-sim-site-brand");
+        brand.append(el("span", "aira-sim-site-mark", "A"), el("span", "", "AIRA"));
+        const breadcrumb = el("div", "aira-sim-site-breadcrumb");
+        breadcrumb.append(el("span", "", "Workspace"), el("span", "aira-sim-site-sep", "/"), el("b", "", feature.name));
+        const siteStatus = el("span", "aira-sim-site-status", "● CONNECTED");
+        siteHead.append(brand, breadcrumb, siteStatus);
+        const siteContent = el("main", "aira-sim-site-content");
+        site.append(siteHead, siteContent);
+        preview.append(site);
+        siteContent.append(el("div", "aira-studio-loading", "Opening " + feature.name + "…"));
         const module = (window.AiraViews || {})[id];
         if (!module || typeof module.show !== "function") {
-          preview.replaceChildren(el("p", "aira-studio-error", feature.name + " is temporarily unavailable. Refresh AIRA and try again."));
+          siteContent.replaceChildren(el("p", "aira-studio-error", feature.name + " is temporarily unavailable. Refresh AIRA and try again."));
           return;
         }
         try {
-          if (!preview.dataset["mounted" + id] && typeof module.mount === "function") {
-            await module.mount(preview);
-            preview.dataset["mounted" + id] = "1";
+          if (!siteContent.dataset["mounted" + id] && typeof module.mount === "function") {
+            await module.mount(siteContent);
+            siteContent.dataset["mounted" + id] = "1";
           }
-          await module.show(preview);
+          await module.show(siteContent);
         } catch (error) {
           console.error("[AIRA] Studio feature failed:", id, error);
-          preview.replaceChildren(el("p", "aira-studio-error", "AIRA could not open " + feature.name + ". Please try again."));
+          siteContent.replaceChildren(el("p", "aira-studio-error", "AIRA could not open " + feature.name + ". Please try again."));
         }
       }
       features.forEach(feature => {
