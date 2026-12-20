@@ -871,6 +871,7 @@
         } else {
           if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
           taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
+          if (taskSucceeded) speakReply(answer);
           if (answer.includes("\n\n⚠ The answer was cut off:")) {
             botRow.classList.add("error");
             offerRetry();
@@ -924,6 +925,7 @@
 
   function newChat() {
     if (busy && controller) controller.abort();
+    if (speechAvailable) window.speechSynthesis.cancel();
     chatId = newId(); chatProject = null; messages = []; input.value = ""; autosize(); clearDraft(); clearPendingRequest();
     if (recoveryNotice) { recoveryNotice.hidden = true; recoveryNotice.textContent = ""; }
     clearPhoto(); saveLocal(); showAll(); closeDrawer(); input.focus(); notify();
@@ -1087,8 +1089,48 @@
     user = email; me = email ? (info || {}) : {};
     if (!email) chatProject = null;
     $("#accountBtn").textContent = email ? "Account" : "Log in";
+    updateSpeakControl();
     notify();
     if (leftEl.textContent) leftText(email ? userPerDay : perDay);
+  }
+
+  // Optional browser speech for completed replies. It is off by default and stays local.
+  const speakRepliesToggle = $("#speakReplies");
+  const speechAvailable = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  function updateSpeakControl() {
+    if (!speakRepliesToggle) return;
+    const enabled = readPrefs().speakReplies === true;
+    speakRepliesToggle.checked = enabled && speechAvailable;
+    speakRepliesToggle.disabled = !speechAvailable;
+    if (!speechAvailable) speakRepliesToggle.title = "Speech replies are not supported by this browser.";
+  }
+  function speakReply(text) {
+    if (!speechAvailable || readPrefs().speakReplies !== true) return;
+    const spoken = String(text || "")
+      .replace(/\x60{3}[\\s\\S]*?\x60{3}/g, " Code block omitted. ")
+      .replace(/\\[([^\\]]+)\\]\\((?:https?:\\/\\/)[^)]+\\)/g, "$1")
+      .replace(/https?:\\/\\/\\S+/g, "")
+      .replace(/[\\*_>#]/g, " ")
+      .replace(/\\s+/g, " ").trim().slice(0, 5000);
+    if (!spoken) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(spoken);
+      utterance.lang = navigator.language || "en-US";
+      utterance.rate = 1;
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      console.warn("[AIRA] Speech playback is unavailable:", error);
+    }
+  }
+  if (speakRepliesToggle) {
+    updateSpeakControl();
+    speakRepliesToggle.addEventListener("change", () => {
+      const prefs = readPrefs();
+      prefs.speakReplies = !!speakRepliesToggle.checked;
+      writePrefs(prefs);
+      if (!prefs.speakReplies && speechAvailable) window.speechSynthesis.cancel();
+    });
   }
   $("#accountBtn").addEventListener("click", (event) => {
     event.preventDefault();
@@ -1209,6 +1251,13 @@
     get state() {
       return {
         user, savedChats, features, perDay, userPerDay, hasMessages: messages.length > 0,
+        profile: {
+          name: me.name || (user ? user.split("@")[0] : ""),
+          email: user,
+          picture: typeof me.picture === "string" && /^https:\/\//.test(me.picture) ? me.picture : "",
+          signedIn: !!user,
+        },
+        speakReplies: readPrefs().speakReplies === true && speechAvailable,
         modes: [...modeSel.options].map((o) => ({ id: o.value, label: o.textContent })),
         mode: modeSel.value, project: chatProject,
       };
