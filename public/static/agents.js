@@ -197,15 +197,24 @@
           refresh.disabled = false;
         }
       }
-      toggle.addEventListener("click", () => busy(toggle, "Saving…", async () => {
-        const result = await call("/api/settings", "PUT", { ai_activity_enabled: !enabled });
-        if (!result.ok) {
-          say(statusLine, result.data.error || "Could not update the tracking preference.", true);
-          return;
+      toggle.addEventListener("click", async () => {
+        if (toggle.disabled) return;
+        const nextEnabled = !enabled;
+        toggle.disabled = true;
+        toggle.textContent = "Saving…";
+        try {
+          const result = await call("/api/settings", "PUT", { ai_activity_enabled: nextEnabled });
+          if (!result.ok) {
+            say(statusLine, result.data.error || "Could not update the tracking preference.", true);
+            toggle.textContent = enabled ? "Pause tracking" : "Enable activity tracking";
+            return;
+          }
+          toast(nextEnabled ? "AI activity tracking enabled." : "AI activity tracking paused.");
+          await load();
+        } finally {
+          toggle.disabled = false;
         }
-        await load();
-        toast(enabled ? "AI activity tracking enabled." : "AI activity tracking paused.");
-      }));
+      });
       refresh.addEventListener("click", load);
       clear.addEventListener("click", async () => {
         if (!enabled || !confirm("Delete all saved AI activity traces for this account?")) return;
