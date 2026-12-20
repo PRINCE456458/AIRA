@@ -1285,6 +1285,7 @@
       if (projectId) { chatProject = projectId; saveLocal(); notify(); }
     },
     openSaved, newChat,
+    refreshChats: loadList,
     showChat() { scrollDown(true); input.focus(); },
   };
   start().then(notify);
