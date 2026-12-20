@@ -68,11 +68,9 @@
   // Keep the primary navigation small without unregistering any original module.
   const KNOWLEDGE_GROUPS = [
     { title: "Learn & research", items: [
-      ["research", "Research", "Search the web and organise findings with sources."],
       ["docs", "PDF & Notes", "Upload documents, ask questions and explore your notes."],
       ["vision", "AIRA Vision", "Understand images and visual information."],
       ["datastudio", "Data Studio", "Explore datasets, charts and structured information."],
-      ["agents", "AI Agents", "Open specialist helpers for focused work."],
       ["life", "Life Solver", "Work through everyday questions and decisions."],
       ["knowledge", "Knowledge Universe", "Explore links between your saved Library items and Memory."],
     ]},
@@ -107,7 +105,6 @@
   const CREATE_GROUPS = [
     { title: "Create with AIRA", items: [
       ["write", "Writing Studio", "Draft, rewrite and polish blogs, emails and other content."],
-      ["image", "Image Studio", "Create images and visual concepts."],
       ["files", "PDF & DOCX Creator", "Turn your content into downloadable documents."],
       ["builder", "Website & App Builder", "Create, preview and refine websites and apps."],
       ["codelab", "AIRA Code Lab", "Write and work on code projects."],
@@ -182,7 +179,91 @@
   window.AiraViews.create = {
     mount() {},
     async show(root) {
-      renderToolHub(root, "Create", "Write, design, code and build with AIRA's creative tools.", CREATE_GROUPS);
+      root.replaceChildren();
+      root.className = "view page-wrap aira-create-workspace";
+      const shell = el("div", "aira-studio-shell");
+      const head = el("header", "aira-studio-header");
+      const identity = el("div", "aira-studio-identity");
+      identity.append(el("span", "aira-studio-eyebrow", "AIRA AI · INTERACTIVE WORKSPACE"));
+      identity.append(el("h2", "", "Your ideas, in one workspace."));
+      identity.append(el("p", "", "Choose a capability from the side panel. Its working interface opens here, without leaving your AIRA workspace."));
+      const status = el("span", "aira-studio-status", "● WORKSPACE READY");
+      head.append(identity, status);
+      const layout = el("div", "aira-studio-layout");
+      const rail = el("aside", "aira-studio-rail");
+      rail.append(el("span", "aira-studio-rail-label", "FEATURES"));
+      const preview = el("section", "aira-studio-preview");
+      preview.setAttribute("aria-live", "polite");
+      const features = [
+        {id:"research",name:"Research",eyebrow:"DISCOVER",desc:"Explore topics and collect source-backed findings.",icon:"⌕"},
+        {id:"image",name:"Image Studio",eyebrow:"CREATE",desc:"Turn visual ideas into image concepts.",icon:"✧"},
+        {id:"agents",name:"AI Agents",eyebrow:"AUTOMATE",desc:"Choose a specialist workflow for focused tasks.",icon:"◈"}
+      ];
+      const buttons = new Map();
+      function showOverview() {
+        preview.replaceChildren();
+        const hero = el("div", "aira-studio-preview-hero");
+        hero.append(el("span", "aira-studio-eyebrow", "AIRA CREATIVE & INTELLIGENCE SUITE"));
+        hero.append(el("h3", "", "One space. Three powerful capabilities."));
+        hero.append(el("p", "", "Explore, create and get focused help. Select a feature on the left to open its interactive workspace."));
+        const visual = el("div", "aira-studio-visual");
+        visual.append(el("span", "aira-studio-visual-orbit orbit-one"),el("span", "aira-studio-visual-orbit orbit-two"),el("span", "aira-studio-visual-core", "A"));
+        hero.append(visual);
+        const cards = el("div", "aira-studio-feature-grid");
+        features.forEach(feature => {
+          const tile = el("button", "aira-studio-feature-card");
+          tile.type = "button";
+          tile.append(el("span", "aira-studio-feature-icon", feature.icon),el("small", "", feature.eyebrow),el("b", "", feature.name),el("span", "", feature.desc),el("i", "", "Open workspace ↗"));
+          tile.addEventListener("click", () => openFeature(feature.id));
+          cards.append(tile);
+        });
+        preview.append(hero,cards);
+      }
+      async function openFeature(id) {
+        const feature = features.find(item => item.id === id);
+        if (!feature) return;
+        buttons.forEach((button, key) => {
+          const active = key === id;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-current", active ? "page" : "false");
+        });
+        preview.replaceChildren();
+        preview.append(el("div", "aira-studio-loading", "Opening " + feature.name + "…"));
+        const module = (window.AiraViews || {})[id];
+        if (!module || typeof module.show !== "function") {
+          preview.replaceChildren(el("p", "aira-studio-error", feature.name + " is temporarily unavailable. Refresh AIRA and try again."));
+          return;
+        }
+        try {
+          if (!preview.dataset["mounted" + id] && typeof module.mount === "function") {
+            await module.mount(preview);
+            preview.dataset["mounted" + id] = "1";
+          }
+          await module.show(preview);
+        } catch (error) {
+          console.error("[AIRA] Studio feature failed:", id, error);
+          preview.replaceChildren(el("p", "aira-studio-error", "AIRA could not open " + feature.name + ". Please try again."));
+        }
+      }
+      features.forEach(feature => {
+        const item = el("button", "aira-studio-rail-item");
+        item.type = "button";
+        item.append(el("span", "aira-studio-rail-icon", feature.icon),el("span", "aira-studio-rail-copy", feature.name),el("span", "aira-studio-rail-arrow", "↗"));
+        item.addEventListener("click", () => openFeature(feature.id));
+        buttons.set(feature.id, item);
+        rail.append(item);
+      });
+      const railFoot = el("div", "aira-studio-rail-foot");
+      railFoot.append(el("span", "", "AIRA AI"),el("small", "", "Your workspace"));
+      rail.append(railFoot);
+      layout.append(rail,preview);
+      shell.append(head,layout);
+      root.append(shell);
+      showOverview();
+      const more = el("section", "aira-studio-more");
+      more.append(el("div", "aira-studio-more-head", "MORE WORKSPACE TOOLS"));
+      renderToolHub(more, "Keep building", "Your other AIRA creation tools remain available below.", CREATE_GROUPS);
+      root.append(more);
     },
   };
 
