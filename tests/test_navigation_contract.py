@@ -63,13 +63,10 @@ class NavigationContractTests(unittest.TestCase):
     def test_ai_activity_imports_every_shared_kit_helper_it_uses(self):
         agents = (ROOT / "public" / "static" / "agents.js").read_text(encoding="utf-8")
         activity = _section(agents, "  V.activity = {", "\n  };")
-        declared = re.search(r"const \\{([^}]+)\\} = K;", agents)
-        self.assertIsNotNone(declared, "AiraKit helpers must be destructured from the shared kit")
-        imported = {name.strip() for name in declared.group(1).split(",")}
-        required = {"needLogin", "card", "button", "status", "empty", "call", "say"}
-        self.assertTrue(required.issubset(imported), "Missing AiraKit imports: " + repr(sorted(required - imported)))
-        for helper in required:
-            self.assertRegex(activity, rf"\\b{helper}\\s*\\(")
+        expected_import = "const { el, pageHead, toast, needLogin, card, button, status, empty, call, say } = K;"
+        self.assertIn(expected_import, agents)
+        for helper in ("needLogin", "card", "button", "status", "empty", "call", "say"):
+            self.assertIn(helper + "(", activity)
 
     def test_settings_uses_scoped_neutral_readable_colors(self):
         self.assertIn('"settings-shell aira-settings"', (ROOT / "public" / "static" / "views2.js").read_text(encoding="utf-8"))
