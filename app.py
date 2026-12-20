@@ -24,7 +24,7 @@ import traceback
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from html import escape
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import requests
 
@@ -160,12 +160,19 @@ _db_lock = threading.RLock()
 def db():
     """A connection to the database: Turso online when TURSO_DATABASE_URL is set, otherwise a local file."""
     if CFG.turso_url:
+        if not CFG.turso_token:
+            raise dbx.TursoError("Turso is configured without an authentication token.", "config")
         with _db_lock:
             if not _turso:
                 _turso.append(dbx.Turso(CFG.turso_url, CFG.turso_token))
             client = _turso[0]
         yield client
         return
+    if os.environ.get("VERCEL"):
+        raise dbx.TursoError(
+            "Turso is required on Vercel; local SQLite fallback is disabled.",
+            "config",
+        )
     conn = sqlite3.connect(CFG.db_path, timeout=10)
     try:
         yield conn
@@ -1270,7 +1277,7 @@ def run_status(test_ai):
     if CFG.turso_url:
         mode = "online database (Turso)"
     elif os.environ.get("VERCEL"):
-        mode = "TEMPORARY storage (data is lost). Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN"
+        mode = "Turso configuration missing (local SQLite fallback is disabled)"
     else:
         mode = "local file " + CFG.db_path
     try:
@@ -1319,7 +1326,7 @@ def run_status(test_ai):
                     if reply.status_code == 200:
                         add("Live AI test", True, "The AI answered. Chat should work.")
                     else:
-                        add("Live AI test", False, f"The AI service said {reply.status_code}: {reply.text[:200]}")
+                        add("Live AI test", False, f"The AI service returned HTTP {reply.status_code}. Check the provider dashboard for details.")
                 except requests.exceptions.RequestException as error:
                     add("Live AI test", False, "Could not reach the AI service: " + str(error)[:160])
     return rows
@@ -1328,11 +1335,43 @@ def run_status(test_ai):
 @app.get("/status")
 def status_page():
     test = request.args.get("test") == "1"
+    user = None
+    admin = False
+    if request.cookies.get("aira_session"):
+        try:
+            user = current_user()
+            admin = bool(user and auth_google.is_admin(user[0]))
+        except Exception:
+            # Diagnostics must remain unavailable if the database cannot verify the session.
+            admin = False
+
+    if not admin:
+        if test:
+            return Response(
+                "Administrator access required.",
+                status=403,
+                mimetype="text/plain",
+                headers={"Cache-Control": "no-store"},
+            )
+        public_page = (
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            "<title>Aira status</title></head><body><main>"
+            "<h1>Aira status</h1><p>The public status page is available.</p>"
+            "<p>Detailed diagnostics are restricted to the site administrator.</p>"
+            "<p><a href='/'>Back to Aira</a></p></main></body></html>"
+        )
+        return Response(
+            public_page,
+            mimetype="text/html",
+            headers={"Cache-Control": "no-store"},
+        )
+
     rows = run_status(test)
     body = ["<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>",
             "<title>Aira status</title><link rel='stylesheet' href='/static/style.css'></head><body><div class='page'>",
             "<p><a href='/'>&larr; Back to Aira</a></p><h1>Aira status</h1>",
-            "<p class='muted'>This page shows what is set up and what is missing. It never shows your keys.</p>"]
+            "<p class='muted'>Administrator diagnostics. Keep this page private.</p>"]
     for name, state, detail in rows:
         css = "ok" if state is True else "bad" if state is False else "info"
         mark = "OK" if state is True else "FIX" if state is False else "INFO"
@@ -1384,6 +1423,32 @@ def ensure_db():
             if not _ready:
                 init_db()
                 _ready.append(True)
+
+
+@app.before_request
+def protect_cross_origin_writes():
+    """Reject browser write requests whose Origin does not match this site."""
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return None
+    origin = request.headers.get("Origin")
+    if not origin:
+        return None  # Non-browser clients may not send Origin; session cookies remain SameSite=Lax.
+    try:
+        supplied = urlsplit(origin)
+        expected = urlsplit(request.host_url)
+        valid = (
+            supplied.scheme in ("http", "https")
+            and supplied.scheme == expected.scheme
+            and supplied.netloc.lower() == expected.netloc.lower()
+            and supplied.path in ("", "/")
+            and not supplied.query
+            and not supplied.fragment
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        return jsonify(error="Cross-origin request blocked."), 403
+    return None
 
 
 @app.before_request
