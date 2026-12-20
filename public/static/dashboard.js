@@ -192,8 +192,17 @@
       const layout = el("div", "aira-studio-layout");
       const rail = el("aside", "aira-studio-rail");
       rail.append(el("span", "aira-studio-rail-label", "FEATURES"));
+      const browser = el("section", "aira-simulation-browser");
+      const browserBar = el("div", "aira-simulation-browser-bar");
+      const browserDots = el("div", "aira-simulation-dots");
+      browserDots.append(el("span", "dot-red"),el("span", "dot-yellow"),el("span", "dot-green"));
+      const address = el("div", "aira-simulation-address");
+      address.append(el("span", "aira-simulation-lock", "⌑"),el("span", "aira-simulation-url", "aira.ai / workspace"));
+      const browserActions = el("span", "aira-simulation-actions", "⋯");
+      browserBar.append(browserDots,address,browserActions);
       const preview = el("section", "aira-studio-preview");
       preview.setAttribute("aria-live", "polite");
+      browser.append(browserBar,preview);
       const features = [
         {id:"research",name:"Research",eyebrow:"DISCOVER",desc:"Explore topics and collect source-backed findings.",icon:"⌕"},
         {id:"image",name:"Image Studio",eyebrow:"CREATE",desc:"Turn visual ideas into image concepts.",icon:"✧"},
@@ -202,6 +211,7 @@
       const buttons = new Map();
       function showOverview() {
         preview.replaceChildren();
+        address.querySelector(".aira-simulation-url").textContent = "aira.ai / workspace";
         const hero = el("div", "aira-studio-preview-hero");
         hero.append(el("span", "aira-studio-eyebrow", "AIRA CREATIVE & INTELLIGENCE SUITE"));
         hero.append(el("h3", "", "One space. Three powerful capabilities."));
@@ -228,6 +238,7 @@
           button.setAttribute("aria-current", active ? "page" : "false");
         });
         preview.replaceChildren();
+        address.querySelector(".aira-simulation-url").textContent = "aira.ai / workspace / " + feature.id;
         preview.append(el("div", "aira-studio-loading", "Opening " + feature.name + "…"));
         const module = (window.AiraViews || {})[id];
         if (!module || typeof module.show !== "function") {
@@ -256,7 +267,7 @@
       const railFoot = el("div", "aira-studio-rail-foot");
       railFoot.append(el("span", "", "AIRA AI"),el("small", "", "Your workspace"));
       rail.append(railFoot);
-      layout.append(rail,preview);
+      layout.append(rail,browser);
       shell.append(head,layout);
       root.append(shell);
       showOverview();
