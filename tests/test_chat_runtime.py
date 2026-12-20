@@ -109,6 +109,28 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertIn("Coding: respect the existing stack", system)
         self.assertIn("Code correctness:", system)
 
+    def test_time_sensitive_question_automatically_uses_search(self):
+        self.search_available.return_value = True
+        with patch.object(aira, "web_search", return_value=[]):
+            response = self.client.post(
+                "/api/chat",
+                json=self.payload("What are the latest AI news today?"),
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(self.stream_ai.call_args.kwargs["trace_context"]["used_search"])
+        self.assertIn("Research with search enabled:", self.stream_ai.call_args.args[1])
+
+    def test_general_evergreen_question_does_not_trigger_search_automatically(self):
+        self.search_available.return_value = True
+        response = self.client.post(
+            "/api/chat",
+            json=self.payload("Explain what a variable is in C."),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.stream_ai.call_args.kwargs["trace_context"]["used_search"])
+
     def test_search_mode_adds_evidence_checks_when_search_is_available(self):
         self.search_available.return_value = True
         with patch.object(aira, "web_search", return_value=[]):
