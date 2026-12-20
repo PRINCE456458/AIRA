@@ -43,8 +43,8 @@ class NavigationContractTests(unittest.TestCase):
 
     def test_all_hidden_modules_are_listed_in_knowledge_or_create_hub(self):
         hidden = {
-            "write", "image", "voice", "files", "builder", "codelab", "repair", "research",
-            "docs", "datastudio", "planner", "agents", "life", "calendar", "opportunities",
+            "write", "voice", "files", "builder", "codelab", "repair",
+            "docs", "datastudio", "planner", "life", "calendar", "opportunities",
             "tasks", "reminders", "expenses", "library", "memory", "team", "cloudsync", "offline",
             "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian", "activity",
             "sentinel", "backup", "pro", "help",
@@ -53,6 +53,15 @@ class NavigationContractTests(unittest.TestCase):
         create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
         listed = set(re.findall(r'\["([a-z0-9-]+)",\s*"[^"]+",\s*"', catalog + create))
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
+
+    def test_research_image_and_agents_are_features_in_the_create_workspace(self):
+        for feature in ("research", "image", "agents"):
+            self.assertIn('id:"' + feature + '"', DASHBOARD)
+        self.assertIn("aira-studio-layout", DASHBOARD)
+        self.assertIn("openFeature(feature.id)", DASHBOARD)
+        catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
+        create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
+        self.assertNotRegex(catalog + create, r'\\["(?:research|image|agents)",\\s*"')
 
     def test_toolbox_is_hidden_from_hubs_but_remains_registered(self):
         catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
