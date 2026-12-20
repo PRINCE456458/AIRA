@@ -40,7 +40,7 @@ class PublicLandingTests(unittest.TestCase):
     def test_tool_search_cards_match_the_existing_landing_filter_selector(self):
         self.assertEqual(HTML.count('class="tool-card card"'), 25)
         self.assertIn('querySelectorAll("#tools .tool-group .card")', THREE_JS)
-        self.assertIn('querySelectorAll(".card:not([hidden])")', THREE_JS)
+        self.assertIn('querySelector(".card:not([hidden])")', THREE_JS)
 
     def test_three_d_landing_and_new_interactions_are_loaded(self):
         self.assertIn('id="gl"', HTML)
