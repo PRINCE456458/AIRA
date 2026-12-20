@@ -211,3 +211,16 @@
 .aira-studio-more .aira-hub-header h2{font-size:20px}
 @media(max-width:760px){.aira-studio-header{flex-direction:column}.aira-studio-status{margin-top:0}.aira-studio-layout{grid-template-columns:1fr;min-height:0}.aira-studio-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.aira-studio-rail-label,.aira-studio-rail-foot{display:none}.aira-studio-rail-item{display:grid;justify-items:center;gap:5px;min-height:74px;padding:8px 4px;text-align:center}.aira-studio-rail-icon{width:30px;height:30px}.aira-studio-rail-copy{font-size:10px}.aira-studio-rail-arrow{display:none}.aira-studio-preview{min-height:430px;padding:12px}.aira-studio-preview-hero{min-height:230px}.aira-studio-visual{right:-16px;top:24px;width:118px;height:118px;opacity:.7}.aira-studio-visual-core{width:48px;height:48px;border-radius:16px}.aira-studio-feature-grid{grid-template-columns:1fr}.aira-studio-feature-card{min-height:130px}}
 @media(prefers-reduced-motion:reduce){.aira-studio-feature-card,.aira-studio-rail-item{transition:none}.aira-studio-feature-card:hover{transform:none}}
+
+/* Browser chrome for the interactive AIRA simulation */
+.aira-simulation-browser{display:flex;flex-direction:column;min-width:0;min-height:520px;overflow:hidden;border:1px solid rgba(196,181,253,.2);border-radius:19px;background:#0b0a10;box-shadow:0 22px 65px rgba(0,0,0,.24),0 0 35px rgba(139,92,246,.06)}
+.aira-simulation-browser-bar{display:flex;align-items:center;gap:14px;min-height:48px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,#1a1721,#131119)}
+.aira-simulation-dots{display:flex;align-items:center;gap:6px;flex:none}
+.aira-simulation-dots span{width:9px;height:9px;border-radius:50%;display:block}
+.aira-simulation-dots .dot-red{background:#f87171}.aira-simulation-dots .dot-yellow{background:#fbbf24}.aira-simulation-dots .dot-green{background:#4ade80}
+.aira-simulation-address{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;width:min(460px,75%);height:27px;margin:auto;padding:0 12px;border:1px solid rgba(255,255,255,.07);border-radius:8px;background:rgba(0,0,0,.24);color:#8d8499}
+.aira-simulation-lock{color:#a78bfa;font-size:13px}
+.aira-simulation-url{overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.aira-simulation-actions{flex:none;color:#82798e;font-size:20px;line-height:1}
+.aira-simulation-browser .aira-studio-preview{flex:1;min-height:470px;border:0;border-radius:0;background:radial-gradient(ellipse at 90% 0%,rgba(124,58,237,.12),transparent 42%),#0f0e14}
+@media(max-width:760px){.aira-simulation-browser{min-height:0}.aira-simulation-browser-bar{min-height:42px;gap:8px;padding:0 10px}.aira-simulation-address{height:25px}.aira-simulation-browser .aira-studio-preview{min-height:420px}}
