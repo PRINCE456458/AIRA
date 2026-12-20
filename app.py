@@ -1697,7 +1697,9 @@ def chat():
     if problem2:
         return jsonify(error=problem2), 400
     mode = MODES[mode_id]
-    question = messages[-1]["content"] or "Describe this picture."\n    search_requested = bool(data.get("search")) or should_auto_search(question)\n    use_search = search_requested and search_available()
+    question = messages[-1]["content"] or "Describe this picture."
+    search_requested = bool(data.get("search")) or should_auto_search(question)
+    use_search = search_requested and search_available()
 
     user = current_user()
     project = None
