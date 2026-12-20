@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const K = window.AiraKit, V = window.AiraViews;
-  const { el, pageHead, toast } = K;
+  const { el, pageHead, toast, needLogin, card, button, status, empty, call, say } = K;
   const AGENTS = [
     {id:"research",name:"Research Agent",tag:"DISCOVER",mode:"aira",search:true,desc:"Explore a topic, compare ideas and organize findings with web sources.",placeholder:"What topic should I research?"},
     {id:"study",name:"Study Agent",tag:"LEARN",mode:"study",desc:"Understand concepts step by step, make revision notes and practice questions.",placeholder:"Which subject or concept should we study?"},
