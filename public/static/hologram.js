@@ -211,8 +211,14 @@
       }
     }
     document.addEventListener("visibilitychange", onVisibilityChange);
-    function setMode(value) { modeValue = value; }
-    function setPointer(x,y) { pointerX = x; pointerY = y; }
+    function setMode(value) {
+      modeValue = value;
+      if (reducedMotion && alive && !document.hidden) frame(performance.now());
+    }
+    function setPointer(x,y) {
+      pointerX = x; pointerY = y;
+      if (reducedMotion && alive && !document.hidden) frame(performance.now());
+    }
     function stop() {
       if (!alive) return;
       alive = false;
