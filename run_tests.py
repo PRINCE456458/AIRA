@@ -1,30 +1,31 @@
-"""Run all AIRA tests."""
-import sys
+"""Run the complete AIRA test suite from any machine."""
+
 import os
-
-REPO_ROOT = r'C:\Users\PRINCE YADAV\.gemini\antigravity\plugin_data\aira-maintainer\repo'
-sys.path.insert(0, REPO_ROOT)
-
+import sys
 import unittest
-loader = unittest.TestLoader()
-suite = unittest.TestSuite()
 
-# Load tests from each module individually
-for module_name in [
-    'tests.test_auth',
-    'tests.test_chat',
-    'tests.test_projects',
-    'tests.test_features',
-    'tests.test_system',
-    'tests.test_isolation',
-    'tests.test_db',
-]:
-    try:
-        module = __import__(module_name, fromlist=['*'])
-        suite.addTests(loader.loadTestsFromModule(module))
-    except Exception as e:
-        print(f"WARNING: Could not load {module_name}: {e}")
+REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 
-runner = unittest.TextTestRunner(verbosity=2)
-result = runner.run(suite)
-sys.exit(0 if result.wasSuccessful() else 1)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+
+def run_tests():
+    """Discover and execute every test module in the tests directory."""
+
+    loader = unittest.TestLoader()
+
+    suite = loader.discover(
+        start_dir=os.path.join(REPO_ROOT, "tests"),
+        pattern="test_*.py",
+        top_level_dir=REPO_ROOT,
+    )
+
+    runner = unittest.TextTestRunner(verbosity=2)
+    result = runner.run(suite)
+
+    return result.wasSuccessful()
+
+
+if __name__ == "__main__":
+    sys.exit(0 if run_tests() else 1)
