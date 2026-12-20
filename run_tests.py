@@ -1,30 +1,41 @@
-"""Run all AIRA tests."""
+"""Run the complete AIRA unittest suite with standard discovery.
+
+Run from any working directory with: python run_tests.py
+Import/discovery failures are reported by unittest and cause a non-zero exit.
+"""
+from __future__ import annotations
+
 import sys
-import os
-
-REPO_ROOT = r'C:\Users\PRINCE YADAV\.gemini\antigravity\plugin_data\aira-maintainer\repo'
-sys.path.insert(0, REPO_ROOT)
-
+from pathlib import Path
 import unittest
-loader = unittest.TestLoader()
-suite = unittest.TestSuite()
 
-# Load tests from each module individually
-for module_name in [
-    'tests.test_auth',
-    'tests.test_chat',
-    'tests.test_projects',
-    'tests.test_features',
-    'tests.test_system',
-    'tests.test_isolation',
-    'tests.test_db',
-]:
-    try:
-        module = __import__(module_name, fromlist=['*'])
-        suite.addTests(loader.loadTestsFromModule(module))
-    except Exception as e:
-        print(f"WARNING: Could not load {module_name}: {e}")
 
-runner = unittest.TextTestRunner(verbosity=2)
-result = runner.run(suite)
-sys.exit(0 if result.wasSuccessful() else 1)
+REPO_ROOT = Path(__file__).resolve().parent
+TESTS_DIR = REPO_ROOT / "tests"
+
+
+def main() -> int:
+    if not TESTS_DIR.is_dir():
+        print(f"ERROR: test directory not found: {TESTS_DIR}", file=sys.stderr)
+        return 2
+
+    loader = unittest.TestLoader()
+    suite = loader.discover(
+        start_dir=str(TESTS_DIR),
+        pattern="test_*.py",
+        top_level_dir=str(REPO_ROOT),
+    )
+
+    # unittest discovery records import failures as failed tests. Keep this
+    # explicit check so a future loader change cannot silently hide them.
+    if loader.errors:
+        print("ERROR: one or more test modules could not be imported:", file=sys.stderr)
+        for error in loader.errors:
+            print(error, file=sys.stderr)
+
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() and not loader.errors else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
