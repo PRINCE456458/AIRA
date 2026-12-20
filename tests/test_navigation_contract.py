@@ -46,13 +46,20 @@ class NavigationContractTests(unittest.TestCase):
             "write", "image", "voice", "files", "builder", "codelab", "repair", "research",
             "docs", "datastudio", "planner", "agents", "life", "calendar", "opportunities",
             "tasks", "reminders", "expenses", "library", "memory", "team", "cloudsync", "offline",
-            "toolbox", "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian", "activity",
+            "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian", "activity",
             "sentinel", "backup", "pro", "help",
         }
         catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
         create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
         listed = set(re.findall(r'\["([a-z0-9-]+)",\s*"[^"]+",\s*"', catalog + create))
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
+
+    def test_toolbox_is_hidden_from_hubs_but_remains_registered(self):
+        catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
+        create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
+        self.assertNotRegex(catalog + create, r'\["toolbox",\s*"Toolbox"')
+        all_nav = _section(DASHBOARD, "  const ALL_NAV = [", "  const NAV = [")
+        self.assertIn('["toolbox", "Toolbox", "i-plug"]', all_nav)
 
     def test_client_side_hubs_are_not_redirected_to_missing_flask_pages(self):
         self.assertIn('if (target === "knowledge-hub" || target === "create" || target === "activity")', ROUTE_ENTRY)
