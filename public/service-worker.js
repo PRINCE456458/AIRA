@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v10";
+const CACHE = "aira-shell-v11";
 const CORE_URLS = [
   "/chat",
   "/static/backup-center.css?v=aira-backup-center-20261213",
@@ -14,7 +14,7 @@ const CORE_URLS = [
   "/static/site.webmanifest",
   "/static/logo.svg",
   "/static/apple-touch-icon.png",
-  "/static/style.css?v=aira-chat-intelligence-removed-20261207",
+  "/static/style.css?v=aira-openjarvis-activity-ui-20261220",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
   "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.css?v=aira-desktop-app-20261208",
@@ -28,7 +28,7 @@ const CORE_URLS = [
   "/static/chat-first.css?v=aira-layout-recovery-20261210-1",
   "/static/mobile-experience.css?v=aira-mobile-experience-20261214-1",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
-  "/static/route-entry.js?v=aira-cloud-sync-route-20261213",
+  "/static/route-entry.js?v=aira-activity-route-fix-20261220",
   "/static/app.js?v=aira-workspace-20261209-1",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
@@ -43,14 +43,14 @@ const CORE_URLS = [
   "/static/sentinel.js?v=aira-sentinel-20261209",
   "/static/code-lab.js?v=aira-code-lab-multiruntime-20261213",
   "/static/data-studio.js?v=aira-data-studio-20261213",
-  "/static/agents.js?v=20261203-tools",
+  "/static/agents.js?v=aira-openjarvis-activity-20261220",
   "/static/lifesolver.js?v=20261203-tools",
   "/static/builder.js?v=aira-app-factory-save-20261208",
   "/static/repair-lab.js?v=20261205-1",
   "/static/autoheal.js?v=20261205-autoheal-1",
   "/static/hologram.js?v=aira-voice-control-20261207",
   "/static/guardian.js",
-  "/static/dashboard.js?v=aira-mobile-sidebar-accessibility-20261214-1",
+  "/static/dashboard.js?v=aira-activity-router-20261220",
   "/static/workflow-engine.css?v=aira-autopilot-expansion-20261208",
   "/static/workflow-engine.js?v=aira-autopilot-expansion-20261208",
   "/static/command-center.js?v=aira-team-knowledge-20261208",

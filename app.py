@@ -881,11 +881,19 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
     )
 
 
-def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True):
-    """Stream from the preferred provider and fail over safely before any answer text is sent."""
+def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None):
+    """Stream from the preferred provider and optionally collect privacy-safe trace metadata."""
+    trace_context = trace_context if isinstance(trace_context, dict) else None
+
+    def trace_update(**values):
+        if trace_context is not None:
+            trace_context.update(values)
+
     providers = ai_provider_candidates(model, allow_fallback=allow_fallback)
+    trace_update(task_route=(trace_context or {}).get("task_route") or ai_task_route(messages))
     if CFG.routing_enabled and len(providers) > 1 and model in (None, CFG.model):
         route = ai_task_route(messages)
+        trace_update(task_route=route)
         env_name = {
             "coding": "AI_ROUTE_CODING_PROVIDER",
             "reasoning": "AI_ROUTE_REASONING_PROVIDER",
@@ -913,6 +921,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         provider_name = str(provider.get("name") or "provider")[:32]
         base_url = str(provider.get("base_url") or "").strip().rstrip("/")
         provider_model = provider.get("model")
+        trace_update(provider=provider_name, model=provider_model,
+                     attempts=provider_index + 1, fallback_used=provider_index > 0)
         try:
             parsed_url = urlsplit(base_url)
             valid_url = (
@@ -1051,24 +1061,34 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 if piece:
                     if first_token_ms is None:
                         first_token_ms = round((time.perf_counter() - request_started) * 1000)
+                        trace_update(first_token_ms=first_token_ms)
                     got_text = True
                     output_chars += len(piece)
                     yield piece
 
             if got_text:
                 if finish_reason == "length":
+                    elapsed_ms = round((time.perf_counter() - request_started) * 1000)
+                    trace_update(outcome="length_limited", provider_elapsed_ms=elapsed_ms,
+                                 first_token_ms=first_token_ms, provider_output_chars=output_chars)
                     diag.log("warning", "ai_provider_stream_complete", provider=provider_name,
-                             outcome="length_limited", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                             outcome="length_limited", elapsed_ms=elapsed_ms,
                              first_token_ms=first_token_ms, output_chars=output_chars, finish_reason="length")
                     raise AIError("The answer reached the AI response length limit. Ask Aira to continue from where it stopped.")
                 if not stream_completed:
+                    elapsed_ms = round((time.perf_counter() - request_started) * 1000)
+                    trace_update(outcome="incomplete", provider_elapsed_ms=elapsed_ms,
+                                 first_token_ms=first_token_ms, provider_output_chars=output_chars)
                     diag.log("warning", "ai_provider_stream_complete", provider=provider_name,
-                             outcome="incomplete", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                             outcome="incomplete", elapsed_ms=elapsed_ms,
                              first_token_ms=first_token_ms, output_chars=output_chars,
                              finish_reason=finish_reason or "missing_completion_marker")
                     raise AIError("The AI connection ended before confirming that the answer was complete. Please try again.")
+                elapsed_ms = round((time.perf_counter() - request_started) * 1000)
+                trace_update(outcome="completed", provider_elapsed_ms=elapsed_ms,
+                             first_token_ms=first_token_ms, provider_output_chars=output_chars)
                 diag.log("info", "ai_provider_stream_complete", provider=provider_name,
-                         outcome="complete", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                         outcome="complete", elapsed_ms=elapsed_ms,
                          first_token_ms=first_token_ms, output_chars=output_chars,
                          finish_reason=finish_reason or "done_sentinel")
                 return
@@ -1077,8 +1097,11 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 if provider_index + 1 < len(providers):
                     continue
                 raise last_error or AIError("The AI provider could not complete the request.")
+            elapsed_ms = round((time.perf_counter() - request_started) * 1000)
+            trace_update(outcome="failed", provider_elapsed_ms=elapsed_ms,
+                         first_token_ms=None, provider_output_chars=0)
             diag.log("warning", "ai_provider_stream_complete", provider=provider_name,
-                     outcome="empty", elapsed_ms=round((time.perf_counter() - request_started) * 1000),
+                     outcome="empty", elapsed_ms=elapsed_ms,
                      first_token_ms=None, output_chars=0, finish_reason="none")
             last_error = AIError("The AI provider returned an empty answer.")
             if provider_index + 1 < len(providers):
@@ -1727,10 +1750,26 @@ def chat():
     if not image:
         tokens = adaptive_response_token_budget(messages, tokens, CFG.builder_tokens)
 
+    trace_context = {
+        "trace_id": secrets.token_hex(8),
+        "mode": mode_id,
+        "task_route": "vision" if image else ai_task_route(messages),
+        "request_kind": "chat",
+        "provider": "unknown",
+        "model": model or CFG.model,
+        "used_search": bool(use_search),
+        "used_image": bool(image),
+        "fallback_used": False,
+        "attempts": 0,
+        "outcome": "failed",
+    }
+
     def generate():
+        trace_started = time.perf_counter()
         started = False
         refunded = False
         sources = []
+        output_chars = 0
 
         def refund_once():
             nonlocal refunded
@@ -1764,23 +1803,33 @@ def chat():
             else:
                 system_full = system
 
-            for piece in stream_ai(messages, system_full, model, tokens, allow_fallback=not bool(image)):
+            for piece in stream_ai(
+                messages, system_full, model, tokens,
+                allow_fallback=not bool(image), trace_context=trace_context
+            ):
                 if not isinstance(piece, str) or not piece:
                     continue
                 started = True
+                output_chars += len(piece)
                 yield piece
 
             if sources:
                 yield "\n\nSources:\n" + "\n".join(
                     f"[{i}] {r['title']} - {r['url']}" for i, r in enumerate(sources, 1)
                 )
+            trace_context["outcome"] = "completed"
         except AIError as error:
+            if trace_context.get("outcome") not in ("length_limited", "incomplete"):
+                trace_context["outcome"] = "partial" if started else "failed"
+            trace_context["error_kind"] = "provider"
             if not started:
                 refund_once()
                 yield "\u26a0 " + str(error)
             else:
                 yield "\n\n\u26a0 The answer was cut off: " + str(error)
         except Exception as error:
+            trace_context["outcome"] = "partial" if started else "failed"
+            trace_context["error_kind"] = "unexpected"
             ref = secrets.token_hex(4)
             diag.log("error", "ai_response_stream_failed", ref=ref,
                      exc=type(error).__name__, message=str(error))
@@ -1789,6 +1838,12 @@ def chat():
                 yield "\u26a0 Aira hit an unexpected issue before the answer started. Please try again. (ref " + ref + ")"
             else:
                 yield "\n\n\u26a0 The answer was cut off: an unexpected issue interrupted the response. Please try again. (ref " + ref + ")"
+        finally:
+            trace_context["elapsed_ms"] = round((time.perf_counter() - trace_started) * 1000)
+            trace_context["output_chars"] = output_chars
+            trace_context["search_results_count"] = len(sources)
+            if user:
+                features.record_ai_trace(user[0], trace_context)
 
     headers = {"X-Messages-Left": str(left), "Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     return Response(generate(), mimetype="text/plain", headers=headers)
@@ -3133,7 +3188,7 @@ TOOL_ROUTES = {
     "voice": "voice", "files": "files", "planner": "planner", "study-planner": "planner",
     "tasks": "tasks", "reminders": "reminders", "expenses": "expenses",
     "library": "library", "memory": "memory", "toolbox": "toolbox",
-    "vision": "vision", "hologram": "hologram", "guardian": "guardian",
+    "vision": "vision", "activity": "activity", "hologram": "hologram", "guardian": "guardian",
     "settings": "settings", "backup": "backup", "cloudsync": "cloudsync", "calendar": "calendar", "opportunities": "opportunities", "pro": "pro", "help": "help"
 }
 

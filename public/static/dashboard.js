@@ -1,9 +1,9 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  // Restore the full AIRA tool navigation. Chat remains the central entry point,
-  // while every existing module stays directly accessible from the sidebar.
-  const NAV = [
+  // Keep the primary navigation compact. The full original module registry below
+  // powers the Knowledge/Create hubs and preserves direct routes for every tool.
+  const ALL_NAV = [
     [null, [["home", "Command Center", "i-home"], ["chat", "Aira Brain", "i-chat"], ["projects", "Projects", "i-folder"]]],
     ["Create", [["write", "Aira Studio", "i-pen"], ["image", "Image Studio", "i-image"], ["voice", "Aira Voice", "i-mic"], ["files", "PDF & DOCX Creator", "i-doc"], ["builder", "Website Builder", "i-plug"], ["codelab", "AIRA Code Lab", "i-code"], ["repair", "Builder Lab", "i-cog"]]],
     ["Learn", [["research", "Research", "i-search"], ["docs", "PDF & Notes", "i-doc"], ["datastudio", "AIRA Data Studio", "i-brain"], ["planner", "Study Planner", "i-book"], ["agents", "AI Agents", "i-brain"], ["life", "Life Solver", "i-star"]]],
@@ -11,10 +11,25 @@
     ["Explore", [["toolbox", "Toolbox", "i-plug"], ["vision", "Aira Vision", "i-image"], ["hologram", "Aira Avatar", "i-image"], ["knowledge", "Knowledge Universe", "i-brain"], ["simulab", "SIMULAB", "i-plug"], ["digitaltwin", "Digital Twin", "i-brain"], ["guardian", "AIRA Guardian", "i-cog"], ["sentinel", "AIRA Sentinel", "i-cog"]]],
     ["Account", [["settings", "Settings", "i-cog"], ["backup", "Backup & Restore", "i-folder"], ["pro", "Pro / Subscription", "i-star"], ["help", "Help & Support", "i-help"]]],
   ];
+  const NAV = [
+    [null, [
+      ["chat", "Chat", "i-chat"],
+      ["knowledge-hub", "Knowledge", "i-brain"],
+      ["projects", "Projects", "i-folder"],
+      ["create", "Create", "i-pen"],
+      ["settings", "Settings", "i-cog"],
+    ]],
+  ];
   const VIEWS = {};
+  ALL_NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
+  VIEWS["knowledge-hub"] = "Knowledge";
+  VIEWS["create"] = "Create";
+  VIEWS.activity = "AI Activity";
   const TOOL_INFO = {
-    knowledge: "Explore saved Library items and Memory as an interactive keyword graph.",
+    knowledge: "Explore connections across your saved Library items and Memory.",
+    "knowledge-hub": "Your knowledge and capabilities, organised in one place.",
+    create: "Writing, images, documents, coding and website creation.",
     simulab: "Build and run interactive system simulations, compare scenarios, and export experiment data.",
     digitaltwin: "Model real-world systems from CSV observations, test scenario assumptions, inspect trends and export reports.",
     team: "Collaborate on shared project task boards with invited members.",
@@ -49,6 +64,129 @@
     projects: "Group chats and give Aira standing instructions.",
     pro: "See your plan and limits.",
   };
+
+  // Keep the primary navigation small without unregistering any original module.
+  const KNOWLEDGE_GROUPS = [
+    { title: "Learn & research", items: [
+      ["research", "Research", "Search the web and organise findings with sources."],
+      ["docs", "PDF & Notes", "Upload documents, ask questions and explore your notes."],
+      ["vision", "AIRA Vision", "Understand images and visual information."],
+      ["datastudio", "Data Studio", "Explore datasets, charts and structured information."],
+      ["agents", "AI Agents", "Open specialist helpers for focused work."],
+      ["life", "Life Solver", "Work through everyday questions and decisions."],
+      ["toolbox", "Toolbox", "Use calculators and practical mini-tools."],
+      ["knowledge", "Knowledge Universe", "Explore links between your saved Library items and Memory."],
+    ]},
+    { title: "Organise & remember", items: [
+      ["library", "Library", "Browse saved notes, files and resources."],
+      ["memory", "AIRA Memory", "Manage information saved for future conversations."],
+      ["planner", "Study Planner", "Build study and revision plans."],
+      ["tasks", "Tasks", "Manage to-dos and due dates."],
+      ["reminders", "Reminders", "Keep track of important moments."],
+      ["calendar", "Calendar", "View and manage your events."],
+      ["opportunities", "Opportunity Tracker", "Track applications, events and deadlines."],
+      ["expenses", "Expenses", "Organise spending records."],
+      ["team", "Team Workspace", "Collaborate on shared project task boards."],
+      ["cloudsync", "Cloud Sync", "Synchronise supported workspace data."],
+      ["offline", "Offline Workspace", "Check this device's offline workspace."],
+      ["backup", "Backup & Restore", "Create and restore encrypted workspace backups."],
+    ]},
+    { title: "System & performance", items: [
+      ["activity", "AI Activity", "Inspect private chat traces, provider routing, latency and fallback events."],
+    ]},
+    { title: "Explore & advanced", items: [
+      ["voice", "AIRA Voice", "Speak to AIRA or listen to responses."],
+      ["hologram", "AIRA Avatar", "Open the interactive AIRA avatar."],
+      ["guardian", "AIRA Guardian", "Review browser security and privacy signals."],
+      ["sentinel", "AIRA Sentinel", "Review source files for common security risks."],
+      ["simulab", "SIMULAB", "Build interactive simulations and compare scenarios."],
+      ["digitaltwin", "Digital Twin", "Model systems from data and test scenarios."],
+      ["pro", "Pro / Subscription", "Review your account plan and usage."],
+      ["help", "Help & Support", "Get help and send feedback."],
+    ]},
+  ];
+  const CREATE_GROUPS = [
+    { title: "Create with AIRA", items: [
+      ["write", "Writing Studio", "Draft, rewrite and polish blogs, emails and other content."],
+      ["image", "Image Studio", "Create images and visual concepts."],
+      ["files", "PDF & DOCX Creator", "Turn your content into downloadable documents."],
+      ["builder", "Website & App Builder", "Create, preview and refine websites and apps."],
+      ["codelab", "AIRA Code Lab", "Write and work on code projects."],
+      ["repair", "Builder Lab", "Diagnose errors and prepare safe code repairs."],
+    ]},
+  ];
+  const MAIN_SECTION_FOR_VIEW = {};
+  KNOWLEDGE_GROUPS.forEach(group => group.items.forEach(([id]) => { MAIN_SECTION_FOR_VIEW[id] = "knowledge-hub"; }));
+  CREATE_GROUPS.forEach(group => group.items.forEach(([id]) => { MAIN_SECTION_FOR_VIEW[id] = "create"; }));
+  MAIN_SECTION_FOR_VIEW["knowledge"] = "knowledge-hub";
+
+  function renderToolHub(root, heading, description, groups) {
+    root.replaceChildren();
+    root.className = "view page-wrap aira-tool-hub";
+    const header = el("header", "aira-hub-header");
+    header.appendChild(el("span", "aira-hub-eyebrow", "AIRA WORKSPACE"));
+    header.appendChild(el("h2", "", heading));
+    header.appendChild(el("p", "", description));
+    const searchWrap = el("label", "aira-hub-search");
+    searchWrap.appendChild(el("span", "", "⌕"));
+    const search = el("input", "", "");
+    search.type = "search";
+    search.placeholder = "Search tools and capabilities...";
+    search.setAttribute("aria-label", "Search tools and capabilities");
+    searchWrap.appendChild(search);
+    const content = el("div", "aira-hub-groups");
+    function renderGroups() {
+      const query = search.value.trim().toLowerCase();
+      content.replaceChildren();
+      let visibleCount = 0;
+      groups.forEach(group => {
+        const items = group.items.filter(([id, title, detail]) =>
+          !query || (id + " " + title + " " + detail + " " + group.title).toLowerCase().includes(query)
+        );
+        if (!items.length) return;
+        visibleCount += items.length;
+        const section = el("section", "aira-hub-group");
+        const groupHead = el("div", "aira-hub-group-head");
+        groupHead.appendChild(el("h3", "", group.title));
+        groupHead.appendChild(el("span", "", String(items.length).padStart(2, "0")));
+        section.appendChild(groupHead);
+        const grid = el("div", "aira-hub-grid");
+        items.forEach(([id, title, detail]) => {
+          const link = el("a", "aira-hub-card");
+          link.href = "#/" + id;
+          link.dataset.tool = id;
+          link.appendChild(el("span", "aira-hub-card-icon", title.slice(0, 1).toUpperCase()));
+          const copy = el("span", "aira-hub-card-copy");
+          copy.appendChild(el("b", "", title));
+          copy.appendChild(el("small", "", detail));
+          link.appendChild(copy);
+          link.appendChild(el("span", "aira-hub-card-arrow", "↗"));
+          grid.appendChild(link);
+        });
+        section.appendChild(grid);
+        content.appendChild(section);
+      });
+      if (!visibleCount) content.appendChild(el("p", "aira-hub-empty", "No matching tools. Try another search."));
+    }
+    search.addEventListener("input", renderGroups);
+    root.append(header, searchWrap, content);
+    renderGroups();
+  }
+
+  window.AiraViews = window.AiraViews || {};
+  window.AiraViews["knowledge-hub"] = {
+    mount() {},
+    async show(root) {
+      renderToolHub(root, "Knowledge", "Your knowledge and capabilities, organised in one place. Nothing is removed — open any tool whenever you need it.", KNOWLEDGE_GROUPS);
+    },
+  };
+  window.AiraViews.create = {
+    mount() {},
+    async show(root) {
+      renderToolHub(root, "Create", "Write, design, code and build with AIRA's creative tools.", CREATE_GROUPS);
+    },
+  };
+
   const COLLAPSE_KEY = "aira_side_collapsed";
 
   const MODE_INFO = {
@@ -176,7 +314,7 @@
   }
   async function route() {
     try {
-    const m = location.hash.match(/^#\/(\w+)(?:\/([a-f0-9]{16}))?/) || [];
+    const m = location.hash.match(/^#\/([\w-]+)(?:\/([a-f0-9]{16}))?/) || [];
     const name = m[1];
     const view = VIEWS[name] ? name : "chat";
     current = view;
@@ -185,7 +323,8 @@
     if (view !== "home" && view !== "chat" && view !== "projects" && view !== "help") ensureSection(view);
     document.querySelectorAll(".main > .view").forEach((sec) => { sec.hidden = sec.id !== "view-" + view; });
     document.querySelectorAll(".nav-item[data-view]").forEach((a) => {
-      const on = a.dataset.view === view;
+      const activeView = MAIN_SECTION_FOR_VIEW[view] || view;
+      const on = a.dataset.view === activeView;
       a.classList.toggle("active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
