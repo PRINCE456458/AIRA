@@ -5,7 +5,7 @@
     pdf:"docs", docs:"docs", projects:"projects", life:"life", agents:"agents",
     builder:"builder", repair:"repair", voice:"voice", files:"files", planner:"planner",
     "study-planner":"planner", tasks:"tasks", reminders:"reminders", expenses:"expenses",
-    library:"library", memory:"memory", toolbox:"toolbox", vision:"vision",
+    library:"library", memory:"memory", toolbox:"toolbox", vision:"vision", activity:"activity",
     hologram:"hologram", guardian:"guardian", settings:"settings", backup:"backup", cloudsync:"cloudsync", calendar:"calendar", opportunities:"opportunities", pro:"pro", help:"help"
   };
   const parts = location.pathname.split("/").filter(Boolean);
