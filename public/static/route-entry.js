@@ -22,6 +22,12 @@
     const target = bits[0];
     if (!pathToView[target]) return;
     event.preventDefault();
+    // Knowledge and Create are client-side dashboard views, not Flask page routes.
+    // Keep them on the hash router instead of navigating to a server URL (404).
+    if (target === "knowledge-hub" || target === "create") {
+      location.hash = "#/" + target;
+      return;
+    }
     const slug = target === "write" ? "writing" : target === "docs" ? "pdf" : target;
     location.assign("/" + slug + (bits[1] ? "/" + bits[1] : ""));
   });
