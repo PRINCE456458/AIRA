@@ -55,8 +55,10 @@ class NavigationContractTests(unittest.TestCase):
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
 
     def test_client_side_hubs_are_not_redirected_to_missing_flask_pages(self):
-        self.assertIn('if (target === "knowledge-hub" || target === "create")', ROUTE_ENTRY)
+        self.assertIn('if (target === "knowledge-hub" || target === "create" || target === "activity")', ROUTE_ENTRY)
         self.assertIn('location.hash = "#/" + target;', ROUTE_ENTRY)
+        app_source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn('"activity": "activity"', app_source)
 
     def test_settings_uses_scoped_neutral_readable_colors(self):
         self.assertIn('"settings-shell aira-settings"', (ROOT / "public" / "static" / "views2.js").read_text(encoding="utf-8"))
@@ -66,6 +68,10 @@ class NavigationContractTests(unittest.TestCase):
         self.assertIn('"knowledge-hub":"knowledge-hub"', ROUTE_ENTRY)
         self.assertIn('create:"create"', ROUTE_ENTRY)
         self.assertIn('activity:"activity"', ROUTE_ENTRY)
+        worker = (ROOT / "public" / "service-worker.js").read_text(encoding="utf-8")
+        self.assertIn('aira-shell-v11', worker)
+        self.assertIn('aira-openjarvis-activity-20261220', INDEX)
+        self.assertIn('aira-activity-router-20261220', INDEX)
         self.assertIn('VIEWS.activity = "AI Activity";', DASHBOARD)
         self.assertIn('["activity", "AI Activity"', DASHBOARD)
         self.assertIn(r'match(/^#\/([\w-]+)', DASHBOARD)
