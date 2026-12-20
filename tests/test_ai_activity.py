@@ -164,6 +164,16 @@ class AIActivityTraceTests(unittest.TestCase):
         payload = self.client.get("/api/ai/activity").get_json()
         self.assertEqual(payload["traces"][0]["outcome"], "failed")
 
+    def test_trace_storage_is_capped_per_account(self):
+        self.client.put("/api/settings", json={"ai_activity_enabled": True})
+        for index in range(features.AI_TRACE_LIMIT + 5):
+            trace_id = f"{index:016x}"
+            self.assertTrue(features.record_ai_trace(self.USER[0], self.metadata(trace_id)))
+        count = self.conn.execute(
+            "SELECT COUNT(*) FROM ai_traces WHERE user_id=?", (self.USER[0],)
+        ).fetchone()[0]
+        self.assertEqual(count, features.AI_TRACE_LIMIT)
+
     def test_chat_records_trace_after_successful_authenticated_opt_in_run(self):
         saved = self.client.put("/api/settings", json={"ai_activity_enabled": True})
         self.assertEqual(saved.status_code, 200)
