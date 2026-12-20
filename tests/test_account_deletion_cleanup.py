@@ -42,9 +42,11 @@ class AccountDeletionCleanupTests(unittest.TestCase):
                 );
                 CREATE TABLE workflows (id TEXT PRIMARY KEY, user_id INTEGER);
                 CREATE TABLE site_workspaces (id TEXT PRIMARY KEY, user_id INTEGER);
+                CREATE TABLE ai_traces (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, provider TEXT);
                 INSERT INTO users VALUES (17, 'existing-password-hash');
                 INSERT INTO workflows VALUES ('workflow-1', 17);
                 INSERT INTO site_workspaces VALUES ('workspace-1', 17);
+                INSERT INTO ai_traces VALUES ('trace-1', 17, 'primary');
                 """
             )
 
@@ -69,6 +71,12 @@ class AccountDeletionCleanupTests(unittest.TestCase):
             self.assertEqual(
                 connection.execute(
                     "SELECT COUNT(*) FROM site_workspaces WHERE user_id = ?", (17,)
+                ).fetchone()[0],
+                0,
+            )
+            self.assertEqual(
+                connection.execute(
+                    "SELECT COUNT(*) FROM ai_traces WHERE user_id = ?", (17,)
                 ).fetchone()[0],
                 0,
             )
