@@ -1,0 +1,94 @@
+/* AIRA warm-ivory theme: charcoal foundation, cream surfaces, restrained violet accents. */
+:root {
+  --bg:#11100e;
+  --panel:#1b1916;
+  --text:#f3eee5;
+  --muted:#b8afa1;
+  --line:rgba(238,226,204,.15);
+  --accent:#9b82d2;
+  --accent2:#c9b6ed;
+  --accent-hover:#ad96df;
+  --accent-text:#17131e;
+  --user:#30283a;
+  --user-text:#f7f1e8;
+  --bot:#211e1a;
+  --code:#171512;
+  --code-text:#eee5d6;
+  --aira-glow:rgba(190,169,220,.10);
+  color-scheme:dark;
+}
+body { background:var(--bg); color:var(--text); }
+#shell .sidebar { background:#171512; border-right-color:rgba(238,226,204,.13); }
+#shell .side-brand strong,#shell .side-profile-copy strong { color:#f2eadc; }
+#shell .side-quick-link:hover,#shell .side-quick-link:focus-visible,
+#shell .side-recent-item:hover,#shell .side-profile:hover { background:#27231e; }
+#shell #sideNav .nav-item.active {
+  background:#e9dfcd; border-color:#e9dfcd; color:#28231e;
+}
+#shell #sideNav .nav-item.active .ic { color:#5c4c78; }
+#shell .aira-new-chat { background:#e9dfcd; border-color:#e9dfcd; color:#28231e; }
+#shell .aira-new-chat:hover { background:#f4ead8; border-color:#f4ead8; }
+#shell .side-speak-control input:checked + .side-speak-switch { background:#77628f; border-color:#a891c5; }
+#shell .side-profile-avatar { background:#e9dfcd; color:#302a23; border-color:rgba(238,226,204,.4); }
+#shell #view-chat .welcome h2 { color:#f4eee3; }
+#shell #view-chat .welcome .chat-greeting-sub { color:#e3d9c8; }
+#shell .chip,#shell .feature {
+  background:#e9dfcd; color:#28231e; border-color:#d7cbb6;
+}
+#shell .chip:hover,#shell .feature:hover {
+  background:#f4ead8; border-color:#c4b5a0; box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+#shell .feature b { color:#695681; }
+#shell .feature span { color:#655e54; }
+#shell .composer textarea,#shell .controls select,#shell .dialog select,
+#shell .dialog textarea,#shell .dialog input {
+  background:#211e19; color:#f3eee5; border-color:rgba(238,226,204,.2);
+}
+#shell .primary,#shell .send {
+  background:#a48dc8; color:#201a28; box-shadow:none;
+}
+#shell .primary:hover,#shell .send:hover { background:#c0acd9; }
+#shell .send.stop { background:#6d5c7d; color:#fff; }
+#shell .dialog,#shell .drawer { background:#201d18; border-color:rgba(238,226,204,.18); }
+#shell .stat,#shell .memory-panel,#shell .memory-item,
+#shell .aira-studio-feature-card {
+  background:#e9dfcd; color:#28231e; border-color:#d7cbb6;
+}
+#shell .memory-panel h3,#shell .memory-item-copy p,
+#shell .aira-studio-feature-card b { color:#28231e; }
+#shell .memory-sub,#shell .memory-count,#shell .aira-studio-feature-card small { color:#706557; }
+#shell .memory-hero {
+  background:linear-gradient(115deg,#e9dfcd,#f1e8d9);
+  border-color:#d7cbb6; color:#28231e;
+}
+#shell .memory-hero h3,#shell .memory-hero p { color:#28231e; }
+#shell .memory-orb { background:#d8cbb8; border-color:#c8b8a2; color:#5c4c78; }
+#shell .aira-studio-rail { background:#e9dfcd; border-color:#d7cbb6; }
+#shell .aira-studio-rail-label { color:#766b5b; }
+#shell .aira-studio-rail-item { color:#51483e; }
+#shell .aira-studio-rail-item:hover,#shell .aira-studio-rail-item.active {
+  background:#d9cdbb; border-color:#c9baa5; color:#241f1a;
+}
+#shell .aira-studio-rail-icon { background:#d8cbb8; border-color:#c8b8a2; color:#65527e; }
+#shell .aira-studio-rail-foot { color:#665477; border-top-color:#d3c5b0; }
+#shell .aira-studio-rail-foot small { color:#776d60; }
+#shell .aira-studio-preview { background:#1b1916; border-color:rgba(238,226,204,.16); }
+#shell .aira-studio-preview-hero {
+  background:linear-gradient(115deg,#e9dfcd,#f1e8d9); border-color:#d7cbb6;
+}
+#shell .aira-studio-preview-hero h3 { color:#28231e; }
+#shell .aira-studio-preview-hero p { color:#655d52; }
+#shell .aira-studio-feature-card:hover { background:#f4ead8; border-color:#c4b5a0; }
+#shell .aira-studio-feature-icon { background:#d8cbb8; border-color:#c8b8a2; color:#65527e; }
+#shell .aira-studio-status { background:#e9dfcd; border-color:#d7cbb6; color:#5c4c78; }
+#shell .side-workspace-label,#shell .side-recents-head { color:#a99f90; }
+#shell .side-foot { border-top-color:rgba(238,226,204,.13); }
+#shell button:focus-visible,#shell a:focus-visible,#shell input:focus-visible,
+#shell textarea:focus-visible,#shell select:focus-visible { outline-color:#d0bde9; }
+@media(max-width:760px) {
+  #shell .aira-studio-rail { background:#e9dfcd; }
+  #shell .aira-studio-preview-hero { min-height:220px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #shell *,#shell *:before,#shell *:after { transition-duration:.01ms!important; }
+}
