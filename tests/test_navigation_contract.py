@@ -46,7 +46,7 @@ class NavigationContractTests(unittest.TestCase):
             "write", "image", "voice", "files", "builder", "codelab", "repair", "research",
             "docs", "datastudio", "planner", "agents", "life", "calendar", "opportunities",
             "tasks", "reminders", "expenses", "library", "memory", "team", "cloudsync", "offline",
-            "toolbox", "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian",
+            "toolbox", "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian", "activity",
             "sentinel", "backup", "pro", "help",
         }
         catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
@@ -65,8 +65,11 @@ class NavigationContractTests(unittest.TestCase):
     def test_hub_routes_parse_hyphenated_ids_and_existing_scripts_stay_loaded(self):
         self.assertIn('"knowledge-hub":"knowledge-hub"', ROUTE_ENTRY)
         self.assertIn('create:"create"', ROUTE_ENTRY)
+        self.assertIn('activity:"activity"', ROUTE_ENTRY)
+        self.assertIn('VIEWS.activity = "AI Activity";', DASHBOARD)
+        self.assertIn('["activity", "AI Activity"', DASHBOARD)
         self.assertIn(r'match(/^#\/([\w-]+)', DASHBOARD)
-        for script in ("knowledge-universe.js", "views1.js", "views2.js", "calendar.js", "projects.js", "code-lab.js", "builder.js"):
+        for script in ("knowledge-universe.js", "views1.js", "views2.js", "agents.js", "calendar.js", "projects.js", "code-lab.js", "builder.js"):
             self.assertIn(script, INDEX)
 
 
