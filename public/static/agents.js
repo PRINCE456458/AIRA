@@ -84,4 +84,151 @@
       page.append(workspace); root.append(page);
     }
   };
+  // ====================== AI Activity / Trace Explorer ======================
+  V.activity = {
+    mount() {},
+    async show(root) {
+      root.replaceChildren();
+      pageHead(root, "AI Activity", "OpenJarvis-inspired trace explorer for your AIRA chat runs. Tracking is private, optional and stores technical metadata only.");
+      if (!K.user()) return needLogin(root, "Log in to view AI Activity");
+
+      const shell = el("section", "aira-activity");
+      const privacy = card("Private activity tracking",
+        "When enabled, AIRA stores the task route, provider/model, timings, fallback status and approximate output size. Prompts, answers, images and chat contents are never stored in this activity log.");
+      const actions = el("div", "aira-activity-actions");
+      const toggle = button("Loading tracking preference…", "primary");
+      const refresh = button("Refresh", "ghost small");
+      const clear = button("Clear activity", "danger small");
+      const statusLine = status();
+      actions.append(toggle, refresh, clear);
+      privacy.append(actions, statusLine);
+
+      const stats = el("div", "aira-activity-stats");
+      const history = card("Recent chat traces", "Up to 50 recent chat requests for this account. Summary metrics cover the last 30 days.");
+      const list = el("div", "aira-activity-list");
+      history.appendChild(list);
+      shell.append(privacy, stats, history);
+      root.appendChild(shell);
+
+      let enabled = false;
+      let loading = false;
+      const statCard = (label, value) => {
+        const item = el("article", "aira-activity-stat");
+        item.append(el("span", "", label), el("b", "", String(value)));
+        return item;
+      };
+      function renderStats(summary) {
+        stats.replaceChildren();
+        stats.append(
+          statCard("Chat runs · 30 days", summary.total_runs || 0),
+          statCard("Completed", (summary.completion_rate || 0) + "%"),
+          statCard("Average response", summary.avg_duration_ms ? (summary.avg_duration_ms + " ms") : "—"),
+          statCard("First token", summary.avg_first_token_ms == null ? "—" : (summary.avg_first_token_ms + " ms")),
+          statCard("Provider fallbacks", summary.fallback_runs || 0)
+        );
+      }
+      function renderTraces(traces) {
+        list.replaceChildren();
+        if (!traces.length) {
+          list.appendChild(empty(enabled
+            ? "No chat traces yet. Send a message in AIRA Chat, then refresh this page."
+            : "Activity tracking is off. Enable it above to collect provider and performance traces."));
+          return;
+        }
+        const routeNames = {
+          coding: "Coding", reasoning: "Reasoning", writing: "Writing",
+          general: "General", vision: "Vision"
+        };
+        traces.forEach(trace => {
+          const row = el("article", "aira-activity-trace");
+          const heading = el("div", "aira-activity-trace-heading");
+          const title = el("div", "aira-activity-trace-title");
+          title.append(
+            el("b", "", (routeNames[trace.task_route] || "General") + " · " + (trace.mode || "AIRA")),
+            el("small", "", K.when(trace.created) || "Recent request")
+          );
+          const outcome = el("span", "aira-activity-outcome " + (trace.outcome || "failed"),
+            (trace.outcome || "unknown").replaceAll("_", " "));
+          heading.append(title, outcome);
+          const details = el("div", "aira-activity-trace-details");
+          [
+            ["Provider", trace.provider || "Unknown"],
+            ["Model", trace.model || "Unknown"],
+            ["Response", (trace.elapsed_ms || 0) + " ms"],
+            ["First token", trace.first_token_ms == null ? "Not recorded" : (trace.first_token_ms + " ms")],
+            ["Output", (trace.output_chars || 0).toLocaleString() + " characters"],
+            ["Attempts", String(trace.attempts || 1)]
+          ].forEach(([label, value]) => {
+            const cell = el("span", "aira-activity-detail");
+            cell.append(el("small", "", label), el("b", "", value));
+            details.appendChild(cell);
+          });
+          const flags = el("p", "aira-activity-flags");
+          const notes = [];
+          if (trace.used_search) notes.push("Web search requested (" + (trace.search_results_count || 0) + " usable results)");
+          if (trace.used_image) notes.push("Image input");
+          if (trace.fallback_used) notes.push("Provider fallback used");
+          flags.textContent = notes.length ? notes.join(" · ") : "No additional tools recorded";
+          row.append(heading, details, flags);
+          list.appendChild(row);
+        });
+      }
+      async function load() {
+        if (loading) return;
+        loading = true;
+        refresh.disabled = true;
+        try {
+          const result = await call("/api/ai/activity");
+          if (!result.ok) {
+            say(statusLine, result.data.error || "Could not load AI activity.", true);
+            return;
+          }
+          enabled = result.data.enabled === true;
+          toggle.textContent = enabled ? "Pause tracking" : "Enable activity tracking";
+          toggle.classList.toggle("primary", !enabled);
+          clear.disabled = !enabled || !(result.data.traces || []).length;
+          say(statusLine, enabled
+            ? "Tracking is enabled. Only technical metadata is saved; prompts and answers are excluded."
+            : "Tracking is off. No new activity metadata will be stored until you enable it.");
+          renderStats(result.data.summary || {});
+          renderTraces(result.data.traces || []);
+        } finally {
+          loading = false;
+          refresh.disabled = false;
+        }
+      }
+      toggle.addEventListener("click", async () => {
+        if (toggle.disabled) return;
+        const nextEnabled = !enabled;
+        toggle.disabled = true;
+        toggle.textContent = "Saving…";
+        try {
+          const result = await call("/api/settings", "PUT", { ai_activity_enabled: nextEnabled });
+          if (!result.ok) {
+            say(statusLine, result.data.error || "Could not update the tracking preference.", true);
+            toggle.textContent = enabled ? "Pause tracking" : "Enable activity tracking";
+            return;
+          }
+          toast(nextEnabled ? "AI activity tracking enabled." : "AI activity tracking paused.");
+          await load();
+        } finally {
+          toggle.disabled = false;
+        }
+      });
+      refresh.addEventListener("click", load);
+      clear.addEventListener("click", async () => {
+        if (!enabled || !confirm("Delete all saved AI activity traces for this account?")) return;
+        clear.disabled = true;
+        const result = await call("/api/ai/activity", "DELETE");
+        if (!result.ok) {
+          say(statusLine, result.data.error || "Could not clear activity.", true);
+        } else {
+          toast("AI activity history cleared.");
+          await load();
+        }
+      });
+      await load();
+    }
+  };
+
 })();
