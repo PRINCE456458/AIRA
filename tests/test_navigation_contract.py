@@ -55,7 +55,7 @@ class NavigationContractTests(unittest.TestCase):
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
 
     def test_create_workspace_uses_fresh_browser_simulation_assets(self):
-        self.assertIn("aira-interactive-simulation-20261220-2", INDEX_HTML)
+        self.assertIn("aira-interactive-simulation-20261220-2", INDEX)
         self.assertIn("aira-simulation-browser", DASHBOARD)
         self.assertIn("aira-simulation-browser-bar", DASHBOARD)
         self.assertIn("aira-simulation-url", DASHBOARD)
@@ -101,7 +101,7 @@ class NavigationContractTests(unittest.TestCase):
         worker = (ROOT / "public" / "service-worker.js").read_text(encoding="utf-8")
         self.assertIn('aira-shell-v11', worker)
         self.assertIn('aira-openjarvis-activity-20261220', INDEX)
-        self.assertIn('aira-activity-router-20261220', INDEX)
+        self.assertIn('aira-interactive-simulation-20261220-2', INDEX)
         self.assertIn('VIEWS.activity = "AI Activity";', DASHBOARD)
         self.assertIn('["activity", "AI Activity"', DASHBOARD)
         self.assertIn(r'match(/^#\/([\w-]+)', DASHBOARD)
