@@ -61,7 +61,7 @@ class NavigationContractTests(unittest.TestCase):
         self.assertIn("openFeature(feature.id)", DASHBOARD)
         catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
         create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
-        self.assertNotRegex(catalog + create, r'\\["(?:research|image|agents)",\\s*"')
+        self.assertNotRegex(catalog + create, r'\["(?:research|image|agents)",\s*"')
 
     def test_toolbox_is_hidden_from_hubs_but_remains_registered(self):
         catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
