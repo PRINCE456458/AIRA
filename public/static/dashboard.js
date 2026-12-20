@@ -25,6 +25,7 @@
   NAV.forEach(([, items]) => items.forEach(([id, name]) => { VIEWS[id] = name; }));
   VIEWS["knowledge-hub"] = "Knowledge";
   VIEWS["create"] = "Create";
+  VIEWS.activity = "AI Activity";
   const TOOL_INFO = {
     knowledge: "Explore connections across your saved Library items and Memory.",
     "knowledge-hub": "Your knowledge and capabilities, organised in one place.",
@@ -89,6 +90,9 @@
       ["cloudsync", "Cloud Sync", "Synchronise supported workspace data."],
       ["offline", "Offline Workspace", "Check this device's offline workspace."],
       ["backup", "Backup & Restore", "Create and restore encrypted workspace backups."],
+    ]},
+    { title: "System & performance", items: [
+      ["activity", "AI Activity", "Inspect private chat traces, provider routing, latency and fallback events."],
     ]},
     { title: "Explore & advanced", items: [
       ["voice", "AIRA Voice", "Speak to AIRA or listen to responses."],
