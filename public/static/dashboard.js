@@ -74,7 +74,6 @@
       ["datastudio", "Data Studio", "Explore datasets, charts and structured information."],
       ["agents", "AI Agents", "Open specialist helpers for focused work."],
       ["life", "Life Solver", "Work through everyday questions and decisions."],
-      ["toolbox", "Toolbox", "Use calculators and practical mini-tools."],
       ["knowledge", "Knowledge Universe", "Explore links between your saved Library items and Memory."],
     ]},
     { title: "Organise & remember", items: [
