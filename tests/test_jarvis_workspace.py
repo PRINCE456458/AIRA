@@ -1,0 +1,58 @@
+"""Contract tests for AIRA's Jarvis-inspired chat workspace shell."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = (ROOT / "pages" / "index.html").read_text(encoding="utf-8")
+CSS = (ROOT / "public" / "static" / "jarvis-workspace.css").read_text(encoding="utf-8")
+JS = (ROOT / "public" / "static" / "jarvis-workspace.js").read_text(encoding="utf-8")
+APP_JS = (ROOT / "public" / "static" / "app.js").read_text(encoding="utf-8")
+DASHBOARD = (ROOT / "public" / "static" / "dashboard.js").read_text(encoding="utf-8")
+
+
+class JarvisWorkspaceContractTests(unittest.TestCase):
+    def test_sidebar_shortcuts_and_recents_are_present(self):
+        for element_id in (
+            "newChat", "sidebarSearch", "sideNav", "sideRecentList",
+            "sidebarRefreshChats", "sidebarProfile", "speakReplies",
+        ):
+            self.assertIn(f'id="{element_id}"', HTML)
+        self.assertIn('href="#/memory"', HTML)
+        self.assertIn('href="/#download"', HTML)
+        self.assertIn('aria-label="Recent chats"', HTML)
+
+    def test_existing_five_primary_sections_are_unchanged(self):
+        self.assertIn('const NAV = [', DASHBOARD)
+        for view in ("chat", "knowledge-hub", "projects", "create", "settings"):
+            self.assertIn(f'["{view}",', DASHBOARD)
+
+    def test_recent_chats_use_existing_account_scoped_chat_api_state(self):
+        self.assertIn("current.savedChats", JS)
+        self.assertIn("window.AiraApp.openSaved(id)", JS)
+        self.assertIn("refreshChats: loadList", APP_JS)
+        self.assertIn('api("/api/chats")', APP_JS)
+
+    def test_account_profile_is_read_only_and_no_plan_is_fabricated(self):
+        self.assertIn("profile: {", APP_JS)
+        self.assertIn('profileMeta.textContent = signedIn ? "Signed in" : "Guest workspace";', JS)
+        self.assertNotIn("Free plan", HTML)
+        self.assertNotIn("Free plan", JS)
+
+    def test_speak_replies_is_opt_in_and_local(self):
+        self.assertIn("prefs.speakReplies = !!speakRepliesToggle.checked", APP_JS)
+        self.assertIn("window.speechSynthesis.speak(utterance)", APP_JS)
+        self.assertIn("if (taskSucceeded) speakReply(answer)", APP_JS)
+        self.assertIn("updateSpeakControl()", APP_JS)
+
+    def test_mobile_and_collapsed_sidebar_layouts_remain_supported(self):
+        self.assertIn("@media (max-width: 899px)", CSS)
+        self.assertIn("#shell.collapsed .side-recents", CSS)
+        self.assertIn("prefers-reduced-motion: reduce", CSS)
+
+    def test_workspace_scripts_and_styles_are_loaded(self):
+        self.assertIn("jarvis-workspace.css?v=aira-jarvis-workspace-20261220", HTML)
+        self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
+
+
+if __name__ == "__main__":
+    unittest.main()
