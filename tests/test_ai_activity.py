@@ -19,6 +19,35 @@ class AIActivityTraceTests(unittest.TestCase):
         self.conn = sqlite3.connect(":memory:")
         self.conn.row_factory = None
         features.create_tables(self.conn)
+        self.conn.executescript(
+            """
+            CREATE TABLE chats (
+                id TEXT, user_id INTEGER, title TEXT, mode TEXT,
+                project_id TEXT, updated REAL, messages TEXT
+            );
+            CREATE TABLE projects (
+                id TEXT, user_id INTEGER, name TEXT, instructions TEXT
+            );
+            CREATE TABLE items (
+                id TEXT, user_id INTEGER, kind TEXT, title TEXT, body TEXT, created REAL
+            );
+            CREATE TABLE docs (
+                id TEXT, user_id INTEGER, name TEXT, text TEXT, pages INTEGER
+            );
+            CREATE TABLE tasks (
+                id TEXT, user_id INTEGER, title TEXT, kind TEXT, due TEXT,
+                done INTEGER, priority INTEGER, tag TEXT
+            );
+            CREATE TABLE opportunities (
+                id TEXT, user_id INTEGER, title TEXT, organization TEXT, kind TEXT,
+                stage TEXT, deadline TEXT, applied_on TEXT, follow_up TEXT,
+                priority TEXT, url TEXT, notes TEXT
+            );
+            CREATE TABLE expenses (
+                id TEXT, user_id INTEGER, amount REAL, category TEXT, note TEXT, day TEXT
+            );
+            """
+        )
         self.client = aira.app.test_client()
         aira.app.config.update(TESTING=True)
         self.patches = [
