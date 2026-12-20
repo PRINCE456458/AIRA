@@ -3188,7 +3188,7 @@ TOOL_ROUTES = {
     "voice": "voice", "files": "files", "planner": "planner", "study-planner": "planner",
     "tasks": "tasks", "reminders": "reminders", "expenses": "expenses",
     "library": "library", "memory": "memory", "toolbox": "toolbox",
-    "vision": "vision", "hologram": "hologram", "guardian": "guardian",
+    "vision": "vision", "activity": "activity", "hologram": "hologram", "guardian": "guardian",
     "settings": "settings", "backup": "backup", "cloudsync": "cloudsync", "calendar": "calendar", "opportunities": "opportunities", "pro": "pro", "help": "help"
 }
 
