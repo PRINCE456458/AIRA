@@ -1107,11 +1107,11 @@
   function speakReply(text) {
     if (!speechAvailable || readPrefs().speakReplies !== true) return;
     const spoken = String(text || "")
-      .replace(/\x60{3}[\\s\\S]*?\x60{3}/g, " Code block omitted. ")
-      .replace(/\\[([^\\]]+)\\]\\((?:https?:\\/\\/)[^)]+\\)/g, "$1")
-      .replace(/https?:\\/\\/\\S+/g, "")
-      .replace(/[\\*_>#]/g, " ")
-      .replace(/\\s+/g, " ").trim().slice(0, 5000);
+      .replace(/\x60{3}[\s\S]*?\x60{3}/g, " Code block omitted. ")
+      .replace(/\[([^\]]+)\]\((?:https?:\/\/)[^)]+\)/g, "$1")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[*_>#]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, 5000);
     if (!spoken) return;
     try {
       window.speechSynthesis.cancel();
