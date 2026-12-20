@@ -104,7 +104,7 @@
       privacy.append(actions, statusLine);
 
       const stats = el("div", "aira-activity-stats");
-      const history = card("Recent chat traces", "Up to 50 recent chat requests for this account. Summary metrics cover the last 30 days.");
+      const history = card("Recent chat traces", "Up to 50 recent chat requests are shown. AIRA retains at most 500 technical traces per account; summary metrics cover the last 30 days.");
       const list = el("div", "aira-activity-list");
       history.appendChild(list);
       shell.append(privacy, stats, history);
