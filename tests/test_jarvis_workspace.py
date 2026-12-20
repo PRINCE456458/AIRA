@@ -50,7 +50,7 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn("prefers-reduced-motion: reduce", CSS)
 
     def test_workspace_scripts_and_styles_are_loaded(self):
-        self.assertIn("jarvis-workspace.css?v=aira-jarvis-workspace-20261220", HTML)
+        self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
         self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
 
 
