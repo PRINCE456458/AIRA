@@ -51,6 +51,7 @@ SCHEMA = [
 ]
 
 LIMITS = {"items_per_kind": 100, "docs": 10, "tasks": 300, "expenses": 2000, "memories": 30, "doc_chars": 120000}
+AI_TRACE_LIMIT = 500
 ITEM_KINDS = ("writing", "research", "image", "note", "plan")
 EXPENSE_CATEGORIES = ("Food", "Travel", "Study", "Shopping", "Bills", "Fun", "Health", "Other")
 TONES = ("professional", "friendly", "casual", "formal", "persuasive", "funny", "simple")
@@ -173,6 +174,12 @@ def record_ai_trace(uid, metadata):
                 "first_token_ms,output_chars,used_search,used_image,fallback_used,attempts,search_results_count,created) "
                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 values,
+            )
+            # Keep storage bounded per account; the dashboard still shows the latest 50.
+            conn.execute(
+                "DELETE FROM ai_traces WHERE user_id=? AND id NOT IN "
+                "(SELECT id FROM ai_traces WHERE user_id=? ORDER BY created DESC LIMIT ?)",
+                (uid, uid, AI_TRACE_LIMIT),
             )
         return True
     except Exception as error:
