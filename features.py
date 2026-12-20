@@ -46,6 +46,8 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, user_id INTEGER, text TEXT, created REAL)",
     "CREATE INDEX IF NOT EXISTS memories_user ON memories (user_id, created)",
     "CREATE TABLE IF NOT EXISTS settings (user_id INTEGER PRIMARY KEY, data TEXT)",
+    "CREATE TABLE IF NOT EXISTS ai_traces (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, mode TEXT NOT NULL, task_route TEXT NOT NULL, request_kind TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, outcome TEXT NOT NULL, elapsed_ms INTEGER NOT NULL, first_token_ms INTEGER, output_chars INTEGER NOT NULL, used_search INTEGER NOT NULL, used_image INTEGER NOT NULL, fallback_used INTEGER NOT NULL, attempts INTEGER NOT NULL, search_results_count INTEGER NOT NULL, created REAL NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ai_traces_user_created ON ai_traces (user_id, created)",
 ]
 
 LIMITS = {"items_per_kind": 100, "docs": 10, "tasks": 300, "expenses": 2000, "memories": 30, "doc_chars": 120000}
@@ -114,11 +116,72 @@ def _settings(uid):
         "name": _text(data.get("name"), 40),
         "default_mode": data.get("default_mode") if data.get("default_mode") in _A.MODES else "aira",
         "memory_on": data.get("memory_on", True) is not False,
+        "ai_activity_enabled": data.get("ai_activity_enabled", False) is True,
         "feedback_learning": data.get("feedback_learning", False) is True,
         "answer_length": data.get("answer_length") if data.get("answer_length") in ("concise", "balanced", "detailed") else "balanced",
         "explanation_style": data.get("explanation_style") if data.get("explanation_style") in ("simple", "balanced", "advanced") else "simple",
         "response_format": data.get("response_format") if data.get("response_format") in ("automatic", "bullets", "paragraphs", "steps") else "automatic",
     }
+
+
+def record_ai_trace(uid, metadata):
+    """Persist privacy-limited chat telemetry only when the account owner opted in.
+
+    Prompt text, response text, image data, URLs and conversation identifiers are
+    deliberately excluded from this record. This observer must never break chat.
+    """
+    if isinstance(uid, bool) or not isinstance(uid, int) or not isinstance(metadata, dict):
+        return False
+    try:
+        if not _settings(uid).get("ai_activity_enabled", False):
+            return False
+        trace_id = _text(metadata.get("trace_id"), 16)
+        if not re.fullmatch(r"[a-f0-9]{16}", trace_id):
+            trace_id = _new_id()
+        route = _text(metadata.get("task_route"), 20)
+        if route not in ("coding", "reasoning", "writing", "general", "vision"):
+            route = "general"
+        outcome = _text(metadata.get("outcome"), 24)
+        if outcome not in ("completed", "partial", "failed", "incomplete", "length_limited"):
+            outcome = "failed"
+
+        def bounded_int(value, default=0, maximum=100000000):
+            try:
+                number = int(value)
+            except (TypeError, ValueError, OverflowError):
+                return default
+            return max(0, min(number, maximum))
+
+        first_token = metadata.get("first_token_ms")
+        first_token_ms = None if first_token is None else bounded_int(first_token)
+        values = (
+            trace_id, uid, _text(metadata.get("mode"), 24) or "aira", route,
+            "chat", _text(metadata.get("provider"), 32) or "unknown",
+            _text(metadata.get("model"), 80), outcome,
+            bounded_int(metadata.get("elapsed_ms")), first_token_ms,
+            bounded_int(metadata.get("output_chars")),
+            int(metadata.get("used_search") is True),
+            int(metadata.get("used_image") is True),
+            int(metadata.get("fallback_used") is True),
+            bounded_int(metadata.get("attempts"), 1, 10),
+            bounded_int(metadata.get("search_results_count"), 0, 20),
+            _now(),
+        )
+        with _db() as conn:
+            conn.execute(
+                "INSERT INTO ai_traces (id,user_id,mode,task_route,request_kind,provider,model,outcome,elapsed_ms,"
+                "first_token_ms,output_chars,used_search,used_image,fallback_used,attempts,search_results_count,created) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                values,
+            )
+        return True
+    except Exception as error:
+        try:
+            _A.diag.log("warning", "ai_activity_trace_write_failed",
+                        exc=type(error).__name__, message=str(error))
+        except Exception:
+            pass
+        return False
 
 
 def memory_prompt(uid, query=""):
@@ -1875,6 +1938,10 @@ def register(A):
             current["memory_on"] = data["memory_on"] is True
         if "feedback_learning" in data:
             current["feedback_learning"] = data["feedback_learning"] is True
+        if "ai_activity_enabled" in data:
+            if not isinstance(data["ai_activity_enabled"], bool):
+                return jsonify(error="AI activity preference must be true or false."), 400
+            current["ai_activity_enabled"] = data["ai_activity_enabled"]
         choices = {
             "answer_length": ("concise", "balanced", "detailed"),
             "explanation_style": ("simple", "balanced", "advanced"),
@@ -1891,6 +1958,66 @@ def register(A):
             conn.execute("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data",
                          (user[0], json.dumps(current)))
         return jsonify(settings=current)
+
+    # ---- private AI activity traces (metadata only; no prompts or answers)
+    @app.get("/api/ai/activity")
+    def list_ai_activity():
+        user, error = _user()
+        if error:
+            return error
+        settings = _settings(user[0])
+        if not settings["ai_activity_enabled"]:
+            return jsonify(enabled=False, traces=[], summary={
+                "total_runs": 0, "completed_runs": 0, "failed_runs": 0,
+                "completion_rate": 0, "avg_duration_ms": 0,
+                "avg_first_token_ms": None, "fallback_runs": 0,
+            })
+        cutoff = _now() - (30 * 86400)
+        with _db() as conn:
+            rows = conn.execute(
+                "SELECT id,mode,task_route,provider,model,outcome,elapsed_ms,first_token_ms,output_chars,"
+                "used_search,used_image,fallback_used,attempts,search_results_count,created "
+                "FROM ai_traces WHERE user_id=? ORDER BY created DESC LIMIT 50",
+                (user[0],),
+            ).fetchall()
+            stats = conn.execute(
+                "SELECT COUNT(*),"
+                "SUM(CASE WHEN outcome='completed' THEN 1 ELSE 0 END),"
+                "SUM(CASE WHEN outcome IN ('failed','partial','incomplete','length_limited') THEN 1 ELSE 0 END),"
+                "AVG(elapsed_ms),AVG(first_token_ms),"
+                "SUM(CASE WHEN fallback_used=1 THEN 1 ELSE 0 END) "
+                "FROM ai_traces WHERE user_id=? AND created>=?",
+                (user[0], cutoff),
+            ).fetchone()
+        total = int(stats[0] or 0)
+        completed = int(stats[1] or 0)
+        traces = [{
+            "id": row[0], "mode": row[1], "task_route": row[2],
+            "provider": row[3], "model": row[4], "outcome": row[5],
+            "elapsed_ms": int(row[6] or 0),
+            "first_token_ms": int(row[7]) if row[7] is not None else None,
+            "output_chars": int(row[8] or 0), "used_search": bool(row[9]),
+            "used_image": bool(row[10]), "fallback_used": bool(row[11]),
+            "attempts": int(row[12] or 1), "search_results_count": int(row[13] or 0),
+            "created": float(row[14] or 0),
+        } for row in rows]
+        return jsonify(enabled=True, summary={
+            "total_runs": total, "completed_runs": completed,
+            "failed_runs": int(stats[2] or 0),
+            "completion_rate": round(completed * 100 / total) if total else 0,
+            "avg_duration_ms": round(float(stats[3] or 0)),
+            "avg_first_token_ms": round(float(stats[4])) if stats[4] is not None else None,
+            "fallback_runs": int(stats[5] or 0),
+        }, traces=traces)
+
+    @app.delete("/api/ai/activity")
+    def clear_ai_activity():
+        user, error = _user()
+        if error:
+            return error
+        with _db() as conn:
+            conn.execute("DELETE FROM ai_traces WHERE user_id=?", (user[0],))
+        return jsonify(ok=True)
 
     # ---- chat search and data export
     @app.get("/api/chat-search")
