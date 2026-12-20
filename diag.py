@@ -40,6 +40,8 @@ def log(level, event, **fields):
 
 # category -> (HTTP status, what a visitor is told, advice for the owner)
 CATEGORIES = {
+    "config": (503, "Aira's database is not configured for this hosting environment.",
+               "On Vercel, set both TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in the project environment variables, then redeploy. A temporary local database is deliberately not used."),
     "network": (503, "Aira could not reach its database for a moment. Please try again.",
                 "The server could not reach Turso (network problem, timeout or a connection that went stale). Check the Turso dashboard for an outage and that TURSO_DATABASE_URL is correct."),
     "busy": (503, "Aira's database is busy for a moment. Please try again.",
