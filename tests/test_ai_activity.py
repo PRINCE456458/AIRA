@@ -135,6 +135,50 @@ class AIActivityTraceTests(unittest.TestCase):
         payload = self.client.get("/api/ai/activity").get_json()
         self.assertEqual(payload["traces"][0]["outcome"], "failed")
 
+    def test_chat_records_trace_after_successful_authenticated_opt_in_run(self):
+        saved = self.client.put("/api/settings", json={"ai_activity_enabled": True})
+        self.assertEqual(saved.status_code, 200)
+
+        def fake_stream(messages, system, model, max_tokens, allow_fallback=True, trace_context=None):
+            trace_context.update(
+                provider="primary", model="offline-test-model",
+                first_token_ms=18, attempts=1, outcome="completed",
+            )
+            yield "AIRA response for trace test"
+
+        with (
+            patch.object(aira, "current_user", return_value=self.USER),
+            patch.object(aira, "ai_provider_candidates", return_value=[{
+                "name": "primary", "base_url": "https://provider.example/v1",
+                "api_key": "not-a-real-key", "model": "offline-test-model",
+            }]),
+            patch.object(aira, "reserve", return_value=(True, "", 39)),
+            patch.object(aira, "search_available", return_value=False),
+            patch.object(aira, "stream_ai", side_effect=fake_stream),
+        ):
+            response = self.client.post(
+                "/api/chat",
+                json={"messages": [{"role": "user", "content": "Explain a simple test"}]},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("AIRA response for trace test", response.get_data(as_text=True))
+        payload = self.client.get("/api/ai/activity").get_json()
+        self.assertEqual(len(payload["traces"]), 1)
+        self.assertEqual(payload["traces"][0]["provider"], "primary")
+        self.assertEqual(payload["traces"][0]["model"], "offline-test-model")
+        self.assertEqual(payload["traces"][0]["first_token_ms"], 18)
+
+    def test_export_includes_technical_ai_activity_without_prompts_or_answers(self):
+        self.client.put("/api/settings", json={"ai_activity_enabled": True})
+        self.assertTrue(features.record_ai_trace(self.USER[0], self.metadata()))
+        exported = self.client.get("/api/export")
+        self.assertEqual(exported.status_code, 200)
+        payload = exported.get_json()
+        self.assertEqual(len(payload["ai_activity"]), 1)
+        self.assertNotIn("prompt", payload["ai_activity"][0])
+        self.assertNotIn("answer", payload["ai_activity"][0])
+
 
 if __name__ == "__main__":
     unittest.main()
