@@ -2050,6 +2050,14 @@ def register(A):
             "opportunities": ("SELECT id, title, organization, kind, stage, deadline, applied_on, follow_up, priority, url, notes FROM opportunities WHERE user_id = ?", ["id", "title", "organization", "kind", "stage", "deadline", "applied_on", "follow_up", "priority", "url", "notes"]),
             "expenses": ("SELECT id, amount, category, note, day FROM expenses WHERE user_id = ?", ["id", "amount", "category", "note", "day"]),
             "memories": ("SELECT id, text FROM memories WHERE user_id = ?", ["id", "text"]),
+            "ai_activity": (
+                "SELECT id, mode, task_route, request_kind, provider, model, outcome, elapsed_ms, "
+                "first_token_ms, output_chars, used_search, used_image, fallback_used, attempts, "
+                "search_results_count, created FROM ai_traces WHERE user_id = ? ORDER BY created DESC LIMIT 500",
+                ["id", "mode", "task_route", "request_kind", "provider", "model", "outcome", "elapsed_ms",
+                 "first_token_ms", "output_chars", "used_search", "used_image", "fallback_used", "attempts",
+                 "search_results_count", "created"],
+            ),
         }
         with _db() as conn:
             for key, (sql, names) in queries.items():
