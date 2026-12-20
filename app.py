@@ -519,11 +519,11 @@ def should_auto_search(question):
     if not text:
         return False
     patterns = (
-        r"\\b(latest|current|currently|today|tonight|yesterday|tomorrow|this week|this month|recent|up[- ]to[- ]date|breaking)\\b",
-        r"\\b(news|weather|forecast|live score|scorecard|standings|fixtures|schedule|election results)\\b",
-        r"\\b(exchange rate|currency rate|\b[a-z]{3} to [a-z]{3}\b|stock price|share price|market price|gold rate|petrol price)\\b",
-        r"\\b(price|pricing|cost|availability|release date|version)\\b.{0,45}\\b(now|today|current|latest|202[5-9]|203[0-9])\\b",
-        r"\\b(who is|what is)\\b.{0,35}\\b(president|prime minister|ceo|chief executive|head coach|captain)\\b",
+        r"\b(latest|current|currently|today|tonight|yesterday|tomorrow|this week|this month|recent|up[- ]to[- ]date|breaking)\b",
+        r"\b(news|weather|forecast|live score|scorecard|standings|fixtures|schedule|election results)\b",
+        r"\b(exchange rate|currency rate|[a-z]{3} to [a-z]{3}|stock price|share price|market price|gold rate|petrol price)\b",
+        r"\b(price|pricing|cost|availability|release date|version)\b.{0,45}\b(now|today|current|latest|202[5-9]|203[0-9])\b",
+        r"\b(who is|what is)\b.{0,35}\b(president|prime minister|ceo|chief executive|head coach|captain)\b",
     )
     return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
 
@@ -1724,7 +1724,9 @@ def chat():
     memory_saved = features.capture_explicit_memory(user[0], question) if user else False
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += untrusted_content_guidance()
-    system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)\n    if search_requested and not use_search:\n        system += "\\n\\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
+    system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
+    if search_requested and not use_search:
+        system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."\n    if search_requested and not use_search:\n        system += "\\n\\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
     system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
