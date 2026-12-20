@@ -54,6 +54,12 @@ class NavigationContractTests(unittest.TestCase):
         listed = set(re.findall(r'\["([a-z0-9-]+)",\s*"[^"]+",\s*"', catalog + create))
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
 
+    def test_create_workspace_uses_fresh_browser_simulation_assets(self):
+        self.assertIn("aira-interactive-simulation-20261220-2", INDEX_HTML)
+        self.assertIn("aira-simulation-browser", DASHBOARD)
+        self.assertIn("aira-simulation-browser-bar", DASHBOARD)
+        self.assertIn("aira-simulation-url", DASHBOARD)
+
     def test_research_image_and_agents_are_features_in_the_create_workspace(self):
         for feature in ("research", "image", "agents"):
             self.assertIn('id:"' + feature + '"', DASHBOARD)
