@@ -38,6 +38,7 @@
 <link rel="stylesheet" href="/static/data-studio.css?v=aira-data-studio-20261213">
 <link rel="stylesheet" href="/static/chat-first.css?v=aira-layout-recovery-20261210-1">
 <link rel="stylesheet" href="/static/mobile-experience.css?v=aira-mobile-experience-20261214-1">
+<link rel="stylesheet" href="/static/jarvis-workspace.css?v=aira-jarvis-workspace-20261220">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -82,9 +83,35 @@
       <div class="side-text"><strong>Aira AI</strong><span class="tag">Your Personal AI</span></div>
     </div>
     <button id="newChat" class="aira-new-chat" type="button" data-testid="new-chat-button-top"><span aria-hidden="true">＋</span> New chat</button>
+    <nav class="side-quick-links" aria-label="Quick links">
+      <button id="sidebarSearch" class="side-quick-link" type="button" aria-label="Search saved chats">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="side-text">Search</span><kbd class="side-text">Ctrl K</kbd>
+      </button>
+      <a class="side-quick-link" href="#/memory"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span class="side-text">Memory</span></a>
+      <a class="side-quick-link" href="/#download"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><span class="side-text">Download apps</span></a>
+    </nav>
+    <div class="side-workspace-label side-text">WORKSPACE</div>
     <nav id="sideNav" class="side-nav" aria-label="Sections"></nav>
+    <section class="side-recents" aria-label="Recent chats">
+      <div class="side-recents-head"><span class="side-text">Recents</span><button id="sidebarRefreshChats" type="button" aria-label="Refresh recent chats" title="Refresh recent chats">↻</button></div>
+      <div id="sideRecentList" class="side-recent-list"></div>
+      <p id="sideRecentEmpty" class="side-recent-empty">Your recent chats will appear here.</p>
+    </section>
     <div class="side-foot">
-      <button id="collapseBtn" class="ghost side-collapse" type="button" aria-label="Shrink or expand the menu"><svg class="ic"><use href="#i-chevrons"/></svg><span class="side-text">Shrink menu</span></button>
+      <label class="side-speak-control" for="speakReplies">
+        <input id="speakReplies" type="checkbox" aria-label="Speak AIRA replies automatically">
+        <span class="side-speak-switch" aria-hidden="true"></span>
+        <span class="side-text">Speak replies</span>
+      </label>
+      <button id="sidebarProfile" class="side-profile" type="button" aria-label="Open account">
+        <span class="side-profile-avatar">
+          <img id="sidebarProfilePicture" alt="" hidden>
+          <span id="sidebarProfileInitial">G</span>
+        </span>
+        <span class="side-profile-copy side-text"><strong id="sidebarProfileName">Guest</strong><small id="sidebarProfileMeta">Guest workspace</small></span>
+        <span class="side-profile-more side-text" aria-hidden="true">•••</span>
+      </button>
+      <button id="collapseBtn" class="ghost side-collapse" type="button" aria-label="Shrink or expand the menu"><svg class="ic"><use href="#i-chevrons"/></svg><span class="side-text">Collapse sidebar</span></button>
       <a class="side-link side-text" href="/privacy">Privacy</a>
     </div>
   </aside>
@@ -587,9 +614,10 @@
               <span class="planet-flare" aria-hidden="true"></span>
             </div>
           </div>
-          <h2>What can I help you with?</h2>
-          <p class="sub">Think &middot; Ask &middot; Create &middot; Explore</p>
-          <p>Ask a question, learn something new, or turn an idea into a project.</p>
+          <span class="welcome-eyebrow">YOUR PERSONAL AI WORKSPACE</span>
+          <h2 id="chatGreeting">Good afternoon.</h2>
+          <p class="chat-greeting-sub" id="chatGreetingSub">What would you like to work on today?</p>
+          <p>Ask a question, explore an idea, or pick up where you left off.</p>
           <div class="features">
             <div class="feature"><b>Chat</b><span>Ask anything</span></div>
             <div class="feature" data-feature="search"><b>Search</b><span>Web answers with sources</span></div>
@@ -844,6 +872,7 @@
 <script defer src="/static/hologram.js?v=aira-voice-control-20261207"></script>
 <script defer src="/static/guardian.js"></script>
 <script defer src="/static/dashboard.js?v=aira-activity-router-20261220"></script>
+<script defer src="/static/jarvis-workspace.js?v=aira-jarvis-workspace-20261220"></script>
 <link rel="stylesheet" href="/static/workflow-engine.css?v=aira-autopilot-expansion-20261208">
 <script src="/static/workflow-engine.js?v=aira-autopilot-expansion-20261208" defer></script>
 <script defer src="/static/command-center.js?v=aira-team-knowledge-20261208"></script>
