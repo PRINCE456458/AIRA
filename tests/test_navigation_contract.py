@@ -54,6 +54,14 @@ class NavigationContractTests(unittest.TestCase):
         listed = set(re.findall(r'\["([a-z0-9-]+)",\s*"[^"]+",\s*"', catalog + create))
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
 
+    def test_client_side_hubs_are_not_redirected_to_missing_flask_pages(self):
+        self.assertIn('if (target === "knowledge-hub" || target === "create")', ROUTE_ENTRY)
+        self.assertIn('location.hash = "#/" + target;', ROUTE_ENTRY)
+
+    def test_settings_uses_scoped_neutral_readable_colors(self):
+        self.assertIn('"settings-shell aira-settings"', (ROOT / "public" / "static" / "views2.js").read_text(encoding="utf-8"))
+        self.assertIn('.aira-settings .settings-card{background:#111114', (ROOT / "public" / "static" / "views2.js").read_text(encoding="utf-8"))
+
     def test_hub_routes_parse_hyphenated_ids_and_existing_scripts_stay_loaded(self):
         self.assertIn('"knowledge-hub":"knowledge-hub"', ROUTE_ENTRY)
         self.assertIn('create:"create"', ROUTE_ENTRY)
