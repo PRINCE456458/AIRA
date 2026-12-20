@@ -179,6 +179,13 @@ class WorkspaceRedirectRegressionTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response.headers.get("Location"), "/")
 
+    def test_ai_activity_clean_route_serves_current_workspace_shell(self):
+        response = self.client.get("/activity")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        self.assertIn('aira-openjarvis-activity-20261220', page)
+        self.assertIn('aira-activity-router-20261220', page)
+
     def test_successful_google_callback_target_does_not_return_500(self):
         token_response = Mock()
         token_response.status_code = 200
