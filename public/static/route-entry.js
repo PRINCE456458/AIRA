@@ -24,7 +24,7 @@
     event.preventDefault();
     // Knowledge and Create are client-side dashboard views, not Flask page routes.
     // Keep them on the hash router instead of navigating to a server URL (404).
-    if (target === "knowledge-hub" || target === "create") {
+    if (target === "knowledge-hub" || target === "create" || target === "activity") {
       location.hash = "#/" + target;
       return;
     }
