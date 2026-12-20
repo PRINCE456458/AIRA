@@ -149,7 +149,10 @@
   }
 
   function createRenderer(canvas, status) {
-    const gl = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "high-performance" });
+    const isMobile = !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches);
+    const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const frameInterval = isMobile ? 1000 / 30 : 1000 / 45;
+    const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
     if (!gl) throw new Error("WebGL is not available in this browser.");
     const vs = compile(gl, gl.VERTEX_SHADER, vertexSource);
     const fs = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
@@ -171,12 +174,12 @@
     const time = gl.getUniformLocation(program, "u_time");
     const pointer = gl.getUniformLocation(program, "u_pointer");
     const mode = gl.getUniformLocation(program, "u_mode");
-    let raf = 0, started = performance.now(), modeValue = 0, pointerX = 0, pointerY = 0;
+    let raf = 0, started = performance.now(), lastFrame = 0, modeValue = 0, pointerX = 0, pointerY = 0;
     let width = 0, height = 0, alive = true;
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.25 : 1.6);
+      const ratio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.1 : 1.4);
       width = Math.max(1, Math.round(rect.width * ratio));
       height = Math.max(1, Math.round(rect.height * ratio));
       if (canvas.width !== width || canvas.height !== height) {
@@ -185,29 +188,54 @@
       }
     }
     function frame(now) {
-      if (!alive || document.hidden) return;
+      if (!alive || document.hidden || gl.isContextLost()) return;
+      if (!reducedMotion && now - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      lastFrame = now;
       resize();
       gl.uniform2f(resolution, width, height);
       gl.uniform1f(time, (now-started)/1000);
       gl.uniform2f(pointer, pointerX, pointerY);
       gl.uniform1f(mode, modeValue);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-      raf = requestAnimationFrame(frame);
+      if (!reducedMotion) raf = requestAnimationFrame(frame);
     }
     function onVisibilityChange() {
-      if (document.hidden) cancelAnimationFrame(raf);
-      else if (alive) raf = requestAnimationFrame(frame);
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (!document.hidden && alive) {
+        if (reducedMotion) frame(performance.now());
+        else raf = requestAnimationFrame(frame);
+      }
     }
     document.addEventListener("visibilitychange", onVisibilityChange);
-    function setMode(value) { modeValue = value; }
-    function setPointer(x,y) { pointerX = x; pointerY = y; }
+    function setMode(value) {
+      modeValue = value;
+      if (reducedMotion && alive && !document.hidden) frame(performance.now());
+    }
+    function setPointer(x,y) {
+      pointerX = x; pointerY = y;
+      if (reducedMotion && alive && !document.hidden) frame(performance.now());
+    }
     function stop() {
+      if (!alive) return;
       alive = false;
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (!gl.isContextLost()) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
+        gl.detachShader(program, vs);
+        gl.detachShader(program, fs);
+        gl.deleteBuffer(buffer);
+        gl.deleteProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+      }
     }
     frame(performance.now());
-    status.textContent = "3D RENDERER ONLINE";
+    status.textContent = reducedMotion ? "3D RENDERER READY · STATIC MODE" : "3D RENDERER ONLINE";
     return { setMode, setPointer, stop };
   }
 
@@ -277,11 +305,25 @@
       let renderer = null, dragging = false, lastX = 0, lastY = 0, yaw = 0, pitch = 0;
       let resizeObserver = null, disposed = false;
 
+      const onContextLost = event => {
+        event.preventDefault();
+        if (renderer) renderer.stop();
+        renderer = null;
+        canvas.hidden = true;
+        fallback.hidden = false;
+        connection.textContent = "2D FALLBACK MODE";
+        stateLabel.textContent = "Fallback";
+        note.textContent = "The graphics context was interrupted. AIRA's lightweight visual fallback is active; reopen the Avatar to try WebGL again.";
+      };
+      canvas.addEventListener("webglcontextlost", onContextLost);
+
       try {
         renderer = createRenderer(canvas, connection);
         fallback.hidden = true;
         canvas.classList.add("is-ready");
       } catch (error) {
+        canvas.hidden = true;
+        fallback.hidden = false;
         connection.textContent = "2D FALLBACK MODE";
         note.textContent = "WebGL could not start: " + error.message + ". Showing the hologram fallback.";
         console.warn("AIRA Hologram renderer:", error);
@@ -523,6 +565,7 @@
         disposed = true;
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
+        canvas.removeEventListener("webglcontextlost", onContextLost);
         document.removeEventListener("aira:route", onRoute);
         document.removeEventListener("keydown", onEscape);
         window.removeEventListener("pagehide", cleanup);
