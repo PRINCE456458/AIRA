@@ -266,15 +266,36 @@ class FeatureApiRegressionTests(unittest.TestCase):
         self.assertIn("text/csv", exported.mimetype)
         self.assertIn("'=HYPERLINK", exported.get_data(as_text=True))
 
-    def test_memory_add_list_and_delete(self):
+    def test_memory_add_list_edit_and_delete(self):
         created = self.client.post("/api/memories", json={"text": "Prefer concise answers"})
         self.assertEqual(created.status_code, 201)
         memory_id = created.get_json()["id"]
         self.assertEqual(self.client.get("/api/memories").get_json()["memories"][0]["text"],
                          "Prefer concise answers")
+        updated = self.client.put(f"/api/memories/{memory_id}", json={"text": "Prefer short answers"})
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(self.client.get("/api/memories").get_json()["memories"][0]["text"],
+                         "Prefer short answers")
         deleted = self.client.delete(f"/api/memories/{memory_id}")
         self.assertEqual(deleted.status_code, 200)
         self.assertEqual(self.client.get("/api/memories").get_json()["memories"], [])
+
+    def test_memory_rejects_obvious_secrets(self):
+        for note in ("My password is abc123", "My OTP is 123456", "Card number 4111 1111 1111 1111"):
+            response = self.client.post("/api/memories", json={"text": note})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("cannot", response.get_json()["error"].lower())
+
+    def test_explicit_memory_capture_is_opt_in_and_phrase_based(self):
+        self.assertFalse(features.capture_explicit_memory(self.USER[0], "Remember that I prefer examples"))
+        self.client.put("/api/settings", json={"memory_auto_capture": True})
+        self.assertTrue(features.capture_explicit_memory(self.USER[0], "Remember that I prefer examples"))
+        self.assertEqual(
+            self.client.get("/api/memories").get_json()["memories"][0]["text"],
+            "I prefer examples",
+        )
+        self.assertFalse(features.capture_explicit_memory(self.USER[0], "I like examples"))
+        self.assertFalse(features.capture_explicit_memory(self.USER[0], "Remember that my password is secret"))
 
     def test_settings_accept_valid_preferences_and_reject_unknown_modes(self):
         valid = self.client.put("/api/settings", json={

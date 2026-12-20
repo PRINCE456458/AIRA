@@ -224,28 +224,119 @@
     mount() {},
     async show(root) {
       root.replaceChildren();
-      pageHead(root, "Memory", "Tell Aira things to remember about you, like your course or how you like answers. Aira uses them in AI Chat when you are logged in.");
+      pageHead(root, "Memory", "A private space for the useful things AIRA can remember across your chats. You stay in control of what gets saved.");
       if (!K.user()) return needLogin(root, "Log in to use Memory");
+
+      const settings = sRes => sRes.ok ? sRes.data.settings : {};
       const sRes = await call("/api/settings");
-      const on = input("checkbox"); on.checked = sRes.ok ? sRes.data.settings.memory_on : true;
-      const toggle = el("label", "switch"); toggle.append(on, document.createTextNode(" Let Aira use my memory in chats"));
-      on.addEventListener("change", async () => { const r = await call("/api/settings", "PUT", { memory_on: on.checked }); toast(r.ok ? (on.checked ? "Memory is on" : "Memory is off") : "Could not change it", !r.ok); });
-      const add = card("Add something to remember"), t = input("text", { maxlength: "200", placeholder: "Example: I like short answers with examples" }), msg = status(), go = button("Remember this", "primary");
-      add.append(toggle, field("What should Aira remember?", t), go, msg, el("p", "muted small", "Do not store passwords, bank details or other private secrets here."));
-      const list = card("What Aira remembers"), ul = el("ul", "tasks");
-      list.appendChild(ul);
-      async function load() {
-        const r = await call("/api/memories"); ul.replaceChildren();
-        if (!r.ok || !r.data.memories.length) { ul.appendChild(empty("Nothing yet.")); return; }
-        r.data.memories.forEach((m) => { const li = el("li", "task"); const d = el("div", "task-main"); d.appendChild(el("b", "", m.text)); li.append(d, button("Forget", "ghost small", async () => { await call("/api/memories/" + m.id, "DELETE"); load(); })); ul.appendChild(li); });
+      const prefs = settings(sRes);
+      const hero = el("section", "memory-hero");
+      const heroCopy = el("div", "memory-hero-copy");
+      heroCopy.append(el("div", "memory-eyebrow", "YOUR PRIVATE MEMORY"), el("h3", "", "AIRA remembers what matters"), el("p", "", "Your preferences and helpful notes, kept private to your account and used only when Memory is enabled."));
+      hero.append(heroCopy, el("div", "memory-orb", "✧"));
+
+      const grid = el("div", "memory-grid");
+      const manage = el("section", "memory-panel");
+      manage.append(el("h3", "", "Add a memory"), el("p", "memory-sub", "Save a preference, goal or useful detail for future conversations."));
+      const note = textarea(3, { maxlength: "200", placeholder: "Example: I prefer beginner-friendly explanations with examples." });
+      note.classList.add("memory-field");
+      const saveStatus = status();
+      const save = button("Save memory", "primary");
+      const switches = el("div", "memory-switches");
+      const useMemory = input("checkbox"); useMemory.checked = prefs.memory_on !== false;
+      const useLabel = el("label", "switch"); useLabel.append(useMemory, document.createTextNode(" Use saved memories in AI chats"));
+      const autoMemory = input("checkbox"); autoMemory.checked = prefs.memory_auto_capture === true;
+      const autoLabel = el("label", "switch"); autoLabel.append(autoMemory, document.createTextNode(" Save explicit “remember this” requests from chat"));
+      switches.append(useLabel, autoLabel);
+      const autoHint = el("p", "memory-sub", "Optional and off by default. AIRA saves only when you clearly start a message with “Remember that…” or “Save to memory…”. It does not silently scan every chat.");
+      const privacy = el("div", "memory-privacy");
+      privacy.append(el("span", "", "🔒"), el("span", "", "Your memories are account-private. Never save passwords, OTPs, PINs, API keys or payment details."));
+      manage.append(field("What should AIRA remember?", note), save, saveStatus, switches, autoHint, privacy);
+
+      const saved = el("section", "memory-panel");
+      const savedHead = el("div");
+      savedHead.append(el("h3", "", "Things AIRA remembers"), el("p", "memory-sub", "Review, edit or forget any saved note at any time."));
+      const count = el("p", "memory-count", "Loading your memories…");
+      const list = el("div", "memory-list");
+      saved.append(savedHead, count, list);
+      grid.append(manage, saved);
+      root.append(hero, grid);
+
+      async function updatePreference(key, value, control, previous) {
+        control.disabled = true;
+        const r = await call("/api/settings", "PUT", { [key]: value });
+        control.disabled = false;
+        if (!r.ok) { control.checked = previous; toast(r.data.error || "Could not update Memory settings.", true); return; }
+        toast("Memory settings updated.");
       }
-      go.addEventListener("click", () => busy(go, "Saving...", async () => {
-        const r = await call("/api/memories", "POST", { text: t.value });
-        if (!r.ok) { say(msg, r.data.error || "Could not save.", true); return; }
-        t.value = ""; say(msg, "Saved."); load();
+      useMemory.addEventListener("change", () => updatePreference("memory_on", useMemory.checked, useMemory, !useMemory.checked));
+      autoMemory.addEventListener("change", () => updatePreference("memory_auto_capture", autoMemory.checked, autoMemory, !autoMemory.checked));
+
+      async function load() {
+        const r = await call("/api/memories");
+        list.replaceChildren();
+        if (!r.ok) {
+          count.textContent = "Could not load memories.";
+          list.append(el("div", "memory-empty", "Please refresh and try again."));
+          return;
+        }
+        const memories = Array.isArray(r.data.memories) ? r.data.memories : [];
+        count.textContent = memories.length + " of " + (r.data.max || 30) + " memories saved";
+        if (!memories.length) {
+          const emptyState = el("div", "memory-empty");
+          emptyState.append(el("strong", "", "Nothing here yet"), el("span", "", "Add a note above, or enable explicit memory capture to save a clear “Remember that…” request from chat."));
+          list.append(emptyState);
+          return;
+        }
+        memories.forEach(memory => {
+          const item = el("article", "memory-item");
+          const copy = el("div", "memory-item-copy");
+          copy.append(el("p", "", memory.text));
+          const actions = el("div", "memory-item-actions");
+          const edit = button("Edit", "ghost small");
+          const forget = button("Forget", "ghost small");
+          actions.append(edit, forget);
+          item.append(copy, actions);
+          edit.addEventListener("click", () => {
+            if (item.querySelector("textarea")) return;
+            const editor = textarea(3, { maxlength: "200" });
+            editor.value = memory.text;
+            editor.classList.add("memory-editor");
+            const editorStatus = status();
+            const editorActions = el("div", "memory-actions");
+            const saveEdit = button("Save changes", "primary small");
+            const cancel = button("Cancel", "ghost small");
+            editorActions.append(saveEdit, cancel);
+            copy.append(editor, editorActions, editorStatus);
+            edit.disabled = true;
+            cancel.addEventListener("click", () => { editor.remove(); editorActions.remove(); editorStatus.remove(); edit.disabled = false; });
+            saveEdit.addEventListener("click", () => busy(saveEdit, "Saving…", async () => {
+              const updated = await call("/api/memories/" + encodeURIComponent(memory.id), "PUT", { text: editor.value });
+              if (!updated.ok) { say(editorStatus, updated.data.error || "Could not update memory.", true); return; }
+              toast("Memory updated.");
+              load();
+            }));
+          });
+          forget.addEventListener("click", () => {
+            if (!window.confirm("Forget this memory? This cannot be undone.")) return;
+            busy(forget, "Forgetting…", async () => {
+              const deleted = await call("/api/memories/" + encodeURIComponent(memory.id), "DELETE");
+              if (!deleted.ok) { toast(deleted.data.error || "Could not delete memory.", true); return; }
+              toast("Memory forgotten.");
+              load();
+            });
+          });
+          list.append(item);
+        });
+      }
+
+      save.addEventListener("click", () => busy(save, "Saving…", async () => {
+        const r = await call("/api/memories", "POST", { text: note.value });
+        if (!r.ok) { say(saveStatus, r.data.error || "Could not save memory.", true); return; }
+        note.value = "";
+        say(saveStatus, "Saved to your private Memory.");
+        load();
       }));
-      t.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
-      root.append(add, list);
       load();
     },
   };

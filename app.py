@@ -1706,6 +1706,7 @@ def chat():
             return jsonify(error=f"You can send {CFG.images_per_day} pictures per day. Try again tomorrow."), 429
 
     question = messages[-1]["content"] or "Describe this picture."
+    memory_saved = features.capture_explicit_memory(user[0], question) if user else False
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += untrusted_content_guidance()
     system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
@@ -1726,6 +1727,8 @@ def chat():
                    + project[1].strip())
     if user:
         system += features.memory_prompt(user[0], question)
+    if memory_saved:
+        system += "\n\nThe user's explicit request to remember this note was saved to their private AIRA Memory. Briefly confirm that it was saved."
     # Optional continuity notes are generated locally from older user turns. Treat them as context only.
     continuity = data.get("context_summary") if isinstance(data, dict) else ""
     if isinstance(continuity, str) and continuity.strip():

@@ -87,6 +87,52 @@ def _text(value, limit):
     return " ".join(str(value or "").split())[:limit] if isinstance(value, (str, int, float)) else ""
 
 
+def _memory_text_problem(value):
+    """Reject obvious credentials and payment secrets before they reach persistent memory."""
+    text = _text(value, 200)
+    if re.search(
+        r"\b(password|passcode|one[- ]time password|otp|cvv|cvc|pin|api key|secret key|private key|recovery code)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return "For your safety, AIRA Memory cannot store passwords, OTPs, PINs, API keys or payment security details."
+    digits = re.sub(r"\D", "", text)
+    if 13 <= len(digits) <= 19:
+        return "This looks like a payment or account number, so it cannot be saved to Memory."
+    return ""
+
+
+def capture_explicit_memory(uid, question):
+    """Save only a clear 'remember this' request, and only after the user opts in."""
+    try:
+        if not _settings(uid).get("memory_auto_capture", False):
+            return False
+        match = re.match(
+            r"^\s*(?:remember(?:\s+that|\s+this)?|save\s+to\s+memory)\s*[:,-]?\s*(.+?)\s*$",
+            str(question or ""),
+            re.IGNORECASE,
+        )
+        if not match:
+            return False
+        note = _text(match.group(1), 201)
+        if len(note) < 3 or len(note) > 200 or _memory_text_problem(note):
+            return False
+        with _db() as conn:
+            if conn.execute("SELECT 1 FROM memories WHERE user_id = ? AND lower(text) = lower(?) LIMIT 1",
+                            (uid, note)).fetchone():
+                return True
+            if conn.execute("SELECT COUNT(*) FROM memories WHERE user_id = ?", (uid,)).fetchone()[0] >= LIMITS["memories"]:
+                return False
+            conn.execute(
+                "INSERT INTO memories (id, user_id, text, created) VALUES (?, ?, ?, ?)",
+                (_new_id(), uid, note, _now()),
+            )
+        return True
+    except Exception as error:
+        print(f"[memory] explicit capture skipped: {error}", file=sys.stderr, flush=True)
+        return False
+
+
 def _multiline(value, limit):
     if not isinstance(value, str):
         return ""
@@ -117,6 +163,7 @@ def _settings(uid):
         "name": _text(data.get("name"), 40),
         "default_mode": data.get("default_mode") if data.get("default_mode") in _A.MODES else "aira",
         "memory_on": data.get("memory_on", True) is not False,
+        "memory_auto_capture": data.get("memory_auto_capture", False) is True,
         "ai_activity_enabled": data.get("ai_activity_enabled", False) is True,
         "feedback_learning": data.get("feedback_learning", False) is True,
         "answer_length": data.get("answer_length") if data.get("answer_length") in ("concise", "balanced", "detailed") else "balanced",
@@ -1903,12 +1950,35 @@ def register(A):
         text = _text(_body().get("text"), 200)
         if len(text) < 3:
             return jsonify(error="Write what Aira should remember."), 400
+        problem = _memory_text_problem(text)
+        if problem:
+            return jsonify(error=problem), 400
         with _db() as conn:
             if conn.execute("SELECT COUNT(*) FROM memories WHERE user_id = ?", (user[0],)).fetchone()[0] >= LIMITS["memories"]:
                 return jsonify(error=f"Memory holds {LIMITS['memories']} notes. Delete one first."), 400
             memory_id = _new_id()
             conn.execute("INSERT INTO memories (id, user_id, text, created) VALUES (?, ?, ?, ?)", (memory_id, user[0], text, _now()))
         return jsonify(id=memory_id), 201
+
+    @app.put("/api/memories/<memory_id>")
+    def update_memory(memory_id):
+        user, error = _user()
+        if error:
+            return error
+        if not ID_RE.match(memory_id):
+            return jsonify(error="Memory not found."), 404
+        text = _text(_body().get("text"), 200)
+        if len(text) < 3:
+            return jsonify(error="Write what Aira should remember."), 400
+        problem = _memory_text_problem(text)
+        if problem:
+            return jsonify(error=problem), 400
+        with _db() as conn:
+            changed = conn.execute(
+                "UPDATE memories SET text = ? WHERE id = ? AND user_id = ?",
+                (text, memory_id, user[0]),
+            ).rowcount
+        return (jsonify(id=memory_id, text=text) if changed else (jsonify(error="Memory not found."), 404))
 
     @app.delete("/api/memories/<memory_id>")
     def delete_memory(memory_id):
@@ -1943,6 +2013,10 @@ def register(A):
             current["default_mode"] = data["default_mode"]
         if "memory_on" in data:
             current["memory_on"] = data["memory_on"] is True
+        if "memory_auto_capture" in data:
+            if not isinstance(data["memory_auto_capture"], bool):
+                return jsonify(error="Memory auto-capture preference must be true or false."), 400
+            current["memory_auto_capture"] = data["memory_auto_capture"]
         if "feedback_learning" in data:
             current["feedback_learning"] = data["feedback_learning"] is True
         if "ai_activity_enabled" in data:

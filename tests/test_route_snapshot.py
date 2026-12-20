@@ -119,6 +119,7 @@ ROUTE_SNAPSHOT = {
     _route("/api/expenses.csv", "GET"),
     _route("/api/memories", "GET"),
     _route("/api/memories", "POST"),
+    _route("/api/memories/<memory_id>", "PUT"),
     _route("/api/memories/<memory_id>", "DELETE"),
     _route("/api/settings", "GET"),
     _route("/api/settings", "PUT"),
