@@ -55,11 +55,18 @@ class NavigationContractTests(unittest.TestCase):
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
 
     def test_hub_routes_parse_hyphenated_ids_and_existing_scripts_stay_loaded(self):
-        self.assertIn('"knowledge-hub":"knowledge-hub"', ROUTE_ENTRY)
-        self.assertIn('create:"create"', ROUTE_ENTRY)
+        path_map = _section(ROUTE_ENTRY, "const pathToView = {", "};")
+        self.assertNotIn('"knowledge-hub"', path_map)
+        self.assertNotRegex(path_map, r"\\bcreate\\s*:")
+        self.assertIn("if (!pathToView[target]) return;", ROUTE_ENTRY)
         self.assertIn(r'match(/^#\/([\w-]+)', DASHBOARD)
         for script in ("knowledge-universe.js", "views1.js", "views2.js", "calendar.js", "projects.js", "code-lab.js", "builder.js"):
             self.assertIn(script, INDEX)
+
+    def test_settings_styles_are_scoped_and_use_a_neutral_surface(self):
+        self.assertIn("#view-settings .settings-card", (ROOT / "public" / "static" / "views2.js").read_text(encoding="utf-8"))
+        self.assertIn("background:#111017!important", (ROOT / "public" / "static" / "views2.js").read_text(encoding="utf-8"))
+        self.assertIn("aira-settings-clean-20261220", INDEX)
 
 
 if __name__ == "__main__":
