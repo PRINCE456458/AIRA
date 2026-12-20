@@ -224,3 +224,27 @@
 .aira-simulation-actions{flex:none;color:#82798e;font-size:20px;line-height:1}
 .aira-simulation-browser .aira-studio-preview{flex:1;min-height:470px;border:0;border-radius:0;background:radial-gradient(ellipse at 90% 0%,rgba(124,58,237,.12),transparent 42%),#0f0e14}
 @media(max-width:760px){.aira-simulation-browser{min-height:0}.aira-simulation-browser-bar{min-height:42px;gap:8px;padding:0 10px}.aira-simulation-address{height:25px}.aira-simulation-browser .aira-studio-preview{min-height:420px}}
+
+
+/* Full website-like application surfaces inside the original AIRA Create page. */
+.aira-sim-site{--sim-accent:#a78bfa;min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:#0d0b12;color:#eeeaf4}
+.aira-sim-site-research{--sim-accent:#8b9cf6}
+.aira-sim-site-image{--sim-accent:#d39aff}
+.aira-sim-site-agents{--sim-accent:#b68cff}
+.aira-sim-site-head{display:flex;align-items:center;gap:18px;min-height:58px;padding:0 19px;border-bottom:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,#17141e,#121018)}
+.aira-sim-site-brand{display:flex;align-items:center;gap:9px;color:#f7f3fc;font-size:13px;font-weight:800;letter-spacing:.04em}
+.aira-sim-site-mark{display:grid;place-items:center;width:27px;height:27px;border:1px solid color-mix(in srgb,var(--sim-accent) 55%,transparent);border-radius:9px;background:color-mix(in srgb,var(--sim-accent) 17%,transparent);color:#eee4ff;font-size:13px}
+.aira-sim-site-breadcrumb{display:flex;align-items:center;gap:9px;min-width:0;margin:auto;color:#82798d;font-size:11px}
+.aira-sim-site-breadcrumb b{overflow:hidden;color:#d8d0e2;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.aira-sim-site-sep{color:#51495d}
+.aira-sim-site-status{flex:none;color:#8bd8b2;font-size:9px;font-weight:800;letter-spacing:.12em}
+.aira-sim-site-content{min-width:0;padding:clamp(14px,2vw,24px);background:radial-gradient(ellipse at 88% 0%,rgba(139,92,246,.075),transparent 38%),#100e15}
+.aira-sim-site-content .page-head,.aira-sim-site-content .pagehead{margin:0 0 18px}
+.aira-sim-site-content .page-head h1,.aira-sim-site-content .pagehead h1{font-size:clamp(21px,2.4vw,29px);letter-spacing:-.035em}
+.aira-sim-site-content .card{border-color:rgba(255,255,255,.075);background:rgba(24,21,31,.88);box-shadow:0 12px 34px rgba(0,0,0,.12)}
+.aira-sim-site-content input,.aira-sim-site-content textarea,.aira-sim-site-content select{border-color:rgba(255,255,255,.11);background:#100e16}
+.aira-sim-site-content .primary{background:linear-gradient(110deg,#7546bd,#9b59c8);box-shadow:0 7px 22px rgba(139,92,246,.17)}
+.aira-sim-site-content .ah-page{max-width:none}
+.aira-sim-site-content .ah-hero{margin-top:0}
+.aira-sim-site-content .ah-workspace{border-color:rgba(255,255,255,.09);background:rgba(23,20,30,.9)}
+@media(max-width:600px){.aira-sim-site-head{min-height:51px;gap:9px;padding:0 11px}.aira-sim-site-brand{font-size:11px}.aira-sim-site-mark{width:24px;height:24px}.aira-sim-site-breadcrumb{font-size:10px;gap:5px}.aira-sim-site-status{font-size:8px;letter-spacing:.06em}.aira-sim-site-content{padding:12px}.aira-sim-site-content .ah-hero{grid-template-columns:1fr}.aira-sim-site-content .ah-core{display:none}}
