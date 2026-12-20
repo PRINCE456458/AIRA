@@ -1722,13 +1722,12 @@ def chat():
             refund(who)
             return jsonify(error=f"You can send {CFG.images_per_day} pictures per day. Try again tomorrow."), 429
 
-    question = messages[-1]["content"] or "Describe this picture."
     memory_saved = features.capture_explicit_memory(user[0], question) if user else False
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += untrusted_content_guidance()
     system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
     if search_requested and not use_search:
-        system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."\n    if search_requested and not use_search:\n        system += "\\n\\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
+        system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
     system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
