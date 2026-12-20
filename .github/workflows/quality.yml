@@ -5,8 +5,6 @@ on:
     branches:
       - aira/premium-dark-redesign
   pull_request:
-    branches:
-      - aira/premium-dark-redesign
 
 permissions:
   contents: read
