@@ -43,16 +43,38 @@ class NavigationContractTests(unittest.TestCase):
 
     def test_all_hidden_modules_are_listed_in_knowledge_or_create_hub(self):
         hidden = {
-            "write", "image", "voice", "files", "builder", "codelab", "repair", "research",
-            "docs", "datastudio", "planner", "agents", "life", "calendar", "opportunities",
+            "write", "voice", "files", "builder", "codelab", "repair",
+            "docs", "datastudio", "planner", "life", "calendar", "opportunities",
             "tasks", "reminders", "expenses", "library", "memory", "team", "cloudsync", "offline",
-            "toolbox", "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian", "activity",
+            "vision", "hologram", "knowledge", "simulab", "digitaltwin", "guardian", "activity",
             "sentinel", "backup", "pro", "help",
         }
         catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
         create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
         listed = set(re.findall(r'\["([a-z0-9-]+)",\s*"[^"]+",\s*"', catalog + create))
         self.assertEqual(hidden, listed, "Unlisted hidden modules: " + repr(sorted(hidden - listed)))
+
+    def test_create_workspace_uses_fresh_browser_simulation_assets(self):
+        self.assertIn("aira-interactive-simulation-20261220-2", INDEX)
+        self.assertIn("aira-simulation-browser", DASHBOARD)
+        self.assertIn("aira-simulation-browser-bar", DASHBOARD)
+        self.assertIn("aira-simulation-url", DASHBOARD)
+
+    def test_research_image_and_agents_are_features_in_the_create_workspace(self):
+        for feature in ("research", "image", "agents"):
+            self.assertIn('id:"' + feature + '"', DASHBOARD)
+        self.assertIn("aira-studio-layout", DASHBOARD)
+        self.assertIn("openFeature(feature.id)", DASHBOARD)
+        catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
+        create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
+        self.assertNotRegex(catalog + create, r'\["(?:research|image|agents)",\s*"')
+
+    def test_toolbox_is_hidden_from_hubs_but_remains_registered(self):
+        catalog = _section(DASHBOARD, "  const KNOWLEDGE_GROUPS = [", "  const CREATE_GROUPS = [")
+        create = _section(DASHBOARD, "  const CREATE_GROUPS = [", "  const MAIN_SECTION_FOR_VIEW = {};")
+        self.assertNotRegex(catalog + create, r'\["toolbox",\s*"Toolbox"')
+        all_nav = _section(DASHBOARD, "  const ALL_NAV = [", "  const NAV = [")
+        self.assertIn('["toolbox", "Toolbox", "i-plug"]', all_nav)
 
     def test_client_side_hubs_are_not_redirected_to_missing_flask_pages(self):
         self.assertIn('if (target === "knowledge-hub" || target === "create" || target === "activity")', ROUTE_ENTRY)
@@ -79,7 +101,7 @@ class NavigationContractTests(unittest.TestCase):
         worker = (ROOT / "public" / "service-worker.js").read_text(encoding="utf-8")
         self.assertIn('aira-shell-v11', worker)
         self.assertIn('aira-openjarvis-activity-20261220', INDEX)
-        self.assertIn('aira-activity-router-20261220', INDEX)
+        self.assertIn('aira-interactive-simulation-20261220-2', INDEX)
         self.assertIn('VIEWS.activity = "AI Activity";', DASHBOARD)
         self.assertIn('["activity", "AI Activity"', DASHBOARD)
         self.assertIn(r'match(/^#\/([\w-]+)', DASHBOARD)

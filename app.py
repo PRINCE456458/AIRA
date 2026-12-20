@@ -513,6 +513,21 @@ def search_available():
     return CFG.search_on and importlib.util.find_spec("ddgs") is not None
 
 
+def should_auto_search(question):
+    """Use web search automatically for requests whose answers depend on changing facts."""
+    text = str(question or "").strip().lower()
+    if not text:
+        return False
+    patterns = (
+        r"\b(latest|current|currently|today|tonight|yesterday|tomorrow|this week|this month|recent|up[- ]to[- ]date|breaking)\b",
+        r"\b(news|weather|forecast|live score|scorecard|standings|fixtures|schedule|election results)\b",
+        r"\b(exchange rate|currency rate|[a-z]{3} to [a-z]{3}|stock price|share price|market price|gold rate|petrol price)\b",
+        r"\b(price|pricing|cost|availability|release date|version)\b.{0,45}\b(now|today|current|latest|202[5-9]|203[0-9])\b",
+        r"\b(who is|what is)\b.{0,35}\b(president|prime minister|ceo|chief executive|head coach|captain)\b",
+    )
+    return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+
+
 def web_search(query, max_results=5):
     """Return a bounded set of normalized search results; never treats snippets as verified page content."""
     try:
@@ -1682,7 +1697,9 @@ def chat():
     if problem2:
         return jsonify(error=problem2), 400
     mode = MODES[mode_id]
-    use_search = bool(data.get("search")) and search_available()
+    question = messages[-1]["content"] or "Describe this picture."
+    search_requested = bool(data.get("search")) or should_auto_search(question)
+    use_search = search_requested and search_available()
 
     user = current_user()
     project = None
@@ -1705,11 +1722,12 @@ def chat():
             refund(who)
             return jsonify(error=f"You can send {CFG.images_per_day} pictures per day. Try again tomorrow."), 429
 
-    question = messages[-1]["content"] or "Describe this picture."
     memory_saved = features.capture_explicit_memory(user[0], question) if user else False
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += untrusted_content_guidance()
     system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
+    if search_requested and not use_search:
+        system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
     system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
     system += adaptive_task_guidance(question, mode_id)
