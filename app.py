@@ -3371,10 +3371,10 @@ def safety_headers(response):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "img-src 'self' data: https://*.googleusercontent.com; "
-            "style-src 'self'; "
+            "style-src 'self' https://fonts.googleapis.com; "
             "script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; "
             "connect-src 'self' https://challenges.cloudflare.com; "
-            "font-src 'self'; "
+            "font-src 'self' https://fonts.gstatic.com; "
             "frame-src 'self' https://challenges.cloudflare.com; "
             "base-uri 'none'; "
             "frame-ancestors 'none'; "

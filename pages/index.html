@@ -17,11 +17,14 @@
 <meta name="twitter:title" content="AIRA — Your Personal AI Workspace">
 <meta name="twitter:description" content="Think, learn, create and get things done with your personal AI workspace.">
 <meta name="twitter:image" content="__ORIGIN__/static/og.png">
-<meta name="theme-color" content="#0b0911">
+<meta name="theme-color" content="#FAF6EE">
 <link rel="manifest" href="/static/site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css?v=aira-openjarvis-activity-ui-20261220">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=aira-cream-design-system-20261220">
 <link rel="stylesheet" href="/static/standalone-tools.css?v=aira-chat-finish-20261206">
 <link rel="stylesheet" href="/static/knowledge-universe.css?v=aira-knowledge-universe-20261208">
 <link rel="stylesheet" href="/static/desktop-install.css?v=aira-desktop-app-20261208">
@@ -39,7 +42,7 @@
 <link rel="stylesheet" href="/static/chat-first.css?v=aira-layout-recovery-20261210-1">
 <link rel="stylesheet" href="/static/mobile-experience.css?v=aira-mobile-experience-20261214-1">
 <link rel="stylesheet" href="/static/jarvis-workspace.css?v=aira-interactive-simulation-20261220-3">
-<link rel="stylesheet" href="/static/aira-cream-theme.css?v=aira-cream-ivory-20261220">
+<link rel="stylesheet" href="/static/aira-cream-theme.css?v=aira-cream-design-system-20261220-2">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -124,7 +127,7 @@
       <div class="actions">
         <button id="openCommand" class="ghost command-open" type="button" aria-label="Open AIRA Command" title="Search all tools (Ctrl+K)">⌕ <span>Command</span> <kbd>Ctrl K</kbd></button>
         <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
-        <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to light theme" data-testid="theme-toggle-button">☼</button>
+        <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to dark theme" title="Switch theme" data-testid="theme-toggle-button">☾</button>
         <a id="accountBtn" class="ghost" href="/login">Log in</a>
       </div>
     </header>
@@ -845,6 +848,7 @@
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
+<script defer src="/static/aira-theme.js?v=aira-cream-design-system-20261220"></script>
 <script defer src="/static/route-entry.js?v=aira-activity-route-fix-20261220"></script>
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
 <script defer src="/static/app.js?v=aira-workspace-20261209-1"></script>

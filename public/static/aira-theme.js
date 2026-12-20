@@ -1,0 +1,37 @@
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const key = "aira_theme_preference_v1";
+  const button = document.getElementById("themeToggle");
+  const meta = document.querySelector('meta[name="theme-color"]');
+
+  function applyTheme(theme) {
+    const selected = theme === "dark" ? "dark" : "light";
+    root.dataset.theme = selected;
+    if (meta) meta.setAttribute("content", selected === "dark" ? "#100E17" : "#FAF6EE");
+    if (button) {
+      const next = selected === "dark" ? "light" : "dark";
+      button.textContent = selected === "dark" ? "☼" : "☾";
+      button.setAttribute("aria-label", "Switch to " + next + " theme");
+      button.setAttribute("title", "Switch to " + next + " theme");
+      button.setAttribute("aria-pressed", String(selected === "dark"));
+    }
+  }
+
+  let saved = "light";
+  try {
+    const value = localStorage.getItem(key);
+    if (value === "dark" || value === "light") saved = value;
+  } catch (error) {
+    /* Storage can be unavailable in private browsing; keep the cream default. */
+  }
+  applyTheme(saved);
+
+  if (button) {
+    button.addEventListener("click", () => {
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(key, next); } catch (error) { /* Theme still changes for this page. */ }
+    });
+  }
+})();
