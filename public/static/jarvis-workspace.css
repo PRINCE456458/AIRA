@@ -248,3 +248,32 @@
 .aira-sim-site-content .ah-hero{margin-top:0}
 .aira-sim-site-content .ah-workspace{border-color:rgba(255,255,255,.09);background:rgba(23,20,30,.9)}
 @media(max-width:600px){.aira-sim-site-head{min-height:51px;gap:9px;padding:0 11px}.aira-sim-site-brand{font-size:11px}.aira-sim-site-mark{width:24px;height:24px}.aira-sim-site-breadcrumb{font-size:10px;gap:5px}.aira-sim-site-status{font-size:8px;letter-spacing:.06em}.aira-sim-site-content{padding:12px}.aira-sim-site-content .ah-hero{grid-template-columns:1fr}.aira-sim-site-content .ah-core{display:none}}
+
+/* Mobile drawer layering: keep the scrim between page content and sidebar.
+   The scrim is now a child of #shell, so these z-index values share one stack. */
+@media (max-width: 899px) {
+  #shell > #sideScrim {
+    z-index: 30;
+    background: rgba(8, 7, 13, .42);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    touch-action: none;
+  }
+  #shell > #sidebar {
+    z-index: 31;
+    transform: translate3d(-102%, 0, 0);
+    transition: transform .22s cubic-bezier(.2, .75, .25, 1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    backface-visibility: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    will-change: transform;
+  }
+  #shell.side-open > #sidebar {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shell > #sidebar { transition: none; }
+}
