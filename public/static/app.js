@@ -761,9 +761,9 @@
   }
 
   async function executeChatWorkflow(goal, signal, onProgress) {
-    const request = async (url, body) => {
+    const request = async (url, body, method) => {
       const response = await fetch(url, {
-        method: body ? "POST" : "GET",
+        method: method || (body ? "POST" : "GET"),
         credentials: "same-origin",
         cache: "no-store",
         headers: body ? { "Content-Type": "application/json", "Accept": "application/json" } : { "Accept": "application/json" },
@@ -784,7 +784,7 @@
     const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "chat"]);
     if (stages.some((stage) => !stage || !allowedTools.has(String(stage.tool || "")) || !stage.task)) return null;
     const update = async (payload) => {
-      const result = await request("/api/workflows/" + id, payload);
+      const result = await request("/api/workflows/" + id, payload, "PATCH");
       if (!result.response.ok) throw new Error(result.data.error || "Could not save workflow progress.");
       return result.data;
     };
