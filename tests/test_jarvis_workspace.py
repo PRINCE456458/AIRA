@@ -84,6 +84,18 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn('return "studyplan"', APP_JS)
         self.assertIn('stage.tool !== "studyplan"', APP_JS)
 
+    def test_chat_document_upload_and_voice_are_wired(self):
+        self.assertIn('id="docAttachBtn"', HTML)
+        self.assertIn('id="docFileInput"', HTML)
+        self.assertIn('tool == "document"', FEATURES)
+        self.assertIn('document_id: metadata && metadata.documentId', APP_JS)
+        self.assertIn('SpeechRecognition || window.webkitSpeechRecognition', APP_JS)
+        self.assertIn('uploadedDocumentId = uploadData.doc.id', APP_JS)
+
+    def test_workflow_verification_result_is_scoped_safely(self):
+        self.assertIn('let checked = { response: { ok: true }, data: {} };', APP_JS)
+        self.assertIn('checked = await request("/api/workflow-verify"', APP_JS)
+
     def test_workspace_scripts_and_styles_are_loaded(self):
         self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
         self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
