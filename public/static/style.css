@@ -2870,3 +2870,18 @@ body.aira-standalone-page #view-chat { width:100%; max-width:none; height:auto; 
 @media(max-width:850px){.aira-activity-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.aira-activity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.aira-activity-trace-details{grid-template-columns:repeat(2,minmax(0,1fr))}.aira-activity-actions button{flex:1}.aira-activity-trace{padding:12px}}
 @media(prefers-reduced-motion:reduce){.aira-activity *{scroll-behavior:auto!important}}
+
+
+/* Inline results from AIRA's chat-selected image capability. */
+.bubble .aira-generated-image {
+  display: block;
+  width: min(100%, 560px);
+  height: auto;
+  max-height: 680px;
+  object-fit: contain;
+  margin: 14px 0 4px;
+  border-radius: 16px;
+  border: 1px solid var(--border, rgba(128,128,128,.2));
+}
+.bubble .aira-tool-status { margin: 12px 0 4px; color: var(--text-muted, #777); font-size: .9em; }
+.bubble .aira-tool-status.error { color: var(--danger, #b45309); }
