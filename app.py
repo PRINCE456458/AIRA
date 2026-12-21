@@ -1251,6 +1251,11 @@ def index():
     return Response(page, mimetype="text/html")
 
 
+@app.get("/portfolio")
+def creator_portfolio():
+    return send_from_directory(PAGES_DIR, "portfolio.html")
+
+
 @app.get("/privacy")
 def privacy():
     return send_from_directory(PAGES_DIR, "privacy.html")
