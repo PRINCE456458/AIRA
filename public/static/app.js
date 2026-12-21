@@ -19,6 +19,7 @@
   if (homeFeedback) homeFeedback.addEventListener("click", () => $("#openFeedback").click());
   const modeSel = $("#mode"), searchOn = $("#searchOn"), searchWrap = $("#searchWrap");
   const attachBtn = $("#attachBtn"), fileInput = $("#fileInput"), thumbWrap = $("#thumbWrap"), thumb = $("#thumb");
+  const docAttachBtn = $("#docAttachBtn"), docFileInput = $("#docFileInput"), docAttachLabel = $("#docAttachLabel"), voiceInput = $("#voiceInput");
   const homeSuggestions = $("#homeSuggestions");
   if (homeSuggestions) homeSuggestions.addEventListener("click", (event) => {
     const card = event.target.closest("[data-home-prompt]");
@@ -37,6 +38,7 @@
   let busy = false, controller = null, pinned = true, lastRequest = null;
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
+  let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
   let features = { search: false, image: false };
   let perDay = 40, userPerDay = 80;
 
@@ -690,6 +692,27 @@
   // ---------- photo attach ----------
   attachBtn.addEventListener("click", () => fileInput.click());
   function clearPhoto() { attached = null; thumbWrap.hidden = true; thumb.removeAttribute("src"); fileInput.value = ""; }
+  function clearDocument() {
+    attachedDoc = null;
+    if (docAttachLabel) { docAttachLabel.hidden = true; docAttachLabel.textContent = ""; }
+    if (docFileInput) docFileInput.value = "";
+  }
+  if (docAttachBtn && docFileInput) {
+    docAttachBtn.addEventListener("click", () => docFileInput.click());
+    docFileInput.addEventListener("change", () => {
+      const file = docFileInput.files && docFileInput.files[0];
+      if (!file) return;
+      const ext = String(file.name || "").split(".").pop().toLowerCase();
+      if (!["pdf", "docx", "txt", "md"].includes(ext) || file.size > 3 * 1024 * 1024) {
+        alert("Choose a PDF, DOCX, TXT or MD file under 3 MB.");
+        clearDocument();
+        return;
+      }
+      attachedDoc = file;
+      docAttachLabel.textContent = "📄 " + file.name;
+      docAttachLabel.hidden = false;
+    });
+  }
   $("#thumbX").addEventListener("click", clearPhoto);
   fileInput.addEventListener("change", () => {
     const file = fileInput.files && fileInput.files[0];
@@ -742,8 +765,8 @@
   }
 
   // Route compound requests through the existing workflow engine, but keep every step in this chat.
-  function shouldAutoRunWorkflow(text, photo, autoImage) {
-    if (photo || autoImage) return false;
+  function shouldAutoRunWorkflow(text, photo, autoImage, documentFile) {
+    if (photo || autoImage || documentFile) return false;
     const value = String(text || "").toLowerCase();
     const sequence = /\b(and then|then|also|plus|along with|as well as)\b|(?:aur|phir)\s+/i.test(value);
     if (!sequence) return false;
@@ -809,9 +832,10 @@
           throw new Error(executed.data.error || ("The " + stage.name + " step did not return a usable result."));
         }
         let review = { verdict: "pass", summary: "The server validated and saved this personal action." };
+        let checked = { response: { ok: true }, data: {} };
         if (stage.tool !== "tasks" && stage.tool !== "calendar" && stage.tool !== "studyplan") {
           onProgress("AIRA is checking the result of: " + stage.name);
-          const checked = await request("/api/workflow-verify", {
+          checked = await request("/api/workflow-verify", {
             goal: goal.slice(0, 1200), task: String(stage.task).slice(0, 900),
             success_criteria: String(stage.success_criteria || "").slice(0, 500),
             output: executed.data.output.slice(0, 12000)
@@ -859,8 +883,9 @@
   }
 
   // Pick a specialist for clear single-capability requests; ambiguous requests stay with the main chat model.
-  function inferChatSpecialist(text, photo, autoImage, autoWorkflow) {
+  function inferChatSpecialist(text, photo, autoImage, autoWorkflow, documentFile) {
     if (photo || autoImage || autoWorkflow) return null;
+    if (documentFile) return "document";
     const value = String(text || "").toLowerCase();
     if (/\b(add|create|make|remind me|reminder|task)\b.{0,60}\b(task|reminder|to do|to-do)\b|\b(remind me to|add to my task list)\b/.test(value)) return "tasks";
     if (/\b(add|create|schedule|put)\b.{0,60}\b(calendar|event|appointment|meeting)\b|\b(schedule|book)\b.{0,50}\b(meeting|appointment)\b/.test(value)) return "calendar";
@@ -873,7 +898,7 @@
     return null;
   }
 
-  async function executeChatSpecialist(tool, goal, signal, onProgress) {
+  async function executeChatSpecialist(tool, goal, signal, onProgress, metadata) {
     const call = async (url, payload) => {
       const response = await fetch(url, {
         method: "POST", credentials: "same-origin", cache: "no-store",
@@ -885,7 +910,8 @@
     };
     onProgress("AIRA selected " + tool + " for this request…");
     const result = await call("/api/workflow-stage", {
-      tool, goal: goal.slice(0, 1200), task: goal.slice(0, 900), context: ""
+      tool, goal: goal.slice(0, 1200), task: goal.slice(0, 900), context: "",
+      document_id: metadata && metadata.documentId ? metadata.documentId : undefined
     });
     if (result.response.status === 401 || result.response.status === 403) return null;
     if (!result.response.ok || typeof result.data.output !== "string" || result.data.output.trim().length < 20) return null;
@@ -912,13 +938,15 @@
     const isCurrentChat = () => chatId === requestChatId;
     text = String(text || "").trim();
     const photo = retryRequest ? retryRequest.photo : attached;
+    const documentFile = retryRequest ? retryRequest.documentFile : attachedDoc;
     if (retryRequest) {
       modeSel.value = retryRequest.mode;
       searchOn.checked = !!retryRequest.search;
       chatProject = retryRequest.projectId || null;
       updatePlaceholder();
     }
-    if (!text && !photo) return;
+    if (!text && !photo && !documentFile) return;
+    if (!text && documentFile) text = "Summarize this document and list its key points.";
     const detected = retryRequest ? null : inferChatIntent(text, photo);
     const request = retryRequest || {
       text, photo, mode: detected.mode,
@@ -926,14 +954,15 @@
       projectId: chatProject
     };
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
-    request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage);
-    request.autoSpecialist = retryRequest ? (retryRequest.autoSpecialist || null) : inferChatSpecialist(text, photo, request.autoImage, request.autoWorkflow);
+    request.documentFile = documentFile || null;
+    request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage, documentFile);
+    request.autoSpecialist = retryRequest ? (retryRequest.autoSpecialist || null) : inferChatSpecialist(text, photo, request.autoImage, request.autoWorkflow, documentFile);
     // Keep the selected profile in sync for saved-chat metadata and legacy modules.
     if ([...modeSel.options].some((option) => option.value === request.mode)) modeSel.value = request.mode;
     searchOn.checked = !!request.search;
     const historyLength = messages.length;
     lastRequest = { ...request };
-    const shown = (photo ? "(photo) " : "") + (text || "Describe this photo.");
+    const shown = (photo ? "(photo) " : "") + (documentFile ? "(document: " + documentFile.name + ") " : "") + (text || "Describe this photo.");
     messages.push({ role: "user", content: shown });
     saveLocal();
     markPendingRequest();
@@ -953,9 +982,9 @@
         return (m.role === "user" ? "User: " : "AIRA: ") + clean;
       });
     const contextSummary = olderConversation.join("\n").slice(0, 2200);
-    const userBubble = addMessage("user", text || "Describe this photo.", null, photo);
+    const userBubble = addMessage("user", shown, null, photo);
     const userRow = userBubble.parentElement;
-    input.value = ""; autosize(); clearPhoto(); pinned = true;
+    input.value = ""; autosize(); clearPhoto(); clearDocument(); pinned = true;
 
     const bubble = addMessage("assistant", "");
     const botRow = bubble.parentElement;
@@ -991,6 +1020,16 @@
         requestController.abort();
       }, request.autoWorkflow ? 300000 : (request.autoSpecialist ? 180000 : 120000));
       let workflowAnswer = null;
+      let uploadedDocumentId = null;
+      if (request.documentFile) {
+        if (!user) throw new Error("Log in before attaching a document to AIRA chat.");
+        const upload = new FormData(); upload.append("file", request.documentFile);
+        const uploadResponse = await fetch("/api/docs", { method: "POST", credentials: "same-origin", cache: "no-store", body: upload, signal: requestController.signal });
+        const uploadData = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok || !uploadData.doc || !uploadData.doc.id) throw new Error(uploadData.error || "AIRA could not upload this document.");
+        uploadedDocumentId = uploadData.doc.id;
+        if (uploadData.truncated) onProgress("Document uploaded. AIRA will read the supported portion of this long file.");
+      }
       if (request.autoWorkflow) {
         workflowAnswer = await executeChatWorkflow(text, requestController.signal, (statusText) => {
           if (!isCurrentChat()) return;
@@ -1003,7 +1042,7 @@
           if (!isCurrentChat()) return;
           bubble.textContent = statusText;
           scrollDown(false);
-        });
+        }, uploadedDocumentId ? { documentId: uploadedDocumentId } : null);
       }
       if (workflowAnswer !== null) {
         answer = workflowAnswer;
@@ -1326,6 +1365,7 @@
   let me = {};   // what the server says about the logged-in person (name, picture, google, admin ...)
   function setUser(email, info) {
     user = email; me = email ? (info || {}) : {};
+    if (docAttachBtn) docAttachBtn.hidden = !email;
     if (!email) chatProject = null;
     $("#accountBtn").textContent = email ? "Account" : "Log in";
     updateSpeakControl();
@@ -1360,6 +1400,46 @@
       window.speechSynthesis.speak(utterance);
     } catch (error) {
       console.warn("[AIRA] Speech playback is unavailable:", error);
+    }
+  }
+  // Main-chat voice input: browser speech recognition feeds the normal AIRA chat router.
+  if (voiceInput) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      let listening = false;
+      recognition.lang = navigator.language || "en-IN";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+      recognition.onstart = () => {
+        listening = true;
+        voiceInput.textContent = "■";
+        voiceInput.setAttribute("aria-label", "Stop voice input");
+        voiceInput.title = "Listening… tap again to stop";
+      };
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results || []).map((result) => result[0] && result[0].transcript || "").join(" ").trim();
+        if (!transcript) return;
+        input.value = [input.value.trim(), transcript].filter(Boolean).join(" ");
+        autosize(); saveDraft();
+        if (typeof form.requestSubmit === "function") form.requestSubmit();
+      };
+      recognition.onerror = (event) => {
+        voiceInput.title = event.error === "not-allowed" ? "Allow microphone access to use voice input." : "Voice input unavailable. You can type instead.";
+      };
+      recognition.onend = () => {
+        listening = false;
+        voiceInput.textContent = "⌕";
+        voiceInput.setAttribute("aria-label", "Use voice input");
+        if (voiceInput.title === "Listening… tap again to stop") voiceInput.title = "Speak a message to AIRA";
+      };
+      voiceInput.addEventListener("click", () => {
+        if (listening) { recognition.stop(); return; }
+        try { recognition.start(); } catch (_) { voiceInput.title = "Microphone is busy. Try again."; }
+      });
+    } else {
+      voiceInput.disabled = true;
+      voiceInput.title = "Voice input is not supported in this browser. You can type instead.";
     }
   }
   if (speakRepliesToggle) {
