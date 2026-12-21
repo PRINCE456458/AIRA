@@ -58,6 +58,15 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn("request.autoWorkflow", APP_JS)
         self.assertIn("Completed steps are retained", APP_JS)
 
+    def test_chat_auto_selects_single_specialist_capabilities(self):
+        self.assertIn("function inferChatSpecialist", APP_JS)
+        self.assertIn("async function executeChatSpecialist", APP_JS)
+        self.assertIn('return "knowledge"', APP_JS)
+        self.assertIn('return "study"', APP_JS)
+        self.assertIn('return "writing"', APP_JS)
+        self.assertIn('return "dev"', APP_JS)
+        self.assertIn("request.autoSpecialist", APP_JS)
+
     def test_workspace_scripts_and_styles_are_loaded(self):
         self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
         self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
