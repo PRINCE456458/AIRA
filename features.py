@@ -833,7 +833,7 @@ def register(A):
             return error
         data = _body()
         tool = data.get("tool")
-        if tool not in ("research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "chat"):
+        if tool not in ("research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "chat"):
             return jsonify(error="Unsupported workflow tool."), 400
         goal = _multiline(data.get("goal"), 1200)
         task = _multiline(data.get("task"), 900)
