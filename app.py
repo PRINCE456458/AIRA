@@ -519,6 +519,7 @@ def should_auto_search(question):
     if not text:
         return False
     patterns = (
+        r"\\b(research|investigate|find sources|source-based|with citations|cite sources|search the web|look up online)\\b",
         r"\b(latest|current|currently|today|tonight|yesterday|tomorrow|this week|this month|recent|up[- ]to[- ]date|breaking)\b",
         r"\b(news|weather|forecast|live score|scorecard|standings|fixtures|schedule|election results)\b",
         r"\b(exchange rate|currency rate|[a-z]{3} to [a-z]{3}|stock price|share price|market price|gold rate|petrol price)\b",
@@ -1730,6 +1731,8 @@ def chat():
         system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
     system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
+    if isinstance(data, dict) and data.get("auto_image"):
+        system += "\\n\\nAIRA IMAGE ACTION: The chat client selected the real image-generation capability and will run it after this answer. Do not merely provide an image prompt or claim an image already exists. Give at most one short sentence introducing the generation; the client will attach the actual generated image or report a real service error."
     system += adaptive_task_guidance(question, mode_id)
     system += advanced_intent_guidance(messages, question, mode_id)
     system += output_quality_guidance(question, mode_id)
