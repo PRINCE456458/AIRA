@@ -741,6 +741,113 @@
     return wantsVisual && visualThing;
   }
 
+  // Route compound requests through the existing workflow engine, but keep every step in this chat.
+  function shouldAutoRunWorkflow(text, photo, autoImage) {
+    if (photo || autoImage) return false;
+    const value = String(text || "").toLowerCase();
+    const sequence = /\b(and then|then|also|plus|along with|as well as)\b|(?:aur|phir)\s+/i.test(value);
+    if (!sequence) return false;
+    const capabilities = [
+      /\b(research|investigate|find sources|with citations|market research)\b/,
+      /\b(write|draft|prepare|compose|summari[sz]e|report|proposal|email)\b/,
+      /\b(build|develop|code|prototype|website|web app|landing page)\b/,
+      /\b(study|teach|learn|lesson|quiz|practice)\b/,
+      /\b(saved notes|my documents|knowledge base|uploaded files)\b/,
+      /\b(debug|fix code|review code|architecture|refactor)\b/,
+      /\b(business|operations|inventory|sales strategy|process)\b/,
+      /\b(image|audio|video|pdf|document)\b/
+    ];
+    return capabilities.filter((pattern) => pattern.test(value)).length >= 2;
+  }
+
+  async function executeChatWorkflow(goal, signal, onProgress) {
+    const request = async (url, body) => {
+      const response = await fetch(url, {
+        method: body ? "POST" : "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: body ? { "Content-Type": "application/json", "Accept": "application/json" } : { "Accept": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+        signal
+      });
+      const data = await response.json().catch(() => ({}));
+      return { response, data };
+    };
+    const planned = await request("/api/workflows", { goal: goal.slice(0, 1200) });
+    if (planned.response.status === 401 || planned.response.status === 403) return null;
+    if (!planned.response.ok || !/^[a-f0-9]{16}$/.test(String(planned.data.id || "")) ||
+        !Array.isArray(planned.data.stages) || planned.data.stages.length < 2 || planned.data.stages.length > 6) {
+      return null;
+    }
+    const id = planned.data.id;
+    const stages = planned.data.stages;
+    const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "chat"]);
+    if (stages.some((stage) => !stage || !allowedTools.has(String(stage.tool || "")) || !stage.task)) return null;
+    const update = async (payload) => {
+      const result = await request("/api/workflows/" + id, payload);
+      if (!result.response.ok) throw new Error(result.data.error || "Could not save workflow progress.");
+      return result.data;
+    };
+    const completed = [];
+    try {
+      await update({ status: "approved" });
+      for (let index = 0; index < stages.length; index++) {
+        const stage = stages[index];
+        if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+        onProgress("AIRA is working on step " + (index + 1) + " of " + stages.length + ": " + stage.name);
+        await update({ status: "running", stage_index: index, stage_status: "running" });
+        const prior = completed.map((item, i) =>
+          "Stage " + (i + 1) + " — " + item.name + ":\n" + item.output.slice(0, 2200)
+        ).join("\n\n").slice(0, 4500);
+        const executed = await request("/api/workflow-stage", {
+          tool: stage.tool, goal: goal.slice(0, 1200), task: String(stage.task).slice(0, 900), context: prior
+        });
+        if (!executed.response.ok || typeof executed.data.output !== "string" || executed.data.output.trim().length < 20) {
+          throw new Error(executed.data.error || ("The " + stage.name + " step did not return a usable result."));
+        }
+        onProgress("AIRA is checking the result of: " + stage.name);
+        const checked = await request("/api/workflow-verify", {
+          goal: goal.slice(0, 1200), task: String(stage.task).slice(0, 900),
+          success_criteria: String(stage.success_criteria || "").slice(0, 500),
+          output: executed.data.output.slice(0, 12000)
+        });
+        const review = checked.data.review;
+        if (!checked.response.ok || !review || review.verdict !== "pass") {
+          const issues = review && Array.isArray(review.issues) ? review.issues.join("; ") : "";
+          await update({ status: "needs attention", stage_index: index, stage_status: "failed", output: executed.data.output.slice(0, 3900) });
+          const priorText = completed.map((item, i) => "### " + (i + 1) + ". " + item.name + "\n" + item.output).join("\n\n");
+          return "I created a multi-step plan, but the quality check needs attention at **" + stage.name + "**. I stopped rather than marking an incomplete step as done.\n\n" +
+            (priorText ? priorText + "\n\n" : "") +
+            "**Review:** " + (review && review.summary ? review.summary : (checked.data.error || "The result could not be verified.")) +
+            (issues ? "\n\n**What needs improvement:** " + issues : "") +
+            "\n\nYou can ask me to revise this step in the same chat.";
+        }
+        const output = String(executed.data.output).slice(0, 3900);
+        const saved = await update({
+          status: index === stages.length - 1 ? "completed" : "running",
+          stage_index: index, stage_status: "completed", output
+        });
+        if (!saved || !Array.isArray(saved.stages)) throw new Error("The verified step could not be saved.");
+        completed.push({ name: String(stage.name || "Step " + (index + 1)), tool: stage.tool, output,
+          sources: Array.isArray(executed.data.sources) ? executed.data.sources : [] });
+      }
+    } catch (error) {
+      if (signal.aborted) throw error;
+      const partial = completed.map((item, i) => "### " + (i + 1) + ". " + item.name + "\n" + item.output).join("\n\n");
+      return (partial ? partial + "\n\n" : "") +
+        "**AIRA paused this workflow:** " + (error.message || "A step could not be completed.") +
+        "\n\nCompleted steps are retained. No unfinished step has been marked complete.";
+    }
+    return "## AIRA completed your multi-step request\n\n" +
+      completed.map((item, i) => {
+        const refs = item.sources.length ? "\n\nSources:\n" + item.sources.map((source, n) =>
+          "[" + (n + 1) + "] [" + String(source.title || "Source").replace(/[\[\]]/g, "") + "](" + source.url + ")"
+        ).join("\n") : "";
+        return "### " + (i + 1) + ". " + item.name + "\n\n" + item.output + refs;
+      }).join("\n\n---\n\n") +
+      "\n\n*Each step passed AIRA's AI quality review. This is not a substitute for running code tests or independently verifying external actions.*";
+  }
+
   // ---------- sending ----------
   async function ask(text, retryRequest) {
     if (busy) return;
@@ -762,6 +869,7 @@
       projectId: chatProject
     };
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
+    request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage);
     // Keep the selected profile in sync for saved-chat metadata and legacy modules.
     if ([...modeSel.options].some((option) => option.value === request.mode)) modeSel.value = request.mode;
     searchOn.checked = !!request.search;
@@ -823,7 +931,19 @@
       requestTimer = setTimeout(() => {
         timedOut = true;
         requestController.abort();
-      }, 120000);
+      }, request.autoWorkflow ? 300000 : 120000);
+      let workflowAnswer = null;
+      if (request.autoWorkflow) {
+        workflowAnswer = await executeChatWorkflow(text, requestController.signal, (statusText) => {
+          if (!isCurrentChat()) return;
+          bubble.textContent = statusText;
+          scrollDown(false);
+        });
+      }
+      if (workflowAnswer !== null) {
+        answer = workflowAnswer;
+        bubble.innerHTML = format(answer);
+      } else {
       const res = await fetch("/api/chat", {
         method: "POST",
         cache: "no-store",
@@ -871,6 +991,7 @@
         scrollDown(false);
       }
       answer += decoder.decode();
+      }
       if (!answer.trim()) {
         botRow.classList.add("error");
         bubble.textContent = "AIRA returned an empty answer. Please try again.";
