@@ -1,0 +1,35 @@
+/* Mobile chat response layout: reserve a full row for the answer and its actions. */
+@media (max-width: 899px) {
+  #shell #view-chat .msg.bot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+  #shell #view-chat .msg.bot > .bubble {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  #shell #view-chat .msg.bot > .copyall {
+    position: static;
+    flex: 0 0 auto;
+    max-width: 100%;
+    margin: 8px 0 0 auto;
+  }
+  #shell #view-chat .msg.bot > .message-actions {
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  #shell #view-chat .msg.bot .aira-publish-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
