@@ -7,6 +7,7 @@ HTML = (ROOT / "pages" / "index.html").read_text(encoding="utf-8")
 CSS = (ROOT / "public" / "static" / "jarvis-workspace.css").read_text(encoding="utf-8")
 JS = (ROOT / "public" / "static" / "jarvis-workspace.js").read_text(encoding="utf-8")
 APP_JS = (ROOT / "public" / "static" / "app.js").read_text(encoding="utf-8")
+FEATURES = (ROOT / "features.py").read_text(encoding="utf-8")
 DASHBOARD = (ROOT / "public" / "static" / "dashboard.js").read_text(encoding="utf-8")
 
 
@@ -66,6 +67,15 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn('return "writing"', APP_JS)
         self.assertIn('return "dev"', APP_JS)
         self.assertIn("request.autoSpecialist", APP_JS)
+
+    def test_chat_routes_real_task_reminder_and_calendar_actions(self):
+        self.assertIn('if tool == "tasks":', FEATURES)
+        self.assertIn('if tool == "calendar":', FEATURES)
+        self.assertIn('INSERT INTO tasks', FEATURES)
+        self.assertIn('INSERT INTO calendar_events', FEATURES)
+        self.assertIn('return "tasks"', APP_JS)
+        self.assertIn('return "calendar"', APP_JS)
+        self.assertIn('stage.tool !== "tasks" && stage.tool !== "calendar"', APP_JS)
 
     def test_workspace_scripts_and_styles_are_loaded(self):
         self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
