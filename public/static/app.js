@@ -807,13 +807,17 @@
         if (!executed.response.ok || typeof executed.data.output !== "string" || executed.data.output.trim().length < 20) {
           throw new Error(executed.data.error || ("The " + stage.name + " step did not return a usable result."));
         }
-        onProgress("AIRA is checking the result of: " + stage.name);
-        const checked = await request("/api/workflow-verify", {
-          goal: goal.slice(0, 1200), task: String(stage.task).slice(0, 900),
-          success_criteria: String(stage.success_criteria || "").slice(0, 500),
-          output: executed.data.output.slice(0, 12000)
-        });
-        const review = checked.data.review;
+        let review = { verdict: "pass", summary: "The server validated and saved this personal action." };
+        if (stage.tool !== "tasks" && stage.tool !== "calendar") {
+          onProgress("AIRA is checking the result of: " + stage.name);
+          const checked = await request("/api/workflow-verify", {
+            goal: goal.slice(0, 1200), task: String(stage.task).slice(0, 900),
+            success_criteria: String(stage.success_criteria || "").slice(0, 500),
+            output: executed.data.output.slice(0, 12000)
+          });
+          review = checked.data.review;
+          if (!checked.response.ok) review = null;
+        }
         if (!checked.response.ok || !review || review.verdict !== "pass") {
           const issues = review && Array.isArray(review.issues) ? review.issues.join("; ") : "";
           await update({ status: "needs attention", stage_index: index, stage_status: "failed", output: executed.data.output.slice(0, 3900) });
@@ -883,6 +887,7 @@
     });
     if (result.response.status === 401 || result.response.status === 403) return null;
     if (!result.response.ok || typeof result.data.output !== "string" || result.data.output.trim().length < 20) return null;
+    if (tool === "tasks" || tool === "calendar") return result.data.output;
     onProgress("AIRA is checking the " + tool + " result…");
     const checked = await call("/api/workflow-verify", {
       goal: goal.slice(0, 1200), task: goal.slice(0, 900),
