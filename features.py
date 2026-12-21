@@ -842,6 +842,51 @@ def register(A):
             return jsonify(error="Workflow goal or stage task is missing."), 400
         if A.too_many(f"workflow-stage:{user[0]}", 20, 3600):
             return jsonify(error="AIRA workflow tools are busy for this account. Try again later."), 429
+
+        if tool == "tasks":
+            today = A.today()
+            system = ("Extract a task or reminder. Return ONLY JSON with title, kind (task/reminder), due, priority. "
+                      "Today is " + today + ". Interpret relative dates from today. Never guess missing dates or times. "
+                      "For reminders due must include exact local date and time YYYY-MM-DDTHH:MM. For tasks due may be empty.")
+            raw, err = ai_text(user[0], system, "User request: " + goal + "\nStage: " + task, 300)
+            if err: return err
+            try:
+                extracted = json.loads(raw.strip())
+                fields, problem = clean_task({"title": extracted.get("title"), "kind": extracted.get("kind", "task"), "due": extracted.get("due") or "", "priority": extracted.get("priority", 1)})
+            except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
+                return jsonify(error="AIRA could not safely interpret this task. Please restate it."), 422
+            if problem: return jsonify(error=problem), 422
+            if fields["kind"] == "reminder" and "T" not in fields["due"]:
+                return jsonify(error="I need the exact date and time before creating this reminder."), 422
+            with _db() as conn:
+                if conn.execute("SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user[0],)).fetchone()[0] >= LIMITS["tasks"]:
+                    return jsonify(error="Your task list has reached its limit."), 400
+                task_id = _new_id()
+                conn.execute("INSERT INTO tasks (id, user_id, title, kind, due, done, priority, tag, created) VALUES (?, ?, ?, ?, ?, 0, ?, '', ?)",
+                             (task_id, user[0], fields["title"], fields["kind"], fields["due"], fields["priority"], _now()))
+            output = "Created " + fields["kind"] + ": " + fields["title"] + ((" — " + fields["due"]) if fields["due"] else "") + ". Saved in AIRA Tasks and Reminders."
+            return jsonify(ok=True, tool=tool, output=output, task_id=task_id)
+        if tool == "calendar":
+            today = A.today()
+            system = ("Extract one calendar event. Return ONLY JSON with title, description, category, all_day, start_at, end_at. "
+                      "Today is " + today + ". Interpret relative dates from today. Never guess missing date/time. "
+                      "Use YYYY-MM-DDTHH:MM for timed events or YYYY-MM-DD for all-day events.")
+            raw, err = ai_text(user[0], system, "User request: " + goal + "\nStage: " + task, 300)
+            if err: return err
+            try:
+                extracted = json.loads(raw.strip())
+                fields, problem = clean_calendar_event({"title": extracted.get("title"), "description": extracted.get("description", ""), "category": extracted.get("category", "personal"), "all_day": extracted.get("all_day", False), "start_at": extracted.get("start_at"), "end_at": extracted.get("end_at")})
+            except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
+                return jsonify(error="AIRA could not safely interpret this event. Please restate it."), 422
+            if problem: return jsonify(error=problem), 422
+            with _db() as conn:
+                if conn.execute("SELECT COUNT(*) FROM calendar_events WHERE user_id = ?", (user[0],)).fetchone()[0] >= 500:
+                    return jsonify(error="Your calendar has reached its event limit."), 400
+                event_id, now = _new_id(), _now()
+                conn.execute("INSERT INTO calendar_events (id, user_id, title, description, start_at, end_at, all_day, category, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                             (event_id, user[0], fields["title"], fields["description"], fields["start_at"], fields["end_at"], fields["all_day"], fields["category"], now, now))
+            output = "Created calendar event: " + fields["title"] + " — " + fields["start_at"] + ". Saved in AIRA Calendar."
+            return jsonify(ok=True, tool=tool, output=output, event_id=event_id)
         if tool == "builder":
             system = (
                 "You are AIRA App Builder. Create a complete, self-contained, responsive website as ONE HTML file. "
