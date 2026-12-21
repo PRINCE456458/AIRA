@@ -913,8 +913,10 @@
       tool, goal: goal.slice(0, 1200), task: goal.slice(0, 900), context: "",
       document_id: metadata && metadata.documentId ? metadata.documentId : undefined
     });
-    if (result.response.status === 401 || result.response.status === 403) return null;
-    if (!result.response.ok || typeof result.data.output !== "string" || result.data.output.trim().length < 20) return null;
+    if (result.response.status === 401 || result.response.status === 403) return tool === "document" ? "Please log in again before AIRA can read your document." : null;
+    if (!result.response.ok || typeof result.data.output !== "string" || result.data.output.trim().length < 20) {
+      return tool === "document" ? ("AIRA uploaded your file but could not read it: " + (result.data.error || "Please try again.")) : null;
+    }
     if (tool === "tasks" || tool === "calendar" || tool === "studyplan") return result.data.output;
     onProgress("AIRA is checking the " + tool + " result…");
     const checked = await call("/api/workflow-verify", {
