@@ -49,6 +49,15 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn("#shell.collapsed .side-recents", CSS)
         self.assertIn("prefers-reduced-motion: reduce", CSS)
 
+    def test_chat_can_auto_execute_compound_workflows(self):
+        self.assertIn("function shouldAutoRunWorkflow", APP_JS)
+        self.assertIn("async function executeChatWorkflow", APP_JS)
+        self.assertIn('request("/api/workflows/" + id, payload, "PATCH")', APP_JS)
+        self.assertIn('request("/api/workflow-stage"', APP_JS)
+        self.assertIn('request("/api/workflow-verify"', APP_JS)
+        self.assertIn("request.autoWorkflow", APP_JS)
+        self.assertIn("Completed steps are retained", APP_JS)
+
     def test_workspace_scripts_and_styles_are_loaded(self):
         self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
         self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
