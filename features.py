@@ -833,7 +833,7 @@ def register(A):
             return error
         data = _body()
         tool = data.get("tool")
-        if tool not in ("research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "chat"):
+        if tool not in ("research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "studyplan", "chat"):
             return jsonify(error="Unsupported workflow tool."), 400
         goal = _multiline(data.get("goal"), 1200)
         task = _multiline(data.get("task"), 900)
@@ -843,6 +843,45 @@ def register(A):
         if A.too_many(f"workflow-stage:{user[0]}", 20, 3600):
             return jsonify(error="AIRA workflow tools are busy for this account. Try again later."), 429
 
+
+        if tool == "studyplan":
+            today = A.today()
+            system = ("Extract a study schedule request. Return ONLY JSON with name, subjects (array of subject names), exam_date (YYYY-MM-DD), hours (number per day). "
+                      "Today's local date is " + today + ". Interpret relative exam dates from today. Never guess an exam date or invent subjects. "
+                      "If the user did not supply an exam date, return an empty exam_date.")
+            raw, err = ai_text(user[0], system, "User request: " + goal + "\nStage: " + task, 400)
+            if err: return err
+            try:
+                cleaned = raw.strip()
+                if cleaned.startswith(chr(96) * 3):
+                    cleaned = cleaned.split("\n", 1)[-1].rsplit(chr(96) * 3, 1)[0].strip()
+                extracted = json.loads(cleaned)
+                subjects = extracted.get("subjects") if isinstance(extracted.get("subjects"), list) else []
+                subjects = [_text(value, 40) for value in subjects]
+                subjects = [value for value in dict.fromkeys(subjects) if value][:8]
+                exam_raw = extracted.get("exam_date")
+                exam_day = datetime.strptime(exam_raw, "%Y-%m-%d").date() if isinstance(exam_raw, str) and DAY_RE.match(exam_raw) else None
+                hours = extracted.get("hours")
+                name = _text(extracted.get("name"), 40) or "Study plan"
+            except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
+                return jsonify(error="I could not safely read the subjects and exam date. Please restate them."), 422
+            today_day = datetime.strptime(today, "%Y-%m-%d").date()
+            if not subjects:
+                return jsonify(error="Please tell me at least one subject for the study plan."), 422
+            if not exam_day or exam_day <= today_day or (exam_day - today_day).days > 90:
+                return jsonify(error="Please provide an exam date within the next 90 days."), 422
+            if not isinstance(hours, (int, float)) or isinstance(hours, bool) or not 0.5 <= hours <= 12:
+                return jsonify(error="Please provide daily study time between 0.5 and 12 hours."), 422
+            schedule = build_schedule(subjects, today_day, exam_day, hours)
+            with _db() as conn:
+                current = conn.execute("SELECT COUNT(*) FROM tasks WHERE user_id = ?", (user[0],)).fetchone()[0]
+                if current + len(schedule) > LIMITS["tasks"]:
+                    return jsonify(error="There is not enough space in your task list for this full study plan."), 400
+                statements = [("INSERT INTO tasks (id, user_id, title, kind, due, done, priority, tag, created) VALUES (?, ?, ?, 'task', ?, 0, 1, ?, ?)",
+                               (_new_id(), user[0], title, day.isoformat(), name, _now())) for day, title in schedule]
+                A.batch(conn, statements)
+            output = "Created and saved **" + name + "** with " + str(len(schedule)) + " study sessions through " + exam_day.isoformat() + ". The sessions are now in your AIRA Tasks and Study Planner."
+            return jsonify(ok=True, tool=tool, output=output, created=len(schedule), exam_date=exam_day.isoformat())
         if tool == "tasks":
             today = A.today()
             system = ("Extract a task or reminder. Return ONLY JSON with title, kind (task/reminder), due, priority. "
