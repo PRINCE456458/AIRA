@@ -79,7 +79,7 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
 
     def test_chat_creates_real_study_plans(self):
         self.assertIn('if tool == "studyplan":', FEATURES)
-        self.assertIn('"tasks","calendar","studyplan","document","chat"', FEATURES)
+        self.assertIn('if tool not in ("research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "studyplan", "document", "chat"):', FEATURES)
         self.assertIn('build_schedule(subjects, today_day, exam_day, hours)', FEATURES)
         self.assertIn('return "studyplan"', APP_JS)
         self.assertIn('stage.tool !== "studyplan"', APP_JS)
