@@ -139,6 +139,28 @@ class ProviderResilienceTests(unittest.TestCase):
                 )
                 fake_response.close.assert_called_once()
 
+    def test_adaptive_reasoning_recognizes_hinglish_requests_for_careful_thinking(self):
+        cases = (
+            ("Is problem ko detail mein soch ke step by step solve karo", "high"),
+            ("Aira, soch samajh ke jawab dena aur logic bhi samjhana", "high"),
+            ("Compare the options carefully and explain the trade-offs", "high"),
+            ("Hi Aira", "low"),
+        )
+        for prompt, expected in cases:
+            with self.subTest(prompt=prompt):
+                messages = [{"role": "user", "content": prompt}]
+                self.assertEqual(aira.adaptive_reasoning_effort(messages), expected)
+
+    def test_high_reasoning_profile_asks_for_explanation_and_verification_not_private_thought(self):
+        messages = [{"role": "user", "content": "Think carefully and solve this step by step"}]
+        guidance = aira.adaptive_reasoning_guidance(messages, messages[-1]["content"])
+        self.assertIn("quick verification", guidance)
+        self.assertIn("never private chain-of-thought", guidance)
+        self.assertGreater(
+            aira.adaptive_response_token_budget(messages, 1000, 3500),
+            1000,
+        )
+
     def test_provider_success_logs_latency_without_prompt_or_output_text(self):
         prompt = "private prompt phrase that must not enter diagnostics"
         generated = "private generated answer text"
