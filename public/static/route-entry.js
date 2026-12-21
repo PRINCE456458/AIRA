@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const pathToView = {
-    chat:"chat", writing:"write", write:"write", image:"image", research:"research",
+    chat:"chat", "knowledge-hub":"knowledge-hub", create:"create", writing:"write", write:"write", image:"image", research:"research",
     pdf:"docs", docs:"docs", projects:"projects", life:"life", agents:"agents",
     builder:"builder", repair:"repair", voice:"voice", files:"files", planner:"planner",
     "study-planner":"planner", tasks:"tasks", reminders:"reminders", expenses:"expenses",
