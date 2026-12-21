@@ -244,3 +244,19 @@ h1, h2, h3, h4, .view-title, .page-head h1, .pagehead h1,
     scroll-behavior: auto !important;
   }
 }
+/* Three.js animated AIRA core on the command-center hero. */
+#shell .cc-core-art { position: relative; isolation: isolate; }
+#shell .cc-core-art .aira-three-canvas {
+  position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%;
+  pointer-events: none; filter: drop-shadow(0 8px 28px rgba(128, 79, 230, .2));
+}
+#shell .cc-core-art.aira-three-ready > .cc-core-ring,
+#shell .cc-core-art.aira-three-ready > .cc-core-orb { opacity: 0; transition: opacity .35s ease; }
+#shell .cc-core-art .cc-core-caption { position: relative; z-index: 2; pointer-events: none; }
+@media (max-width: 700px) {
+  #shell .cc-core-art .aira-three-canvas { opacity: .88; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shell .cc-core-art.aira-three-ready > .cc-core-ring,
+  #shell .cc-core-art.aira-three-ready > .cc-core-orb { transition: none; }
+}
