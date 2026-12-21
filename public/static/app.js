@@ -755,7 +755,8 @@
       /\b(saved notes|my documents|knowledge base|uploaded files)\b/,
       /\b(debug|fix code|review code|architecture|refactor)\b/,
       /\b(business|operations|inventory|sales strategy|process)\b/,
-      /\b(image|audio|video|pdf|document)\b/,\n      /\b(task|tasks|reminder|reminders|calendar|schedule|appointment|meeting)\b/
+      /\b(image|audio|video|pdf|document)\b/,
+      /\b(task|tasks|reminder|reminders|calendar|schedule|appointment|meeting)\b/
     ];
     return capabilities.filter((pattern) => pattern.test(value)).length >= 2;
   }
