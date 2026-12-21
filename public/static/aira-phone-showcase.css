@@ -1,0 +1,67 @@
+/* AIRA cinematic phone showcase — progressive enhancement, no app state coupling. */
+#aira-showcase{position:relative;isolation:isolate;overflow:hidden;margin:28px 0 34px;padding:clamp(24px,5vw,58px) clamp(14px,3vw,34px);border:1px solid color-mix(in srgb,var(--primary) 22%,var(--border));border-radius:28px;background:radial-gradient(ellipse at 50% 43%,rgba(104,67,207,.19),transparent 42%),linear-gradient(145deg,#0b0b17,#101326 55%,#090d18);color:#f7f4ff}
+#aira-showcase:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 12% 20%,rgba(95,123,255,.12),transparent 22%),radial-gradient(circle at 90% 75%,rgba(185,75,255,.12),transparent 24%);pointer-events:none}
+#aira-showcase .showcase-stars{position:absolute;inset:0;z-index:-1;opacity:.35;background-image:radial-gradient(1px 1px at 12% 22%,#fff 99%,transparent),radial-gradient(1px 1px at 77% 16%,#c9b6ff 99%,transparent),radial-gradient(1px 1px at 89% 66%,#fff 99%,transparent),radial-gradient(1px 1px at 23% 81%,#a6c8ff 99%,transparent);background-size:190px 170px,230px 210px,170px 190px,250px 230px}
+#aira-showcase .showcase-head{position:relative;z-index:2;text-align:center;max-width:720px;margin:0 auto 24px}
+#aira-showcase .showcase-eyebrow{color:#bca3ff;font-size:10px;font-weight:800;letter-spacing:.2em}
+#aira-showcase .showcase-head h2{margin:10px 0 8px;color:#fff;font-size:clamp(27px,4vw,43px);letter-spacing:-.045em}
+#aira-showcase .showcase-head p{margin:0;color:#a9a6bd;font-size:13px;line-height:1.7}
+#aira-showcase .showcase-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px) minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,38px);max-width:1120px;min-height:590px;margin:0 auto}
+#aira-showcase .showcase-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#aira-showcase .showcase-phone-wrap{position:relative;z-index:2;grid-column:2;grid-row:1;perspective:1100px;display:grid;place-items:center}
+#aira-showcase .showcase-phone{position:relative;width:min(100%,286px);height:550px;padding:9px;border:2px solid #6f6b86;border-radius:43px;background:linear-gradient(145deg,#424052,#080910 24%,#252338 78%,#77718a);box-shadow:0 0 0 2px #05050a,0 25px 90px rgba(0,0,0,.62),0 0 65px rgba(130,87,255,.22);transform:rotateY(-7deg) rotateX(2deg);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#aira-showcase .showcase-phone:before{content:"";position:absolute;inset:5px;border-radius:37px;border:1px solid rgba(255,255,255,.18);pointer-events:none}
+#aira-showcase .phone-screen{position:relative;display:flex;flex-direction:column;overflow:hidden;width:100%;height:100%;border-radius:34px;background:radial-gradient(ellipse at 50% 0%,rgba(108,72,207,.25),transparent 43%),#090a13}
+#aira-showcase .phone-status{height:29px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:3px 17px 0;color:#e9e6f2;font-size:9px;font-weight:700}
+#aira-showcase .phone-notch{position:absolute;z-index:4;top:8px;left:50%;width:92px;height:21px;transform:translateX(-50%);border-radius:20px;background:#020207}
+#aira-showcase .phone-top{display:flex;align-items:center;justify-content:space-between;padding:12px 15px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
+#aira-showcase .phone-brand{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;letter-spacing:.04em;color:#fff}
+#aira-showcase .phone-logo{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:linear-gradient(145deg,#9c70ff,#4c8dff);box-shadow:0 0 17px #885bff;color:#fff;font-size:15px}
+#aira-showcase .phone-icons{color:#aaa6bd;font-size:13px;letter-spacing:5px}
+#aira-showcase .phone-content{flex:1;min-height:0;display:flex;flex-direction:column;padding:17px 13px 10px;gap:12px}
+#aira-showcase .phone-greeting{color:#aaa5bc;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+#aira-showcase .phone-feature-title{margin:-5px 0 0;color:#fff;font-size:19px;line-height:1.2;letter-spacing:-.03em}
+#aira-showcase .phone-feature-desc{margin:-6px 0 0;color:#aaa6bd;font-size:10px;line-height:1.5}
+#aira-showcase .phone-chat{display:grid;gap:9px;margin-top:4px}
+#aira-showcase .phone-bubble{max-width:94%;padding:10px 11px;border:1px solid rgba(166,137,255,.2);border-radius:13px;background:rgba(40,34,65,.78);color:#e9e4f7;font-size:10px;line-height:1.55;animation:airaPhoneBubble .5s both}
+#aira-showcase .phone-bubble.ai{align-self:flex-start;border-color:rgba(105,178,255,.2);background:rgba(22,39,62,.78)}
+#aira-showcase .phone-bubble.user{align-self:flex-end;background:rgba(94,60,153,.48)}
+#aira-showcase .phone-mini-panel{display:grid;gap:8px;margin-top:auto;padding:11px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035)}
+#aira-showcase .phone-panel-head{display:flex;justify-content:space-between;color:#f0ecfb;font-size:9px;font-weight:700}
+#aira-showcase .phone-progress{height:5px;overflow:hidden;border-radius:9px;background:#252438}
+#aira-showcase .phone-progress i{display:block;width:72%;height:100%;border-radius:9px;background:linear-gradient(90deg,#a36bff,#52baff);animation:airaProgress 3s ease-in-out infinite alternate}
+#aira-showcase .phone-pills{display:flex;flex-wrap:wrap;gap:5px}
+#aira-showcase .phone-pills span{padding:5px 7px;border:1px solid rgba(160,139,255,.2);border-radius:7px;background:rgba(120,88,210,.12);color:#d8caff;font-size:8px}
+#aira-showcase .phone-input{display:flex;align-items:center;gap:7px;margin-top:3px;padding:9px 10px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:#151522;color:#8e8aa1;font-size:9px}
+#aira-showcase .phone-send{display:grid;place-items:center;margin-left:auto;width:21px;height:21px;border-radius:50%;background:#895cff;color:#fff;font-size:12px}
+#aira-showcase .phone-nav{display:flex;justify-content:space-around;padding:10px 6px 13px;border-top:1px solid rgba(255,255,255,.07);color:#8d89a2;font-size:8px}
+#aira-showcase .phone-nav b{color:#c29dff}
+#aira-showcase .showcase-feature-column{position:relative;z-index:2;display:grid;gap:13px;grid-row:1}
+#aira-showcase .showcase-feature-column.left{grid-column:1}
+#aira-showcase .showcase-feature-column.right{grid-column:3}
+#aira-showcase .showcase-feature{position:relative;display:flex;align-items:center;gap:11px;min-height:84px;padding:12px;border:1px solid rgba(167,143,255,.24);border-radius:15px;background:linear-gradient(130deg,rgba(27,29,54,.88),rgba(18,20,36,.75));box-shadow:0 12px 35px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(14px);color:#fff;text-align:left;cursor:pointer;transition:transform .3s,border-color .3s,background .3s;animation:airaFloat 5s ease-in-out infinite}
+#aira-showcase .showcase-feature:nth-child(2){animation-delay:-1.7s}
+#aira-showcase .showcase-feature:nth-child(3){animation-delay:-3.1s}
+#aira-showcase .showcase-feature:hover,#aira-showcase .showcase-feature.active{transform:translateY(-4px) scale(1.025);border-color:#a98aff;background:linear-gradient(130deg,rgba(70,48,119,.9),rgba(20,35,61,.9));box-shadow:0 0 28px rgba(140,96,255,.19)}
+#aira-showcase .showcase-feature-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid rgba(170,142,255,.28);border-radius:11px;background:rgba(134,91,255,.14);color:#c9b2ff;font-size:19px}
+#aira-showcase .showcase-feature b{display:block;margin-bottom:4px;color:#fff;font-size:11px}
+#aira-showcase .showcase-feature small{display:block;color:#a9a5bb;font-size:9px;line-height:1.4}
+#aira-showcase .showcase-bottom{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin:23px auto 0}
+#aira-showcase .showcase-tagline{color:#eee9fb;font-size:clamp(13px,2vw,17px);font-weight:700;letter-spacing:.01em}
+#aira-showcase .showcase-cta{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border:1px solid rgba(190,160,255,.5);border-radius:99px;background:linear-gradient(110deg,#7549db,#3b77d8);box-shadow:0 0 24px rgba(127,81,235,.27);color:white;text-decoration:none;font-size:11px;font-weight:750;transition:transform .2s,box-shadow .2s}
+#aira-showcase .showcase-cta:hover{transform:translateY(-2px);box-shadow:0 0 34px rgba(127,81,235,.45)}
+#aira-showcase .showcase-dots{display:flex;justify-content:center;gap:6px;margin-top:13px}
+#aira-showcase .showcase-dots button{width:6px;height:6px;padding:0;border:0;border-radius:9px;background:#55536d;cursor:pointer;transition:width .25s,background .25s}
+#aira-showcase .showcase-dots button[aria-current=true]{width:21px;background:#b79aff}
+@keyframes airaFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes airaPhoneBubble{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes airaProgress{from{width:34%}to{width:82%}}
+#aira-showcase.reveal .showcase-phone-wrap{animation:airaPhoneEnter .95s cubic-bezier(.18,.72,.2,1) both}
+#aira-showcase.reveal .showcase-feature-column.left{animation:airaPanelLeft .9s .16s both}
+#aira-showcase.reveal .showcase-feature-column.right{animation:airaPanelRight .9s .22s both}
+@keyframes airaPhoneEnter{from{opacity:0;transform:translateY(38px) rotateY(-12deg) scale(.88)}to{opacity:1;transform:none}}
+@keyframes airaPanelLeft{from{opacity:0;transform:translateX(-35px)}to{opacity:1;transform:none}}
+@keyframes airaPanelRight{from{opacity:0;transform:translateX(35px)}to{opacity:1;transform:none}}
+@media(max-width:850px){#aira-showcase .showcase-stage{grid-template-columns:minmax(0,1fr) minmax(220px,290px) minmax(0,1fr);gap:9px;min-height:540px}#aira-showcase .showcase-phone{height:520px}#aira-showcase .showcase-feature{min-height:72px;padding:9px;gap:8px}#aira-showcase .showcase-feature-icon{width:31px;height:31px;font-size:16px}#aira-showcase .showcase-feature b{font-size:10px}#aira-showcase .showcase-feature small{font-size:8px}}
+@media(max-width:640px){#aira-showcase{padding:25px 12px;border-radius:20px}#aira-showcase .showcase-stage{display:flex;flex-direction:column;min-height:0;gap:15px}#aira-showcase .showcase-phone-wrap{order:0;width:100%}#aira-showcase .showcase-phone{width: min(78vw,285px);height:510px;transform:none}#aira-showcase .showcase-feature-column{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#aira-showcase .showcase-feature-column.left{order:1}#aira-showcase .showcase-feature-column.right{order:2}#aira-showcase .showcase-feature{min-height:70px;animation:none}#aira-showcase .showcase-feature-icon{width:29px;height:29px}#aira-showcase .showcase-feature small{font-size:8px}#aira-showcase .showcase-canvas{opacity:.5}#aira-showcase .showcase-bottom{margin-top:18px}}
+@media(prefers-reduced-motion:reduce){#aira-showcase *,#aira-showcase *:before,#aira-showcase *:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}#aira-showcase .showcase-phone{transform:none}}
