@@ -853,6 +853,49 @@
       "\n\n*Each step passed AIRA's AI quality review. This is not a substitute for running code tests or independently verifying external actions.*";
   }
 
+  // Pick a specialist for clear single-capability requests; ambiguous requests stay with the main chat model.
+  function inferChatSpecialist(text, photo, autoImage, autoWorkflow) {
+    if (photo || autoImage || autoWorkflow) return null;
+    const value = String(text || "").toLowerCase();
+    if (/\b(my saved notes|my saved documents|search my files|search my library|what is in my notes|from my uploaded files|knowledge vault)\b/.test(value)) return "knowledge";
+    if (/\b(teach me|quiz me|make me a quiz|viva preparation|viva prep|exam revision|revise for|study plan|practice questions)\b/.test(value)) return "study";
+    if (/\b(debug this|debug my|fix this code|review this code|code review|refactor this|review my architecture)\b/.test(value)) return "dev";
+    if (/\b(inventory process|business process|sales operations|business operations|operations workflow)\b/.test(value)) return "business";
+    if (/\b(write an email|draft an email|write a report|draft a report|write a proposal|rewrite this|polish this text|compose a message)\b/.test(value)) return "writing";
+    return null;
+  }
+
+  async function executeChatSpecialist(tool, goal, signal, onProgress) {
+    const call = async (url, payload) => {
+      const response = await fetch(url, {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload), signal
+      });
+      const data = await response.json().catch(() => ({}));
+      return { response, data };
+    };
+    onProgress("AIRA selected " + tool + " for this request…");
+    const result = await call("/api/workflow-stage", {
+      tool, goal: goal.slice(0, 1200), task: goal.slice(0, 900), context: ""
+    });
+    if (result.response.status === 401 || result.response.status === 403) return null;
+    if (!result.response.ok || typeof result.data.output !== "string" || result.data.output.trim().length < 20) return null;
+    onProgress("AIRA is checking the " + tool + " result…");
+    const checked = await call("/api/workflow-verify", {
+      goal: goal.slice(0, 1200), task: goal.slice(0, 900),
+      success_criteria: "Complete the user's requested specialist task accurately. State limitations and do not claim actions that were not performed.",
+      output: result.data.output.slice(0, 12000)
+    });
+    const review = checked.data.review;
+    if (!checked.response.ok || !review || review.verdict !== "pass") {
+      const issues = review && Array.isArray(review.issues) ? "\n\n**Review notes:** " + review.issues.join("; ") : "";
+      return "## " + tool.charAt(0).toUpperCase() + tool.slice(1) + " result\n\n" +
+        result.data.output + "\n\n**AIRA quality review:** This result needs another pass before it can be marked complete." + issues;
+    }
+    return result.data.output + "\n\n*Saved to your AIRA workspace. AIRA's AI quality review passed; this does not claim external actions or code execution.*";
+  }
+
   // ---------- sending ----------
   async function ask(text, retryRequest) {
     if (busy) return;
@@ -875,6 +918,7 @@
     };
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
     request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage);
+    request.autoSpecialist = retryRequest ? (retryRequest.autoSpecialist || null) : inferChatSpecialist(text, photo, request.autoImage, request.autoWorkflow);
     // Keep the selected profile in sync for saved-chat metadata and legacy modules.
     if ([...modeSel.options].some((option) => option.value === request.mode)) modeSel.value = request.mode;
     searchOn.checked = !!request.search;
@@ -936,10 +980,17 @@
       requestTimer = setTimeout(() => {
         timedOut = true;
         requestController.abort();
-      }, request.autoWorkflow ? 300000 : 120000);
+      }, request.autoWorkflow ? 300000 : (request.autoSpecialist ? 180000 : 120000));
       let workflowAnswer = null;
       if (request.autoWorkflow) {
         workflowAnswer = await executeChatWorkflow(text, requestController.signal, (statusText) => {
+          if (!isCurrentChat()) return;
+          bubble.textContent = statusText;
+          scrollDown(false);
+        });
+      }
+      if (workflowAnswer === null && request.autoSpecialist) {
+        workflowAnswer = await executeChatSpecialist(request.autoSpecialist, text, requestController.signal, (statusText) => {
           if (!isCurrentChat()) return;
           bubble.textContent = statusText;
           scrollDown(false);
