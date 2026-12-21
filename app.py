@@ -1733,7 +1733,7 @@ def chat():
     system += adaptive_reasoning_guidance(messages, question, mode_id)
     system += smart_intent_guidance(question)
     if isinstance(data, dict) and data.get("auto_image"):
-        system += "\\n\\nAIRA IMAGE ACTION: The chat client selected the real image-generation capability and will run it after this answer. Do not merely provide an image prompt or claim an image already exists. Give at most one short sentence introducing the generation; the client will attach the actual generated image or report a real service error."
+        system += "\n\nAIRA IMAGE ACTION: The chat client selected the real image-generation capability and will run it after this answer. Do not merely provide an image prompt or claim an image already exists. Give at most one short sentence introducing the generation; the client will attach the actual generated image or report a real service error."
     system += adaptive_task_guidance(question, mode_id)
     system += advanced_intent_guidance(messages, question, mode_id)
     system += output_quality_guidance(question, mode_id)
