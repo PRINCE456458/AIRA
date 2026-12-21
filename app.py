@@ -1725,6 +1725,7 @@ def chat():
 
     memory_saved = features.capture_explicit_memory(user[0], question) if user else False
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
+    system += ("\\n\\nAIRA CHAT-FIRST CAPABILITY POLICY: Treat the conversation as the single user-facing workspace. Infer which available capability can complete the request and use it when a real integration is wired; do not send the user to a separate studio or toolbox merely to perform a supported task. Never claim a capability ran unless the corresponding backend action returned a verified result. Ask before irreversible, external, publishing, sending, or account-changing actions. If a capability is unavailable, explain the exact limitation and still help with the parts that can be completed in chat.")
     system += untrusted_content_guidance()
     system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
     if search_requested and not use_search:
