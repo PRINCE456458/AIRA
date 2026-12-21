@@ -709,7 +709,7 @@ def register(A):
         context = _multiline(data.get("context"), 800)
         if len(goal) < 8: return jsonify(error="Describe the workflow goal in at least 8 characters."), 400
         system = ("You are AIRA's workflow architect. Return ONLY valid JSON with a top-level stages array. Create 2 to 6 sequential stages. "
-                  "Each stage has name, tool (research, writing, builder, study, knowledge, dev, business, multimodal, chat), and task. "
+                  "Each stage has name, tool (research, writing, builder, study, knowledge, dev, business, multimodal, tasks, calendar, chat), and task. Use tasks for explicitly requested tasks or reminders and calendar for explicitly requested calendar events. Never guess missing date or time details. "
                   "Choose specialist tools by the actual work: knowledge for the user's saved documents and notes; dev for codebase analysis, "
                   "software design and code review; business for operations and process analysis; multimodal for image, audio, video and content workflows. "
                   "Use research for current evidence, builder for prototype code, writing for deliverables, and study for teaching. "
