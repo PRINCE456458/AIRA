@@ -94,3 +94,13 @@
 @keyframes airaWave{from{transform:scaleY(.45)}to{transform:scaleY(1.15)}}
 @media(max-width:640px){#view-chat #welcome #aira-showcase{margin:12px auto 20px}#aira-showcase .showcase-stage{min-height:0}#aira-showcase .showcase-phone{height:510px}}
 @media(prefers-reduced-motion:reduce){#aira-showcase .showcase-phone-wrap,#aira-showcase .showcase-feature-column{animation:none!important}}
+
+/* Opening viewport: the showcase is visible before the suggestion grid. */
+#shell #view-chat #welcome:has(#aira-showcase){padding-top:12px!important;max-width:1120px!important}
+#shell #view-chat #welcome:has(#aira-showcase)>.welcome-eyebrow{margin-bottom:5px}
+#shell #view-chat #welcome:has(#aira-showcase)>h2{font-size:clamp(24px,3vw,34px);margin-bottom:3px}
+#shell #view-chat #welcome:has(#aira-showcase)>.chat-greeting-sub{margin-bottom:2px}
+#shell #view-chat #welcome:has(#aira-showcase)>p:not(.chat-greeting-sub){display:none}
+#shell #view-chat #welcome #aira-showcase{margin-top:12px}
+#aira-showcase .showcase-phone{box-shadow:0 0 0 2px #05050a,0 25px 90px #0009,0 0 70px #8257ff55}
+@media(max-width:640px){#shell #view-chat #welcome:has(#aira-showcase){padding-top:6px!important}#aira-showcase .showcase-head h2{font-size:24px}#aira-showcase .showcase-head p{font-size:11px}}
