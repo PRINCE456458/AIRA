@@ -729,7 +729,7 @@ def register(A):
                 raw_tool=str(item.get("tool") or "chat").strip().lower()
                 aliases={"search":"research","evidence":"research","studio":"writing","draft":"writing","app builder":"builder","build":"builder","learning":"study","coach":"study","general":"chat","vault":"knowledge","dev factory":"dev","software engineering":"dev","operations":"business","media":"multimodal"}
                 tool=aliases.get(raw_tool,raw_tool)
-                if tool not in ("research","writing","builder","study","knowledge","dev","business","multimodal","chat"): tool="chat"
+                if tool not in ("research","writing","builder","study","knowledge","dev","business","multimodal","tasks","calendar","studyplan","chat"): tool="chat"
                 name=_text(item.get("name"),80); task=_multiline(item.get("task"),900)
                 if name and task:
                     stages.append({"name":name,"tool":tool,"task":task,"status":"pending","output":"",
