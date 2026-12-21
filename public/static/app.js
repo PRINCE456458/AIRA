@@ -946,6 +946,7 @@
       updatePlaceholder();
     }
     if (!text && !photo && !documentFile) return;
+    if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
     if (!text && documentFile) text = "Summarize this document and list its key points.";
     const detected = retryRequest ? null : inferChatIntent(text, photo);
     const request = retryRequest || {
@@ -1028,7 +1029,7 @@
         const uploadData = await uploadResponse.json().catch(() => ({}));
         if (!uploadResponse.ok || !uploadData.doc || !uploadData.doc.id) throw new Error(uploadData.error || "AIRA could not upload this document.");
         uploadedDocumentId = uploadData.doc.id;
-        if (uploadData.truncated) onProgress("Document uploaded. AIRA will read the supported portion of this long file.");
+        if (uploadData.truncated) { bubble.textContent = "Document uploaded. AIRA will read the supported portion of this long file…"; scrollDown(false); }
       }
       if (request.autoWorkflow) {
         workflowAnswer = await executeChatWorkflow(text, requestController.signal, (statusText) => {
