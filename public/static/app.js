@@ -782,7 +782,7 @@
     }
     const id = planned.data.id;
     const stages = planned.data.stages;
-    const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "chat"]);
+    const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "studyplan", "chat"]);
     if (stages.some((stage) => !stage || !allowedTools.has(String(stage.tool || "")) || !stage.task)) return null;
     const update = async (payload) => {
       const result = await request("/api/workflows/" + id, payload, "PATCH");
@@ -809,7 +809,7 @@
           throw new Error(executed.data.error || ("The " + stage.name + " step did not return a usable result."));
         }
         let review = { verdict: "pass", summary: "The server validated and saved this personal action." };
-        if (stage.tool !== "tasks" && stage.tool !== "calendar") {
+        if (stage.tool !== "tasks" && stage.tool !== "calendar" && stage.tool !== "studyplan") {
           onProgress("AIRA is checking the result of: " + stage.name);
           const checked = await request("/api/workflow-verify", {
             goal: goal.slice(0, 1200), task: String(stage.task).slice(0, 900),
@@ -865,6 +865,7 @@
     if (/\b(add|create|make|remind me|reminder|task)\b.{0,60}\b(task|reminder|to do|to-do)\b|\b(remind me to|add to my task list)\b/.test(value)) return "tasks";
     if (/\b(add|create|schedule|put)\b.{0,60}\b(calendar|event|appointment|meeting)\b|\b(schedule|book)\b.{0,50}\b(meeting|appointment)\b/.test(value)) return "calendar";
     if (/\b(my saved notes|my saved documents|search my files|search my library|what is in my notes|from my uploaded files|knowledge vault)\b/.test(value)) return "knowledge";
+    if (/\b(create|make|prepare|generate|build)\b.{0,35}\b(study plan|revision timetable|exam schedule)\b|\b(study plan for|plan my studies)\b/.test(value)) return "studyplan";
     if (/\b(teach me|quiz me|make me a quiz|viva preparation|viva prep|exam revision|revise for|study plan|practice questions)\b/.test(value)) return "study";
     if (/\b(debug this|debug my|fix this code|review this code|code review|refactor this|review my architecture)\b/.test(value)) return "dev";
     if (/\b(inventory process|business process|sales operations|business operations|operations workflow)\b/.test(value)) return "business";
@@ -888,7 +889,7 @@
     });
     if (result.response.status === 401 || result.response.status === 403) return null;
     if (!result.response.ok || typeof result.data.output !== "string" || result.data.output.trim().length < 20) return null;
-    if (tool === "tasks" || tool === "calendar") return result.data.output;
+    if (tool === "tasks" || tool === "calendar" || tool === "studyplan") return result.data.output;
     onProgress("AIRA is checking the " + tool + " result…");
     const checked = await call("/api/workflow-verify", {
       goal: goal.slice(0, 1200), task: goal.slice(0, 900),
