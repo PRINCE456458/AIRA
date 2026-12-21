@@ -65,3 +65,32 @@
 @media(max-width:850px){#aira-showcase .showcase-stage{grid-template-columns:minmax(0,1fr) minmax(220px,290px) minmax(0,1fr);gap:9px;min-height:540px}#aira-showcase .showcase-phone{height:520px}#aira-showcase .showcase-feature{min-height:72px;padding:9px;gap:8px}#aira-showcase .showcase-feature-icon{width:31px;height:31px;font-size:16px}#aira-showcase .showcase-feature b{font-size:10px}#aira-showcase .showcase-feature small{font-size:8px}}
 @media(max-width:640px){#aira-showcase{padding:25px 12px;border-radius:20px}#aira-showcase .showcase-stage{display:flex;flex-direction:column;min-height:0;gap:15px}#aira-showcase .showcase-phone-wrap{order:0;width:100%}#aira-showcase .showcase-phone{width: min(78vw,285px);height:510px;transform:none}#aira-showcase .showcase-feature-column{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#aira-showcase .showcase-feature-column.left{order:1}#aira-showcase .showcase-feature-column.right{order:2}#aira-showcase .showcase-feature{min-height:70px;animation:none}#aira-showcase .showcase-feature-icon{width:29px;height:29px}#aira-showcase .showcase-feature small{font-size:8px}#aira-showcase .showcase-canvas{opacity:.5}#aira-showcase .showcase-bottom{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){#aira-showcase *,#aira-showcase *:before,#aira-showcase *:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}#aira-showcase .showcase-phone{transform:none}}
+
+/* The first screen is chat, not the hidden command-center route. */
+#view-chat #welcome #aira-showcase{display:block;width:100%;max-width:1050px;margin:20px auto 24px;text-align:left;box-sizing:border-box}
+#view-chat #welcome:has(#aira-showcase){width:100%;max-width:1120px;align-items:center}
+#view-chat #welcome:has(#aira-showcase)>.aira-orb-stage{display:none}
+#aira-showcase .showcase-head{margin-bottom:12px}
+#aira-showcase .showcase-stage{min-height:550px}
+#aira-showcase .showcase-phone-wrap{animation:airaPhoneEnter .85s cubic-bezier(.18,.72,.2,1) both}
+#aira-showcase .showcase-feature-column.left{animation:airaPanelLeft .8s .15s both}
+#aira-showcase .showcase-feature-column.right{animation:airaPanelRight .8s .2s both}
+#aira-showcase .phone-content{position:relative}
+#aira-showcase .phone-feature-title{animation:airaPhoneBubble .45s both}
+#aira-showcase .phone-mini-panel{overflow:hidden}
+#aira-showcase .phone-pills span{animation:airaPhoneBubble .4s both}
+#aira-showcase .phone-pills span:nth-child(2){animation-delay:.12s}
+#aira-showcase .phone-pills span:nth-child(3){animation-delay:.24s}
+#aira-showcase .showcase-feature.active .showcase-feature-icon{box-shadow:0 0 18px #986bff88}
+#aira-showcase .phone-visual{height:64px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;background:radial-gradient(ellipse at center,#6949ad55,#151526);overflow:hidden}
+#aira-showcase .phone-visual i{display:block;width:5px;height:24px;border-radius:8px;background:linear-gradient(#c7a5ff,#597fff);animation:airaWave 1s ease-in-out infinite alternate}
+#aira-showcase .phone-visual i:nth-child(3n){animation-delay:-.5s;height:38px}
+#aira-showcase .phone-visual i:nth-child(2n){animation-delay:-.8s;height:16px}
+#aira-showcase .phone-visual[data-kind="image"]{background:radial-gradient(ellipse at 65% 25%,#e4b4ff,transparent 25%),linear-gradient(145deg,#594a91,#172d57 55%,#0b182a)}
+#aira-showcase .phone-visual[data-kind="image"] i{display:none}
+#aira-showcase .phone-visual[data-kind="image"]:after{content:"";width:100%;height:100%;background:linear-gradient(130deg,#172544,#7389c5);clip-path:polygon(0 90%,28% 20%,47% 63%,70% 30%,100% 80%,100% 100%,0 100%);animation:airaPhoneBubble .7s both}
+#aira-showcase .phone-visual[data-kind="builder"] i,#aira-showcase .phone-visual[data-kind="pdf"] i,#aira-showcase .phone-visual[data-kind="study"] i{width:24px;height:34px;border:1px solid #c8b5ff;background:#9b7eff33;animation:airaPhoneBubble .6s both}
+#aira-showcase .phone-visual[data-kind="agents"] i{width:18px;height:18px;border-radius:50%;box-shadow:0 0 12px #ad8cff}
+@keyframes airaWave{from{transform:scaleY(.45)}to{transform:scaleY(1.15)}}
+@media(max-width:640px){#view-chat #welcome #aira-showcase{margin:12px auto 20px}#aira-showcase .showcase-stage{min-height:0}#aira-showcase .showcase-phone{height:510px}}
+@media(prefers-reduced-motion:reduce){#aira-showcase .showcase-phone-wrap,#aira-showcase .showcase-feature-column{animation:none!important}}
