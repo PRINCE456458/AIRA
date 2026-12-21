@@ -77,6 +77,12 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn('return "calendar"', APP_JS)
         self.assertIn('stage.tool !== "tasks" && stage.tool !== "calendar"', APP_JS)
 
+    def test_chat_creates_real_study_plans(self):
+        self.assertIn('if tool == "studyplan":', FEATURES)
+        self.assertIn('build_schedule(subjects, today_day, exam_day, hours)', FEATURES)
+        self.assertIn('return "studyplan"', APP_JS)
+        self.assertIn('stage.tool !== "studyplan"', APP_JS)
+
     def test_workspace_scripts_and_styles_are_loaded(self):
         self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
         self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
