@@ -96,6 +96,13 @@ class JarvisWorkspaceContractTests(unittest.TestCase):
         self.assertIn('let checked = { response: { ok: true }, data: {} };', APP_JS)
         self.assertIn('checked = await request("/api/workflow-verify"', APP_JS)
 
+    def test_chat_builder_outputs_open_a_persistent_editable_workspace(self):
+        self.assertIn('function attachPublishAction', APP_JS)
+        self.assertIn('/api/builder/workspaces', APP_JS)
+        self.assertIn('/api/builder/check', APP_JS)
+        self.assertIn('/api/preview', APP_JS)
+        self.assertIn('@A.app.post("/api/builder/workspaces")', (ROOT / "site_workspace.py").read_text(encoding="utf-8"))
+
     def test_workspace_scripts_and_styles_are_loaded(self):
         self.assertIn("jarvis-workspace.css?v=aira-interactive-simulation-20261220-3", HTML)
         self.assertIn("jarvis-workspace.js?v=aira-jarvis-workspace-20261220", HTML)
