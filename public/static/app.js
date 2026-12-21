@@ -1008,6 +1008,9 @@
     };
 
     setBusy(true);
+    if (/\b(remind me|set a reminder|create a reminder)\b/i.test(text) && "Notification" in window && Notification.permission === "default") {
+      try { Notification.requestPermission().catch(() => {}); } catch (_) { /* notifications are optional */ }
+    }
     window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: "running" } }));
     const requestController = new AbortController();
     controller = requestController;
