@@ -789,9 +789,11 @@
       return result.data;
     };
     const completed = [];
+    let activeIndex = -1;
     try {
       await update({ status: "approved" });
       for (let index = 0; index < stages.length; index++) {
+        activeIndex = index;
         const stage = stages[index];
         if (signal.aborted) throw new DOMException("Stopped", "AbortError");
         onProgress("AIRA is working on step " + (index + 1) + " of " + stages.length + ": " + stage.name);
@@ -833,6 +835,9 @@
       }
     } catch (error) {
       if (signal.aborted) throw error;
+      if (activeIndex >= 0) {
+        try { await update({ status: "needs attention", stage_index: activeIndex, stage_status: "failed" }); } catch (_) {}
+      }
       const partial = completed.map((item, i) => "### " + (i + 1) + ". " + item.name + "\n" + item.output).join("\n\n");
       return (partial ? partial + "\n\n" : "") +
         "**AIRA paused this workflow:** " + (error.message || "A step could not be completed.") +
