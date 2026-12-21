@@ -839,9 +839,16 @@ def adaptive_reasoning_effort(messages):
         score += 1
     if len(messages) >= 12:
         score += 1
-    if re.search(r"\b(deeply|in depth|deep dive|comprehensive|architecture|system design|proof|derive|optimize|optimise|root cause|multi.?step|edge cases|trade.?offs|security review)\b", text):
-        score += 2
-    if re.search(r"\b(compare|evaluate|audit|debug|troubleshoot|design|plan|strategy|reasoning|analyze|analyse)\b", text):
+    # Explicit requests for careful reasoning should work in English and Hinglish too.
+    deliberate_reasoning = (
+        r"\b(deeply|in depth|deep dive|comprehensive|architecture|system design|proof|derive|optimize|optimise|root cause|multi.?step|edge cases|trade.?offs|security review|think carefully|reason it out|step by step|think through|thoroughly|detailed reasoning)\b",
+        r"\b(soch ke|soch samajh ke|achhe se soch|detail mein|detail se|step by step samjha|logic ke saath|reason karke|gehrai se|poora analyze|poora analysis)\b",
+    )
+    if any(re.search(pattern, text) for pattern in deliberate_reasoning):
+        score += 3
+    if re.search(r"\b(compare|evaluate|audit|debug|troubleshoot|design|plan|strategy|reasoning|analyze|analyse|samjhao|samjha do|kyun|kaise)\b", text):
+        score += 1
+    if re.search(r"\b(multiple|several|all requirements|end to end|complete solution|full implementation|pros and cons|alternatives|dependencies)\b", text):
         score += 1
     if len(re.findall(r"\b(and|also|plus|additionally|first|second|third|then)\b", text)) >= 4:
         score += 1
@@ -879,12 +886,15 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
             "Use a deliberate solve-and-check process: decompose the request into its essential subproblems; "
             "identify dependencies, constraints and assumptions; solve each part using the strongest suitable method; "
             "test important alternatives or edge cases; then verify the result against the original request. "
-            "Present the conclusion, key rationale and verifiable steps, not private chain-of-thought."
+            "For a complex answer, lead with the result, then show the approach, essential steps or evidence, "
+            "a quick verification, and any important limitation. Use examples when they make the logic easier to follow. "
+            "Present useful rationale and verifiable working, never private chain-of-thought."
         )
     elif effort == "medium":
         protocol = (
             "Use enough analysis to identify the right method, important assumptions and likely pitfalls. "
-            "Check the result once for consistency, then give a clear answer with the essential reasoning."
+            "Check the result once for consistency, then give a clear answer with the essential reasoning. "
+            "Explain why the recommendation or result follows, without padding the answer."
         )
     else:
         protocol = (
