@@ -755,7 +755,7 @@
       /\b(saved notes|my documents|knowledge base|uploaded files)\b/,
       /\b(debug|fix code|review code|architecture|refactor)\b/,
       /\b(business|operations|inventory|sales strategy|process)\b/,
-      /\b(image|audio|video|pdf|document)\b/
+      /\b(image|audio|video|pdf|document)\b/,\n      /\b(task|tasks|reminder|reminders|calendar|schedule|appointment|meeting)\b/
     ];
     return capabilities.filter((pattern) => pattern.test(value)).length >= 2;
   }
@@ -781,7 +781,7 @@
     }
     const id = planned.data.id;
     const stages = planned.data.stages;
-    const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "chat"]);
+    const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "chat"]);
     if (stages.some((stage) => !stage || !allowedTools.has(String(stage.tool || "")) || !stage.task)) return null;
     const update = async (payload) => {
       const result = await request("/api/workflows/" + id, payload, "PATCH");
@@ -857,6 +857,8 @@
   function inferChatSpecialist(text, photo, autoImage, autoWorkflow) {
     if (photo || autoImage || autoWorkflow) return null;
     const value = String(text || "").toLowerCase();
+    if (/\b(add|create|make|remind me|reminder|task)\b.{0,60}\b(task|reminder|to do|to-do)\b|\b(remind me to|add to my task list)\b/.test(value)) return "tasks";
+    if (/\b(add|create|schedule|put)\b.{0,60}\b(calendar|event|appointment|meeting)\b|\b(schedule|book)\b.{0,50}\b(meeting|appointment)\b/.test(value)) return "calendar";
     if (/\b(my saved notes|my saved documents|search my files|search my library|what is in my notes|from my uploaded files|knowledge vault)\b/.test(value)) return "knowledge";
     if (/\b(teach me|quiz me|make me a quiz|viva preparation|viva prep|exam revision|revise for|study plan|practice questions)\b/.test(value)) return "study";
     if (/\b(debug this|debug my|fix this code|review this code|code review|refactor this|review my architecture)\b/.test(value)) return "dev";
