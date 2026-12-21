@@ -519,7 +519,7 @@ def should_auto_search(question):
     if not text:
         return False
     patterns = (
-        r"\\b(research|investigate|find sources|source-based|with citations|cite sources|search the web|look up online)\\b",
+        r"\b(research|investigate|find sources|source-based|with citations|cite sources|search the web|look up online)\b",
         r"\b(latest|current|currently|today|tonight|yesterday|tomorrow|this week|this month|recent|up[- ]to[- ]date|breaking)\b",
         r"\b(news|weather|forecast|live score|scorecard|standings|fixtures|schedule|election results)\b",
         r"\b(exchange rate|currency rate|[a-z]{3} to [a-z]{3}|stock price|share price|market price|gold rate|petrol price)\b",
