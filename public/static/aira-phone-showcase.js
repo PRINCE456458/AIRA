@@ -15,9 +15,13 @@
     {id:"writing",title:"Writing Studio",desc:"Draft, rewrite and polish your content.",prompt:"Write a professional project introduction",reply:"I’ve shaped your idea into a clear draft that you can review and refine.",panel:"Writing draft",chips:["Draft","Improve","Copy"]}
   ];
   const title=root.querySelector(".phone-feature-title"),desc=root.querySelector(".phone-feature-desc"),chat=root.querySelector(".phone-chat"),panel=root.querySelector(".phone-panel-head"),pills=root.querySelector(".phone-pills"),cards=[...root.querySelectorAll(".showcase-feature")],dots=root.querySelector(".showcase-dots");
+  const visual=document.createElement("div");visual.className="phone-visual";visual.setAttribute("aria-hidden","true");
+  root.querySelector(".phone-mini-panel").before(visual);
   let active=0,timer=0,paused=false;
   function select(index){
     active=(index+features.length)%features.length;const f=features[active];
+    visual.dataset.kind=f.id;visual.replaceChildren();
+    for(let i=0;i<7;i++){const bar=document.createElement("i");bar.style.animationDelay=(-i*.13)+"s";visual.append(bar);}
     title.textContent=f.title;desc.textContent=f.desc;panel.firstElementChild.textContent=f.panel;
     chat.replaceChildren();
     const user=document.createElement("div");user.className="phone-bubble user";user.textContent=f.prompt;
@@ -30,8 +34,8 @@
   function restart(){clearInterval(timer);if(!reduce&&!paused)timer=setInterval(()=>select(active+1),3400);}
   cards.forEach(card=>card.addEventListener("click",()=>{const i=features.findIndex(f=>f.id===card.dataset.feature);if(i>=0)select(i);restart();}));
   features.forEach((f,i)=>{const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label","Show "+f.title);dot.addEventListener("click",()=>{select(i);restart();});dots.append(dot);});
-  root.addEventListener("mouseenter",()=>{paused=true;clearInterval(timer);});
-  root.addEventListener("mouseleave",()=>{paused=false;restart();});
+  root.addEventListener("focusin",()=>{paused=true;clearInterval(timer);});
+  root.addEventListener("focusout",e=>{if(!root.contains(e.relatedTarget)){paused=false;restart();}});
   select(0);restart();
   const canvas=root.querySelector(".showcase-canvas");
   const observer=new IntersectionObserver(entries=>{const visible=entries[0].isIntersecting;root.classList.toggle("reveal",visible);if(visible)start3D();else stop3D();},{threshold:.08});
