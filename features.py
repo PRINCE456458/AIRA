@@ -851,7 +851,10 @@ def register(A):
             raw, err = ai_text(user[0], system, "User request: " + goal + "\nStage: " + task, 300)
             if err: return err
             try:
-                extracted = json.loads(raw.strip())
+                cleaned = raw.strip()
+                if cleaned.startswith(chr(96) * 3):
+                    cleaned = cleaned.split("\n", 1)[-1].rsplit(chr(96) * 3, 1)[0].strip()
+                extracted = json.loads(cleaned)
                 fields, problem = clean_task({"title": extracted.get("title"), "kind": extracted.get("kind", "task"), "due": extracted.get("due") or "", "priority": extracted.get("priority", 1)})
             except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
                 return jsonify(error="AIRA could not safely interpret this task. Please restate it."), 422
@@ -874,7 +877,10 @@ def register(A):
             raw, err = ai_text(user[0], system, "User request: " + goal + "\nStage: " + task, 300)
             if err: return err
             try:
-                extracted = json.loads(raw.strip())
+                cleaned = raw.strip()
+                if cleaned.startswith(chr(96) * 3):
+                    cleaned = cleaned.split("\n", 1)[-1].rsplit(chr(96) * 3, 1)[0].strip()
+                extracted = json.loads(cleaned)
                 fields, problem = clean_calendar_event({"title": extracted.get("title"), "description": extracted.get("description", ""), "category": extracted.get("category", "personal"), "all_day": extracted.get("all_day", False), "start_at": extracted.get("start_at"), "end_at": extracted.get("end_at")})
             except (ValueError, TypeError, json.JSONDecodeError, AttributeError):
                 return jsonify(error="AIRA could not safely interpret this event. Please restate it."), 422
