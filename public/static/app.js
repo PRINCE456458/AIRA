@@ -1372,6 +1372,7 @@
   function setUser(email, info) {
     user = email; me = email ? (info || {}) : {};
     if (docAttachBtn) docAttachBtn.hidden = !email;
+    if (!email && attachedDoc) clearDocument();
     if (!email) chatProject = null;
     $("#accountBtn").textContent = email ? "Account" : "Log in";
     updateSpeakControl();
