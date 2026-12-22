@@ -2028,7 +2028,8 @@ def token_hash(token):
 def request_session_token():
     """Read the browser cookie or an explicitly supplied native-app bearer token."""
     authorization = request.headers.get("Authorization", "")
-    if authorization.startswith("Bearer "):
+    is_native = request.headers.get("X-AIRA-Client", "").lower() == "native"
+    if is_native and authorization.startswith("Bearer "):
         token = authorization[7:].strip()
         return token if token and len(token) <= 100 else ""
     return request.cookies.get("aira_session", "")
@@ -3476,7 +3477,10 @@ def prepare():
 
     # Reject cross-site browser writes. Native clients use explicit bearer
     # credentials instead of ambient cookies, so browser CSRF checks do not apply.
-    native_bearer = request.headers.get("Authorization", "").startswith("Bearer ")
+    native_bearer = (
+        request.headers.get("X-AIRA-Client", "").lower() == "native"
+        and request.headers.get("Authorization", "").startswith("Bearer ")
+    )
     if request.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH", "DELETE") and not native_bearer:
         fetch_site = request.headers.get("Sec-Fetch-Site", "").lower()
         if fetch_site == "cross-site":
