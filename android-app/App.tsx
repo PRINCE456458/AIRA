@@ -72,6 +72,7 @@ export default function App() {
   const [projectName, setProjectName] = useState("");
   const [projectRenameId, setProjectRenameId] = useState<string | null>(null);
   const [projectRenameName, setProjectRenameName] = useState("");
+  const [moveChatId, setMoveChatId] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
@@ -350,14 +351,6 @@ export default function App() {
     } catch (e) { setHistoryError(e instanceof Error ? e.message : "Project delete nahi hua."); }
     finally { setHistoryBusy(false); }
   }
-  function chooseChatProject(chat: Chat) {
-    const choices = [
-      ...projects.map(project => ({ text: project.name, onPress: () => { void moveChatToProject(chat, project.id); } })),
-      { text: "Remove from project", onPress: () => { void moveChatToProject(chat, null); } },
-      { text: "Cancel", style: "cancel" as const }
-    ];
-    Alert.alert("Move chat to…", chat.title, choices);
-  }
   async function moveChatToProject(chat: Chat, projectId: string | null) {
     if (!token || historyBusy) return;
     setHistoryBusy(true); setHistoryError("");
@@ -486,7 +479,7 @@ export default function App() {
                     <Text style={styles.historyMeta}>{new Date(c.updated * 1000).toLocaleDateString()} · {projects.find(p => p.id === c.project_id)?.name || "Unfiled"}</Text>
                   </TouchableOpacity>
                   <View style={styles.historyActions}>
-                    <TouchableOpacity onPress={() => chooseChatProject(c)}><Text style={styles.historyAction}>Move</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => setMoveChatId(moveChatId === c.id ? null : c.id)}><Text style={styles.historyAction}>{moveChatId === c.id ? "Close move" : "Move"}</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => { setRenameId(c.id); setRenameTitle(c.title); setHistoryError(""); }}><Text style={styles.historyAction}>Rename</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => organizeChat(c.id, !c.pinned)}><Text style={styles.historyAction}>{c.pinned ? "Unpin" : "Pin"}</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => confirmDeleteChat(c)}><Text style={styles.historyDelete}>Delete</Text></TouchableOpacity>
@@ -495,6 +488,12 @@ export default function App() {
                     <TextInput value={renameTitle} onChangeText={setRenameTitle} maxLength={60} placeholder="Chat title" placeholderTextColor="#9C9588" style={styles.renameInput} autoFocus />
                     <TouchableOpacity onPress={saveChatTitle} disabled={historyBusy}><Text style={styles.historyAction}>Save</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => { setRenameId(null); setRenameTitle(""); }}><Text style={styles.historyAction}>Cancel</Text></TouchableOpacity>
+                  </View>}
+                  {moveChatId === c.id && <View style={styles.moveBox}>
+                    <Text style={styles.historyMeta}>Move to project</Text>
+                    {projects.map(project => <TouchableOpacity key={project.id} onPress={() => { void moveChatToProject(c, project.id); setMoveChatId(null); }} style={styles.moveChoice}><Text style={styles.historyAction}>{project.id === c.project_id ? "✓ " : ""}{project.name}</Text></TouchableOpacity>)}
+                    <TouchableOpacity onPress={() => { void moveChatToProject(c, null); setMoveChatId(null); }} style={styles.moveChoice}><Text style={styles.historyAction}>Remove from project (Unfiled)</Text></TouchableOpacity>
+                    {projects.length === 0 && <Text style={styles.historyMeta}>Create a project in the Projects tab first.</Text>}
                   </View>}
                 </View>
               ))}
@@ -625,6 +624,8 @@ const styles = StyleSheet.create({
   historyTabActive:{backgroundColor:"#29251F"},
   historyTabText:{fontSize:12,fontWeight:"700",color:"#76664E"},
   historyTabTextActive:{color:"#FFF9EC"},
+  moveBox:{marginTop:8,padding:10,borderRadius:10,backgroundColor:"#F5F0E7"},
+  moveChoice:{paddingVertical:7,borderBottomWidth:1,borderBottomColor:"#E8E0D2"},
   projectCreate:{flexDirection:"row",gap:8,marginBottom:10},
   projectInput:{flex:1,height:42,borderWidth:1,borderColor:"#E5DDCF",borderRadius:11,paddingHorizontal:12,color:"#28241E",backgroundColor:"#FFFDF8"},
   projectCreateButton:{paddingHorizontal:13,borderRadius:11,backgroundColor:"#29251F",alignItems:"center",justifyContent:"center"},
