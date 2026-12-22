@@ -64,6 +64,10 @@ export default function App() {
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [speaking, setSpeaking] = useState<number | null>(null);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const voiceModeRef = useRef(false);
+  const [voiceLanguage, setVoiceLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [voicePanel, setVoicePanel] = useState(false);
   const speechVersion = useRef(0);
   const [listening, setListening] = useState(false);
   const [voicePreview, setVoicePreview] = useState("");
@@ -119,7 +123,7 @@ export default function App() {
       stopSpeech();
       voiceBase.current = draft.trim(); voiceFinal.current = ""; voiceInterim.current = "";
       voiceActive.current = true; setListening(true); setVoicePreview(draft);
-      ExpoSpeechRecognitionModule.start({ lang: "en-IN", interimResults: true, continuous: false });
+      ExpoSpeechRecognitionModule.start({ lang: voiceLanguage, interimResults: true, continuous: false });
     } catch (e) {
       voiceActive.current = false; setListening(false); setVoicePreview("");
       setHistoryError(e instanceof Error ? e.message : "Voice input could not start.");
@@ -138,7 +142,7 @@ export default function App() {
     void Speech.stop().then(() => {
       if (speechVersion.current !== version) return;
       const finish = () => { if (speechVersion.current === version) setSpeaking(null); };
-      Speech.speak(content, { onDone: finish, onStopped: finish, onError: finish });
+      Speech.speak(content, { language: voiceLanguage, onDone: finish, onStopped: finish, onError: finish });
     }).catch(() => { if (speechVersion.current === version) setSpeaking(null); });
   }
   useEffect(() => () => { voiceRequest.current += 1; if (voiceActive.current) { voiceActive.current = false; ExpoSpeechRecognitionModule.abort(); } speechVersion.current += 1; void Speech.stop(); }, []);
@@ -253,6 +257,7 @@ export default function App() {
       }, token);
       const completed: Message[] = [...next, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }];
       setMessages(completed);
+      if (voiceModeRef.current) readReply(completed[completed.length - 1].content, completed.length - 1);
       try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: aiMode, messages: completed.map(({ role, content }) => ({ role, content })) }) }, token); }
       catch (e) { setHistoryError("Chat save failed: " + (e instanceof Error ? e.message : "Try again.")); }
     } catch (e) {
@@ -261,7 +266,7 @@ export default function App() {
   }
 
   async function signOut() {
-    cancelVoice(); stopSpeech();
+    cancelVoice(); stopSpeech(); voiceModeRef.current = false; setVoiceMode(false); setVoicePanel(false);
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setAttachment(null); setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
@@ -335,6 +340,24 @@ export default function App() {
           {MODES.map(m => <TouchableOpacity key={m} disabled={sending} onPress={() => { setAiMode(m); setModeOpen(false); }}><Text style={styles.signOut}>{m === aiMode ? "✓ " : ""}{m}</Text></TouchableOpacity>)}
         </View>}
         {attachment && <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, gap: 12 }}><Image source={{ uri: attachment }} style={{ width: 64, height: 64, borderRadius: 8 }} /><TouchableOpacity onPress={() => setAttachment(null)}><Text style={styles.signOut}>Remove photo</Text></TouchableOpacity></View>}
+        <View style={{ paddingHorizontal: 20, paddingVertical: 5 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setVoicePanel(!voicePanel)}>
+            <Text style={styles.signOut}>Voice conversation {voiceMode ? "ON" : "OFF"} ▾</Text>
+          </TouchableOpacity>
+          {voicePanel && <View style={{ paddingVertical: 8, gap: 10 }}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => {
+              cancelVoice(); stopSpeech();
+              voiceModeRef.current = !voiceModeRef.current; setVoiceMode(voiceModeRef.current);
+              setVoicePanel(false);
+            }}><Text style={styles.signOut}>{voiceMode ? "Turn off voice conversation" : "Turn on voice conversation"}</Text></TouchableOpacity>
+            <View style={{ flexDirection: "row", gap: 16 }}>
+              {(["en-IN", "hi-IN"] as const).map(lang => <TouchableOpacity key={lang} disabled={listening || sending} onPress={() => setVoiceLanguage(lang)}>
+                <Text style={styles.signOut}>{voiceLanguage === lang ? "✓ " : ""}{lang === "hi-IN" ? "Hindi" : "English (India)"}</Text>
+              </TouchableOpacity>)}
+            </View>
+            <Text style={styles.typingText}>Tap Mic, speak, review the text and send. AIRA reads its reply aloud when enabled.</Text>
+          </View>}
+        </View>
         {listening && <Text accessibilityLiveRegion="polite" style={styles.typingText}>Listening… {voicePreview}</Text>}
         <View style={styles.composer}>
           <TouchableOpacity onPress={choosePhoto} disabled={sending || picking} style={{ padding: 8 }}><Text style={styles.signOut}>{picking ? "…" : "＋"}</Text></TouchableOpacity>
