@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
+  ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -73,6 +73,16 @@ export default function App() {
   const liveTurn = useRef(false);
   const liveSend = useRef<(text: string) => void>(() => {});
   const liveListen = useRef<() => void>(() => {});
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (livePhase === "off") { pulse.setValue(1); return; }
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1.18, duration: 650, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true })
+    ]));
+    animation.start();
+    return () => { animation.stop(); pulse.setValue(1); };
+  }, [livePhase, pulse]);
   const speechVersion = useRef(0);
   const [listening, setListening] = useState(false);
   const [voicePreview, setVoicePreview] = useState("");
@@ -128,6 +138,7 @@ export default function App() {
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (request !== voiceRequest.current) return;
       if (!permission.granted) {
+        if (liveRef.current) { liveRef.current = false; setLivePhase("off"); }
         setHistoryError("Microphone permission is required for voice input. Enable it in Android settings if needed.");
         return;
       }
@@ -137,6 +148,7 @@ export default function App() {
       ExpoSpeechRecognitionModule.start({ lang: voiceLanguage, interimResults: true, continuous: false });
     } catch (e) {
       voiceActive.current = false; setListening(false); setVoicePreview("");
+      if (liveRef.current) { liveRef.current = false; setLivePhase("off"); }
       setHistoryError(e instanceof Error ? e.message : "Voice input could not start.");
     }
   }
@@ -153,6 +165,7 @@ export default function App() {
   function readReply(content: string, index: number) {
     if (speaking === index) { stopSpeech(); return; }
     const version = ++speechVersion.current;
+    if (liveRef.current) setLivePhase("speaking");
     setSpeaking(index);
     void Speech.stop().then(() => {
       if (speechVersion.current !== version) return;
@@ -391,6 +404,7 @@ export default function App() {
           }}>
             <Text style={styles.signOut}>{livePhase === "off" ? "◉ Start live voice" : "■ End live voice"}</Text>
           </TouchableOpacity>
+          {livePhase !== "off" && <Animated.View style={{ alignSelf: "center", width: 44, height: 44, borderRadius: 22, backgroundColor: "#76664E", marginVertical: 10, transform: [{ scale: pulse }] }} />}
           {livePhase !== "off" && <Text accessibilityLiveRegion="polite" style={styles.typingText}>
             {livePhase === "thinking" ? "AIRA is thinking…" : speaking !== null ? "AIRA is speaking…" : listening ? "Listening… " + voicePreview : "Preparing microphone…"}
           </Text>}
