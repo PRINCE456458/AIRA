@@ -6,6 +6,8 @@ import {
 import * as SecureStore from "expo-secure-store";
 
 type Message = { role: "user" | "assistant"; content: string };
+const MODES = ["aira", "study", "coder", "friend", "builder", "repair"] as const;
+type AiMode = typeof MODES[number];
 type Chat = { id: string; title: string; mode: string; updated: number; pinned: boolean };
 type Profile = { email?: string | null; name?: string };
 const TOKEN_KEY = "aira.native.session";
@@ -44,6 +46,9 @@ export default function App() {
   ]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [aiMode, setAiMode] = useState<AiMode>("aira");
+  const [modeOpen, setModeOpen] = useState(false);
+  const [searchOn, setSearchOn] = useState(false);
   const [chats, setChats] = useState<Chat[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
@@ -88,14 +93,14 @@ export default function App() {
     finally { setHistoryBusy(false); }
   }
   function newChat() {
-    setChatId(null); setDraft(""); setHistoryOpen(false); setHistoryError("");
+    setChatId(null); setDraft(""); setHistoryOpen(false); setHistoryError(""); setModeOpen(false);
     setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
   }
   async function openChat(id: string) {
     if (!token || sending) return;
     setHistoryBusy(true); setHistoryError("");
     try { const result = await api("/api/chats/" + id, {}, token);
-      setMessages(result.messages || []); setChatId(id); setDraft(""); setHistoryOpen(false);
+      setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setHistoryOpen(false);
     } catch (e) { setHistoryError(e instanceof Error ? e.message : "Chat load failed."); }
     finally { setHistoryBusy(false); }
   }
@@ -109,11 +114,11 @@ export default function App() {
     try {
       const answer = await api("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ mode: "aira", messages: next.map(m => ({ role: m.role, content: m.content })) })
+        body: JSON.stringify({ mode: aiMode, search: searchOn, messages: next.map(m => ({ role: m.role, content: m.content })) })
       }, token);
       const completed: Message[] = [...next, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }];
       setMessages(completed);
-      try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: "aira", messages: completed }) }, token); }
+      try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: aiMode, messages: completed }) }, token); }
       catch (e) { setHistoryError("Chat save failed: " + (e instanceof Error ? e.message : "Try again.")); }
     } catch (e) {
       setMessages(current => [...current, { role: "assistant", content: e instanceof Error ? e.message : "AIRA could not reply." }]);
@@ -123,7 +128,7 @@ export default function App() {
   async function signOut() {
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
-    setToken(null); setProfile(null); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
+    setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
     setMessages([{ role: "assistant", content: "You are signed out. Log in to continue." }]);
   }
 
@@ -178,6 +183,13 @@ export default function App() {
           </View>
         )} />
         {sending && <View style={styles.typing}><ActivityIndicator size="small" color="#806B4D" /><Text style={styles.typingText}>AIRA is thinking…</Text></View>}
+        <View style={{ flexDirection: "row", gap: 16, paddingHorizontal: 20, paddingVertical: 8 }}>
+          <TouchableOpacity disabled={sending} onPress={() => setModeOpen(!modeOpen)}><Text style={styles.signOut}>Mode: {aiMode} ▾</Text></TouchableOpacity>
+          <TouchableOpacity disabled={sending} onPress={() => setSearchOn(!searchOn)}><Text style={styles.signOut}>Web search: {searchOn ? "ON" : "OFF"}</Text></TouchableOpacity>
+        </View>
+        {modeOpen && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, paddingHorizontal: 20, paddingBottom: 12 }}>
+          {MODES.map(m => <TouchableOpacity key={m} disabled={sending} onPress={() => { setAiMode(m); setModeOpen(false); }}><Text style={styles.signOut}>{m === aiMode ? "✓ " : ""}{m}</Text></TouchableOpacity>)}
+        </View>}
         <View style={styles.composer}>
           <TextInput value={draft} onChangeText={setDraft} placeholder="Message AIRA…" placeholderTextColor="#999184" multiline style={styles.composerInput} />
           <TouchableOpacity style={[styles.sendButton, (!draft.trim() || sending) && styles.disabled]} onPress={sendMessage} disabled={!draft.trim() || sending}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
