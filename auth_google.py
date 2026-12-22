@@ -121,8 +121,8 @@ def _sign(payload_b64):
     return b64e(hmac.new(key, payload_b64.encode(), hashlib.sha256).digest())
 
 
-def make_state_cookie(state, nonce, verifier):
-    payload = b64e(json.dumps({"s": state, "n": nonce, "v": verifier, "t": int(time.time())}).encode())
+def make_state_cookie(state, nonce, verifier, native_challenge=""):
+    payload = b64e(json.dumps({"s": state, "n": nonce, "v": verifier, "c": native_challenge, "t": int(time.time())}).encode())
     return payload + "." + _sign(payload)
 
 
@@ -323,6 +323,9 @@ def register(A):
         if A.too_many("gstart:" + A.who_is(), 20, 600):
             return _fail("busy")
         state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(48)
+        native_challenge = request.args.get("native_challenge", "")
+        if native_challenge and not re.fullmatch(r"[A-Za-z0-9_-]{43}", native_challenge):
+            return _fail("state")
         challenge = b64e(hashlib.sha256(verifier.encode()).digest())
         query = urlencode({
             "client_id": client_id(), "redirect_uri": redirect_uri(), "response_type": "code",
@@ -330,7 +333,7 @@ def register(A):
             "code_challenge": challenge, "code_challenge_method": "S256", "prompt": "select_account",
         })
         resp = redirect(GOOGLE_AUTH_URL + "?" + query)
-        resp.set_cookie(STATE_COOKIE, make_state_cookie(state, nonce, verifier), max_age=STATE_SECONDS, httponly=True,
+        resp.set_cookie(STATE_COOKIE, make_state_cookie(state, nonce, verifier, native_challenge), max_age=STATE_SECONDS, httponly=True,
                         samesite="Lax", secure=redirect_uri().startswith("https://"), path="/auth")
         resp.headers["Cache-Control"] = "no-store"
         return resp
@@ -371,7 +374,34 @@ def register(A):
             return _fail(error.code if error.code in ERROR_TEXT else "token")
         except ValueError:
             return _fail("google")
+        if saved.get("c"):
+            code = secrets.token_urlsafe(32)
+            with A.db() as conn:
+                conn.execute("CREATE TABLE IF NOT EXISTS native_oauth_codes (code_hash TEXT PRIMARY KEY, challenge TEXT NOT NULL, user_id INTEGER NOT NULL, expires REAL NOT NULL)")
+                conn.execute("DELETE FROM native_oauth_codes WHERE expires < ?", (time.time(),))
+                conn.execute("INSERT INTO native_oauth_codes VALUES (?, ?, ?, ?)", (A.token_hash(code), saved["c"], user_id, time.time() + 120))
+            resp = redirect("aira://auth?" + urlencode({"code": code}))
+            resp.delete_cookie(STATE_COOKIE, path="/auth")
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
         resp = redirect("/workspace#/home")
         resp.delete_cookie(STATE_COOKIE, path="/auth")
         resp.headers["Cache-Control"] = "no-store"
         return A.start_session(resp, user_id)
+
+    @app.post("/api/auth/google/exchange")
+    def google_native_exchange():
+        if request.headers.get("X-AIRA-Client", "").lower() != "native":
+            return A.jsonify(error="Native client required."), 400
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return A.jsonify(error="Invalid request."), 400
+        code, verifier = data.get("code", ""), data.get("verifier", "")
+        if not isinstance(code, str) or not isinstance(verifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", verifier) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", code):
+            return A.jsonify(error="Invalid sign-in request."), 400
+        challenge = b64e(hashlib.sha256(verifier.encode()).digest())
+        with A.db() as conn:
+            row = conn.execute("DELETE FROM native_oauth_codes WHERE code_hash = ? AND challenge = ? AND expires > ? RETURNING user_id", (A.token_hash(code), challenge, time.time())).fetchone()
+        if not row:
+            return A.jsonify(error="Sign-in expired. Please try again."), 400
+        return A.start_session(A.jsonify(ok=True), row[0])
