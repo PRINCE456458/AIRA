@@ -15,7 +15,8 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-spe
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 const MODES = ["aira", "study", "coder", "friend", "builder", "repair"] as const;
 type AiMode = typeof MODES[number];
-type Chat = { id: string; title: string; mode: string; updated: number; pinned: boolean };
+type Chat = { id: string; title: string; mode: string; updated: number; pinned: boolean; project_id?: string | null };
+type Project = { id: string; name: string; instructions: string; created: number; updated: number; chats?: number };
 type Profile = { email?: string | null; name?: string };
 const TOKEN_KEY = "aira.native.session";
 const API_BASE = (process.env.EXPO_PUBLIC_AIRA_API_URL || "https://YOUR-AIRA-DOMAIN").replace(/\/$/, "");
@@ -66,6 +67,11 @@ export default function App() {
   const [historyQuery, setHistoryQuery] = useState("");
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [historyTab, setHistoryTab] = useState<"chats" | "projects">("chats");
+  const [projectName, setProjectName] = useState("");
+  const [projectRenameId, setProjectRenameId] = useState<string | null>(null);
+  const [projectRenameName, setProjectRenameName] = useState("");
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
   const voiceModeRef = useRef(false);
@@ -244,7 +250,7 @@ export default function App() {
   async function refreshHistory() {
     if (!token) return;
     setHistoryBusy(true); setHistoryError("");
-    try { const result = await api("/api/chats", {}, token); setChats(result.chats || []); }
+    try { const [result, projectResult] = await Promise.all([api("/api/chats", {}, token), api("/api/projects", {}, token)]); setChats(result.chats || []); setProjects(projectResult.projects || []); }
     catch (e) { setHistoryError(e instanceof Error ? e.message : "History load failed."); }
     finally { setHistoryBusy(false); }
   }
@@ -303,6 +309,64 @@ export default function App() {
       }
       if (renameId === chat.id) { setRenameId(null); setRenameTitle(""); }
     } catch (e) { setHistoryError(e instanceof Error ? e.message : "Chat delete nahi hui."); }
+    finally { setHistoryBusy(false); }
+  }
+  async function createProject() {
+    const name = projectName.trim();
+    if (!name || name.length > 60 || !token || historyBusy) return;
+    setHistoryBusy(true); setHistoryError("");
+    try {
+      const result = await api("/api/projects", { method: "POST", body: JSON.stringify({ name }) }, token);
+      setProjects(current => [result.project, ...current]); setProjectName("");
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Project create nahi hua."); }
+    finally { setHistoryBusy(false); }
+  }
+  async function saveProjectName() {
+    if (!token || !projectRenameId || historyBusy) return;
+    const name = projectRenameName.trim();
+    if (!name || name.length > 60) { setHistoryError("Project name 1 se 60 characters ka hona chahiye."); return; }
+    setHistoryBusy(true); setHistoryError("");
+    try {
+      const result = await api("/api/projects/" + encodeURIComponent(projectRenameId), { method: "PATCH", body: JSON.stringify({ name }) }, token);
+      setProjects(current => current.map(p => p.id === projectRenameId ? { ...p, ...result.project } : p));
+      setProjectRenameId(null); setProjectRenameName("");
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Project rename nahi hua."); }
+    finally { setHistoryBusy(false); }
+  }
+  function confirmDeleteProject(project: Project) {
+    Alert.alert("Delete project?", "Project delete hoga, lekin uske chats safe rahenge aur unfiled ho jayenge.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete project", style: "destructive", onPress: () => { void deleteProject(project); } }
+    ]);
+  }
+  async function deleteProject(project: Project) {
+    if (!token || historyBusy) return;
+    setHistoryBusy(true); setHistoryError("");
+    try {
+      await api("/api/projects/" + encodeURIComponent(project.id), { method: "DELETE" }, token);
+      setProjects(current => current.filter(p => p.id !== project.id));
+      setChats(current => current.map(c => c.project_id === project.id ? { ...c, project_id: null } : c));
+      if (projectRenameId === project.id) setProjectRenameId(null);
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Project delete nahi hua."); }
+    finally { setHistoryBusy(false); }
+  }
+  function chooseChatProject(chat: Chat) {
+    const choices = [
+      ...projects.map(project => ({ text: project.name, onPress: () => { void moveChatToProject(chat, project.id); } })),
+      { text: "Remove from project", onPress: () => { void moveChatToProject(chat, null); } },
+      { text: "Cancel", style: "cancel" as const }
+    ];
+    Alert.alert("Move chat to…", chat.title, choices);
+  }
+  async function moveChatToProject(chat: Chat, projectId: string | null) {
+    if (!token || historyBusy) return;
+    setHistoryBusy(true); setHistoryError("");
+    try {
+      await api("/api/chats/" + encodeURIComponent(chat.id), { method: "PATCH", body: JSON.stringify({ project_id: projectId }) }, token);
+      setChats(current => current.map(c => c.id === chat.id ? { ...c, project_id: projectId } : c));
+      if (projectId) setProjects(current => current.map(p => p.id === projectId ? { ...p, chats: (p.chats || 0) + (chat.project_id ? 0 : 1) } : p));
+      else if (chat.project_id) setProjects(current => current.map(p => p.id === chat.project_id ? { ...p, chats: Math.max(0, (p.chats || 0) - 1) } : p));
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Chat move nahi hui."); }
     finally { setHistoryBusy(false); }
   }
   async function pickPhoto(camera: boolean) {
@@ -403,34 +467,69 @@ export default function App() {
         </View>
         {historyOpen && <View style={styles.historyPanel}>
           <View style={styles.historyTop}>
-            <Text style={styles.historyHeading}>Your chats</Text>
+            <Text style={styles.historyHeading}>Workspace</Text>
             <TouchableOpacity onPress={newChat}><Text style={styles.signOut}>＋ New chat</Text></TouchableOpacity>
           </View>
-          <TextInput value={historyQuery} onChangeText={setHistoryQuery} placeholder="Search your chats…" placeholderTextColor="#9C9588" style={styles.historySearch} autoCapitalize="none" />
-          {historyBusy && <ActivityIndicator color="#806B4D" />}
-          {!!historyError && <Text style={styles.error}>{historyError}</Text>}
-          <ScrollView style={styles.historyList} keyboardShouldPersistTaps="handled">
-            {chats.filter(c => c.title.toLowerCase().includes(historyQuery.trim().toLowerCase())).map(c => (
-              <View key={c.id} style={styles.historyItem}>
-                <TouchableOpacity onPress={() => openChat(c.id)} style={styles.historyOpen} disabled={historyBusy}>
-                  <Text style={styles.historyChatTitle} numberOfLines={1}>{c.pinned ? "★ " : ""}{c.title}</Text>
-                  <Text style={styles.historyMeta}>{new Date(c.updated * 1000).toLocaleDateString()}</Text>
-                </TouchableOpacity>
-                <View style={styles.historyActions}>
-                  <TouchableOpacity onPress={() => { setRenameId(c.id); setRenameTitle(c.title); setHistoryError(""); }} accessibilityRole="button" accessibilityLabel="Rename chat"><Text style={styles.historyAction}>Rename</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => organizeChat(c.id, !c.pinned)} accessibilityRole="button" accessibilityLabel={c.pinned ? "Unpin chat" : "Pin chat"}><Text style={styles.historyAction}>{c.pinned ? "Unpin" : "Pin"}</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => confirmDeleteChat(c)} accessibilityRole="button" accessibilityLabel="Delete chat"><Text style={styles.historyDelete}>Delete</Text></TouchableOpacity>
+          <View style={styles.historyTabs}>
+            <TouchableOpacity onPress={() => setHistoryTab("chats")} style={[styles.historyTab, historyTab === "chats" && styles.historyTabActive]}><Text style={[styles.historyTabText, historyTab === "chats" && styles.historyTabTextActive]}>Chats</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setHistoryTab("projects")} style={[styles.historyTab, historyTab === "projects" && styles.historyTabActive]}><Text style={[styles.historyTabText, historyTab === "projects" && styles.historyTabTextActive]}>Projects · {projects.length}</Text></TouchableOpacity>
+          </View>
+          {historyTab === "chats" ? <>
+            <TextInput value={historyQuery} onChangeText={setHistoryQuery} placeholder="Search your chats…" placeholderTextColor="#9C9588" style={styles.historySearch} autoCapitalize="none" />
+            {historyBusy && <ActivityIndicator color="#806B4D" />}
+            {!!historyError && <Text style={styles.error}>{historyError}</Text>}
+            <ScrollView style={styles.historyList} keyboardShouldPersistTaps="handled">
+              {chats.filter(c => c.title.toLowerCase().includes(historyQuery.trim().toLowerCase())).map(c => (
+                <View key={c.id} style={styles.historyItem}>
+                  <TouchableOpacity onPress={() => openChat(c.id)} style={styles.historyOpen} disabled={historyBusy}>
+                    <Text style={styles.historyChatTitle} numberOfLines={1}>{c.pinned ? "★ " : ""}{c.title}</Text>
+                    <Text style={styles.historyMeta}>{new Date(c.updated * 1000).toLocaleDateString()} · {projects.find(p => p.id === c.project_id)?.name || "Unfiled"}</Text>
+                  </TouchableOpacity>
+                  <View style={styles.historyActions}>
+                    <TouchableOpacity onPress={() => chooseChatProject(c)}><Text style={styles.historyAction}>Move</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => { setRenameId(c.id); setRenameTitle(c.title); setHistoryError(""); }}><Text style={styles.historyAction}>Rename</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => organizeChat(c.id, !c.pinned)}><Text style={styles.historyAction}>{c.pinned ? "Unpin" : "Pin"}</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => confirmDeleteChat(c)}><Text style={styles.historyDelete}>Delete</Text></TouchableOpacity>
+                  </View>
+                  {renameId === c.id && <View style={styles.renameBox}>
+                    <TextInput value={renameTitle} onChangeText={setRenameTitle} maxLength={60} placeholder="Chat title" placeholderTextColor="#9C9588" style={styles.renameInput} autoFocus />
+                    <TouchableOpacity onPress={saveChatTitle} disabled={historyBusy}><Text style={styles.historyAction}>Save</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => { setRenameId(null); setRenameTitle(""); }}><Text style={styles.historyAction}>Cancel</Text></TouchableOpacity>
+                  </View>}
                 </View>
-                {renameId === c.id && <View style={styles.renameBox}>
-                  <TextInput value={renameTitle} onChangeText={setRenameTitle} maxLength={60} placeholder="Chat title" placeholderTextColor="#9C9588" style={styles.renameInput} autoFocus />
-                  <TouchableOpacity onPress={saveChatTitle} disabled={historyBusy}><Text style={styles.historyAction}>Save</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => { setRenameId(null); setRenameTitle(""); }}><Text style={styles.historyAction}>Cancel</Text></TouchableOpacity>
+              ))}
+              {!historyBusy && chats.length > 0 && !chats.some(c => c.title.toLowerCase().includes(historyQuery.trim().toLowerCase())) && <Text style={styles.historyEmpty}>No chats match your search.</Text>}
+              {!historyBusy && chats.length === 0 && <Text style={styles.historyEmpty}>Your saved chats will appear here.</Text>}
+            </ScrollView>
+          </> : <>
+            <View style={styles.projectCreate}>
+              <TextInput value={projectName} onChangeText={setProjectName} maxLength={60} placeholder="New project name" placeholderTextColor="#9C9588" style={styles.projectInput} />
+              <TouchableOpacity onPress={createProject} disabled={historyBusy || !projectName.trim()} style={styles.projectCreateButton}><Text style={styles.projectCreateText}>＋ Create</Text></TouchableOpacity>
+            </View>
+            {historyBusy && <ActivityIndicator color="#806B4D" />}
+            {!!historyError && <Text style={styles.error}>{historyError}</Text>}
+            <ScrollView style={styles.historyList} keyboardShouldPersistTaps="handled">
+              {projects.map(project => <View key={project.id} style={styles.projectCard}>
+                <View style={styles.projectTitleRow}>
+                  <View style={styles.projectIcon}><Text style={styles.projectIconText}>▣</Text></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.historyChatTitle}>{project.name}</Text>
+                    <Text style={styles.historyMeta}>{chats.filter(c => c.project_id === project.id).length} chats</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => { setProjectRenameId(project.id); setProjectRenameName(project.name); }}><Text style={styles.historyAction}>Rename</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => confirmDeleteProject(project)}><Text style={styles.historyDelete}>Delete</Text></TouchableOpacity>
+                </View>
+                {projectRenameId === project.id && <View style={styles.renameBox}>
+                  <TextInput value={projectRenameName} onChangeText={setProjectRenameName} maxLength={60} placeholder="Project name" placeholderTextColor="#9C9588" style={styles.renameInput} autoFocus />
+                  <TouchableOpacity onPress={saveProjectName} disabled={historyBusy}><Text style={styles.historyAction}>Save</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => setProjectRenameId(null)}><Text style={styles.historyAction}>Cancel</Text></TouchableOpacity>
                 </View>}
-              </View>
-            ))}
-            {!historyBusy && chats.length > 0 && !chats.some(c => c.title.toLowerCase().includes(historyQuery.trim().toLowerCase())) && <Text style={styles.historyEmpty}>No chats match your search.</Text>}
-            {!historyBusy && chats.length === 0 && <Text style={styles.historyEmpty}>Your saved chats will appear here.</Text>}
-          </ScrollView>
+                {chats.filter(c => c.project_id === project.id).map(c => <TouchableOpacity key={c.id} onPress={() => openChat(c.id)} style={styles.projectChatRow}><Text style={styles.projectChatText}>↳ {c.title}</Text></TouchableOpacity>)}
+                {chats.filter(c => c.project_id === project.id).length === 0 && <Text style={styles.historyEmpty}>No chats in this project yet. Use Move on a chat to add it.</Text>}
+              </View>)}
+              {projects.length === 0 && <Text style={styles.historyEmpty}>Create a project to organize related chats.</Text>}
+            </ScrollView>
+          </>}
         </View>}
         {!historyOpen && !!historyError && <Text style={styles.error}>{historyError}</Text>}
         <View style={styles.welcome}><Text style={styles.welcomeTitle}>Good to have you here.</Text><Text style={styles.welcomeSub}>{profile?.name || profile?.email || "Your AIRA assistant"} · Ready when you are</Text></View>
@@ -520,7 +619,22 @@ const styles = StyleSheet.create({
   typing:{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:20,paddingBottom:8},typingText:{fontSize:12,color:"#827866"},
   composer:{marginHorizontal:12,marginBottom:6,padding:7,paddingLeft:15,borderWidth:1,borderColor:"#E1D8C9",borderRadius:20,backgroundColor:"#FFFCF6",flexDirection:"row",alignItems:"flex-end"},
   composerInput:{flex:1,maxHeight:120,minHeight:40,paddingTop:10,paddingBottom:8,color:"#2D2922",fontSize:15},sendButton:{width:40,height:40,borderRadius:14,backgroundColor:"#29251F",alignItems:"center",justifyContent:"center"},sendText:{color:"#FFF",fontSize:24,lineHeight:27},
-  historyPanel:{maxHeight:340,padding:14,backgroundColor:"#FFFCF5",borderBottomWidth:1,borderBottomColor:"#E8E0D2"},
+  historyPanel:{maxHeight:390,padding:14,backgroundColor:"#FFFCF5",borderBottomWidth:1,borderBottomColor:"#E8E0D2"},
+  historyTabs:{flexDirection:"row",gap:8,marginBottom:10},
+  historyTab:{paddingVertical:7,paddingHorizontal:14,borderRadius:10,backgroundColor:"#F3EEE4"},
+  historyTabActive:{backgroundColor:"#29251F"},
+  historyTabText:{fontSize:12,fontWeight:"700",color:"#76664E"},
+  historyTabTextActive:{color:"#FFF9EC"},
+  projectCreate:{flexDirection:"row",gap:8,marginBottom:10},
+  projectInput:{flex:1,height:42,borderWidth:1,borderColor:"#E5DDCF",borderRadius:11,paddingHorizontal:12,color:"#28241E",backgroundColor:"#FFFDF8"},
+  projectCreateButton:{paddingHorizontal:13,borderRadius:11,backgroundColor:"#29251F",alignItems:"center",justifyContent:"center"},
+  projectCreateText:{fontSize:12,fontWeight:"700",color:"#FFF9EC"},
+  projectCard:{padding:12,marginBottom:9,borderWidth:1,borderColor:"#E9E1D4",borderRadius:14,backgroundColor:"#FFFDF8"},
+  projectTitleRow:{flexDirection:"row",alignItems:"center",gap:9},
+  projectIcon:{width:32,height:32,borderRadius:10,backgroundColor:"#EEE5D7",alignItems:"center",justifyContent:"center"},
+  projectIconText:{fontSize:17,color:"#76664E"},
+  projectChatRow:{paddingVertical:8,paddingLeft:6,borderTopWidth:1,borderTopColor:"#F0EADF",marginTop:7},
+  projectChatText:{fontSize:12,color:"#51483A"},
   historyTop:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:10},
   historyHeading:{fontSize:16,fontWeight:"800",color:"#29251F"},
   historySearch:{height:42,borderWidth:1,borderColor:"#E5DDCF",borderRadius:12,paddingHorizontal:12,color:"#28241E",backgroundColor:"#FFFDF8",marginBottom:8},
