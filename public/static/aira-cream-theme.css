@@ -455,3 +455,66 @@ textarea,select,.composer textarea,.controls select) {
 .auth-card h1,.auth-card label,.auth-brand { color: #FFFFFF; }
 .auth-intro,.auth-legal,.auth-bottom,.auth-brand small,.auth-divider,
 .auth-card label small,.field-hint { color: #B9AEC8; }
+
+
+/* AIRA Cream Ivory refresh — final semantic layer */
+:root, :root[data-theme="dark"], :root[data-theme="soft"] {
+  --bg:#F7F2E8; --surface:#FFFDF8; --surface-2:#F0E9DC; --border:#E5DCCB;
+  --text:#221E18; --text-muted:#6B6255; --primary:#5B3FD1; --primary-hover:#4930B3;
+  --accent-gold:#A87B2D; --success:#397A55; --danger:#B64D43;
+  --shadow:0 10px 30px rgba(53,43,27,.07); --glow:0 0 0 3px rgba(91,63,209,.12);
+  --panel:var(--surface); --muted:var(--text-muted); --line:var(--border);
+  --accent:var(--primary); --accent2:var(--primary); --accent-hover:var(--primary-hover);
+  --accent-text:#fff; --user:#F0E9DC; --user-text:var(--text); --bot:var(--surface);
+  --code:#28231D; --code-text:#FFFDF8; color-scheme:light;
+}
+html, body { background:#F7F2E8 !important; color:#221E18 !important; color-scheme:light !important; }
+body :is(h1,h2,h3,h4,h5,h6) { color:#221E18; }
+#shell, #shell .main, #shell .page-wrap, #shell .view, #shell .chat,
+#shell .chat-area, #shell .workspace { background:#F7F2E8 !important; color:#221E18 !important; }
+#shell .sidebar, #shell .drawer, #shell .dialog, #shell .command-dialog,
+#shell .topbar, #shell .chatbar, #shell .bottom, #shell .composer,
+#shell .side-foot, #shell .side-quick-links, #shell .side-recents,
+#shell :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card,
+.repair-card,.builder-workspace,.settings-card,.section-card,.memory-panel,
+.memory-item,.stat,.aira-activity-stat,.aira-activity-trace) {
+  background:#FFFDF8 !important; color:#221E18 !important; border-color:#E5DCCB !important;
+  box-shadow:0 8px 24px rgba(53,43,27,.045);
+}
+#shell :is(h1,h2,h3,h4,h5,h6,.view-title,.welcome h2,.side-brand strong,
+.side-profile-copy strong,.aira-hub-header h2,.aira-hub-group-head h3,
+.feature b,.aira-studio-feature-card b,.memory-panel h3,.memory-hero h3,
+.memory-hero p,.aira-studio-preview-hero h3,.cc-hero h3,.cc-hero p) { color:#221E18 !important; }
+#shell :is(.chip,.feature,.aira-hub-card,.aira-studio-feature-card,.aira-studio-rail,
+.aira-studio-status,.memory-hero,.cc-hero,.aira-studio-preview-hero,
+.aira-sim-site-head,.aira-sim-site-content) {
+  background:#F0E9DC !important; color:#221E18 !important; border-color:#E5DCCB !important;
+}
+#shell :is(.muted,.sub,.hint,.description,.side-workspace-label,.side-recents-head,
+.side-profile-copy small,.side-quick-link,.side-recent-item,.memory-sub,.memory-count,
+.aira-studio-feature-card small,.aira-studio-preview-hero p) { color:#6B6255 !important; }
+#shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select,
+.composer textarea,.controls select,.dialog input,.dialog textarea,.dialog select) {
+  background:#FFFDF8 !important; color:#221E18 !important; border-color:#E5DCCB !important;
+}
+#shell :is(input,textarea,select)::placeholder { color:#8B8173 !important; }
+#shell #sideNav .nav-item { color:#6B6255 !important; }
+#shell #sideNav .nav-item.active { color:#5B3FD1 !important; background:#EEE9FB !important; border-color:#DCD3F8 !important; }
+#shell .user .bubble { background:#F0E9DC !important; color:#221E18 !important; }
+#shell .bot .bubble { background:#FFFDF8 !important; color:#221E18 !important; }
+#shell .ghost,#shell .tagchip,#shell .message-actions button,#shell .aira-new-chat {
+  background:#FFFDF8 !important; color:#221E18 !important; border-color:#E5DCCB !important;
+}
+#shell .primary,#shell .send,#shell .auth-primary,#shell button[type="submit"] {
+  background:#5B3FD1 !important; color:#fff !important; border-color:#5B3FD1 !important; box-shadow:0 6px 16px rgba(91,63,209,.16);
+}
+#shell .primary:hover,#shell .send:hover,#shell .auth-primary:hover { background:#4930B3 !important; }
+#shell .cc-hero,#shell .aira-studio-preview-hero { background:linear-gradient(120deg,#F0E9DC,#FFFDF8) !important; }
+#shell .bubble code,#shell .codeblock pre,#shell pre,#shell .builder-source { background:#28231D !important; color:#FFFDF8 !important; }
+#shell .theme-toggle,.auth-theme-toggle { background:#FFFDF8 !important; color:#221E18 !important; border-color:#E5DCCB !important; }
+.auth-layout { background:radial-gradient(ellipse at 80% 0%,rgba(91,63,209,.07),transparent 38%),#F7F2E8 !important; color:#221E18 !important; }
+.auth-card { background:#FFFDF8 !important; color:#221E18 !important; border-color:#E5DCCB !important; box-shadow:0 18px 54px rgba(53,43,27,.09) !important; }
+.auth-card h1,.auth-card label,.auth-brand { color:#221E18 !important; }
+.auth-intro,.auth-legal,.auth-bottom,.auth-brand small,.auth-divider,.auth-card label small,.field-hint { color:#6B6255 !important; }
+.auth-tabs,.google-button,.auth-card input,.phone-field { background:#F7F2E8 !important; color:#221E18 !important; border-color:#E5DCCB !important; }
+.auth-tab.active,.auth-primary { background:#5B3FD1 !important; color:#fff !important; }
