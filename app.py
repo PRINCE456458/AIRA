@@ -2025,9 +2025,18 @@ def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def request_session_token():
+    """Read the browser cookie or an explicitly supplied native-app bearer token."""
+    authorization = request.headers.get("Authorization", "")
+    if authorization.startswith("Bearer "):
+        token = authorization[7:].strip()
+        return token if token and len(token) <= 100 else ""
+    return request.cookies.get("aira_session", "")
+
+
 def current_user():
     """Returns (id, email) of the logged-in person, or None."""
-    token = request.cookies.get("aira_session", "")
+    token = request_session_token()
     if not token or len(token) > 100:
         return None
     with db() as conn:
@@ -2113,6 +2122,14 @@ def start_session(response, user_id):
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
     response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
                         samesite="Lax", secure=(CFG.trust_proxy or request.is_secure), path="/")
+    # Native clients store this credential in OS-protected secure storage.
+    # Browser clients never receive the raw session token in JSON.
+    if request.headers.get("X-AIRA-Client", "").lower() == "native":
+        payload = response.get_json(silent=True) or {}
+        payload["session_token"] = token
+        response.set_data(json.dumps(payload))
+        response.headers["Content-Type"] = "application/json"
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -2355,7 +2372,7 @@ def logout_all():
 
 @app.post("/api/logout")
 def logout():
-    token = request.cookies.get("aira_session", "")
+    token = request_session_token()
     if token:
         with db() as conn:
             conn.execute("DELETE FROM sessions WHERE token = ?", (token_hash(token),))
@@ -3455,8 +3472,10 @@ def prepare():
     g.rid = secrets.token_hex(4)
     g.t0 = time.time()
 
-    # Reject cross-site browser writes to API endpoints (CSRF / cross-origin abuse).
-    if request.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+    # Reject cross-site browser writes. Native clients use explicit bearer
+    # credentials instead of ambient cookies, so browser CSRF checks do not apply.
+    native_bearer = request.headers.get("Authorization", "").startswith("Bearer ")
+    if request.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH", "DELETE") and not native_bearer:
         fetch_site = request.headers.get("Sec-Fetch-Site", "").lower()
         if fetch_site == "cross-site":
             return jsonify(error="Cross-site requests are not allowed."), 403
