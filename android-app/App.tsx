@@ -10,6 +10,7 @@ import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import * as Crypto from "expo-crypto";
 import * as Speech from "expo-speech";
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 const MODES = ["aira", "study", "coder", "friend", "builder", "repair"] as const;
@@ -64,6 +65,66 @@ export default function App() {
   const [historyError, setHistoryError] = useState("");
   const [speaking, setSpeaking] = useState<number | null>(null);
   const speechVersion = useRef(0);
+  const [listening, setListening] = useState(false);
+  const [voicePreview, setVoicePreview] = useState("");
+  const voiceActive = useRef(false);
+  const voiceRequest = useRef(0);
+  const voiceBase = useRef("");
+  const voiceFinal = useRef("");
+  const voiceInterim = useRef("");
+  function voiceText() {
+    return [voiceBase.current, voiceFinal.current, voiceInterim.current].filter(Boolean).join(" ");
+  }
+  function cancelVoice() {
+    voiceRequest.current += 1;
+    const active = voiceActive.current;
+    voiceActive.current = false;
+    if (active) ExpoSpeechRecognitionModule.abort();
+    setListening(false); setVoicePreview("");
+  }
+  useSpeechRecognitionEvent("result", event => {
+    if (!voiceActive.current) return;
+    const transcript = event.results[0]?.transcript?.trim() || "";
+    if (event.isFinal) {
+      voiceFinal.current = [voiceFinal.current, transcript].filter(Boolean).join(" ");
+      voiceInterim.current = "";
+    } else { voiceInterim.current = transcript; }
+    setVoicePreview(voiceText());
+  });
+  useSpeechRecognitionEvent("end", () => {
+    if (!voiceActive.current) return;
+    const text = voiceText();
+    voiceActive.current = false;
+    setDraft(text); setListening(false); setVoicePreview("");
+  });
+  useSpeechRecognitionEvent("error", event => {
+    if (!voiceActive.current) return;
+    if (event.error !== "aborted") setHistoryError("Voice input: " + event.message);
+  });
+  async function toggleVoice() {
+    if (voiceActive.current) {
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+    if (sending || picking) return;
+    const request = ++voiceRequest.current;
+    setHistoryError("");
+    try {
+      const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (request !== voiceRequest.current) return;
+      if (!permission.granted) {
+        setHistoryError("Microphone permission is required for voice input. Enable it in Android settings if needed.");
+        return;
+      }
+      stopSpeech();
+      voiceBase.current = draft.trim(); voiceFinal.current = ""; voiceInterim.current = "";
+      voiceActive.current = true; setListening(true); setVoicePreview(draft);
+      ExpoSpeechRecognitionModule.start({ lang: "en-IN", interimResults: true, continuous: false });
+    } catch (e) {
+      voiceActive.current = false; setListening(false); setVoicePreview("");
+      setHistoryError(e instanceof Error ? e.message : "Voice input could not start.");
+    }
+  }
   const listRef = useRef<FlatList<Message>>(null);
   function stopSpeech() {
     speechVersion.current += 1;
@@ -80,7 +141,7 @@ export default function App() {
       Speech.speak(content, { onDone: finish, onStopped: finish, onError: finish });
     }).catch(() => { if (speechVersion.current === version) setSpeaking(null); });
   }
-  useEffect(() => () => { speechVersion.current += 1; void Speech.stop(); }, []);
+  useEffect(() => () => { voiceRequest.current += 1; if (voiceActive.current) { voiceActive.current = false; ExpoSpeechRecognitionModule.abort(); } speechVersion.current += 1; void Speech.stop(); }, []);
 
   useEffect(() => {
     (async () => {
@@ -140,13 +201,13 @@ export default function App() {
     finally { setHistoryBusy(false); }
   }
   function newChat() {
-    stopSpeech();
+    cancelVoice(); stopSpeech();
     setChatId(null); setDraft(""); setAttachment(null); setHistoryOpen(false); setHistoryError(""); setModeOpen(false);
     setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
   }
   async function openChat(id: string) {
     if (!token || sending || picking) return;
-    stopSpeech();
+    cancelVoice(); stopSpeech();
     setHistoryBusy(true); setHistoryError("");
     try { const result = await api("/api/chats/" + id, {}, token);
       setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setAttachment(null); setHistoryOpen(false);
@@ -180,7 +241,7 @@ export default function App() {
   }
   async function sendMessage() {
     const text = draft.trim();
-    if ((!text && !attachment) || !token || sending || picking) return;
+    if ((!text && !attachment) || !token || sending || picking || voiceActive.current) return;
     const id = chatId || Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
     setChatId(id);
     const next: Message[] = [...messages, { role: "user", content: text || "Describe this picture.", ...(attachment ? { image: attachment } : {}) }];
@@ -200,7 +261,7 @@ export default function App() {
   }
 
   async function signOut() {
-    stopSpeech();
+    cancelVoice(); stopSpeech();
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setAttachment(null); setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
@@ -274,10 +335,12 @@ export default function App() {
           {MODES.map(m => <TouchableOpacity key={m} disabled={sending} onPress={() => { setAiMode(m); setModeOpen(false); }}><Text style={styles.signOut}>{m === aiMode ? "✓ " : ""}{m}</Text></TouchableOpacity>)}
         </View>}
         {attachment && <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, gap: 12 }}><Image source={{ uri: attachment }} style={{ width: 64, height: 64, borderRadius: 8 }} /><TouchableOpacity onPress={() => setAttachment(null)}><Text style={styles.signOut}>Remove photo</Text></TouchableOpacity></View>}
+        {listening && <Text accessibilityLiveRegion="polite" style={styles.typingText}>Listening… {voicePreview}</Text>}
         <View style={styles.composer}>
           <TouchableOpacity onPress={choosePhoto} disabled={sending || picking} style={{ padding: 8 }}><Text style={styles.signOut}>{picking ? "…" : "＋"}</Text></TouchableOpacity>
-          <TextInput value={draft} onChangeText={setDraft} placeholder="Message AIRA…" placeholderTextColor="#999184" multiline style={styles.composerInput} />
-          <TouchableOpacity style={[styles.sendButton, ((!draft.trim() && !attachment) || sending || picking) && styles.disabled]} onPress={sendMessage} disabled={(!draft.trim() && !attachment) || sending || picking}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
+          <TextInput value={draft} editable={!listening} onChangeText={setDraft} placeholder="Message AIRA…" placeholderTextColor="#999184" multiline style={styles.composerInput} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={listening ? "Stop voice input" : "Start voice input"} onPress={toggleVoice} disabled={sending || picking} style={{ padding: 8 }}><Text style={styles.signOut}>{listening ? "Stop" : "Mic"}</Text></TouchableOpacity>
+          <TouchableOpacity style={[styles.sendButton, ((!draft.trim() && !attachment) || sending || picking || listening) && styles.disabled]} onPress={sendMessage} disabled={(!draft.trim() && !attachment) || sending || picking || listening}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
         </View>
         <Text style={styles.disclaimer}>AIRA can make mistakes. Check important information.</Text>
       </KeyboardAvoidingView>
