@@ -176,7 +176,7 @@
       const result = await post("/api/phone/verify", {phone:number, otp:code, email:email.value.trim()});
       if (!result.ok) throw new Error(result.body.error || "Verification failed.");
       say(message, "Verified. Opening your AIRA workspace…", false);
-      window.location.assign("/#home");
+      window.location.assign("/chat");
     } catch (error) {
       say(message, error.message || "Verification failed. Please try again.", true);
       busy(verify, false, "Verifying…");
@@ -195,7 +195,7 @@
       });
       if (!result.ok) throw new Error(result.body.error || "Login failed.");
       say($("passwordMessage"), "Login successful. Opening AIRA…", false);
-      window.location.assign("/#home");
+      window.location.assign("/chat");
     } catch (error) {
       say($("passwordMessage"), error.message || "Login failed. Please try again.", true);
       busy(button, false, "Logging in…");
@@ -218,7 +218,7 @@
       });
       if (!result.ok) throw new Error(result.body.error || "Could not create account.");
       say($("signupMessage"), "Account created. Opening AIRA…", false);
-      window.location.assign("/#home");
+      window.location.assign("/chat");
     } catch (error) {
       say($("signupMessage"), error.message || "Sign-up failed. Please try again.", true);
       busy(button, false, "Creating account…");
