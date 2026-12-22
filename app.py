@@ -2120,11 +2120,13 @@ def start_session(response, user_id):
     token = secrets.token_urlsafe(32)
     with db() as conn:
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
-    response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
-                        samesite="Lax", secure=(CFG.trust_proxy or request.is_secure), path="/")
+    is_native = request.headers.get("X-AIRA-Client", "").lower() == "native"
+    if not is_native:
+        response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
+                            samesite="Lax", secure=(CFG.trust_proxy or request.is_secure), path="/")
     # Native clients store this credential in OS-protected secure storage.
     # Browser clients never receive the raw session token in JSON.
-    if request.headers.get("X-AIRA-Client", "").lower() == "native":
+    if is_native:
         payload = response.get_json(silent=True) or {}
         payload["session_token"] = token
         response.set_data(json.dumps(payload))
