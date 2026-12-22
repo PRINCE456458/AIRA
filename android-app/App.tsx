@@ -7,6 +7,8 @@ import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Alert } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
+import * as Crypto from "expo-crypto";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 const MODES = ["aira", "study", "coder", "friend", "builder", "repair"] as const;
@@ -87,6 +89,27 @@ export default function App() {
       const me = await api("/api/me", {}, result.session_token);
       setToken(result.session_token); setProfile(me); setPassword("");
     } catch (e) { setError(e instanceof Error ? e.message : "Sign-in failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function googleSignIn() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const verifier = Array.from(await Crypto.getRandomBytesAsync(32), x => x.toString(16).padStart(2, "0")).join("");
+      const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 });
+      const challenge = digest.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      if (API_BASE.includes("YOUR-AIRA-DOMAIN")) throw new Error("Set the AIRA API URL first.");
+      const result = await WebBrowser.openAuthSessionAsync(API_BASE + "/auth/google?native_challenge=" + encodeURIComponent(challenge), "aira://auth");
+      if (result.type !== "success") return;
+      const match = result.url.match(/[?&]code=([A-Za-z0-9_-]{43})(?:&|$)/);
+      if (!match) throw new Error("Google sign-in was not completed.");
+      const session = await api("/api/auth/google/exchange", { method: "POST", body: JSON.stringify({ code: match[1], verifier }) });
+      if (!session.session_token) throw new Error("Server did not return a native session.");
+      const me = await api("/api/me", {}, session.session_token);
+      await SecureStore.setItemAsync(TOKEN_KEY, session.session_token);
+      setToken(session.session_token); setProfile(me); setPassword("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Google sign-in failed."); }
     finally { setBusy(false); }
   }
 
@@ -179,6 +202,9 @@ export default function App() {
           {!!error && <Text style={styles.error}>{error}</Text>}
           <TouchableOpacity style={[styles.primary, busy && styles.disabled]} onPress={authenticate} disabled={busy}>
             {busy ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryText}>{mode === "login" ? "Log in to AIRA" : "Create account"}</Text>}
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.input, { alignItems: "center", justifyContent: "center" }]} onPress={googleSignIn} disabled={busy} accessibilityRole="button">
+            <Text style={styles.switchText}>Continue with Google</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}>
             <Text style={styles.switchText}>{mode === "login" ? "New to AIRA? Create an account" : "Already have an account? Log in"}</Text>
