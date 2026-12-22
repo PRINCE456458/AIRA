@@ -5,7 +5,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   "use strict";
   const host = document.querySelector(".cc-core-art");
   if (!host) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobile = window.matchMedia("(max-width: 700px)").matches;
+  const reduce = motion.matches;
   const canvas = document.createElement("canvas");
   canvas.className = "aira-three-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -20,12 +22,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   camera.position.set(0, 0, 5.1);
 
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !mobile, powerPreference: "low-power" });
   } catch (_) {
     canvas.remove();
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -84,8 +86,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
-  function draw() {
+  let lastFrame = 0;
+  function draw(now = 0) {
     if (!alive || !visible || document.hidden) return;
+    if (mobile && !reduce && now && lastFrame && now - lastFrame < 33) {
+      raf = requestAnimationFrame(draw);
+      return;
+    }
+    lastFrame = now;
     const t = clock.getElapsedTime();
     if (!reduce) {
       pointer.lerp(target, 0.035);
@@ -120,7 +128,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
   observer.observe(host);
   window.addEventListener("hashchange", update);
   document.addEventListener("visibilitychange", update);
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) { cancelAnimationFrame(raf); return; }
     alive = false;
     cancelAnimationFrame(raf);
     observer.disconnect();
@@ -130,7 +139,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     inner.geometry.dispose();
     rings.forEach((ring) => ring.geometry.dispose());
     ringMaterials.forEach((mat) => mat.dispose());
-  }, { once: true });
+  });
+  window.addEventListener("pageshow", (event) => { if (event.persisted) update(); });
   host.classList.add("aira-three-ready");
   update();
 })();
