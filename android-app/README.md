@@ -13,6 +13,7 @@ This is a separate Expo / React Native Android client. It is not a WebView wrapp
 - Google sign-in using the system browser and a short-lived code exchange.
 - Read aloud and stop controls for assistant replies using device speech.
 - Microphone dictation into the chat composer (en-IN recognition); review and send manually. Recognition may use the device speech service and network. Microphone permission is requested on use.
+- Turn-based voice conversation: enable the voice panel, select Hindi or English (India), dictate, review and send. Replies are read aloud automatically. Tap Stop to interrupt playback. This is not continuous or streaming voice.
 - Website and PWA remain separate and unchanged.
 
 ## Run locally
@@ -29,4 +30,4 @@ The matching AIRA backend branch supports native bearer sessions:
 - Browser sessions continue to use the existing HttpOnly cookie and do not receive the raw token in JSON.
 
 ## Current limitations
-This is the first native foundation, not feature parity yet. Phone OTP, advanced saved-chat management, additional voice languages, and the rest of AIRA's workspace modules need native screens and dedicated testing in later phases. Photo attachments are sent for the current request only; saved history currently stores text, not photo data. Vision requires a configured server vision model. Native build and device testing are still pending. Do not point the app at production until the backend branch has been reviewed and deployed.
+This is the first native foundation, not feature parity yet. Phone OTP, advanced saved-chat management, continuous voice conversation, additional voice languages, and the rest of AIRA's workspace modules need native screens and dedicated testing in later phases. Photo attachments are sent for the current request only; saved history currently stores text, not photo data. Vision requires a configured server vision model. Native build and device testing are still pending. Do not point the app at production until the backend branch has been reviewed and deployed.
