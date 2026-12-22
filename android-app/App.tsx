@@ -1,0 +1,175 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
+  ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
+} from "react-native";
+import * as SecureStore from "expo-secure-store";
+
+type Message = { role: "user" | "assistant"; content: string };
+type Profile = { email?: string | null; name?: string };
+const TOKEN_KEY = "aira.native.session";
+const API_BASE = (process.env.EXPO_PUBLIC_AIRA_API_URL || "https://YOUR-AIRA-DOMAIN").replace(/\/$/, "");
+
+async function api(path: string, options: RequestInit = {}, token?: string) {
+  if (API_BASE.includes("YOUR-AIRA-DOMAIN")) {
+    throw new Error("AIRA API URL set karo: android-app/.env file mein EXPO_PUBLIC_AIRA_API_URL.");
+  }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-AIRA-Client": "native",
+    ...(options.headers as Record<string, string> || {})
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(API_BASE + path, { ...options, headers });
+  const type = response.headers.get("content-type") || "";
+  const body = type.includes("application/json") ? await response.json() : await response.text();
+  if (!response.ok) {
+    const message = typeof body === "string" ? body : body.error || "Request failed. Please try again.";
+    throw new Error(message);
+  }
+  return body;
+}
+
+export default function App() {
+  const [token, setToken] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [messages, setMessages] = useState<Message[]>([
+    { role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }
+  ]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const listRef = useRef<FlatList<Message>>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+        if (!saved) return;
+        const me = await api("/api/me", {}, saved);
+        if (!me.email) { await SecureStore.deleteItemAsync(TOKEN_KEY); return; }
+        setToken(saved); setProfile(me);
+      } catch { await SecureStore.deleteItemAsync(TOKEN_KEY); }
+    })();
+  }, []);
+
+  async function authenticate() {
+    setError("");
+    if (!email.trim() || !password) { setError("Email aur password dono enter karo."); return; }
+    setBusy(true);
+    try {
+      const result = await api(mode === "login" ? "/api/login" : "/api/signup", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password })
+      });
+      if (!result.session_token) throw new Error("Server ne native session nahi diya. Backend update deploy hua hai ya nahi check karo.");
+      await SecureStore.setItemAsync(TOKEN_KEY, result.session_token);
+      const me = await api("/api/me", {}, result.session_token);
+      setToken(result.session_token); setProfile(me); setPassword("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Sign-in failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function sendMessage() {
+    const text = draft.trim();
+    if (!text || !token || sending) return;
+    const next: Message[] = [...messages, { role: "user", content: text }];
+    setMessages(next); setDraft(""); setSending(true);
+    try {
+      const answer = await api("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ mode: "aira", messages: next.map(m => ({ role: m.role, content: m.content })) })
+      }, token);
+      setMessages(current => [...current, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }]);
+    } catch (e) {
+      setMessages(current => [...current, { role: "assistant", content: e instanceof Error ? e.message : "AIRA could not reply." }]);
+    } finally { setSending(false); setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80); }
+  }
+
+  async function signOut() {
+    try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    setToken(null); setProfile(null);
+    setMessages([{ role: "assistant", content: "You are signed out. Log in to continue." }]);
+  }
+
+  if (!token) return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView contentContainerStyle={styles.authWrap} keyboardShouldPersistTaps="handled">
+        <View style={styles.brandMark}><Text style={styles.brandMarkText}>A</Text></View>
+        <Text style={styles.brand}>AIRA</Text>
+        <Text style={styles.tagline}>YOUR PERSONAL AI WORKSPACE</Text>
+        <Text style={styles.heading}>{mode === "login" ? "Welcome back." : "Create your account."}</Text>
+        <Text style={styles.subheading}>Sign in to your AIRA account. Your website and app use the same account.</Text>
+        <View style={styles.card}>
+          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <TextInput value={email} onChangeText={setEmail} placeholder="name@example.com" placeholderTextColor="#9C9588" autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={styles.input} />
+          <Text style={styles.label}>PASSWORD</Text>
+          <TextInput value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor="#9C9588" secureTextEntry autoCapitalize="none" style={styles.input} />
+          {!!error && <Text style={styles.error}>{error}</Text>}
+          <TouchableOpacity style={[styles.primary, busy && styles.disabled]} onPress={authenticate} disabled={busy}>
+            {busy ? <ActivityIndicator color="#FFF" /> : <Text style={styles.primaryText}>{mode === "login" ? "Log in to AIRA" : "Create account"}</Text>}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}>
+            <Text style={styles.switchText}>{mode === "login" ? "New to AIRA? Create an account" : "Already have an account? Log in"}</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={styles.footnote}>Secure sign-in · Same AIRA account · Native Android experience</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
+      <KeyboardAvoidingView style={styles.chatRoot} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={styles.header}>
+          <View style={styles.headerBrand}><View style={styles.smallMark}><Text style={styles.smallMarkText}>A</Text></View><View><Text style={styles.headerTitle}>AIRA</Text><Text style={styles.headerSub}>PERSONAL AI WORKSPACE</Text></View></View>
+          <TouchableOpacity onPress={signOut}><Text style={styles.signOut}>Sign out</Text></TouchableOpacity>
+        </View>
+        <View style={styles.welcome}><Text style={styles.welcomeTitle}>Good to have you here.</Text><Text style={styles.welcomeSub}>{profile?.name || profile?.email || "Your AIRA assistant"} · Ready when you are</Text></View>
+        <FlatList ref={listRef} data={messages} keyExtractor={(_, i) => String(i)} contentContainerStyle={styles.messageList} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })} renderItem={({ item }) => (
+          <View style={[styles.bubble, item.role === "user" ? styles.userBubble : styles.aiBubble]}>
+            <Text style={styles.bubbleLabel}>{item.role === "user" ? "YOU" : "AIRA"}</Text>
+            <Text style={styles.bubbleText}>{item.content}</Text>
+          </View>
+        )} />
+        {sending && <View style={styles.typing}><ActivityIndicator size="small" color="#806B4D" /><Text style={styles.typingText}>AIRA is thinking…</Text></View>}
+        <View style={styles.composer}>
+          <TextInput value={draft} onChangeText={setDraft} placeholder="Message AIRA…" placeholderTextColor="#999184" multiline style={styles.composerInput} />
+          <TouchableOpacity style={[styles.sendButton, (!draft.trim() || sending) && styles.disabled]} onPress={sendMessage} disabled={!draft.trim() || sending}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
+        </View>
+        <Text style={styles.disclaimer}>AIRA can make mistakes. Check important information.</Text>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe:{flex:1,backgroundColor:"#F7F2E8"}, authWrap:{flexGrow:1,justifyContent:"center",padding:26,paddingTop:54},
+  brandMark:{width:54,height:54,borderRadius:18,backgroundColor:"#201D19",alignItems:"center",justifyContent:"center",alignSelf:"center",marginBottom:12},
+  brandMarkText:{color:"#F7F2E8",fontSize:30,fontWeight:"700"},brand:{textAlign:"center",fontSize:28,fontWeight:"800",letterSpacing:5,color:"#24211C"},
+  tagline:{textAlign:"center",fontSize:9,letterSpacing:2,color:"#8B806E",marginTop:4,marginBottom:48},
+  heading:{fontSize:30,fontWeight:"700",color:"#28241E",letterSpacing:-1},subheading:{fontSize:14,lineHeight:21,color:"#777064",marginTop:9,marginBottom:24},
+  card:{backgroundColor:"#FFFCF5",borderColor:"#E8E0D2",borderWidth:1,borderRadius:24,padding:20},
+  label:{fontSize:10,fontWeight:"800",letterSpacing:1.2,color:"#716858",marginBottom:8,marginTop:8},
+  input:{height:52,borderWidth:1,borderColor:"#E5DDCF",borderRadius:13,paddingHorizontal:14,color:"#28241E",fontSize:15,marginBottom:14,backgroundColor:"#FFFDF8"},
+  primary:{height:52,borderRadius:14,backgroundColor:"#25211B",alignItems:"center",justifyContent:"center",marginTop:8},primaryText:{color:"#FFFDF8",fontSize:15,fontWeight:"700"},disabled:{opacity:.45},
+  switchText:{textAlign:"center",color:"#6D5B3F",fontWeight:"600",marginTop:19,fontSize:13},error:{color:"#B42318",fontSize:13,lineHeight:19,marginBottom:8},
+  footnote:{textAlign:"center",fontSize:11,color:"#938A7A",marginTop:25},
+  chatRoot:{flex:1},header:{height:66,paddingHorizontal:18,borderBottomWidth:1,borderBottomColor:"#E8E0D2",flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+  headerBrand:{flexDirection:"row",alignItems:"center",gap:10},smallMark:{width:36,height:36,borderRadius:12,backgroundColor:"#24211C",alignItems:"center",justifyContent:"center"},
+  smallMarkText:{color:"#FFF9EC",fontSize:21,fontWeight:"800"},headerTitle:{fontSize:16,fontWeight:"800",letterSpacing:2,color:"#28241E"},headerSub:{fontSize:8,letterSpacing:1.3,color:"#8A806F",marginTop:2},
+  signOut:{fontSize:13,fontWeight:"600",color:"#76664E"},welcome:{paddingHorizontal:20,paddingTop:20,paddingBottom:8},welcomeTitle:{fontSize:23,fontWeight:"700",color:"#29251F"},welcomeSub:{fontSize:12,color:"#888071",marginTop:5},
+  messageList:{padding:16,paddingBottom:20,gap:12},bubble:{maxWidth:"88%",padding:15,borderRadius:18},userBubble:{alignSelf:"flex-end",backgroundColor:"#EAE1D2",borderBottomRightRadius:5},aiBubble:{alignSelf:"flex-start",backgroundColor:"#FFFCF5",borderWidth:1,borderColor:"#E9E1D4",borderBottomLeftRadius:5},
+  bubbleLabel:{fontSize:9,fontWeight:"800",letterSpacing:1.4,color:"#8C795A",marginBottom:7},bubbleText:{fontSize:15,lineHeight:22,color:"#302B24"},
+  typing:{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:20,paddingBottom:8},typingText:{fontSize:12,color:"#827866"},
+  composer:{marginHorizontal:12,marginBottom:6,padding:7,paddingLeft:15,borderWidth:1,borderColor:"#E1D8C9",borderRadius:20,backgroundColor:"#FFFCF6",flexDirection:"row",alignItems:"flex-end"},
+  composerInput:{flex:1,maxHeight:120,minHeight:40,paddingTop:10,paddingBottom:8,color:"#2D2922",fontSize:15},sendButton:{width:40,height:40,borderRadius:14,backgroundColor:"#29251F",alignItems:"center",justifyContent:"center"},sendText:{color:"#FFF",fontSize:24,lineHeight:27},
+  disclaimer:{textAlign:"center",fontSize:10,color:"#A19888",paddingBottom:8,paddingTop:4}
+});
