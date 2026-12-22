@@ -6,13 +6,13 @@
   --border: #E4D9C3;
   --text: #2A2118;
   --text-muted: #7A6E5D;
-  --primary: #6D4AFF;
-  --primary-hover: #5638D6;
-  --accent-gold: #C9973F;
+  --primary: #741BEE;
+  --primary-hover: #5B0FC7;
+  --accent-gold: #D6A044;
   --success: #5E9C76;
   --danger: #C85A4A;
   --shadow: 0 8px 30px rgba(42, 33, 24, 0.08);
-  --glow: 0 0 40px rgba(109, 74, 255, 0.18);
+  --glow: 0 0 42px rgba(116, 27, 238, 0.22);
   --panel: var(--surface);
   --muted: var(--text-muted);
   --line: var(--border);
@@ -37,13 +37,13 @@
   --border: #373044;
   --text: #F5F0E8;
   --text-muted: #B7ACC4;
-  --primary: #9B7BFF;
-  --primary-hover: #B09AFF;
-  --accent-gold: #D6AD65;
+  --primary: #A879FF;
+  --primary-hover: #C09CFF;
+  --accent-gold: #E1B65F;
   --success: #75B98E;
   --danger: #E27B72;
   --shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
-  --glow: 0 0 40px rgba(155, 123, 255, 0.18);
+  --glow: 0 0 44px rgba(168, 121, 255, 0.24);
   --panel: var(--surface);
   --muted: var(--text-muted);
   --line: var(--border);
@@ -259,4 +259,67 @@ h1, h2, h3, h4, .view-title, .page-head h1, .pagehead h1,
 @media (prefers-reduced-motion: reduce) {
   #shell .cc-core-art.aira-three-ready > .cc-core-ring,
   #shell .cc-core-art.aira-three-ready > .cc-core-orb { transition: none; }
+}
+
+
+/* AIRA signature identity: violet light, warm ivory and orbital gold. */
+:root {
+  --primary-soft: #F0E5FF;
+  --primary-deep: #26064F;
+  --gold-soft: #F8EEDB;
+  --shadow: 0 12px 34px rgba(55, 20, 94, .09);
+  --glow: 0 0 42px rgba(116, 27, 238, .20);
+}
+:root[data-theme="dark"] {
+  --primary-soft: #302044;
+  --primary-deep: #160B25;
+  --gold-soft: #382B1C;
+  --shadow: 0 14px 38px rgba(0, 0, 0, .34);
+  --glow: 0 0 46px rgba(168, 121, 255, .25);
+}
+#shell .topbar { box-shadow: 0 4px 22px rgba(55, 20, 94, .035); }
+#shell .sidebar { box-shadow: 8px 0 28px rgba(55, 20, 94, .035); }
+#shell .aira-new-chat {
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 10%, var(--surface)), var(--surface));
+}
+#shell .aira-new-chat:hover { box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 14%, transparent); }
+#shell :is(.primary, .send, .auth-primary, button[type="submit"]) {
+  background: linear-gradient(120deg, #5410B8 0%, #852BFA 58%, #A45CFF 100%);
+  border-color: transparent;
+}
+#shell :is(.primary, .send, .auth-primary, button[type="submit"]):hover {
+  background: linear-gradient(120deg, #430A9A 0%, #7018E8 58%, #9145F4 100%);
+}
+#shell .cc-hero, #shell .aira-studio-preview-hero {
+  background: radial-gradient(ellipse at 78% 18%, color-mix(in srgb, var(--accent-gold) 15%, transparent), transparent 34%),
+    linear-gradient(125deg, color-mix(in srgb, var(--primary) 9%, var(--surface-2)), var(--surface));
+}
+#shell .cc-live i { background: var(--accent-gold); box-shadow: 0 0 12px color-mix(in srgb, var(--accent-gold) 65%, transparent); }
+#shell :is(.aira-hub-eyebrow, .aira-studio-eyebrow, .cc-eyebrow) { color: var(--primary); }
+#shell .side-brand .logoimg { filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--primary) 24%, transparent)); }
+#shell .composer, #shell .chatbar, #shell .bottom { background: color-mix(in srgb, var(--surface) 94%, transparent); }
+#shell .composer textarea:focus, #shell input:focus, #shell textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+#shell .gold, #shell .accent-gold, #shell .cc-live small { color: var(--accent-gold); }
+.auth-layout {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 48%),
+    radial-gradient(ellipse at 100% 85%, color-mix(in srgb, var(--accent-gold) 9%, transparent), transparent 34%),
+    var(--bg);
+}
+.auth-card { box-shadow: 0 22px 70px rgba(55, 20, 94, .10); }
+.auth-tab.active, .auth-primary {
+  background: linear-gradient(120deg, #5410B8, #852BFA 62%, #A45CFF);
+  border-color: transparent;
+}
+.auth-primary:hover { background: linear-gradient(120deg, #430A9A, #7018E8 62%, #9145F4); }
+.auth-eyebrow, .phone-option summary { color: var(--primary); }
+@media (prefers-reduced-motion: no-preference) {
+  #shell .primary, #shell .send, #shell .aira-new-chat, .auth-primary {
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  #shell .primary:hover, #shell .send:hover, .auth-primary:hover { transform: translateY(-1px); }
 }
