@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
+  ActivityIndicator, Animated, AppState, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -163,7 +163,7 @@ export default function App() {
     void Speech.stop();
   }
   function readReply(content: string, index: number) {
-    if (speaking === index) { stopSpeech(); return; }
+    if (speaking === index) { if (liveRef.current) endLive(); else stopSpeech(); return; }
     const version = ++speechVersion.current;
     if (liveRef.current) setLivePhase("speaking");
     setSpeaking(index);
@@ -173,6 +173,12 @@ export default function App() {
       Speech.speak(content, { language: voiceLanguage, onDone: finish, onStopped: finish, onError: finish });
     }).catch(() => { if (speechVersion.current === version) setSpeaking(null); });
   }
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", state => {
+      if (state !== "active" && liveRef.current) endLive();
+    });
+    return () => subscription.remove();
+  }, []);
   liveSend.current = (text) => { void sendMessage(text); };
   liveListen.current = () => { void toggleVoice(); };
   useEffect(() => {
