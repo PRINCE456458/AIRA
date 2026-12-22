@@ -102,7 +102,7 @@ export default function App() {
     setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
   }
   async function openChat(id: string) {
-    if (!token || sending) return;
+    if (!token || sending || picking) return;
     setHistoryBusy(true); setHistoryError("");
     try { const result = await api("/api/chats/" + id, {}, token);
       setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setAttachment(null); setHistoryOpen(false);
@@ -195,6 +195,7 @@ export default function App() {
       <KeyboardAvoidingView style={styles.chatRoot} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
           <View style={styles.headerBrand}><View style={styles.smallMark}><Text style={styles.smallMarkText}>A</Text></View><View><Text style={styles.headerTitle}>AIRA</Text><Text style={styles.headerSub}>PERSONAL AI WORKSPACE</Text></View></View>
+          <TouchableOpacity onPress={newChat} disabled={sending || picking} accessibilityRole="button" accessibilityLabel="Start a new chat"><Text style={styles.signOut}>＋ New</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => { setHistoryOpen(!historyOpen); if (!historyOpen) refreshHistory(); }} disabled={sending}><Text style={styles.signOut}>History</Text></TouchableOpacity>
           <TouchableOpacity onPress={signOut} disabled={sending}><Text style={styles.signOut}>Sign out</Text></TouchableOpacity>
         </View>
