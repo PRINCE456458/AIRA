@@ -9,6 +9,7 @@ import { Image, Alert } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import * as Crypto from "expo-crypto";
+import * as Speech from "expo-speech";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 const MODES = ["aira", "study", "coder", "friend", "builder", "repair"] as const;
@@ -61,7 +62,25 @@ export default function App() {
   const [chatId, setChatId] = useState<string | null>(null);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [speaking, setSpeaking] = useState<number | null>(null);
+  const speechVersion = useRef(0);
   const listRef = useRef<FlatList<Message>>(null);
+  function stopSpeech() {
+    speechVersion.current += 1;
+    setSpeaking(null);
+    void Speech.stop();
+  }
+  function readReply(content: string, index: number) {
+    if (speaking === index) { stopSpeech(); return; }
+    const version = ++speechVersion.current;
+    setSpeaking(index);
+    void Speech.stop().then(() => {
+      if (speechVersion.current !== version) return;
+      const finish = () => { if (speechVersion.current === version) setSpeaking(null); };
+      Speech.speak(content, { onDone: finish, onStopped: finish, onError: finish });
+    }).catch(() => { if (speechVersion.current === version) setSpeaking(null); });
+  }
+  useEffect(() => () => { speechVersion.current += 1; void Speech.stop(); }, []);
 
   useEffect(() => {
     (async () => {
@@ -121,11 +140,13 @@ export default function App() {
     finally { setHistoryBusy(false); }
   }
   function newChat() {
+    stopSpeech();
     setChatId(null); setDraft(""); setAttachment(null); setHistoryOpen(false); setHistoryError(""); setModeOpen(false);
     setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
   }
   async function openChat(id: string) {
     if (!token || sending || picking) return;
+    stopSpeech();
     setHistoryBusy(true); setHistoryError("");
     try { const result = await api("/api/chats/" + id, {}, token);
       setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setAttachment(null); setHistoryOpen(false);
@@ -179,6 +200,7 @@ export default function App() {
   }
 
   async function signOut() {
+    stopSpeech();
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setAttachment(null); setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
@@ -233,11 +255,14 @@ export default function App() {
         </View>}
         {!historyOpen && !!historyError && <Text style={styles.error}>{historyError}</Text>}
         <View style={styles.welcome}><Text style={styles.welcomeTitle}>Good to have you here.</Text><Text style={styles.welcomeSub}>{profile?.name || profile?.email || "Your AIRA assistant"} · Ready when you are</Text></View>
-        <FlatList ref={listRef} data={messages} keyExtractor={(_, i) => String(i)} contentContainerStyle={styles.messageList} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })} renderItem={({ item }) => (
+        <FlatList ref={listRef} data={messages} keyExtractor={(_, i) => String(i)} contentContainerStyle={styles.messageList} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })} renderItem={({ item, index }) => (
           <View style={[styles.bubble, item.role === "user" ? styles.userBubble : styles.aiBubble]}>
             <Text style={styles.bubbleLabel}>{item.role === "user" ? "YOU" : "AIRA"}</Text>
             {item.image && <Image source={{ uri: item.image }} style={{ width: 180, height: 140, borderRadius: 10, marginBottom: 8 }} resizeMode="contain" />}
             <Text style={styles.bubbleText}>{item.content}</Text>
+            {item.role === "assistant" && !!item.content && <TouchableOpacity accessibilityRole="button" accessibilityLabel={speaking === index ? "Stop reading" : "Read reply aloud"} onPress={() => readReply(item.content, index)} style={{ marginTop: 8 }}>
+              <Text style={styles.signOut}>{speaking === index ? "■ Stop" : "▷ Read aloud"}</Text>
+            </TouchableOpacity>}
           </View>
         )} />
         {sending && <View style={styles.typing}><ActivityIndicator size="small" color="#806B4D" /><Text style={styles.typingText}>AIRA is thinking…</Text></View>}
