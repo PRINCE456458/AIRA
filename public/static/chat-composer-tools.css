@@ -7,4 +7,4 @@
 .aira-tools-menu button:hover{background:#8b5cf61a}
 .aira-tools-menu button:disabled{opacity:.45;cursor:not-allowed}
 #thinkHarder[aria-pressed=true]{color:#6d4aff;border-color:#6d4aff;background:#6d4aff15}
-@media(max-width:899px){.aira-composer-tools button,.aira-composer-tools summary{min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:899px){.aira-composer-tools button,.aira-composer-tools summary{min-height:40px;display:inline-flex;align-items:center}}
