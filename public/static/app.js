@@ -956,6 +956,7 @@
       search: detected.search,
       projectId: chatProject
     };
+    request.thinkHarder = retryRequest ? !!retryRequest.thinkHarder : document.getElementById("thinkHarder")?.getAttribute("aria-pressed") === "true";
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
     request.documentFile = documentFile || null;
     request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage, documentFile);
@@ -971,7 +972,8 @@
     markPendingRequest();
     clearDraft();
     const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
-    sendList[sendList.length - 1].content = text;
+    sendList[sendList.length - 1].content = request.thinkHarder
+      ? "Think carefully and reason in depth. Check assumptions and verify the answer before responding.\n\n" + text : text;
     // Preserve both sides of older exchanges so long chats retain decisions and answers,
     // not just a list of earlier questions. Recent 24 messages remain in the main history.
     const olderConversation = messages.slice(0, -24)
