@@ -3,9 +3,12 @@ import {
   ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import { Image, Alert } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
-type Message = { role: "user" | "assistant"; content: string };
+type Message = { role: "user" | "assistant"; content: string; image?: string };
 const MODES = ["aira", "study", "coder", "friend", "builder", "repair"] as const;
 type AiMode = typeof MODES[number];
 type Chat = { id: string; title: string; mode: string; updated: number; pinned: boolean };
@@ -45,6 +48,8 @@ export default function App() {
     { role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }
   ]);
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const [sending, setSending] = useState(false);
   const [aiMode, setAiMode] = useState<AiMode>("aira");
   const [modeOpen, setModeOpen] = useState(false);
@@ -93,32 +98,57 @@ export default function App() {
     finally { setHistoryBusy(false); }
   }
   function newChat() {
-    setChatId(null); setDraft(""); setHistoryOpen(false); setHistoryError(""); setModeOpen(false);
+    setChatId(null); setDraft(""); setAttachment(null); setHistoryOpen(false); setHistoryError(""); setModeOpen(false);
     setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
   }
   async function openChat(id: string) {
     if (!token || sending) return;
     setHistoryBusy(true); setHistoryError("");
     try { const result = await api("/api/chats/" + id, {}, token);
-      setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setHistoryOpen(false);
+      setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setAttachment(null); setHistoryOpen(false);
     } catch (e) { setHistoryError(e instanceof Error ? e.message : "Chat load failed."); }
     finally { setHistoryBusy(false); }
   }
+  async function pickPhoto(camera: boolean) {
+    if (picking || sending) return;
+    setPicking(true); setHistoryError("");
+    try {
+      if (camera) {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) { Alert.alert("Camera permission", "Camera access is needed to take a photo."); return; }
+      }
+      const result = camera ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const scale = Math.min(1, 1280 / Math.max(asset.width, asset.height));
+      const resized = await manipulateAsync(asset.uri, [{ resize: { width: Math.max(1, Math.round(asset.width * scale)), height: Math.max(1, Math.round(asset.height * scale)) } }], { compress: 0.75, format: SaveFormat.JPEG, base64: true });
+      if (!resized.base64 || resized.base64.length > 1900000) throw new Error("Photo too large. Choose a smaller image.");
+      setAttachment("data:image/jpeg;base64," + resized.base64);
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Photo could not be attached."); }
+    finally { setPicking(false); }
+  }
+  function choosePhoto() {
+    Alert.alert("Attach photo", "Choose a source", [
+      { text: "Gallery", onPress: () => { void pickPhoto(false); } },
+      { text: "Camera", onPress: () => { void pickPhoto(true); } },
+      { text: "Cancel", style: "cancel" }
+    ]);
+  }
   async function sendMessage() {
     const text = draft.trim();
-    if (!text || !token || sending) return;
+    if ((!text && !attachment) || !token || sending || picking) return;
     const id = chatId || Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
     setChatId(id);
-    const next: Message[] = [...messages, { role: "user", content: text }];
-    setMessages(next); setDraft(""); setSending(true);
+    const next: Message[] = [...messages, { role: "user", content: text || "Describe this picture.", ...(attachment ? { image: attachment } : {}) }];
+    setMessages(next); setDraft(""); setAttachment(null); setHistoryError(""); setSending(true);
     try {
       const answer = await api("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ mode: aiMode, search: searchOn, messages: next.map(m => ({ role: m.role, content: m.content })) })
+        body: JSON.stringify({ mode: aiMode, search: searchOn, image: attachment || undefined, messages: next.map(m => ({ role: m.role, content: m.content })) })
       }, token);
       const completed: Message[] = [...next, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }];
       setMessages(completed);
-      try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: aiMode, messages: completed }) }, token); }
+      try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: aiMode, messages: completed.map(({ role, content }) => ({ role, content })) }) }, token); }
       catch (e) { setHistoryError("Chat save failed: " + (e instanceof Error ? e.message : "Try again.")); }
     } catch (e) {
       setMessages(current => [...current, { role: "assistant", content: e instanceof Error ? e.message : "AIRA could not reply." }]);
@@ -128,7 +158,7 @@ export default function App() {
   async function signOut() {
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
-    setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
+    setAttachment(null); setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
     setMessages([{ role: "assistant", content: "You are signed out. Log in to continue." }]);
   }
 
@@ -179,6 +209,7 @@ export default function App() {
         <FlatList ref={listRef} data={messages} keyExtractor={(_, i) => String(i)} contentContainerStyle={styles.messageList} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })} renderItem={({ item }) => (
           <View style={[styles.bubble, item.role === "user" ? styles.userBubble : styles.aiBubble]}>
             <Text style={styles.bubbleLabel}>{item.role === "user" ? "YOU" : "AIRA"}</Text>
+            {item.image && <Image source={{ uri: item.image }} style={{ width: 180, height: 140, borderRadius: 10, marginBottom: 8 }} resizeMode="contain" />}
             <Text style={styles.bubbleText}>{item.content}</Text>
           </View>
         )} />
@@ -190,9 +221,11 @@ export default function App() {
         {modeOpen && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, paddingHorizontal: 20, paddingBottom: 12 }}>
           {MODES.map(m => <TouchableOpacity key={m} disabled={sending} onPress={() => { setAiMode(m); setModeOpen(false); }}><Text style={styles.signOut}>{m === aiMode ? "✓ " : ""}{m}</Text></TouchableOpacity>)}
         </View>}
+        {attachment && <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, gap: 12 }}><Image source={{ uri: attachment }} style={{ width: 64, height: 64, borderRadius: 8 }} /><TouchableOpacity onPress={() => setAttachment(null)}><Text style={styles.signOut}>Remove photo</Text></TouchableOpacity></View>}
         <View style={styles.composer}>
+          <TouchableOpacity onPress={choosePhoto} disabled={sending || picking} style={{ padding: 8 }}><Text style={styles.signOut}>{picking ? "…" : "＋"}</Text></TouchableOpacity>
           <TextInput value={draft} onChangeText={setDraft} placeholder="Message AIRA…" placeholderTextColor="#999184" multiline style={styles.composerInput} />
-          <TouchableOpacity style={[styles.sendButton, (!draft.trim() || sending) && styles.disabled]} onPress={sendMessage} disabled={!draft.trim() || sending}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
+          <TouchableOpacity style={[styles.sendButton, ((!draft.trim() && !attachment) || sending || picking) && styles.disabled]} onPress={sendMessage} disabled={(!draft.trim() && !attachment) || sending || picking}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
         </View>
         <Text style={styles.disclaimer}>AIRA can make mistakes. Check important information.</Text>
       </KeyboardAvoidingView>
