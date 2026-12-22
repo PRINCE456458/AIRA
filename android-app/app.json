@@ -23,6 +23,13 @@
           "cameraPermission": "Allow AIRA to take a photo for your chat.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow AIRA to turn your speech into chat text.",
+          "speechRecognitionPermission": "Allow AIRA to recognize your speech."
+        }
       ]
     ],
     "extra": {
