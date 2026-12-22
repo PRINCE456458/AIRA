@@ -179,3 +179,39 @@ html, body { min-height: 100%; }
 @media (prefers-reduced-motion: reduce) {
   #shell .sidebar, #shell .nav-item, #shell button { scroll-behavior: auto; transition-duration: .01ms; }
 }
+
+/* Phone ergonomics: keep the existing navigation and feature modules intact. */
+@media (max-width: 899px) {
+  #shell #view-chat .bottom { background: var(--bg); }
+  #shell .main, #shell .view { min-width: 0; }
+  #shell .sidebar { max-width: min(320px, 88vw); }
+  #shell .dialog { max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); }
+  #shell .chat, #shell .page-wrap, #shell .side-nav { -webkit-overflow-scrolling: touch; }
+  #shell input:not([type="checkbox"]):not([type="radio"]), #shell textarea, #shell select,
+  .auth-card input { font-size: max(16px, 1em); }
+  #shell .composer textarea { font-size: 16px; }
+  #shell .topbar .actions > button, #shell .send { min-height: 44px; }
+  #shell .topbar .actions > button { min-width: 44px; }
+  #shell .chatbar, #shell .acs-tabs { scrollbar-width: thin; }
+  #shell .chatbar > *, #shell .acs-tab { flex-shrink: 0; }
+  #shell .bubble { overflow-wrap: anywhere; }
+  #shell .page-wrap { padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 520px) {
+  #shell .topbar { flex-wrap: nowrap; }
+  #shell .topbar .actions { flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
+  #shell .topbar .actions > button { flex: 0 0 44px; }
+  #shell .view-title { min-width: 0; }
+  #shell .composer { gap: 6px; }
+  #shell .composer textarea { min-width: 0; }
+  #shell .dialog { border-radius: 16px; }
+  .auth-layout { padding-top: max(60px, env(safe-area-inset-top, 0px)); }
+  .auth-card button, .auth-card input { min-height: 44px; }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  #shell *, #shell *::before, #shell *::after, .auth-layout * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
