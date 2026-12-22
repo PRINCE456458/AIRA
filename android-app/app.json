@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "AIRA AI",
+    "slug": "aira-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "aira",
+    "newArchEnabled": true,
+    "android": {
+      "package": "ai.aira.workspace",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F2E8"
+      }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "apiBaseUrl": "https://YOUR-AIRA-DOMAIN"
+    }
+  }
+}
