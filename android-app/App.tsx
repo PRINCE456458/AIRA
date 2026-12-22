@@ -68,6 +68,11 @@ export default function App() {
   const voiceModeRef = useRef(false);
   const [voiceLanguage, setVoiceLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
   const [voicePanel, setVoicePanel] = useState(false);
+  const [livePhase, setLivePhase] = useState<"off" | "listen" | "thinking" | "speaking">("off");
+  const liveRef = useRef(false);
+  const liveTurn = useRef(false);
+  const liveSend = useRef<(text: string) => void>(() => {});
+  const liveListen = useRef<() => void>(() => {});
   const speechVersion = useRef(0);
   const [listening, setListening] = useState(false);
   const [voicePreview, setVoicePreview] = useState("");
@@ -100,10 +105,16 @@ export default function App() {
     const text = voiceText();
     voiceActive.current = false;
     setDraft(text); setListening(false); setVoicePreview("");
+    if (liveRef.current && liveTurn.current) {
+      liveTurn.current = false;
+      if (text.trim()) { setLivePhase("thinking"); liveSend.current(text); }
+      else { liveRef.current = false; setLivePhase("off"); }
+    }
   });
   useSpeechRecognitionEvent("error", event => {
     if (!voiceActive.current) return;
     if (event.error !== "aborted") setHistoryError("Voice input: " + event.message);
+    if (liveRef.current) { liveRef.current = false; liveTurn.current = false; setLivePhase("off"); }
   });
   async function toggleVoice() {
     if (voiceActive.current) {
@@ -122,12 +133,16 @@ export default function App() {
       }
       stopSpeech();
       voiceBase.current = draft.trim(); voiceFinal.current = ""; voiceInterim.current = "";
-      voiceActive.current = true; setListening(true); setVoicePreview(draft);
+      voiceActive.current = true; liveTurn.current = liveRef.current; setListening(true); setVoicePreview(draft);
       ExpoSpeechRecognitionModule.start({ lang: voiceLanguage, interimResults: true, continuous: false });
     } catch (e) {
       voiceActive.current = false; setListening(false); setVoicePreview("");
       setHistoryError(e instanceof Error ? e.message : "Voice input could not start.");
     }
+  }
+  function endLive() {
+    liveRef.current = false; liveTurn.current = false; setLivePhase("off");
+    cancelVoice(); stopSpeech();
   }
   const listRef = useRef<FlatList<Message>>(null);
   function stopSpeech() {
@@ -141,11 +156,18 @@ export default function App() {
     setSpeaking(index);
     void Speech.stop().then(() => {
       if (speechVersion.current !== version) return;
-      const finish = () => { if (speechVersion.current === version) setSpeaking(null); };
+      const finish = () => { if (speechVersion.current === version) { setSpeaking(null); if (liveRef.current) setLivePhase("listen"); } };
       Speech.speak(content, { language: voiceLanguage, onDone: finish, onStopped: finish, onError: finish });
     }).catch(() => { if (speechVersion.current === version) setSpeaking(null); });
   }
-  useEffect(() => () => { voiceRequest.current += 1; if (voiceActive.current) { voiceActive.current = false; ExpoSpeechRecognitionModule.abort(); } speechVersion.current += 1; void Speech.stop(); }, []);
+  liveSend.current = (text) => { void sendMessage(text); };
+  liveListen.current = () => { void toggleVoice(); };
+  useEffect(() => {
+    if (livePhase === "listen" && liveRef.current && !listening && !sending && speaking === null) {
+      liveListen.current();
+    }
+  }, [livePhase, listening, sending, speaking]);
+  useEffect(() => () => { liveRef.current = false; voiceRequest.current += 1; if (voiceActive.current) { voiceActive.current = false; ExpoSpeechRecognitionModule.abort(); } speechVersion.current += 1; void Speech.stop(); }, []);
 
   useEffect(() => {
     (async () => {
@@ -205,13 +227,13 @@ export default function App() {
     finally { setHistoryBusy(false); }
   }
   function newChat() {
-    cancelVoice(); stopSpeech();
+    endLive(); cancelVoice(); stopSpeech();
     setChatId(null); setDraft(""); setAttachment(null); setHistoryOpen(false); setHistoryError(""); setModeOpen(false);
     setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
   }
   async function openChat(id: string) {
     if (!token || sending || picking) return;
-    cancelVoice(); stopSpeech();
+    endLive(); cancelVoice(); stopSpeech();
     setHistoryBusy(true); setHistoryError("");
     try { const result = await api("/api/chats/" + id, {}, token);
       setMessages(result.messages || []); setAiMode(MODES.includes(result.mode) ? result.mode : "aira"); setChatId(id); setDraft(""); setAttachment(null); setHistoryOpen(false);
@@ -243,8 +265,8 @@ export default function App() {
       { text: "Cancel", style: "cancel" }
     ]);
   }
-  async function sendMessage() {
-    const text = draft.trim();
+  async function sendMessage(override?: string) {
+    const text = (override ?? draft).trim();
     if ((!text && !attachment) || !token || sending || picking || voiceActive.current) return;
     const id = chatId || Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
     setChatId(id);
@@ -257,16 +279,17 @@ export default function App() {
       }, token);
       const completed: Message[] = [...next, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }];
       setMessages(completed);
-      if (voiceModeRef.current) readReply(completed[completed.length - 1].content, completed.length - 1);
+      if (voiceModeRef.current || liveRef.current) readReply(completed[completed.length - 1].content, completed.length - 1);
       try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: aiMode, messages: completed.map(({ role, content }) => ({ role, content })) }) }, token); }
       catch (e) { setHistoryError("Chat save failed: " + (e instanceof Error ? e.message : "Try again.")); }
     } catch (e) {
+      if (liveRef.current) { liveRef.current = false; setLivePhase("off"); }
       setMessages(current => [...current, { role: "assistant", content: e instanceof Error ? e.message : "AIRA could not reply." }]);
     } finally { setSending(false); setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80); }
   }
 
   async function signOut() {
-    cancelVoice(); stopSpeech(); voiceModeRef.current = false; setVoiceMode(false); setVoicePanel(false);
+    endLive(); cancelVoice(); stopSpeech(); voiceModeRef.current = false; setVoiceMode(false); setVoicePanel(false);
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setAttachment(null); setToken(null); setProfile(null); setAiMode("aira"); setModeOpen(false); setSearchOn(false); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
@@ -358,12 +381,26 @@ export default function App() {
             <Text style={styles.typingText}>Tap Mic, speak, review the text and send. AIRA reads its reply aloud when enabled.</Text>
           </View>}
         </View>
+        <View style={{ marginHorizontal: 16, marginBottom: 6, padding: 12, borderRadius: 18, backgroundColor: "#EAE1D2" }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => {
+            if (liveRef.current) { endLive(); return; }
+            if (sending || picking || listening || draft.trim() || attachment) {
+              setHistoryError("Clear the draft or finish the current action before starting live voice."); return;
+            }
+            stopSpeech(); liveRef.current = true; setLivePhase("listen"); setHistoryError("");
+          }}>
+            <Text style={styles.signOut}>{livePhase === "off" ? "◉ Start live voice" : "■ End live voice"}</Text>
+          </TouchableOpacity>
+          {livePhase !== "off" && <Text accessibilityLiveRegion="polite" style={styles.typingText}>
+            {livePhase === "thinking" ? "AIRA is thinking…" : speaking !== null ? "AIRA is speaking…" : listening ? "Listening… " + voicePreview : "Preparing microphone…"}
+          </Text>}
+        </View>
         {listening && <Text accessibilityLiveRegion="polite" style={styles.typingText}>Listening… {voicePreview}</Text>}
         <View style={styles.composer}>
           <TouchableOpacity onPress={choosePhoto} disabled={sending || picking} style={{ padding: 8 }}><Text style={styles.signOut}>{picking ? "…" : "＋"}</Text></TouchableOpacity>
           <TextInput value={draft} editable={!listening} onChangeText={setDraft} placeholder="Message AIRA…" placeholderTextColor="#999184" multiline style={styles.composerInput} />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={listening ? "Stop voice input" : "Start voice input"} onPress={toggleVoice} disabled={sending || picking} style={{ padding: 8 }}><Text style={styles.signOut}>{listening ? "Stop" : "Mic"}</Text></TouchableOpacity>
-          <TouchableOpacity style={[styles.sendButton, ((!draft.trim() && !attachment) || sending || picking || listening) && styles.disabled]} onPress={sendMessage} disabled={(!draft.trim() && !attachment) || sending || picking || listening}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={listening ? "Stop voice input" : "Start voice input"} onPress={toggleVoice} disabled={sending || picking || livePhase !== "off"} style={{ padding: 8 }}><Text style={styles.signOut}>{listening ? "Stop" : "Mic"}</Text></TouchableOpacity>
+          <TouchableOpacity style={[styles.sendButton, ((!draft.trim() && !attachment) || sending || picking || listening) && styles.disabled]} onPress={() => { void sendMessage(); }} disabled={(!draft.trim() && !attachment) || sending || picking || listening}><Text style={styles.sendText}>↑</Text></TouchableOpacity>
         </View>
         <Text style={styles.disclaimer}>AIRA can make mistakes. Check important information.</Text>
       </KeyboardAvoidingView>
