@@ -6,6 +6,7 @@ import {
 import * as SecureStore from "expo-secure-store";
 
 type Message = { role: "user" | "assistant"; content: string };
+type Chat = { id: string; title: string; mode: string; updated: number; pinned: boolean };
 type Profile = { email?: string | null; name?: string };
 const TOKEN_KEY = "aira.native.session";
 const API_BASE = (process.env.EXPO_PUBLIC_AIRA_API_URL || "https://YOUR-AIRA-DOMAIN").replace(/\/$/, "");
@@ -43,6 +44,11 @@ export default function App() {
   ]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const listRef = useRef<FlatList<Message>>(null);
 
   useEffect(() => {
@@ -74,9 +80,30 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  async function refreshHistory() {
+    if (!token) return;
+    setHistoryBusy(true); setHistoryError("");
+    try { const result = await api("/api/chats", {}, token); setChats(result.chats || []); }
+    catch (e) { setHistoryError(e instanceof Error ? e.message : "History load failed."); }
+    finally { setHistoryBusy(false); }
+  }
+  function newChat() {
+    setChatId(null); setDraft(""); setHistoryOpen(false); setHistoryError("");
+    setMessages([{ role: "assistant", content: "Hello! Main AIRA hoon. Aaj kis cheez mein help karun?" }]);
+  }
+  async function openChat(id: string) {
+    if (!token || sending) return;
+    setHistoryBusy(true); setHistoryError("");
+    try { const result = await api("/api/chats/" + id, {}, token);
+      setMessages(result.messages || []); setChatId(id); setDraft(""); setHistoryOpen(false);
+    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Chat load failed."); }
+    finally { setHistoryBusy(false); }
+  }
   async function sendMessage() {
     const text = draft.trim();
     if (!text || !token || sending) return;
+    const id = chatId || Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+    setChatId(id);
     const next: Message[] = [...messages, { role: "user", content: text }];
     setMessages(next); setDraft(""); setSending(true);
     try {
@@ -84,7 +111,10 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({ mode: "aira", messages: next.map(m => ({ role: m.role, content: m.content })) })
       }, token);
-      setMessages(current => [...current, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }]);
+      const completed: Message[] = [...next, { role: "assistant", content: String(answer).trim() || "AIRA returned an empty response." }];
+      setMessages(completed);
+      try { await api("/api/chats/" + id, { method: "PUT", body: JSON.stringify({ title: next.find(m => m.role === "user")?.content.slice(0, 60) || "New chat", mode: "aira", messages: completed }) }, token); }
+      catch (e) { setHistoryError("Chat save failed: " + (e instanceof Error ? e.message : "Try again.")); }
     } catch (e) {
       setMessages(current => [...current, { role: "assistant", content: e instanceof Error ? e.message : "AIRA could not reply." }]);
     } finally { setSending(false); setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80); }
@@ -93,7 +123,7 @@ export default function App() {
   async function signOut() {
     try { if (token) await api("/api/logout", { method: "POST", body: "{}" }, token); } catch {}
     await SecureStore.deleteItemAsync(TOKEN_KEY);
-    setToken(null); setProfile(null);
+    setToken(null); setProfile(null); setChatId(null); setChats([]); setHistoryOpen(false); setHistoryError("");
     setMessages([{ role: "assistant", content: "You are signed out. Log in to continue." }]);
   }
 
@@ -130,8 +160,16 @@ export default function App() {
       <KeyboardAvoidingView style={styles.chatRoot} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
           <View style={styles.headerBrand}><View style={styles.smallMark}><Text style={styles.smallMarkText}>A</Text></View><View><Text style={styles.headerTitle}>AIRA</Text><Text style={styles.headerSub}>PERSONAL AI WORKSPACE</Text></View></View>
-          <TouchableOpacity onPress={signOut}><Text style={styles.signOut}>Sign out</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setHistoryOpen(!historyOpen); if (!historyOpen) refreshHistory(); }} disabled={sending}><Text style={styles.signOut}>History</Text></TouchableOpacity>
+          <TouchableOpacity onPress={signOut} disabled={sending}><Text style={styles.signOut}>Sign out</Text></TouchableOpacity>
         </View>
+        {historyOpen && <View style={{ maxHeight: 280, padding: 16, backgroundColor: "#FFFCF5" }}>
+          <TouchableOpacity onPress={newChat}><Text style={styles.signOut}>＋ New chat</Text></TouchableOpacity>
+          {historyBusy && <ActivityIndicator />}
+          {!!historyError && <Text style={styles.error}>{historyError}</Text>}
+          <ScrollView>{chats.map(c => <TouchableOpacity key={c.id} onPress={() => openChat(c.id)} style={{ paddingVertical: 12 }}><Text style={styles.bubbleText}>{c.pinned ? "★ " : ""}{c.title}</Text></TouchableOpacity>)}</ScrollView>
+        </View>}
+        {!historyOpen && !!historyError && <Text style={styles.error}>{historyError}</Text>}
         <View style={styles.welcome}><Text style={styles.welcomeTitle}>Good to have you here.</Text><Text style={styles.welcomeSub}>{profile?.name || profile?.email || "Your AIRA assistant"} · Ready when you are</Text></View>
         <FlatList ref={listRef} data={messages} keyExtractor={(_, i) => String(i)} contentContainerStyle={styles.messageList} onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })} renderItem={({ item }) => (
           <View style={[styles.bubble, item.role === "user" ? styles.userBubble : styles.aiBubble]}>
