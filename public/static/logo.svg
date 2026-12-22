@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Aira logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="AIRA">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5b1fa8"/>
-      <stop offset="0.55" stop-color="#9d4edd"/>
-      <stop offset="1" stop-color="#e0a8ff"/>
+    <linearGradient id="violet" x1="18" y1="12" x2="108" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C69BFF"/><stop offset=".34" stop-color="#842BFA"/><stop offset=".72" stop-color="#4B0B9F"/><stop offset="1" stop-color="#21063F"/>
     </linearGradient>
-    <radialGradient id="s" cx="0.3" cy="0.2" r="0.9">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="gold" x1="18" y1="64" x2="112" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A96519"/><stop offset=".45" stop-color="#FFE6A5"/><stop offset=".72" stop-color="#D69A36"/><stop offset="1" stop-color="#FFF0C7"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="32%" cy="18%" r="80%"><stop stop-color="#FFF" stop-opacity=".24"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect width="128" height="128" rx="32" fill="url(#g)"/>
-  <rect width="128" height="128" rx="32" fill="url(#s)"/>
-  <path d="M38 94 L64 32 L90 94" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M64 56 L69 68 L82 73 L69 78 L64 90 L59 78 L46 73 L59 68 Z" fill="#fff"/>
+  <rect width="128" height="128" rx="32" fill="#17072B"/>
+  <rect width="128" height="128" rx="32" fill="url(#shine)"/>
+  <path d="M25 101 59 25c2-5 8-5 10 0l34 76H82L64 59 46 101Z" fill="url(#violet)" stroke="#C99AFF" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round" filter="url(#shadow)"/>
+  <path d="M16 75C37 96 88 98 111 58" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round" filter="url(#shadow)"/>
+  <path d="m91 27 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#FFE7A8"/>
 </svg>
