@@ -300,3 +300,57 @@ button { cursor: pointer; }
   html { scroll-behavior: auto; } *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   #gl { display: none; }.reveal-on-scroll,.reveal-on-scroll.is-visible { opacity: 1; transform: none; }.card:hover,.button:hover,.tool-card:hover { transform: none; }
 }
+
+
+/* AIRA public website — Cream Ivory visual system */
+:root { --bg:#F7F2E8; --bg-soft:#F2EBDD; --panel:#FFFDF8; --panel-2:#F0E9DC; --line:#E5DCCB; --line-strong:rgba(91,63,209,.28); --text:#221E18; --muted:#6B6255; --muted-2:#817768; --accent:#5B3FD1; --accent-light:#7965E2; --accent-wash:rgba(91,63,209,.08); color-scheme:light; }
+html,body { background:#F7F2E8 !important; color:#221E18 !important; }
+#gl { opacity:.12 !important; filter:sepia(.45) saturate(.6); }
+#load { background:#F7F2E8 !important; color:#6B6255 !important; } #load div { background:#E5DCCB !important; } #load div i { background:linear-gradient(90deg,#5B3FD1,#A87B2D) !important; }
+.site-nav { background:rgba(247,242,232,.9) !important; border-color:#E5DCCB !important; box-shadow:0 5px 24px rgba(53,43,27,.045); }
+.logo { color:#221E18 !important; } .logo-mark,.preview-brand-mark,.phone-logo { background:linear-gradient(145deg,#5B3FD1,#7965E2) !important; border-color:#DCD3F8 !important; color:#fff !important; box-shadow:0 5px 15px rgba(91,63,209,.16) !important; }
+.desktop-links a,.sign-in-link { color:#6B6255 !important; } .desktop-links a:hover,.sign-in-link:hover { color:#5B3FD1 !important; }
+.button,.mobile-nav-panel .mobile-nav-cta { background:#5B3FD1 !important; color:#fff !important; box-shadow:0 8px 22px rgba(91,63,209,.16) !important; } .button:hover { background:#4930B3 !important; }
+.button-secondary { background:#FFFDF8 !important; border-color:#E5DCCB !important; color:#4930B3 !important; box-shadow:none !important; }
+.mobile-nav summary { border-color:#E5DCCB !important; background:#FFFDF8; } .mobile-nav summary span { background:#221E18 !important; }
+.mobile-nav-panel { background:#FFFDF8 !important; border-color:#E5DCCB !important; box-shadow:0 18px 45px rgba(53,43,27,.14) !important; }
+.mobile-nav-panel a { color:#6B6255 !important; } .mobile-nav-panel a:hover { background:#F0E9DC !important; color:#5B3FD1 !important; }
+.hero-glow { background:radial-gradient(ellipse,rgba(91,63,209,.10),transparent 68%) !important; }
+.eyebrow-pill { background:#FFFDF8 !important; border-color:#E5DCCB !important; color:#5B3FD1 !important; } .status-dot { background:#A87B2D !important; box-shadow:0 0 10px rgba(168,123,45,.28) !important; }
+.hero-copy h1 { color:#221E18 !important; } .hero-copy h1 span,h2 span { background:linear-gradient(100deg,#5B3FD1,#8A78DE) !important; -webkit-background-clip:text !important; background-clip:text !important; color:transparent !important; }
+.hero-lead,.section-heading>p,.mobile-copy>p,.download-copy>p,.final-cta>p { color:#6B6255 !important; } .hero-proof { color:#6B6255 !important; } .hero-proof i,.caption-spark { color:#A87B2D !important; } .scroll-cue { color:#817768 !important; }
+.workspace-preview { background:#FFFDF8 !important; border-color:#E5DCCB !important; box-shadow:0 28px 75px rgba(53,43,27,.13) !important; }
+.preview-topbar,.preview-sidebar,.preview-caption { background:#F7F2E8 !important; border-color:#E5DCCB !important; }
+.preview-label,.preview-brand,.preview-chat-head,.preview-greeting b,.preview-assistant-heading { color:#221E18 !important; }
+.preview-status,.preview-greeting small,.preview-assistant-heading span:last-child,.preview-caption { color:#6B6255 !important; }
+.preview-side-active { background:#EEE9FB !important; border-color:#DCD3F8 !important; color:#5B3FD1 !important; } .preview-side-item { color:#6B6255 !important; }
+.preview-chat-head,.preview-assistant-message,.preview-task,.preview-composer { border-color:#E5DCCB !important; }
+.preview-avatar,.mini-avatar { background:#EEE9FB !important; border-color:#DCD3F8 !important; color:#5B3FD1 !important; }
+.preview-user-message { background:#EEE9FB !important; border-color:#DCD3F8 !important; color:#34266F !important; }
+.preview-assistant-message { background:#FFFDF8 !important; } .preview-assistant-message p,.preview-task { color:#6B6255 !important; }
+.preview-task i { color:#5B3FD1 !important; } .preview-composer { background:#F7F2E8 !important; color:#817768 !important; } .preview-composer b { background:#5B3FD1 !important; }
+.floating-chip { background:rgba(255,253,248,.96) !important; border-color:#E5DCCB !important; color:#4930B3 !important; box-shadow:0 10px 30px rgba(53,43,27,.12) !important; } .floating-chip span { color:#A87B2D !important; }
+.section-block { border-color:#E5DCCB !important; }
+.features-section,.pricing-section,.feedback-section,.faq-section,.download-section,.final-cta,.site-footer { background:#F2EBDD !important; }
+.eyebrow,.capability-index,.access-kicker { color:#5B3FD1 !important; }
+.capability-card,.access-card,.feedback-panel,.faq-list,.download-panel { background:#FFFDF8 !important; border-color:#E5DCCB !important; box-shadow:0 12px 34px rgba(53,43,27,.055); }
+.capability-card h3,.access-card h3,.feedback-panel h3,.faq-list summary,.download-copy h2,.section-heading h2,.mobile-copy h2,.final-cta h2 { color:#221E18 !important; }
+.capability-card p,.access-card-copy>p,.feedback-panel p,.faq-list details>p { color:#6B6255 !important; }
+.capability-icon,.step-icon,.feedback-panel-mark { background:#EEE9FB !important; border-color:#DCD3F8 !important; color:#5B3FD1 !important; }
+.capability-card a,.text-link,.faq-list p a { color:#5B3FD1 !important; }
+.tool-directory-heading h3,.tool-directory-heading p { color:#221E18 !important; }
+.tool-search input,.tool-card,.tool-filter,.tool-search-empty { background:#FFFDF8 !important; border-color:#E5DCCB !important; color:#221E18 !important; }
+.tool-search label,.tool-search-hint,#toolSearchStatus { color:#6B6255 !important; } .tool-filter.active { background:#EEE9FB !important; border-color:#DCD3F8 !important; color:#5B3FD1 !important; }
+.tool-card small { color:#6B6255 !important; } .tool-card b { color:#221E18 !important; } .tool-card>i { background:#F0E9DC !important; color:#5B3FD1 !important; }
+.step-card { background:#FFFDF8 !important; border-color:#E5DCCB !important; } .step-card h3 { color:#221E18 !important; } .step-card p { color:#6B6255 !important; }
+.mobile-points b { color:#221E18 !important; } .mobile-points small { color:#6B6255 !important; }
+.phone-frame { background:#E5DCCB !important; box-shadow:0 22px 50px rgba(53,43,27,.14) !important; } .phone-screen { background:#FFFDF8 !important; }
+.phone-head,.phone-welcome b { color:#221E18 !important; } .phone-welcome small,.phone-answer p,.phone-disclaimer { color:#6B6255 !important; }
+.phone-prompt,.phone-answer { background:#F7F2E8 !important; border-color:#E5DCCB !important; color:#221E18 !important; }
+.phone-answer b span { background:#EEE9FB !important; color:#5B3FD1 !important; } .phone-chips span { background:#EEE9FB !important; border-color:#DCD3F8 !important; color:#4930B3 !important; }
+.phone-input { background:#FFFDF8 !important; border-color:#E5DCCB !important; color:#817768 !important; } .phone-input b { background:#5B3FD1 !important; }
+.access-card-side { border-color:#E5DCCB !important; } .access-card-side b { color:#221E18 !important; } .access-card-side small { color:#6B6255 !important; }
+.feedback-panel-footer,.footer-main>p,.footer-links a,.footer-bottom { color:#6B6255 !important; }
+.download-orb { background:radial-gradient(circle at 35% 25%,#8A78DE,#5B3FD1 70%) !important; box-shadow:0 12px 38px rgba(91,63,209,.18) !important; }
+.install-help { color:#6B6255 !important; } .back-to-top { background:#FFFDF8 !important; border-color:#E5DCCB !important; color:#5B3FD1 !important; box-shadow:0 8px 24px rgba(53,43,27,.13) !important; }
+@media (max-width:640px) { .site-nav { background:rgba(247,242,232,.96) !important; } .workspace-preview { box-shadow:0 18px 42px rgba(53,43,27,.11) !important; } }
