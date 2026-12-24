@@ -61,7 +61,32 @@
         headers: { "Accept": "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
-      const data = await res.json().catch(() => ({}));
+      const raw = res.status === 204 ? "" : await res.text();
+      let data = {};
+      if (raw) {
+        try {
+          data = JSON.parse(raw);
+        } catch (_) {
+          data = {};
+        }
+      }
+      if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
+      if (!res.ok && !data.error) {
+        const messages = {
+          400: "The request was not accepted. Check the information and try again.",
+          401: "Please log in again to continue.",
+          403: "AIRA does not have permission to complete this request.",
+          404: "This AIRA resource could not be found.",
+          408: "AIRA took too long to respond. Please try again.",
+          413: "This file or request is too large.",
+          429: "AIRA is receiving too many requests. Please wait and try again.",
+          500: "AIRA encountered a server error. Please try again.",
+          502: "AIRA's service is temporarily unavailable. Please try again.",
+          503: "AIRA is temporarily unavailable. Please try again.",
+          504: "AIRA's service took too long to respond. Please try again."
+        };
+        data.error = messages[res.status] || "AIRA could not complete this request (HTTP " + res.status + ").";
+      }
       return { ok: res.ok, status: res.status, data };
     } catch (e) {
       const timedOut = e && e.name === "AbortError";
