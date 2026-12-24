@@ -21,7 +21,7 @@
   document.body.appendChild(lens);
 
   const scene = lens.querySelector(".aira-liquid-lens__scene");
-  const mirror = lens.querySelector(".aira-liquid-lens__mirror");
+  let mirror = lens.querySelector(".aira-liquid-lens__mirror");
   const displacement = lens.querySelector("#aira-liquid-displace feDisplacementMap");
   const style = getComputedStyle(document.documentElement);
   const zoom = parseFloat(style.getPropertyValue("--aira-lens-zoom")) || 1.14;
