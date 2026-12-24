@@ -445,3 +445,60 @@ textarea,select,.controls select,.ah-prompt,.ah-agent-select,
   #shell #view-chat .chat-composer-shell #thinkHarder{padding:7px 8px;font-size:12px}
   #shell #view-chat .chat-composer-shell>.controls>#searchWrap{font-size:12px}
 }
+
+
+/* Final phone fix: assistant message rows must not shrink beside publish actions. */
+@media (max-width: 899px) {
+  #shell #view-chat .msg.bot {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  #shell #view-chat .msg.bot > .bubble {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-wrap: anywhere;
+  }
+  #shell #view-chat .msg.bot > .aira-publish-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  #shell #view-chat .msg.bot > .bubble img,
+  #shell #view-chat .msg.bot > .bubble video,
+  #shell #view-chat .msg.bot > .bubble .aira-generated-image {
+    display: block;
+    width: auto;
+    max-width: 100% !important;
+    height: auto;
+    max-height: 65dvh;
+    object-fit: contain;
+    margin: 10px 0;
+  }
+  #shell #view-chat .msg.bot > .bubble table:has(img),
+  #shell #view-chat .msg.bot > .bubble table:has(.aira-generated-image) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto;
+  }
+  #shell #view-chat .msg.bot > .bubble table:has(img) tr,
+  #shell #view-chat .msg.bot > .bubble table:has(.aira-generated-image) tr {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+  }
+  #shell #view-chat .msg.bot > .bubble table:has(img) td,
+  #shell #view-chat .msg.bot > .bubble table:has(img) th,
+  #shell #view-chat .msg.bot > .bubble table:has(.aira-generated-image) td,
+  #shell #view-chat .msg.bot > .bubble table:has(.aira-generated-image) th {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
