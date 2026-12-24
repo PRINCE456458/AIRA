@@ -455,3 +455,79 @@ textarea,select,.composer textarea,.controls select) {
 .auth-card h1,.auth-card label,.auth-brand { color: #FFFFFF; }
 .auth-intro,.auth-legal,.auth-bottom,.auth-brand small,.auth-divider,
 .auth-card label small,.field-hint { color: #B9AEC8; }
+
+
+/* Cream refinement: override legacy Dark Aurora !important rules on workspace modules. */
+#shell .aira-home,
+#shell .ah-page,
+#shell .life-page,
+#shell .command-home {
+  color: #221E18 !important;
+}
+#shell .home-hero,
+#shell .ah-hero,
+#shell .life-hero {
+  background: linear-gradient(120deg, #F0E9DC 0%, #FFFDF8 72%) !important;
+  color: #221E18 !important;
+  border: 1px solid #E5DCCB !important;
+  box-shadow: 0 12px 34px rgba(53,43,27,.07) !important;
+}
+#shell :is(.home-status,.home-float-card,.home-personal-card,.home-tool-card,
+.home-all-tools,.home-section-heading,.home-card,.ah-agent,.ah-workspace,
+.life-card,.life-panel) {
+  background: #FFFDF8 !important;
+  color: #221E18 !important;
+  border-color: #E5DCCB !important;
+  box-shadow: 0 8px 24px rgba(53,43,27,.045) !important;
+}
+#shell :is(.home-welcome-row h2,.home-section-heading h3,.home-card-heading h3,
+.home-tool-card>b,.home-hero h3,.home-hero h3 em,.ah-hero h2,
+.ah-section-head h3,.ah-workspace h3,.ah-agent h4,.life-hero h2) {
+  color: #221E18 !important;
+}
+#shell :is(.home-intro,.home-hero-copy>p,.home-tool-card p,.home-section-heading p,
+.home-card p,.home-personal-grid p,.ah-hero p,.ah-agent p,.ah-workspace>p,
+.ah-agent-tag,.ah-section-note,.ah-hint,.ah-footnote) {
+  color: #6B6255 !important;
+}
+#shell .home-orb {
+  box-shadow: 0 0 42px rgba(168,123,45,.16) !important;
+}
+#shell .ah-core:before,
+#shell .ah-core:after {
+  border-color: rgba(91,63,209,.2) !important;
+}
+#shell .ah-core-glow {
+  background: linear-gradient(135deg,#E8DDFB,#D9C8F3 52%,#F2EBDD) !important;
+  color: #4930A8 !important;
+  box-shadow: 0 12px 30px rgba(91,63,209,.12) !important;
+}
+#shell .ah-agent-icon {
+  background: #EEE9FB !important;
+  color: #5B3FD1 !important;
+}
+#shell .ah-agent button {
+  background: #FFFDF8 !important;
+  color: #4930A8 !important;
+  border-color: #DCD3F8 !important;
+}
+#shell .ah-agent button:hover {
+  background: #EEE9FB !important;
+  color: #4930A8 !important;
+}
+#shell .ah-prompt-label,
+#shell .life-page label {
+  color: #51483D !important;
+}
+#shell .ah-prompt,
+#shell .ah-agent-select,
+#shell .life-page textarea,
+#shell .life-page select {
+  background: #FFFDF8 !important;
+  color: #221E18 !important;
+  border-color: #E5DCCB !important;
+}
+#shell .ah-prompt:focus {
+  border-color: #B8A8EB !important;
+  box-shadow: 0 0 0 3px rgba(91,63,209,.09) !important;
+}
