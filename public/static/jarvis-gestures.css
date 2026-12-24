@@ -1,1 +1,20 @@
-.aira-hand-panel{position:absolute;z-index:5;right:14px;bottom:14px;width:min(260px,calc(100% - 28px));display:grid;gap:9px;padding:12px;border:1px solid rgba(167,139,250,.25);border-radius:15px;background:rgba(18,15,29,.9);color:#f6f1ff;box-shadow:0 12px 36px rgba(0,0,0,.28);backdrop-filter:blur(14px)}.aira-holo-scene{position:relative}.aira-hand-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.aira-hand-title{display:grid;gap:2px}.aira-hand-title strong{font-size:10px;letter-spacing:.13em}.aira-hand-title span,.aira-hand-hint{font-size:10px;line-height:1.45;color:#b6adca}.aira-hand-status{padding:4px 7px;border-radius:99px;background:rgba(255,255,255,.08);font-size:9px;letter-spacing:.08em}.aira-hand-status:not(.is-error){color:#c8b2ff}.aira-hand-status.is-error{color:#ffaaa0}.aira-hand-preview{position:relative;height:116px;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#090711}.aira-hand-video,.aira-hand-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.aira-hand-overlay{pointer-events:none}.aira-hand-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#a9a0b8;font-size:11px}.aira-hand-actions{display:flex;gap:7px}.aira-hand-actions button{min-height:34px;padding:7px 10px;border:1px solid rgba(190,165,255,.24);border-radius:9px;background:rgba(130,92,220,.2);color:#fff;font:600 11px var(--font-sans,system-ui);cursor:pointer}.aira-hand-actions button:disabled{opacity:.5;cursor:not-allowed}.aira-hand-stop{background:rgba(255,255,255,.06)!important}.aira-hand-gesture{margin:0;color:#eee4ff;font-size:11px;font-weight:650}.aira-hand-hint{margin:0}@media(max-width:760px){.aira-hand-panel{right:8px;bottom:8px;width:min(230px,calc(100% - 16px));padding:9px}.aira-hand-preview{height:88px}.aira-hand-hint{font-size:9px}}
+.aira-hand-panel{position:absolute;z-index:5;right:14px;bottom:14px;width:min(260px,calc(100% - 28px));display:grid;gap:9px;padding:12px;border:1px solid rgba(177,143,91,.28);border-radius:15px;background:rgba(250,246,238,.94);color:#34291d;box-shadow:0 12px 36px rgba(70,49,23,.16);backdrop-filter:blur(14px)}
+.aira-holo-scene{position:relative}
+.aira-hand-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aira-hand-title{display:grid;gap:2px}
+.aira-hand-title strong{font-size:10px;letter-spacing:.13em;color:#5b4328}
+.aira-hand-title span,.aira-hand-hint{font-size:10px;line-height:1.45;color:#796b58}
+.aira-hand-status{padding:4px 7px;border-radius:99px;background:rgba(155,116,57,.1);font-size:9px;letter-spacing:.08em}
+.aira-hand-status:not(.is-error){color:#8a642f}
+.aira-hand-status.is-error{color:#a64032}
+.aira-hand-preview{position:relative;height:116px;overflow:hidden;border:1px solid rgba(120,91,53,.18);border-radius:10px;background:#2a241d}
+.aira-hand-video,.aira-hand-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.aira-hand-overlay{pointer-events:none}
+.aira-hand-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#e5d9c5;font-size:11px}
+.aira-hand-actions{display:flex;gap:7px}
+.aira-hand-actions button{min-height:34px;padding:7px 10px;border:1px solid rgba(155,116,57,.28);border-radius:9px;background:rgba(191,151,88,.14);color:#493720;font:600 11px var(--font-sans,system-ui);cursor:pointer}
+.aira-hand-actions button:disabled{opacity:.5;cursor:not-allowed}
+.aira-hand-stop{background:rgba(80,65,45,.06)!important}
+.aira-hand-gesture{margin:0;color:#57432a;font-size:11px;font-weight:650}
+.aira-hand-hint{margin:0}
+@media(max-width:760px){.aira-hand-panel{right:8px;bottom:8px;width:min(230px,calc(100% - 16px));padding:9px}.aira-hand-preview{height:88px}.aira-hand-hint{font-size:9px}}
