@@ -84,18 +84,39 @@
 }
 
 /* Smooth route changes and scroll-revealed content; JS adds classes only when motion is allowed. */
+/* Never hide content while waiting for an observer: route entry animates visible content directly. */
 .aira-motion-ready #shell .aira-reveal {
-  opacity:0;
-  transform:translate3d(0,22px,0) scale(.99);
-  transition:opacity .68s cubic-bezier(.2,.75,.25,1),
-             transform .68s cubic-bezier(.2,.75,.25,1);
-  transition-delay:var(--aira-reveal-delay,0ms);
-  will-change:opacity,transform;
-}
-.aira-motion-ready #shell .aira-reveal.aira-in-view {
   opacity:1;
-  transform:translate3d(0,0,0) scale(1);
+  transform:none;
+  will-change:transform,opacity;
 }
+.aira-motion-ready #shell .aira-view-enter .aira-reveal {
+  animation:aira-view-arrive .68s cubic-bezier(.2,.75,.25,1) both;
+  animation-delay:var(--aira-reveal-delay,0ms);
+}
+.aira-motion-ready #shell #view-home .cc-hero {
+  animation:aira-view-arrive .8s cubic-bezier(.2,.75,.25,1) both;
+}
+.aira-motion-ready #shell #view-home .cc-suggestion,
+.aira-motion-ready #shell #view-home .cc-module,
+.aira-motion-ready #shell #view-home .cc-quick-grid > a {
+  animation:aira-view-arrive .7s cubic-bezier(.2,.75,.25,1) both;
+}
+.aira-motion-ready #shell #view-home .cc-suggestion:nth-child(2),
+.aira-motion-ready #shell #view-home .cc-module:nth-child(2),
+.aira-motion-ready #shell #view-home .cc-quick-grid > a:nth-child(2) { animation-delay:80ms; }
+.aira-motion-ready #shell #view-home .cc-suggestion:nth-child(3),
+.aira-motion-ready #shell #view-home .cc-module:nth-child(3),
+.aira-motion-ready #shell #view-home .cc-quick-grid > a:nth-child(3) { animation-delay:150ms; }
+.aira-motion-ready #shell #view-home .cc-suggestion:nth-child(4),
+.aira-motion-ready #shell #view-home .cc-module:nth-child(4),
+.aira-motion-ready #shell #view-home .cc-quick-grid > a:nth-child(4) { animation-delay:220ms; }
+.aira-motion-ready #shell #view-home .cc-module:nth-child(5),
+.aira-motion-ready #shell #view-home .cc-quick-grid > a:nth-child(5) { animation-delay:290ms; }
+.aira-motion-ready #shell #view-home .cc-module:nth-child(6),
+.aira-motion-ready #shell #view-home .cc-quick-grid > a:nth-child(6) { animation-delay:360ms; }
+.aira-motion-ready #shell #view-home .cc-module:nth-child(7),
+.aira-motion-ready #shell #view-home .cc-quick-grid > a:nth-child(7) { animation-delay:430ms; }
 #shell .main > .view.aira-view-enter {
   animation:aira-view-arrive .42s cubic-bezier(.2,.75,.25,1) both;
 }
@@ -129,5 +150,5 @@
     transition:none!important;transform:none!important;
   }
   #shell :is(.cc-module,.cc-suggestion,.home-tool-card,.workspace-card,.tool-card,.agent-card):hover:after { animation:none!important; }
-  .aira-motion-ready #shell .aira-reveal { opacity:1!important;transform:none!important;transition:none!important; }
+  .aira-motion-ready #shell .aira-reveal { opacity:1!important;transform:none!important;animation:none!important;transition:none!important; }
 }
