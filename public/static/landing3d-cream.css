@@ -1,0 +1,156 @@
+/* AIRA public landing page — matching Cream & Ivory workspace theme. */
+:root {
+  --bg:#F7F2E8;
+  --bg-soft:#F1EBDD;
+  --panel:#FFFDF8;
+  --panel-2:#F0E9DC;
+  --line:rgba(75,62,43,.14);
+  --line-strong:rgba(91,63,209,.22);
+  --text:#221E18;
+  --muted:#6B6255;
+  --muted-2:#82796D;
+  --accent:#5B3FD1;
+  --accent-light:#806BE0;
+  --accent-wash:#EEE9FB;
+  color-scheme:light;
+}
+html,body{background:#F7F2E8!important;color:#221E18!important}
+body{background:linear-gradient(180deg,#FBF8F1 0%,#F7F2E8 58%,#F4EEDF 100%)!important;color:#221E18!important}
+#gl{opacity:.07!important;filter:sepia(.65) saturate(.45)!important}
+#load{background:#F7F2E8!important;color:#6B6255!important}
+#load div{background:#E5DCCB!important}
+#load div i{background:linear-gradient(90deg,#5B3FD1,#C9973F)!important}
+.skip-link{background:#221E18!important;color:#FFFDF8!important}
+.scroll-progress{background:rgba(42,33,24,.07)!important}
+.scroll-progress span{background:linear-gradient(90deg,#5B3FD1,#C9973F)!important;box-shadow:none!important}
+.site-nav{background:rgba(255,253,248,.91)!important;border-bottom:1px solid #E5DCCB!important;box-shadow:0 4px 20px rgba(53,43,27,.035)!important}
+.logo{color:#221E18!important}
+.logo-mark,.preview-brand-mark,.phone-logo{border:1px solid #DCD3F8!important;background:linear-gradient(145deg,#6B55D8,#4F3BB3)!important;color:#fff!important;box-shadow:0 4px 12px rgba(91,63,209,.14)!important}
+.desktop-links a,.sign-in-link{color:#6B6255!important}
+.desktop-links a:hover,.sign-in-link:hover{color:#4930B3!important}
+.button{background:#5B3FD1!important;color:#fff!important;box-shadow:0 6px 16px rgba(91,63,209,.14)!important}
+.button:hover{background:#4930B3!important;box-shadow:0 9px 20px rgba(91,63,209,.18)!important}
+.button-secondary{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#4930A8!important;box-shadow:none!important}
+.button-secondary:hover{background:#E7E0F9!important;border-color:#CFC3F4!important}
+.mobile-nav summary{border-color:#E5DCCB!important;background:#FFFDF8!important}
+.mobile-nav summary span{background:#51483D!important}
+.mobile-nav-panel{background:#FFFDF8!important;border-color:#E5DCCB!important;box-shadow:0 18px 44px rgba(53,43,27,.14)!important}
+.mobile-nav-panel a{color:#51483D!important}
+.mobile-nav-panel a:hover{background:#F0E9DC!important;color:#221E18!important}
+.mobile-nav-panel .mobile-nav-cta{background:#5B3FD1!important;color:#fff!important}
+.hero-section{background:transparent!important}
+.hero-glow{background:radial-gradient(ellipse,rgba(201,151,63,.10),transparent 68%)!important}
+.eyebrow-pill{border-color:#E5DCCB!important;background:#FFFDF8!important;color:#6B6255!important}
+.status-dot{background:#5E9C76!important;box-shadow:0 0 9px rgba(94,156,118,.32)!important}
+.hero-copy h1,.section-heading h2,.mobile-copy h2,.final-cta h2,.download-copy h2{color:#221E18!important}
+.hero-copy h1 span,h2 span{background:linear-gradient(100deg,#5B3FD1 0%,#856BCF 55%,#B38A42 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+.hero-lead,.section-heading>p,.mobile-copy>p,.download-copy>p,.final-cta>p{color:#6B6255!important}
+.hero-proof{color:#82796D!important}
+.hero-proof i{color:#A87B2D!important}
+.scroll-cue{color:#82796D!important}
+.scroll-cue span{background:linear-gradient(90deg,#C9973F,transparent)!important}
+.workspace-preview{border:1px solid #E5DCCB!important;background:#FFFDF8!important;box-shadow:0 24px 62px rgba(53,43,27,.10)!important}
+.preview-topbar{background:#F7F2E8!important;border-bottom-color:#E5DCCB!important}
+.window-dots i{background:#D8CDBB!important}
+.preview-label,.preview-status{color:#82796D!important}
+.preview-sidebar{background:#F7F2E8!important;border-right-color:#E5DCCB!important}
+.preview-brand{color:#221E18!important}
+.preview-side-active,.preview-side-item{color:#6B6255!important}
+.preview-side-active{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#4930A8!important}
+.preview-chat-head{border-bottom-color:#E5DCCB!important;color:#221E18!important}
+.preview-model{border-color:#E5DCCB!important;background:#F7F2E8!important;color:#6B6255!important}
+.preview-avatar,.mini-avatar{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#4930A8!important}
+.preview-greeting small{color:#82796D!important}
+.preview-user-message{border-color:#E5DCCB!important;background:#F0E9DC!important;color:#51483D!important}
+.preview-assistant-message{border-color:#E5DCCB!important;background:#FFFDF8!important}
+.preview-assistant-heading{color:#221E18!important}
+.preview-assistant-heading span:last-child{color:#82796D!important}
+.preview-assistant-message p{color:#6B6255!important}
+.preview-task{border-top-color:#E5DCCB!important;color:#51483D!important}
+.preview-task i{color:#5B3FD1!important}
+.preview-task b{color:#82796D!important}
+.preview-composer{border-color:#E5DCCB!important;background:#F7F2E8!important;color:#82796D!important}
+.preview-composer b{background:#5B3FD1!important;color:#fff!important}
+.preview-caption{border-top-color:#E5DCCB!important;background:#FFFDF8!important;color:#82796D!important}
+.caption-spark{color:#A87B2D!important}
+.visual-orbit{border-color:rgba(91,63,209,.10)!important}
+.floating-chip{border-color:#E5DCCB!important;background:rgba(255,253,248,.96)!important;color:#51483D!important;box-shadow:0 8px 22px rgba(53,43,27,.07)!important}
+.floating-chip span{color:#5B3FD1!important}
+.section-block{border-top-color:#E5DCCB!important}
+.eyebrow{color:#8D6A2D!important}
+.features-section,.how-section,.mobile-section,.pricing-section,.feedback-section,.faq-section,.download-section,.final-cta{background:#F7F2E8!important}
+.capability-card,.step-card,.tool-card,.access-card,.feedback-panel,.download-panel{border-color:#E5DCCB!important;background:#FFFDF8!important;color:#221E18!important;box-shadow:0 8px 24px rgba(53,43,27,.045)!important}
+.capability-card:hover,.tool-card:hover{border-color:#CFC3F4!important;background:#FFFDF8!important}
+.capability-icon,.step-icon,.tool-card>i{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#5B3FD1!important}
+.capability-index,.step-number,.tool-directory-heading>p,.tool-filter-count{color:#82796D!important}
+.capability-card h3,.tool-directory-heading h3,.tool-group>h3,.step-card h3{color:#221E18!important}
+.capability-card p,.step-card p,.tool-card small{color:#6B6255!important}
+.capability-card a,.text-link{color:#5B3FD1!important}
+.capability-card a:hover,.text-link:hover{color:#4930B3!important}
+.capability-decoration span{border-color:#E5DCCB!important;background:#F0E9DC!important}
+.organise-decoration span{border-color:#E5DCCB!important;background:#F0E9DC!important;color:#6B6255!important}
+.tool-search label,.tool-search-hint,.tool-search input::placeholder{color:#6B6255!important}
+.tool-search input{border-color:#E5DCCB!important;background:#FFFDF8!important;color:#221E18!important}
+.tool-search input:focus{border-color:#B8A8EB!important;box-shadow:0 0 0 3px rgba(91,63,209,.09)!important}
+.tool-filter{border-color:#E5DCCB!important;background:#FFFDF8!important;color:#6B6255!important}
+.tool-filter:hover,.tool-filter.active{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#4930A8!important}
+.tool-filter.active .tool-filter-count{color:#4930A8!important}
+.tool-search-empty{color:#6B6255!important}
+.tool-search-empty button{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#4930A8!important}
+.tool-card{background:#FFFDF8!important}
+.tool-card:hover{background:#FFFDF8!important}
+.tool-card em{color:#82796D!important}
+.step-line{background:linear-gradient(90deg,#C9973F,transparent)!important}
+.mobile-section{background:#F1EBDD!important}
+.mobile-points>div>span{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#5B3FD1!important}
+.mobile-points b{color:#221E18!important}
+.mobile-points small{color:#6B6255!important}
+.phone-frame{border-color:#D8CDBB!important;background:linear-gradient(145deg,#FFFDF8,#E9E0D2)!important;box-shadow:0 20px 45px rgba(53,43,27,.10)!important}
+.phone-island{background:#221E18!important}
+.phone-screen{background:#FFFDF8!important}
+.phone-status{color:#6B6255!important}
+.phone-head{color:#221E18!important}
+.phone-welcome small{color:#8D6A2D!important}
+.phone-welcome b{color:#221E18!important}
+.phone-prompt{border-color:#E5DCCB!important;background:#F0E9DC!important;color:#51483D!important}
+.phone-answer{border-color:#E5DCCB!important;background:#FFFDF8!important}
+.phone-answer> b{color:#221E18!important}
+.phone-answer p{color:#6B6255!important}
+.phone-answer-line{background:#E5DCCB!important}
+.phone-chips span{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#4930A8!important}
+.phone-input{border-color:#E5DCCB!important;background:#F7F2E8!important;color:#82796D!important}
+.phone-input b{background:#5B3FD1!important;color:#fff!important}
+.phone-disclaimer,.mobile-visual-caption{color:#82796D!important}
+.mobile-visual-caption{border-color:#E5DCCB!important;background:#FFFDF8!important;box-shadow:0 8px 20px rgba(53,43,27,.06)!important}
+.access-card{background:linear-gradient(120deg,#F0E9DC,#FFFDF8)!important}
+.access-kicker,.feedback-panel-label{color:#8D6A2D!important}
+.access-card h3,.feedback-panel h3{color:#221E18!important}
+.access-card-copy>p,.feedback-panel p{color:#6B6255!important}
+.access-card-side{border-left-color:#E5DCCB!important}
+.access-check{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#5B3FD1!important}
+.access-card-side b{color:#221E18!important}
+.access-card-side small{color:#6B6255!important}
+.feedback-panel{background:#FFFDF8!important}
+.feedback-panel-mark{border-color:#DCD3F8!important;background:#EEE9FB!important;color:#5B3FD1!important}
+.feedback-panel-footer{border-top-color:#E5DCCB!important;color:#82796D!important}
+.feedback-panel-footer span{color:#A87B2D!important}
+.faq-list{border-top-color:#E5DCCB!important}
+.faq-list details{border-bottom-color:#E5DCCB!important}
+.faq-list summary{color:#221E18!important}
+.faq-list summary span{color:#5B3FD1!important}
+.faq-list details>p{color:#6B6255!important}
+.faq-list p a{color:#5B3FD1!important}
+.download-panel{background:linear-gradient(120deg,#F0E9DC,#FFFDF8)!important}
+.download-orb{border-color:#DCD3F8!important;background:radial-gradient(circle at 35% 25%,#D8CCF5,#7861D2 70%)!important;box-shadow:0 8px 24px rgba(91,63,209,.12)!important}
+.download-orb span{color:#fff!important;text-shadow:none!important}
+.install-help{color:#82796D!important}
+.final-cta{border-top-color:#E5DCCB!important;background:radial-gradient(ellipse at 50% 0%,rgba(201,151,63,.09),transparent 58%),#F7F2E8!important}
+.site-footer{border-top-color:#E5DCCB!important;background:#F1EBDD!important}
+.footer-main>p,.footer-links a,.footer-bottom{color:#6B6255!important}
+.footer-links a:hover,.footer-bottom a:hover{color:#4930B3!important}
+.footer-bottom{border-top-color:#E5DCCB!important}
+.back-to-top{border-color:#DCD3F8!important;background:#5B3FD1!important;color:#fff!important;box-shadow:0 6px 18px rgba(91,63,209,.16)!important}
+.back-to-top:hover{background:#4930B3!important}
+::selection{background:#DCD3F8!important;color:#221E18!important}
+:focus-visible{outline-color:#806BE0!important}
+@media(prefers-reduced-motion:reduce){#gl{display:none!important}}
