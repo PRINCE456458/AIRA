@@ -215,3 +215,64 @@ html, body { min-height: 100%; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Mobile layout hardening: prevent nested modules and dialogs from forcing page-width overflow. */
+@media (max-width: 899px) {
+  #shell .main > .view:not([hidden]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+  #shell .view :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card,
+    .settings-card,.section-card,.aira-activity-trace,.aira-workspace-card) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #shell .view :is(.row,.actions,.form-actions,.toolbar,.controls,.button-row) {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  #shell .view :is(.table-wrap,.decision-table-wrap,.acs-table-wrap,.md-table-wrap) {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #shell .view :is(pre,.codeblock,.aira-workspace-editor) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  #shell .view :is(img,video,iframe,canvas,svg) {
+    max-width: 100%;
+  }
+  #shell .dialog form > .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #shell .dialog form > .row > button {
+    flex: 1 1 112px;
+    min-width: 0;
+    min-height: 44px;
+  }
+}
+@media (max-width: 520px) {
+  #shell .page-wrap :is(.grid,.cards,.tool-grid,.agent-grid,.life-grid) {
+    min-width: 0;
+  }
+  #shell .view :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,select) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #shell .view :is(.toolbar,.controls,.form-actions) > * {
+    flex: 1 1 132px;
+  }
+  #shell .dialog form > .row > button {
+    flex-basis: 100%;
+  }
+}
