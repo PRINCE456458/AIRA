@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v29";
+const CACHE = "aira-shell-v30";
 const CORE_URLS = [
   "/",
   "/chat",
@@ -26,6 +26,10 @@ const CORE_URLS = [
   "/static/aira-motion-engine.js?v=aira-motion-engine-20261224-2",
   "/static/aira-liquid-glass-cursor.css?v=aira-liquid-glass-20261224-2",
   "/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2",
+  "/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1",
+  "/static/aira-avatar-3d.js?v=aira-avatar-bronze-pass-20261224-1",
+  "/static/jarvis-gestures.css?v=aira-hand-control-20261224-2",
+  "/static/jarvis-gestures.js?v=aira-hand-control-20261224-2",
   "/static/aira-theme.js?v=aira-cream-default-20261224-2",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
   "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
