@@ -15,14 +15,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     const root = new THREE.Group();
     scene.add(root);
 
-    const shell = material(0x182744, 0x172a66, 0.28, 0.72, 0.3);
-    const shellLight = material(0x334c79, 0x163c72, 0.3, 0.64, 0.34);
-    const face = material(0xc6e7f4, 0x1a526b, 0.22, 0.28, 0.42);
-    const hair = material(0x101a31, 0x17234a, 0.24, 0.5, 0.3);
-    const dark = material(0x07101f, 0x071c35, 0.3, 0.35, 0.28);
-    const trim = material(0x74dfff, 0x2bbde9, 1.25, 0.5, 0.22);
-    const violet = material(0xa88cff, 0x7044ee, 0.9, 0.4, 0.25);
-    const white = material(0xf4fbff, 0x8bdcff, 0.25, 0.12, 0.24);
+    const shell = material(0x8a7152, 0x4a3420, 0.12, 0.58, 0.34);
+    const shellLight = material(0xcbb58f, 0x49351f, 0.1, 0.42, 0.38);
+    const face = material(0xf1dfc4, 0x6c4b2b, 0.07, 0.2, 0.48);
+    const hair = material(0x2b2119, 0x24170d, 0.08, 0.28, 0.42);
+    const dark = material(0x211a13, 0x100b06, 0.04, 0.12, 0.38);
+    const trim = material(0xd2a45f, 0x956021, 0.72, 0.68, 0.24);
+    const violet = material(0xe6c58d, 0x94652d, 0.42, 0.48, 0.3);
+    const white = material(0xfff8eb, 0xe8c98f, 0.12, 0.08, 0.26);
 
     function sphere(parent, mat, position, scale, detail = 32) {
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, detail, Math.max(16, Math.round(detail * 0.72))), mat);
@@ -142,7 +142,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     }
     const particlesGeometry = new THREE.BufferGeometry();
     particlesGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
-    const particles = new THREE.Points(particlesGeometry, new THREE.PointsMaterial({ color: 0x8edfff, size: 0.026, transparent: true, opacity: 0.74, depthWrite: false }));
+    const particles = new THREE.Points(particlesGeometry, new THREE.PointsMaterial({ color: 0xe6c58d, size: 0.022, transparent: true, opacity: 0.58, depthWrite: false }));
     root.add(particles);
 
     return { root, torso, neckPivot, arms, eyes, irises, mouth, halo, haloInner, baseRing, particles, trim, violet };
@@ -178,22 +178,22 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     const world = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
     camera.position.set(0, 0.02, 7.1);
-    world.add(new THREE.HemisphereLight(0xbadfff, 0x12132e, 2.0));
-    const key = new THREE.DirectionalLight(0xe5f5ff, 2.3);
+    world.add(new THREE.HemisphereLight(0xfff1d8, 0x342719, 1.8));
+    const key = new THREE.DirectionalLight(0xfff3dc, 2.35);
     key.position.set(-3, 4, 5);
     world.add(key);
-    const cyan = new THREE.PointLight(0x38cfff, 3.0, 9);
+    const cyan = new THREE.PointLight(0xe5b96f, 2.35, 9);
     cyan.position.set(2.3, 0.8, 3.2);
     world.add(cyan);
-    const purple = new THREE.PointLight(0x7955ff, 2.2, 8);
-    purple.position.set(-2.5, -1.1, 2.1);
-    world.add(purple);
+    const warmFill = new THREE.PointLight(0xffe3b0, 1.35, 8);
+    warmFill.position.set(-2.5, -1.1, 2.1);
+    world.add(warmFill);
 
     const character = createCharacter(world);
     const clock = new THREE.Clock();
     const pointer = new THREE.Vector2(0, 0);
     const target = new THREE.Vector2(0, 0);
-    const modeColors = [0x74dfff, 0x4ee5f1, 0xa98bff, 0x62f0d2];
+    const modeColors = [0xd2a45f, 0xe8c98f, 0xb8a48a, 0x9cae9a];
     let mode = 0;
     let raf = 0;
     let lastFrame = 0;
