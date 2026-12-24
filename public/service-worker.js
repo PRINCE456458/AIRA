@@ -1,8 +1,13 @@
 "use strict";
 
-const CACHE = "aira-shell-v11";
+const CACHE = "aira-shell-v12";
 const CORE_URLS = [
+  "/",
   "/chat",
+  "/static/landing3d.css?v=aira-jarvis-public-site-20261220",
+  "/static/landing3d-cream.css?v=aira-public-cream-20261224-1",
+  "/static/landing3d.js?v=aira-jarvis-public-site-20261220",
+  "/static/landing-page.js?v=aira-cream-pwa-refresh-20261224-1",
   "/static/backup-center.css?v=aira-backup-center-20261213",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.css?v=aira-cloud-sync-20261213-2",
@@ -14,7 +19,9 @@ const CORE_URLS = [
   "/static/site.webmanifest",
   "/static/logo.svg",
   "/static/apple-touch-icon.png",
-  "/static/style.css?v=aira-openjarvis-activity-ui-20261220",
+  "/static/style.css?v=aira-chat-auto-tools-20261221-1",
+  "/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1",
+  "/static/aira-theme.js?v=aira-cream-design-system-20261220",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
   "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.css?v=aira-desktop-app-20261208",
@@ -35,7 +42,7 @@ const CORE_URLS = [
   "/static/views1.js?v=aira-research-module-load-fix-20261208",
   "/static/views2.js?v=aira-profile-settings-privacy-20261208",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
-  "/static/desktop-install.js?v=aira-desktop-app-20261208",
+  "/static/desktop-install.js?v=aira-sw-refresh-20261224-1",
   "/static/offline-workspace.js?v=aira-offline-workspace-20261214-mobile",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
   "/static/simulab.js?v=aira-simulab-20261208",
@@ -184,7 +191,9 @@ self.addEventListener("fetch", event => {
   if (url.pathname.startsWith("/static/")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
+      // Versioned assets must be matched by their full URL. Ignoring query strings can
+      // return an older stylesheet or script after a deployment changes its ?v key.
+      const cached = await cache.match(request);
       if (cached) return cached;
       const response = await fetch(request);
       if (response.ok) await cache.put(request, response.clone());
