@@ -1,0 +1,133 @@
+/* AIRA Motion Experience v2 — expressive, polished motion for the ivory workspace. */
+@keyframes aira-ambient-breathe {
+  0%,100% { opacity:.28; transform:translate3d(0,0,0) scale(1); }
+  50% { opacity:.55; transform:translate3d(1.5%,-1%,0) scale(1.06); }
+}
+@keyframes aira-ring-drift { to { transform:rotate(360deg); } }
+@keyframes aira-view-arrive {
+  from { opacity:0; transform:translate3d(0,15px,0) scale(.992); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes aira-sheen-pass {
+  0% { transform:translateX(-140%) skewX(-18deg); opacity:0; }
+  18% { opacity:.5; }
+  55%,100% { transform:translateX(240%) skewX(-18deg); opacity:0; }
+}
+@keyframes aira-orb-breathe {
+  0%,100% { box-shadow:0 10px 26px rgba(138,99,58,.12),0 0 0 0 rgba(168,123,63,0); }
+  50% { box-shadow:0 14px 34px rgba(138,99,58,.2),0 0 0 9px rgba(168,123,63,.035); }
+}
+@keyframes aira-line-glide {
+  from { background-position:0 0; }
+  to { background-position:220% 0; }
+}
+
+/* Ambient depth is deliberately low-contrast so the ivory theme stays calm. */
+#shell #view-home .cc-hero,
+#shell #view-home .cc-core-art {
+  position:relative;
+  isolation:isolate;
+}
+#shell #view-home .cc-hero {
+  overflow:hidden;
+  animation:aira-view-arrive .65s cubic-bezier(.2,.75,.25,1) both;
+}
+#shell #view-home .cc-hero:after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-45% -20%;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 22% 25%,rgba(201,166,112,.13),transparent 36%),
+             radial-gradient(ellipse at 78% 65%,rgba(168,123,63,.09),transparent 40%);
+  animation:aira-ambient-breathe 9s ease-in-out infinite;
+}
+#shell #view-home .cc-hero > * { position:relative; z-index:1; }
+#shell #view-home .cc-core-orb,
+#shell #view-home .cc-core-art:not(.aira-three-ready) .cc-core-orb {
+  animation:aira-orb-breathe 4.8s ease-in-out infinite;
+}
+#shell #view-home .cc-core-ring { transform-origin:center; }
+#shell #view-home .cc-core-ring.ring-a { animation:aira-ring-drift 26s linear infinite; }
+#shell #view-home .cc-core-ring.ring-b { animation:aira-ring-drift 34s linear infinite reverse; }
+
+/* Tactile cards: lift, highlight and soft light sweep on hover/focus. */
+#shell :is(.cc-module,.cc-suggestion,.home-tool-card,.home-personal-card,
+.workspace-card,.tool-card,.agent-card,.life-card,.section-card,.ah-agent,
+.memory-panel,.card):not(.aira-motion-static) {
+  position:relative;
+  transition:transform .34s cubic-bezier(.2,.75,.25,1),
+             box-shadow .34s ease,border-color .28s ease,
+             background-color .28s ease;
+  transform:translateZ(0);
+}
+#shell :is(.cc-module,.cc-suggestion,.home-tool-card,.home-personal-card,
+.workspace-card,.tool-card,.agent-card,.life-card,.section-card,.ah-agent,
+.memory-panel,.card):not(.aira-motion-static):hover {
+  transform:translateY(-5px);
+  box-shadow:0 16px 34px rgba(67,49,28,.10);
+  border-color:#D7C19D;
+}
+#shell :is(.cc-module,.cc-suggestion,.home-tool-card,.workspace-card,.tool-card,.agent-card):after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.42) 48%,transparent 68%);
+  transform:translateX(-110%);
+}
+#shell :is(.cc-module,.cc-suggestion,.home-tool-card,.workspace-card,.tool-card,.agent-card):hover:after {
+  opacity:1;
+  animation:aira-sheen-pass .8s ease-out both;
+}
+
+/* Smooth route changes and scroll-revealed content; JS adds classes only when motion is allowed. */
+.aira-motion-ready #shell .aira-reveal {
+  opacity:0;
+  transform:translate3d(0,22px,0) scale(.99);
+  transition:opacity .68s cubic-bezier(.2,.75,.25,1),
+             transform .68s cubic-bezier(.2,.75,.25,1);
+  transition-delay:var(--aira-reveal-delay,0ms);
+  will-change:opacity,transform;
+}
+.aira-motion-ready #shell .aira-reveal.aira-in-view {
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+}
+#shell .main > .view.aira-view-enter {
+  animation:aira-view-arrive .42s cubic-bezier(.2,.75,.25,1) both;
+}
+#shell .side-nav .nav-item { transition:transform .24s cubic-bezier(.2,.75,.25,1),background-color .2s ease,color .2s ease; }
+#shell .side-nav .nav-item:hover { transform:translateX(3px); }
+#shell .chat-composer-shell { transition:box-shadow .28s ease,border-color .28s ease,transform .28s ease; }
+#shell .chat-composer-shell:focus-within { transform:translateY(-2px); }
+#shell #view-chat .send:active,
+#shell #view-chat .chat-composer-shell button:active { transform:scale(.94); }
+#shell #view-chat .msg .bubble { transition:box-shadow .25s ease,background-color .25s ease; }
+#shell #view-chat .msg.bot .bubble:hover { box-shadow:0 8px 24px rgba(53,43,27,.075); }
+#shell #view-chat .msg .bubble img,
+#shell #view-chat .msg .bubble video { transition:transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .32s ease; }
+#shell #view-chat .msg .bubble img:hover { transform:scale(1.012); }
+
+@media(max-width:700px) {
+  #shell :is(.cc-module,.cc-suggestion,.home-tool-card,.home-personal-card,
+  .workspace-card,.tool-card,.agent-card,.life-card,.section-card,.ah-agent,
+  .memory-panel,.card):hover { transform:translateY(-2px); }
+  #shell #view-home .cc-hero:after { animation-duration:13s; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #shell #view-home .cc-hero,
+  #shell #view-home .cc-hero:after,
+  #shell #view-home .cc-core-orb,
+  #shell #view-home .cc-core-ring,
+  #shell .main > .view.aira-view-enter { animation:none!important; }
+  #shell :is(.cc-module,.cc-suggestion,.home-tool-card,.home-personal-card,
+  .workspace-card,.tool-card,.agent-card,.life-card,.section-card,.ah-agent,
+  .memory-panel,.card,.side-nav .nav-item,.chat-composer-shell) {
+    transition:none!important;transform:none!important;
+  }
+  #shell :is(.cc-module,.cc-suggestion,.home-tool-card,.workspace-card,.tool-card,.agent-card):hover:after { animation:none!important; }
+  .aira-motion-ready #shell .aira-reveal { opacity:1!important;transform:none!important;transition:none!important; }
+}
