@@ -720,34 +720,34 @@
       <button id="scrollBottom" class="chat-scroll-bottom" type="button" aria-label="Scroll to latest message" hidden>↓ Latest</button>
 
       <footer class="bottom">
-        <div class="controls">
-          <label class="sr" for="mode">Mode</label>
-          <select id="mode" aria-label="Mode"></select>
-          <label id="searchWrap" class="toggle" hidden><input type="checkbox" id="searchOn"> Search web</label>
-          <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
-          <input id="fileInput" type="file" accept="image/*" hidden>
-          <button id="docAttachBtn" class="ghost" type="button" hidden>Attach file</button>
-          <input id="docFileInput" type="file" accept=".pdf,.docx,.txt,.md" hidden>
-          <span id="docAttachLabel" class="note" hidden></span>
-          <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
-        </div>
-        <div class="aira-composer-tools" aria-label="Chat tools">
-          <details id="chatToolsMenu"><summary aria-label="Add chat tools">＋ Tools</summary>
-            <div class="aira-tools-menu">
-              <button type="button" id="toolPhoto">▧ Add image</button>
-              <button type="button" id="toolFile">▤ Add file</button>
-              <button type="button" id="toolWeb">◎ Web search</button>
-            </div>
-          </details>
-          <button type="button" id="thinkHarder" class="ghost" aria-pressed="false">✧ Think harder</button>
-          <span id="thinkStatus" class="note" role="status" hidden>Deep reasoning requested</span>
-        </div>
-        <form id="form" class="composer" autocomplete="off">
+        <div class="chat-composer-shell">
+          <div class="controls" aria-label="Chat options">
+            <label class="sr" for="mode">Mode</label>
+            <select id="mode" aria-label="Mode"></select>
+            <details id="chatToolsMenu"><summary aria-label="Add chat tools">＋ Tools</summary>
+              <div class="aira-tools-menu">
+                <button type="button" id="toolPhoto">▧ Add image</button>
+                <button type="button" id="toolFile">▤ Add file</button>
+                <button type="button" id="toolWeb">◎ Web search</button>
+              </div>
+            </details>
+            <button type="button" id="thinkHarder" class="ghost" aria-pressed="false">✧ Think harder</button>
+            <span id="thinkStatus" class="note" role="status" hidden>Deep reasoning requested</span>
+            <label id="searchWrap" class="toggle" hidden><input type="checkbox" id="searchOn"> Search web</label>
+            <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
+            <input id="fileInput" type="file" accept="image/*" hidden>
+            <button id="docAttachBtn" class="ghost" type="button" hidden>Attach file</button>
+            <input id="docFileInput" type="file" accept=".pdf,.docx,.txt,.md" hidden>
+            <span id="docAttachLabel" class="note" hidden></span>
+            <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
+          </div>
+          <form id="form" class="composer" autocomplete="off">
           <textarea id="input" rows="1" maxlength="2000" placeholder="Message AIRA..." aria-label="Message AIRA" data-testid="chat-message-input"></textarea>
           <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">🎙</button>
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button">Send</button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button">Stop</button>
-        </form>
+          </form>
+        </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
           <span id="left"></span>
@@ -900,7 +900,7 @@
 <script defer src="/static/dashboard.js?v=aira-interactive-simulation-20261220-2"></script>
 <script defer src="/static/jarvis-workspace.js?v=aira-jarvis-workspace-20261220"></script>
 <link rel="stylesheet" href="/static/workflow-engine.css?v=aira-autopilot-expansion-20261208">
-<link rel="stylesheet" href="/static/aira-workspace-cream.css?v=aira-workspace-full-cream-20261224-1">
+<link rel="stylesheet" href="/static/aira-workspace-cream.css?v=aira-chat-composer-20261224-2">
 <script src="/static/workflow-engine.js?v=aira-autopilot-expansion-20261208" defer></script>
 <script defer src="/static/command-center.js?v=aira-team-knowledge-20261208"></script>
 <script defer src="/static/workspace-os.js?v=20261203-1"></script>
