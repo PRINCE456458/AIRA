@@ -124,8 +124,8 @@
   }, {passive:true});
   window.addEventListener("resize", () => { if (visible) rebuildMirror(); }, {passive:true});
 
-  const observer = new MutationObserver(() => {
-    if (!visible || lens.classList.contains("is-fallback")) return;
+  const observer = new MutationObserver(records => {
+    if (!visible || lens.classList.contains("is-fallback") || !records.some(record => !lens.contains(record.target))) return;
     clearTimeout(refreshTimer);
     refreshTimer=setTimeout(rebuildMirror,220);
   });
