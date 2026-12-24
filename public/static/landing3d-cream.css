@@ -162,3 +162,48 @@ body{background:linear-gradient(180deg,#FBF8F1 0%,#F7F2E8 58%,#F4EEDF 100%)!impo
 .button-secondary{border-color:#E9DEC9!important;background:#F3EBDD!important;color:#6F4C2A!important}
 .hero-copy h1 span,h2 span{background:linear-gradient(100deg,#76512F 0%,#A87B3F 58%,#C5A36A 100%)!important;-webkit-background-clip:text!important;background-clip:text!important}
 .capability-icon,.step-icon,.tool-card>i,.phone-points>div>span{background:#F3EBDD!important;color:#76512F!important;border-color:#E9DEC9!important}
+
+
+/* Public landing motion: restrained cinematic entrances and photo/card depth. */
+@keyframes aira-landing-rise{
+  from{opacity:0;transform:translateY(22px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes aira-preview-float{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-7px) rotate(.25deg)}
+}
+@keyframes aira-image-sheen{
+  from{background-position:180% 0}
+  to{background-position:-180% 0}
+}
+.hero-copy .eyebrow-pill,.hero-copy h1,.hero-copy .hero-lead,
+.hero-copy .hero-actions,.hero-copy .hero-proof{
+  animation:aira-landing-rise .7s cubic-bezier(.2,.7,.25,1) both
+}
+.hero-copy h1{animation-delay:.08s}
+.hero-copy .hero-lead{animation-delay:.16s}
+.hero-copy .hero-actions{animation-delay:.24s}
+.hero-copy .hero-proof{animation-delay:.32s}
+.workspace-preview{
+  animation:aira-landing-rise .9s .12s cubic-bezier(.2,.7,.25,1) both,
+    aira-preview-float 7s 1s ease-in-out infinite;
+  box-shadow:0 24px 70px rgba(53,43,27,.12)!important;
+}
+.feature-card,.access-card,.feedback-panel,.phone-frame,.download-panel{
+  transition:transform .28s cubic-bezier(.2,.7,.25,1),box-shadow .28s ease,border-color .28s ease;
+}
+.feature-card:hover,.access-card:hover,.feedback-panel:hover,.phone-frame:hover{
+  transform:translateY(-5px);
+  box-shadow:0 20px 42px rgba(53,43,27,.10)!important;
+  border-color:#DCC8A4!important;
+}
+.phone-frame,.workspace-preview{will-change:transform}
+@media(prefers-reduced-motion:reduce){
+  .hero-copy .eyebrow-pill,.hero-copy h1,.hero-copy .hero-lead,
+  .hero-copy .hero-actions,.hero-copy .hero-proof,.workspace-preview{
+    animation:none!important;transform:none!important
+  }
+  .feature-card,.access-card,.feedback-panel,.phone-frame,.download-panel{transition:none!important}
+  .feature-card:hover,.access-card:hover,.feedback-panel:hover,.phone-frame:hover{transform:none!important}
+}
