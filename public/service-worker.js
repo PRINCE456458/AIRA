@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v28";
+const CACHE = "aira-shell-v29";
 const CORE_URLS = [
   "/",
   "/chat",
