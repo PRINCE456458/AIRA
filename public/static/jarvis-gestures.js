@@ -13,6 +13,10 @@
   };
 
   function scheduleMount() {
+    if (location.hash.split("/")[1] !== "hologram") {
+      if (cleanupActive) cleanupActive();
+      return;
+    }
     window.requestAnimationFrame(() => window.requestAnimationFrame(mount));
   }
 
@@ -219,10 +223,15 @@
       stopCamera();
       if (panel.isConnected) panel.remove();
       document.removeEventListener("aira:route", onRoute);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", cleanup);
       if (mountedScene === scene) mountedScene = null;
       if (cleanupActive === cleanup) cleanupActive = null;
     }
+    const onVisibility = () => {
+      if (document.hidden && active) stopCamera("PAUSED · TAB HIDDEN");
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("aira:route", onRoute);
     window.addEventListener("pagehide", cleanup, { once: true });
     cleanupActive = cleanup;
