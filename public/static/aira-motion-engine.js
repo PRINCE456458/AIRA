@@ -60,7 +60,7 @@
   function animateView() {
     const hash = location.hash || "#/home";
     if (hash === lastView) return;
-    const route = hash.replace(/^#\\/?/, "").split(/[/?]/)[0] || "home";
+    const route = (hash.startsWith("#/") ? hash.slice(2) : hash.replace("#", "")).split(/[/?]/)[0] || "home";
     const view = document.getElementById("view-" + route)
       || document.querySelector(".main > .view.active");
     if (!view) return;
