@@ -1023,10 +1023,12 @@
     let requestTimer = null;
     let timedOut = false;
     try {
+      const timeoutMs = request.autoWorkflow ? 300000 : (request.autoSpecialist ? 180000 : 120000);
       requestTimer = setTimeout(() => {
         timedOut = true;
         requestController.abort();
-      }, request.autoWorkflow ? 300000 : (request.autoSpecialist ? 180000 : 120000));
+      }, timeoutMs);
+      const timeoutSeconds = Math.round(timeoutMs / 1000);
       let workflowAnswer = null;
       let uploadedDocumentId = null;
       if (request.documentFile) {
@@ -1178,7 +1180,7 @@
         } else {
           botRow.classList.add("error");
           bubble.textContent = timedOut
-            ? "AIRA did not finish responding within 120 seconds."
+            ? "AIRA did not finish responding within " + timeoutSeconds + " seconds."
             : "Response stopped.";
           if (isCurrentChat()) messages.pop();
           if (timedOut) offerRetry();
