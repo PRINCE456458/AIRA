@@ -1,0 +1,315 @@
+/* AIRA complete workspace Cream & Ivory layer. Loaded after every feature stylesheet. */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --bg:#F7F2E8!important;
+  --surface:#FFFDF8!important;
+  --surface-2:#F0E9DC!important;
+  --border:#E5DCCB!important;
+  --text:#221E18!important;
+  --text-muted:#6B6255!important;
+  --primary:#5B3FD1!important;
+  --primary-hover:#4930B3!important;
+  --accent-gold:#A87B2D!important;
+  --success:#397A55!important;
+  --danger:#B64D43!important;
+  --shadow:0 10px 30px rgba(53,43,27,.07)!important;
+  --glow:0 0 0 3px rgba(91,63,209,.12)!important;
+  --panel:#FFFDF8!important;
+  --muted:#6B6255!important;
+  --line:#E5DCCB!important;
+  --accent:#5B3FD1!important;
+  --accent2:#5B3FD1!important;
+  --accent-hover:#4930B3!important;
+  --accent-text:#fff!important;
+  --user:#F0E9DC!important;
+  --user-text:#221E18!important;
+  --bot:#FFFDF8!important;
+  color-scheme:light!important;
+}
+html,body{background:#F7F2E8!important;color:#221E18!important;color-scheme:light!important}
+body{--bg:#F7F2E8!important;--text:#221E18!important}
+#shell,.shell,#shell>.main,#shell .main,#shell .page-wrap,#shell .view,
+#shell .chatview,#shell .chat-area,#shell .workspace,#shell .chat-scroll{
+  background-color:#F7F2E8!important;color:#221E18!important
+}
+#shell .sidebar,#shell .topbar,#shell .drawer,#shell .side-recents,
+#shell .side-quick-links,#shell .side-foot,#shell .chatbar,#shell .bottom,
+#shell .composer,#shell .modal,#shell .dialog,#shell .command-dialog,
+#shell .command-panel,#shell .popover,#shell .dropdown-menu{
+  background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important
+}
+#shell .sidebar{border-right:1px solid #E5DCCB!important;box-shadow:4px 0 22px rgba(53,43,27,.035)!important}
+#shell .topbar{border-bottom:1px solid #E5DCCB!important;box-shadow:0 4px 18px rgba(53,43,27,.025)!important}
+#shell .side-brand strong,#shell .view-title,#shell .topbar h1,
+#shell .side-profile-copy strong,#shell .welcome h2,#shell .chat-title,
+#shell .page-wrap h1,#shell .page-wrap h2,#shell .page-wrap h3,
+#shell .page-wrap h4{color:#221E18!important;-webkit-text-fill-color:#221E18!important}
+#shell .side-brand .tag,#shell .side-label,#shell .side-workspace-label,
+#shell .side-recents-head,#shell .side-profile-copy small,#shell .side-link,
+#shell .side-foot,#shell .muted,#shell .small,#shell .description,
+#shell .hint,#shell .sub,#shell .note,#shell .side-recent-empty{
+  color:#7B7163!important
+}
+#shell .side-nav .nav-item,#shell .side-nav button,#shell .side-nav a,
+#shell .side-link,#shell .side-quick-link,#shell .side-collapse{
+  color:#51483D!important
+}
+#shell .side-nav .nav-item:hover,#shell .side-nav button:hover,
+#shell .side-nav a:hover,#shell .side-quick-link:hover,
+#shell .chatlist .open:hover,#shell .chatlist .open.current{
+  background:#F0E9DC!important;color:#221E18!important;border-color:#E5DCCB!important
+}
+#shell .side-nav .nav-item.active,#shell .side-nav .active{
+  background:#EEE9FB!important;color:#4930A8!important;border:1px solid #DCD3F8!important
+}
+#shell .side-nav .nav-item.active .ic{color:#5B3FD1!important}
+#shell .aira-new-chat,#shell .drawer .primary{
+  background:#5B3FD1!important;color:#fff!important;border-color:#5B3FD1!important;
+  box-shadow:0 6px 16px rgba(91,63,209,.14)!important
+}
+#shell .aira-new-chat:hover,#shell .drawer .primary:hover{background:#4930B3!important}
+#shell .side-profile-avatar{background:#EEE9FB!important;color:#4930A8!important;border-color:#DCD3F8!important}
+#shell .actions .ghost,#shell .topbar .ghost,#shell .chatbar .ghost,
+#shell .ghost,#shell .tagchip,#shell .message-actions button,
+#shell .chat-scroll-bottom,#shell .workspace-refresh{
+  background:#FFFDF8!important;color:#51483D!important;border-color:#E5DCCB!important
+}
+#shell .actions .ghost:hover,#shell .topbar .ghost:hover,
+#shell .ghost:hover,#shell .tagchip:hover{
+  background:#F0E9DC!important;color:#221E18!important;border-color:#D8CDBB!important
+}
+
+/* Home / command center */
+#shell .command-home,#shell .aira-home,#shell .ah-page,#shell .life-page{color:#221E18!important}
+#shell .cc-hero,#shell .home-hero,#shell .ah-hero,#shell .life-hero,
+#shell .builder-hero,#shell .repair-hero{
+  background:linear-gradient(120deg,#F0E9DC 0%,#FFFDF8 78%)!important;
+  color:#221E18!important;border:1px solid #E5DCCB!important;
+  box-shadow:0 12px 34px rgba(53,43,27,.06)!important
+}
+#shell .cc-hero h3,#shell .cc-hero p,#shell .cc-hero-copy,
+#shell .cc-hero-copy h3,#shell .cc-hero-copy em,
+#shell .home-hero h3,#shell .home-hero h3 em,
+#shell .ah-hero h2,#shell .ah-hero p,#shell .life-hero h2,
+#shell .builder-hero h1,#shell .builder-hero h2,#shell .repair-hero h1{
+  color:#221E18!important;-webkit-text-fill-color:#221E18!important
+}
+#shell .cc-eyebrow,#shell .cc-kicker,#shell .cc-live,
+#shell .cc-section-note,#shell .ah-eyebrow,#shell .life-eyebrow{
+  color:#8D6A2D!important
+}
+#shell .cc-core-ring{border-color:rgba(91,63,209,.22)!important}
+#shell .cc-core-orb{background:radial-gradient(circle at 35% 30%,#F8F3E8 0,#DCD3F8 18%,#907ED6 46%,#5B3FD1 78%)!important;border-color:#CFC3F4!important;box-shadow:0 0 30px rgba(91,63,209,.14)!important}
+#shell .cc-core-caption{color:#51483D!important}
+#shell .cc-suggestion,#shell .cc-module,#shell .cc-quick-grid>a,
+#shell .home-status,#shell .home-float-card,#shell .home-personal-card,
+#shell .home-tool-card,#shell .home-all-tools,#shell .home-section-heading,
+#shell .home-card,#shell .ah-agent,#shell .ah-workspace,
+#shell .life-card,#shell .life-panel,#shell .login-gate{
+  background:#FFFDF8!important;color:#221E18!important;border:1px solid #E5DCCB!important;
+  box-shadow:0 8px 24px rgba(53,43,27,.045)!important
+}
+#shell .cc-suggestion:hover,#shell .cc-module:hover,#shell .cc-quick-grid>a:hover,
+#shell .home-tool-card:hover,#shell .home-personal-card:hover,
+#shell .ah-agent:hover{
+  background:#FFFDF8!important;border-color:#CFC3F4!important;
+  box-shadow:0 12px 28px rgba(53,43,27,.07)!important
+}
+#shell .cc-suggestion b,#shell .cc-module b,#shell .cc-quick-grid b,
+#shell .home-welcome-row h2,#shell .home-section-heading h3,
+#shell .home-card-heading h3,#shell .home-tool-card>b,
+#shell .ah-section-head h3,#shell .ah-workspace h3,#shell .ah-agent h4,
+#shell .life-card h3,#shell .life-panel h3{
+  color:#221E18!important
+}
+#shell .cc-suggestion small,#shell .cc-module p,#shell .cc-quick-grid small,
+#shell .home-intro,#shell .home-hero-copy>p,#shell .home-tool-card p,
+#shell .home-section-heading p,#shell .home-card p,
+#shell .home-personal-grid p,#shell .ah-agent p,#shell .ah-workspace>p,
+#shell .ah-agent-tag,#shell .ah-section-note,#shell .ah-hint,
+#shell .ah-footnote,#shell .life-card p{
+  color:#6B6255!important
+}
+#shell .cc-suggestion-kicker,#shell .cc-module-icon,
+#shell .cc-quick-grid>a>span,#shell .ah-agent-icon{
+  color:#5B3FD1!important;background:#EEE9FB!important;border-color:#DCD3F8!important
+}
+#shell .cc-primary,#shell .ah-run,#shell .life-page button.primary,
+#shell .builder-hero .primary,#shell .repair-hero .primary{
+  background:#5B3FD1!important;color:#fff!important;border-color:#5B3FD1!important
+}
+#shell .cc-secondary,#shell .cc-text-action,#shell .cc-social-link{
+  background:#EEE9FB!important;color:#4930A8!important;border-color:#DCD3F8!important
+}
+
+/* Chat surface and composer */
+#shell #view-chat,#shell #view-chat .chatview,#shell #view-chat .chat,
+#shell #view-chat .messages,#shell #view-chat .chat-messages{
+  background:#F7F2E8!important;color:#221E18!important
+}
+#shell #view-chat .welcome h2{color:#221E18!important;-webkit-text-fill-color:#221E18!important}
+#shell #view-chat .welcome p{color:#6B6255!important}
+#shell #view-chat .chip,#shell #view-chat .chips .chip{
+  background:#FFFDF8!important;color:#51483D!important;border:1px solid #E5DCCB!important;
+  box-shadow:0 4px 14px rgba(53,43,27,.035)!important
+}
+#shell #view-chat .chip:hover{background:#F0E9DC!important;border-color:#DCD3F8!important}
+#shell #view-chat .chip-kicker{color:#8D6A2D!important}
+#shell #view-chat .bubble{color:#221E18!important}
+#shell #view-chat .user .bubble,#shell #view-chat .message.user,
+#shell #view-chat .user-message{
+  background:#F0E9DC!important;color:#221E18!important;border:1px solid #E5DCCB!important
+}
+#shell #view-chat .bot .bubble,#shell #view-chat .message.assistant,
+#shell #view-chat .bot-message{background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important}
+#shell #view-chat .codeblock,#shell #view-chat .codeblock pre,
+#shell #view-chat pre,#shell .builder-source,#shell .repair-code,
+#shell .repair-output{background:#28231D!important;color:#FFFDF8!important;border-color:#494137!important}
+#shell #view-chat .bottom{background:linear-gradient(180deg,rgba(247,242,232,.88),#F7F2E8 25%)!important;border-top:0!important}
+#shell #view-chat .controls select,#shell #view-chat .controls .ghost,
+#shell #view-chat .projpick select{
+  background:#FFFDF8!important;color:#51483D!important;border:1px solid #E5DCCB!important
+}
+#shell #view-chat .composer{
+  background:#FFFDF8!important;color:#221E18!important;border:1px solid #D8CDBB!important;
+  box-shadow:0 8px 22px rgba(53,43,27,.06)!important
+}
+#shell #view-chat .composer:focus-within{border-color:#B8A8EB!important;box-shadow:0 0 0 3px rgba(91,63,209,.09)!important}
+#shell #view-chat .composer textarea{background:transparent!important;color:#221E18!important}
+#shell #view-chat .composer textarea::placeholder{color:#8B8173!important}
+#shell #view-chat #send,#shell #view-chat .send{background:#5B3FD1!important;color:#fff!important}
+#shell #view-chat #stop{background:#F0E9DC!important;color:#51483D!important}
+#shell #view-chat .voice-input{background:transparent!important;color:#6B6255!important}
+#shell #view-chat .note{color:#82796D!important}
+
+/* Common cards, forms, tables, tabs and generated tool panels */
+#shell :is(.card,.panel,.out,.workspace-card,.agent-card,.tool-card,
+.settings-card,.section-card,.memory-panel,.memory-item,.stat,
+.aira-activity-stat,.aira-activity-trace,.workspace-stat,.workspace-focus,
+.workspace-shortcuts,.workspace-action,.workspace-shortcut,.focus-session,
+.focus-presets,.decision-result,.decision-table-wrap,.daily-priority,
+.habit-summary>div,.habit-item,.vault-badge,.vault-head,.vault-foot,
+.arena-card,.arena-stats>div,.cyber-arena-intro,.cyber-arena-incident,
+.ai-mission,.ai-mission-grid>label,.prompt-forge,.snippet-vault,
+.learning-analytics,.goal-orbit,.flashcard-studio,.interview-gym,
+.future-sim,.cyber-arena,.portfolio-forge,.intelligence-core,
+.aira-workbench,.aira-creator-suite,.repair-card,.builder-workspace,
+.builder-preview,.life-result,.life-example,.life-page .card,
+.cc-start-here,.cc-quick-launch,.cc-workspace-details,
+.cc-workspace-grid,.cc-module,.cc-suggestion,.cc-quick-grid>a){
+  background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important;
+  box-shadow:0 8px 24px rgba(53,43,27,.04)!important
+}
+#shell :is(.feature,.chip,.tagchip,.pill,.badge,.stat-chip,.workspace-tag,
+.cc-module-status,.cc-section-note,.decision-chip,.daily-date,.habit-today,
+.focus-session-count,.arena-level,.ai-mission-chip,.builder-benefits span,
+.builder-example,.life-example,.repair-pill,.repair-pills span){
+  background:#F0E9DC!important;color:#6B6255!important;border-color:#E5DCCB!important
+}
+#shell :is(.feature b,.card h2,.card h3,.panel h2,.panel h3,.tool-card h3,
+.workspace-card h3,.settings-card h3,.section-card h3,.memory-panel h3,
+.memory-item b,.workspace-stat b,.workspace-focus h3,.workspace-shortcuts h3,
+.workspace-action,.decision-row,.daily-priority,.habit-item,
+.arena-card h4,.ai-mission label,.prompt-forge h3,.snippet-vault h3,
+.learning-analytics h3,.goal-orbit h3,.flashcard-studio h3,
+.interview-gym h3,.future-sim h3,.cyber-arena h3,.portfolio-forge h3,
+.intelligence-core h3,.aira-workbench h3,.aira-creator-suite h3){
+  color:#221E18!important
+}
+#shell :is(.feature span,.card p,.panel p,.tool-card p,.workspace-card p,
+.settings-card p,.section-card p,.memory-sub,.memory-count,
+.workspace-stat small,.workspace-focus p,.workspace-shortcuts small,
+.workspace-action small,.decision-row small,.daily-priority small,
+.habit-item small,.arena-card p,.ai-mission p,.prompt-forge p,
+.snippet-vault p,.learning-analytics p,.goal-orbit p,.flashcard-studio p,
+.interview-gym p,.future-sim p,.cyber-arena p,.portfolio-forge p,
+.intelligence-core p,.aira-workbench p,.aira-creator-suite p,
+.repair-card p,.builder-workspace p){
+  color:#6B6255!important
+}
+#shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
+textarea,select,.controls select,.ah-prompt,.ah-agent-select,
+.command-search,.tool-search input,.search-input){
+  background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important
+}
+#shell :is(input,textarea,select)::placeholder{color:#8B8173!important}
+#shell :is(input,textarea,select):focus{border-color:#B8A8EB!important;box-shadow:0 0 0 3px rgba(91,63,209,.09)!important}
+#shell :is(button.primary,button[type=submit],.primary,.send,.ah-run,
+.cc-primary,.auth-primary,.home-button-primary,.builder-run,.repair-run,
+#missionLaunch,#cyberArenaStart,#arenaNext){
+  background:#5B3FD1!important;color:#fff!important;border-color:#5B3FD1!important;
+  box-shadow:0 6px 16px rgba(91,63,209,.13)!important
+}
+#shell :is(button.primary:hover,button[type=submit]:hover,.primary:hover,
+.send:hover,.ah-run:hover,.cc-primary:hover,.auth-primary:hover){
+  background:#4930B3!important;color:#fff!important
+}
+#shell :is(button.ghost,.ghost,.secondary,.home-button-secondary,
+.workspace-refresh,.focus-reset,.decision-reset,.repair-secondary){
+  background:#FFFDF8!important;color:#51483D!important;border-color:#E5DCCB!important
+}
+#shell :is(button.ghost:hover,.ghost:hover,.secondary:hover){
+  background:#F0E9DC!important;color:#221E18!important
+}
+#shell :is(a,.text-link,.workspace-shortcuts>a,.side-quick-link){text-decoration-color:#CFC3F4}
+#shell a:not(.primary):not(.cc-primary):not(.nav-item){color:#5B3FD1}
+#shell a:not(.primary):not(.cc-primary):not(.nav-item):hover{color:#4930B3}
+#shell table{background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important}
+#shell th{background:#F0E9DC!important;color:#51483D!important}
+#shell td{color:#51483D!important;border-color:#E5DCCB!important}
+#shell hr,#shell .divider{border-color:#E5DCCB!important;background:#E5DCCB!important}
+#shell .progress,#shell .progress-track,.vault-progress,.cyber-arena-meter{background:#E5DCCB!important}
+#shell .progress>span,#shell .vault-progress>span{background:#5B3FD1!important}
+
+/* Focus, planner, memory, projects, settings, creator and repair utilities */
+#shell .focus-clock{background:radial-gradient(circle,#FFFDF8,#F0E9DC 68%)!important;border-color:#DCD3F8!important;color:#4930A8!important;box-shadow:0 0 0 8px rgba(91,63,209,.035)!important}
+#shell .decision-table-labels{background:#F0E9DC!important;color:#6B6255!important}
+#shell .decision-names input,#shell .decision-row input,
+#shell .habit-add input,#shell #dailyReflection,#shell .daily-task,
+#shell .builder-source,#shell .repair-code{background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important}
+#shell .room-stage{background:linear-gradient(145deg,#F0E9DC,#FFFDF8)!important;border-color:#E5DCCB!important}
+#shell .room-back-wall,#shell .room-side-wall,#shell .room-floor{background:rgba(91,63,209,.035)!important}
+#shell .room-stage-label,#shell .room-achievement,#shell .room-customizer,
+#shell .room-footer{color:#51483D!important;background:#FFFDF8!important;border-color:#E5DCCB!important}
+#shell .room-avatar-body{background:radial-gradient(circle at 35% 25%,#FFFDF8 0,#DCD3F8 18%,#907ED6 46%,#5B3FD1 78%)!important;box-shadow:0 0 24px rgba(91,63,209,.12)!important}
+#shell .pf-preview-wrap,#shell .pf-preview-page,#shell .builder-preview-frame{background:#FFFDF8!important;border-color:#E5DCCB!important}
+#shell .pf-preview-bar{background:#F0E9DC!important;color:#6B6255!important;border-color:#E5DCCB!important}
+#shell .repair-output,#shell .repair-code{background:#28231D!important;color:#FFFDF8!important;border-color:#494137!important}
+#shell .builder-source{background:#28231D!important;color:#FFFDF8!important;border-color:#494137!important}
+#shell .life-result{background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important}
+#shell .life-example,#shell .builder-example,#shell .repair-pills span{background:#F0E9DC!important;color:#51483D!important;border-color:#E5DCCB!important}
+
+/* Dialogs, command palette, auth and account surfaces */
+#shell #commandDialog,#shell .command-dialog,#shell .modal,
+#shell .dialog,#shell .popover,#shell .dropdown-menu{
+  background:#FFFDF8!important;color:#221E18!important;border:1px solid #E5DCCB!important;
+  box-shadow:0 22px 70px rgba(53,43,27,.14)!important
+}
+#shell .command-head,#shell .command-foot{background:#F7F2E8!important;color:#6B6255!important;border-color:#E5DCCB!important}
+#shell .command-search{background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important}
+#shell .command-result,#shell .command-result:hover{color:#221E18!important;border-color:#E5DCCB!important}
+#shell .command-result-icon{background:#EEE9FB!important;color:#5B3FD1!important;border-color:#DCD3F8!important}
+.auth-layout{background:#F7F2E8!important;color:#221E18!important}
+.auth-card,.auth-tabs,.google-button,.auth-card input,.phone-field{
+  background:#FFFDF8!important;color:#221E18!important;border-color:#E5DCCB!important
+}
+.auth-card h1,.auth-card label,.auth-brand{color:#221E18!important}
+.auth-intro,.auth-legal,.auth-bottom,.auth-brand small,.auth-divider,
+.auth-card label small,.field-hint{color:#6B6255!important}
+.auth-tab.active,.auth-primary{background:#5B3FD1!important;color:#fff!important}
+
+/* Leave only the dedicated full-screen avatar as a dark hologram environment. */
+#shell .aira-holo-page{background:radial-gradient(ellipse at 50% 42%,rgba(91,63,209,.20),transparent 48%),linear-gradient(135deg,#100E17,#171326 58%,#100E17)!important;color:#F7F2E8!important}
+#shell .aira-holo-page :is(h1,h2,h3,p,span,label){color:inherit}
+
+/* Accessibility and mobile */
+#shell :focus-visible{outline:2px solid #806BE0!important;outline-offset:3px}
+::selection{background:#DCD3F8!important;color:#221E18!important}
+@media(max-width:899px){
+  #shell .sidebar{background:#FFFDF8!important}
+  #shell #view-chat .bottom{background:linear-gradient(180deg,rgba(247,242,232,.88),#F7F2E8 25%)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #shell *{scroll-behavior:auto!important}
+}
