@@ -1522,7 +1522,15 @@
     loadList();
   });
   $("#logoutBtn").addEventListener("click", async () => {
-    await api("/api/logout", "POST", {});
+    const button = $("#logoutBtn");
+    button.disabled = true;
+    const result = await api("/api/logout", "POST", {});
+    button.disabled = false;
+    if (!result.ok) {
+      $("#accountStatus").textContent = result.data.error || "Could not sign out. Please try again.";
+      $("#accountStatus").classList.add("bad");
+      return;
+    }
     accountDialog.close(); setUser(null); savedChats = []; drawList(); newChat();
   });
   $("#deleteBtn").addEventListener("click", async () => {
