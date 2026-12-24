@@ -2108,11 +2108,17 @@ def clear_login_failures(key):
 
 
 def start_session(response, user_id):
+    # Rotate the browser's previous session on every successful sign-in.
+    # This prevents stale sessions accumulating when the same browser re-authenticates.
+    previous_token = request.cookies.get("aira_session", "")
     token = secrets.token_urlsafe(32)
     with db() as conn:
+        if previous_token and len(previous_token) <= 100:
+            conn.execute("DELETE FROM sessions WHERE token = ?", (token_hash(previous_token),))
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
     response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
                         samesite="Lax", secure=(CFG.trust_proxy or request.is_secure), path="/")
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -2362,6 +2368,7 @@ def logout():
     response = jsonify(ok=True)
     response.delete_cookie("aira_session", path="/", httponly=True,
                           samesite="Lax", secure=(CFG.trust_proxy or request.is_secure))
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -2431,7 +2438,9 @@ def delete_account():
         ])
         batch(conn, statements)
     response = jsonify(ok=True)
-    response.delete_cookie("aira_session")
+    response.delete_cookie("aira_session", path="/", httponly=True,
+                          samesite="Lax", secure=(CFG.trust_proxy or request.is_secure))
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
