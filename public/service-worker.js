@@ -1,11 +1,11 @@
 "use strict";
 
-const CACHE = "aira-shell-v22";
+const CACHE = "aira-shell-v23";
 const CORE_URLS = [
   "/",
   "/chat",
   "/static/landing3d.css?v=aira-jarvis-public-site-20261220",
-  "/static/landing3d-cream.css?v=aira-public-cream-20261224-1",
+  "/static/landing3d-cream.css?v=aira-public-cream-bronze-20261224-2",
   "/static/landing3d.js?v=aira-jarvis-public-site-20261220",
   "/static/landing-page.js?v=aira-cream-pwa-refresh-20261224-1",
   "/static/backup-center.css?v=aira-backup-center-20261213",
@@ -21,7 +21,7 @@ const CORE_URLS = [
   "/static/apple-touch-icon.png",
   "/static/style.css?v=aira-chat-auto-tools-20261221-1",
   "/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1",
-  "/static/aira-workspace-cream.css?v=aira-mobile-chat-fix-20261224-4",
+  "/static/aira-workspace-cream.css?v=aira-premium-ivory-20261224-1",
   "/static/aira-theme.js?v=aira-cream-default-20261224-2",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
   "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
