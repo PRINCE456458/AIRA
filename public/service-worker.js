@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v30";
+const CACHE = "aira-shell-v31";
 const CORE_URLS = [
   "/",
   "/chat",
@@ -92,7 +92,10 @@ const CORE_URLS = [
   "/static/goal-orbit.js?v=aira-visual-polish-1",
   "/static/achievement-vault.js?v=aira-visual-polish-1",
   "/static/projects.js?v=aira-project-reliability-20261207",
-  "/static/cosmic-motion.js"
+  "/static/cosmic-motion.js",
+  "/static/aira-antigravity-redesign.css?v=aira-antigravity-20261224-1",
+  "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
+  "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",
