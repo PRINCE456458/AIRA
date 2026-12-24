@@ -213,10 +213,12 @@
     document.addEventListener("visibilitychange", onVisibilityChange);
     function setMode(value) {
       modeValue = value;
+      document.dispatchEvent(new CustomEvent("aira:avatar-mode", { detail: { value } }));
       if (reducedMotion && alive && !document.hidden) frame(performance.now());
     }
     function setPointer(x,y) {
       pointerX = x; pointerY = y;
+      document.dispatchEvent(new CustomEvent("aira:avatar-pointer", { detail: { x, y } }));
       if (reducedMotion && alive && !document.hidden) frame(performance.now());
     }
     function stop() {
@@ -305,6 +307,16 @@
       const code = page.querySelector("#holoCode");
       let renderer = null, dragging = false, lastX = 0, lastY = 0, yaw = 0, pitch = 0;
       let resizeObserver = null, disposed = false;
+      const onAvatar3DReady = () => {
+        if (!canvas.isConnected) return;
+        if (renderer) { renderer.stop(); renderer = null; }
+        canvas.hidden = true;
+        fallback.hidden = true;
+        connection.textContent = "PROCEDURAL 3D AVATAR ONLINE";
+        stateLabel.textContent = "Idle";
+        note.textContent = "AIRA's new 3D character is active. Drag to rotate or enable hand control.";
+      };
+      document.addEventListener("aira:avatar-3d-ready", onAvatar3DReady);
 
       const onContextLost = event => {
         event.preventDefault();
@@ -584,6 +596,7 @@
         disposed = true;
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
+        document.removeEventListener("aira:avatar-3d-ready", onAvatar3DReady);
         canvas.removeEventListener("webglcontextlost", onContextLost);
         canvas.removeEventListener("aira:handpose", onHandPose);
         document.removeEventListener("aira:route", onRoute);
