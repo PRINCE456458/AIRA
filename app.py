@@ -155,12 +155,14 @@ def response_language_guidance(question):
     if re.search(r"\b(both hindi and english|in hindi and english|hinglish and english|bilingual answer)\b", lower):
         return ("\n\nLanguage and teaching style: give a clear bilingual answer, with natural English and "
                 "Hinglish explanations kept distinct where that improves learning.")
+    if re.search(r"\b(hinglish|roman hindi)\b", lower):
+        return "\n\nLanguage: answer in natural Roman Hindi/Hinglish as requested, keeping technical terms in English."
     if re.search(r"\b(english only|reply in english|answer in english|in english please)\b", lower):
         return "\n\nLanguage: answer in clear, natural English as explicitly requested."
     if re.search(r"\b(hindi only|reply in hindi|answer in hindi|in hindi please)\b", lower):
         return "\n\nLanguage: answer in Hindi as explicitly requested; use Devanagari unless the user asks for Roman Hindi."
     if re.search(r"[\u0900-\u097f]", text):
-        return ("\\n\\nLanguage: the user wrote in Devanagari Hindi. Reply in natural, readable Hindi "
+        return ("\n\nLanguage: the user wrote in Devanagari Hindi. Reply in natural, readable Hindi "
                 "using Devanagari, while keeping standard technical terms when clearer.")
     tokens = re.findall(r"[a-z]+", lower)
     hindi_tokens = {
