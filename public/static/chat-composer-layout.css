@@ -1,0 +1,147 @@
+/* AIRA chat composer — compact desktop layout, responsive on mobile */
+#view-chat .bottom {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "controls tools"
+    "composer composer"
+    "note note";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+  width: min(100% - 32px, 980px);
+  margin: 0 auto;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border: 1px solid var(--border, #E5DCCB);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: rgba(255, 253, 248, .97);
+  box-shadow: 0 -8px 28px rgba(53, 43, 27, .045);
+}
+#view-chat .bottom .controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+#view-chat .controls select,
+#view-chat #mode {
+  box-sizing: border-box;
+  width: 210px !important;
+  min-width: 170px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 34px 8px 12px;
+  border: 1px solid var(--border, #E5DCCB);
+  border-radius: 12px;
+  background: #FFFDF8;
+  color: #221E18;
+}
+#view-chat #searchWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 4px;
+  white-space: nowrap;
+  color: #6B6255;
+  font-size: 13px;
+}
+#view-chat .aira-composer-tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+#view-chat .aira-composer-tools #chatToolsMenu summary,
+#view-chat .aira-composer-tools #thinkHarder {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border: 1px solid var(--border, #E5DCCB);
+  border-radius: 12px;
+  background: #FFFDF8;
+  color: #51483D;
+  font-size: 13px;
+}
+#view-chat .aira-composer-tools #thinkHarder[aria-pressed="true"] {
+  color: #5B3FD1;
+  border-color: #CFC3F4;
+  background: #F1EDFC;
+}
+#view-chat .bottom .composer {
+  grid-area: composer;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 64px;
+  margin: 0;
+  padding: 8px 10px 8px 16px;
+  align-items: center;
+  border: 1px solid #DCD3C4;
+  border-radius: 17px;
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(53, 43, 27, .055);
+}
+#view-chat .bottom .composer:focus-within {
+  border-color: #B8A8EB;
+  box-shadow: 0 0 0 3px rgba(91, 63, 209, .09), 0 4px 14px rgba(53, 43, 27, .055);
+}
+#view-chat .bottom .composer textarea {
+  min-height: 34px;
+  padding: 8px 4px;
+  color: #221E18;
+  font-size: 15px;
+}
+#view-chat .bottom .composer textarea::placeholder { color: #8B8173; }
+#view-chat .bottom .composer .voice-input {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 10px;
+  color: #6B6255;
+}
+#view-chat .bottom .composer #send {
+  min-width: 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #5B3FD1;
+  color: #fff;
+}
+#view-chat .bottom > .note {
+  grid-area: note;
+  width: 100%;
+  margin: 0;
+  padding: 0 3px;
+  color: #82796D;
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  #view-chat .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "controls" "tools" "composer" "note";
+    width: 100%;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+  #view-chat .bottom .controls { width: 100%; }
+  #view-chat #mode { flex: 1 1 170px; width: auto !important; }
+  #view-chat .aira-composer-tools { justify-content: flex-start; }
+  #view-chat .bottom > .note { text-align: left; }
+}
