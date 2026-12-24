@@ -7,9 +7,11 @@
 
   if ("serviceWorker" in navigator && window.isSecureContext) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(error => {
-        console.warn("[AIRA] App install support is unavailable:", error);
-      });
+      navigator.serviceWorker.register("/service-worker.js", { scope: "/", updateViaCache: "none" })
+        .then(registration => registration.update())
+        .catch(error => {
+          console.warn("[AIRA] App install support is unavailable:", error);
+        });
     }, { once: true });
   }
 
