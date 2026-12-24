@@ -562,3 +562,80 @@ textarea,select,.controls select,.ah-prompt,.ah-agent-select,
 @media(prefers-reduced-motion:reduce){
   #shell :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card){transition:none!important}
 }
+
+
+/* AIRA motion system: soft message entrances, image reveals and tactile hover states. */
+@keyframes aira-message-arrive{
+  from{opacity:0;transform:translate3d(0,12px,0) scale(.985);filter:blur(2px)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+}
+@keyframes aira-image-reveal{
+  from{opacity:0;transform:translateY(10px) scale(.975);filter:blur(5px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@keyframes aira-soft-pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(168,123,63,0)}
+  50%{box-shadow:0 0 0 5px rgba(168,123,63,.075)}
+}
+@keyframes aira-orbit-glow{0%,100%{opacity:.55;transform:scale(.98)}50%{opacity:.9;transform:scale(1.025)}}
+#shell #view-chat .msg{
+  animation:aira-message-arrive .34s cubic-bezier(.2,.75,.25,1) both;
+  transform-origin:bottom left;
+}
+#shell #view-chat .msg.user{transform-origin:bottom right}
+#shell #view-chat .msg .bubble{
+  transition:box-shadow .22s ease,border-color .22s ease,transform .22s ease;
+}
+#shell #view-chat .msg.bot .bubble{
+  box-shadow:0 3px 14px rgba(53,43,27,.035);
+}
+#shell #view-chat .msg.user .bubble{
+  box-shadow:0 3px 12px rgba(111,76,42,.055);
+}
+#shell #view-chat .msg .bubble img,
+#shell #view-chat .msg .bubble video,
+#shell #view-chat .msg .bubble .aira-generated-image,
+#shell #view-chat .msg .bubble img.pic{
+  animation:aira-image-reveal .48s cubic-bezier(.2,.75,.25,1) both;
+  border-radius:14px;
+  transition:transform .25s ease,box-shadow .25s ease,filter .25s ease;
+  box-shadow:0 5px 18px rgba(53,43,27,.08);
+}
+#shell #view-chat .msg .bubble img:hover,
+#shell #view-chat .msg .bubble .aira-generated-image:hover{
+  transform:translateY(-2px) scale(1.008);
+  box-shadow:0 12px 28px rgba(53,43,27,.14);
+  filter:saturate(1.035);
+}
+#shell #view-chat .message-actions button,
+#shell .chat-composer-shell button,
+#shell .side-nav .nav-item,
+#shell .cc-module,#shell .cc-suggestion,#shell .home-tool-card{
+  transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease;
+}
+#shell .message-actions button:hover,
+#shell .chat-composer-shell button:hover,
+#shell .side-nav .nav-item:hover{
+  transform:translateY(-1px);
+}
+#shell .chat-composer-shell:focus-within{
+  animation:aira-soft-pulse 2.2s ease-in-out infinite;
+}
+#shell .cc-core-orb,#shell .ah-core-glow{
+  animation:aira-orbit-glow 5s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  #shell #view-chat .msg,
+  #shell #view-chat .msg .bubble img,
+  #shell #view-chat .msg .bubble video,
+  #shell #view-chat .msg .bubble .aira-generated-image,
+  #shell .chat-composer-shell:focus-within,
+  #shell .cc-core-orb,#shell .ah-core-glow{
+    animation:none!important;filter:none!important
+  }
+  #shell #view-chat .msg .bubble img:hover,
+  #shell #view-chat .msg .bubble .aira-generated-image:hover,
+  #shell .message-actions button:hover,
+  #shell .chat-composer-shell button:hover,
+  #shell .side-nav .nav-item:hover{transform:none!important}
+}
