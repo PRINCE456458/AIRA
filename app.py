@@ -166,8 +166,8 @@ def response_language_guidance(question):
                 "using Devanagari, while keeping standard technical terms when clearer.")
     tokens = re.findall(r"[a-z]+", lower)
     hindi_tokens = {
-        "hai", "hain", "ho", "kya", "kaise", "kyu", "kyun", "mujhe", "tum", "aap",
-        "mera", "meri", "mere", "tera", "teri", "kar", "karo", "karna", "batao",
+        "hai", "hain", "ho", "ha", "haan", "han", "kya", "kaise", "kyu", "kyun", "mujhe", "tum", "aap",
+        "mera", "meri", "mere", "tera", "teri", "kar", "karo", "karoo", "karna", "batao",
         "samjhao", "chahiye", "nahi", "nahin", "nhin", "abhi", "kal", "aaj",
         "acha", "achha", "accha", "theek", "thik", "ka", "ki", "ke", "ko",
         "se", "mein", "me", "aur", "phir", "fir", "fhir", "ye", "yeh", "wo",
@@ -175,11 +175,16 @@ def response_language_guidance(question):
         "bana", "banao", "kitna", "kab", "kahan", "kyunki", "matlab"
     }
     matched = sum(1 for token in tokens if token in hindi_tokens)
-    if matched >= 2 and matched / max(1, len(tokens)) >= 0.12:
+    strong_hinglish_markers = {"hai", "hain", "ho", "ha", "haan", "han", "kya", "kaise",
+                               "mujhe", "tum", "aap", "karo", "karoo", "batao", "samjhao",
+                               "chahiye", "nahi", "nahin", "nhin", "mein", "aur", "kyunki"}
+    is_short_hinglish = len(tokens) <= 3 and any(token in strong_hinglish_markers for token in tokens)
+    if (matched >= 2 and matched / max(1, len(tokens)) >= 0.12) or is_short_hinglish:
         return ("\n\nLanguage: reply in natural Roman Hindi/Hinglish, matching the user's script. "
                 "Keep technical names, code and standard terms in English; do not force awkward translations.")
-    return ("\n\nLanguage: use clear natural English when the user writes in English. "
-            "If the user switches language or script, mirror that switch on the next reply.")
+    # Leave other languages to the main multilingual system instruction instead of
+    # incorrectly forcing English for every non-Hindi Latin-script message.
+    return ""
 
 
 IMAGE_PROMPT = "The user attached a photo. Look at it carefully and answer about what you can actually see."
