@@ -61,6 +61,7 @@
     let raf = 0;
     let active = false;
     let loading = false;
+    let disposed = false;
     let lastVideoTime = -1;
     let lastGesture = "";
     let lastGestureAt = 0;
@@ -192,11 +193,23 @@
             minTrackingConfidence: 0.58
           });
         }
+        if (disposed || !panel.isConnected) {
+          landmarker.close();
+          landmarker = null;
+          return;
+        }
         setStatus("REQUESTING CAMERA");
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
         });
+        if (disposed || !panel.isConnected) {
+          stream.getTracks().forEach(track => track.stop());
+          stream = null;
+          if (landmarker) landmarker.close();
+          landmarker = null;
+          return;
+        }
         video.srcObject = stream;
         await video.play();
         placeholder.hidden = true;
@@ -220,6 +233,7 @@
       if (event.detail && event.detail.view !== "hologram") cleanup();
     };
     function cleanup() {
+      disposed = true;
       stopCamera();
       if (panel.isConnected) panel.remove();
       document.removeEventListener("aira:route", onRoute);
@@ -238,6 +252,7 @@
   }
 
   document.addEventListener("aira:route", scheduleMount);
+  document.addEventListener("aira:hologram-mounted", scheduleMount);
   window.addEventListener("hashchange", scheduleMount);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scheduleMount, { once: true });
   else scheduleMount();
