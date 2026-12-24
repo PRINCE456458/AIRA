@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v12";
+const CACHE = "aira-shell-v13";
 const CORE_URLS = [
   "/",
   "/chat",
@@ -21,7 +21,8 @@ const CORE_URLS = [
   "/static/apple-touch-icon.png",
   "/static/style.css?v=aira-chat-auto-tools-20261221-1",
   "/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1",
-  "/static/aira-theme.js?v=aira-cream-design-system-20261220",
+  "/static/aira-workspace-cream.css?v=aira-workspace-full-cream-20261224-1",
+  "/static/aira-theme.js?v=aira-cream-default-20261224-2",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
   "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.css?v=aira-desktop-app-20261208",
