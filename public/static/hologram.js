@@ -295,6 +295,7 @@
         <div class="aira-holo-bottom"><span>● SYSTEM NOMINAL</span><span>INTERACTIVE 3D HUMAN HOLOGRAM</span><span>© AIRA AI</span></div>
       `;
       root.appendChild(page);
+      document.dispatchEvent(new CustomEvent("aira:hologram-mounted"));
 
       const canvas = page.querySelector(".aira-holo-canvas");
       const fallback = page.querySelector(".aira-holo-fallback");
