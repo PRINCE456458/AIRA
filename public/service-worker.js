@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v25";
+const CACHE = "aira-shell-v26";
 const CORE_URLS = [
   "/",
   "/chat",
@@ -22,7 +22,7 @@ const CORE_URLS = [
   "/static/style.css?v=aira-chat-auto-tools-20261221-1",
   "/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1",
   "/static/aira-workspace-cream.css?v=aira-motion-20261224-1",
-  "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-2",
+  "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3",
   "/static/aira-motion-engine.js?v=aira-motion-engine-20261224-2",
   "/static/aira-theme.js?v=aira-cream-default-20261224-2",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
