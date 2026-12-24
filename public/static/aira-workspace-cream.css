@@ -381,3 +381,67 @@ textarea,select,.controls select,.ah-prompt,.ah-agent-select,
   #shell #view-chat .chat-composer-shell .composer{gap:5px;padding:4px 8px 8px}
   #shell #view-chat .chat-composer-shell .composer textarea{font-size:16px}
 }
+
+
+/* Mobile chat repair: prevent image-led markdown tables from squeezing response text. */
+@media(max-width:899px){
+  #shell #view-chat,#shell #view-chat .chat,#shell #view-chat .msg,
+  #shell #view-chat .msg.bot,#shell #view-chat .bot .bubble{
+    min-width:0;max-width:100%;box-sizing:border-box
+  }
+  #shell #view-chat .msg.bot{width:100%;display:flex}
+  #shell #view-chat .bot .bubble{width:100%;overflow-wrap:anywhere}
+  #shell #view-chat .bot .bubble img,
+  #shell #view-chat .bot .bubble .aira-generated-image,
+  #shell #view-chat .bot .bubble .genimg{
+    display:block;width:auto;max-width:100%;height:auto;max-height:65vh;
+    object-fit:contain
+  }
+  #shell #view-chat .bot .bubble table:has(img),
+  #shell #view-chat .bot .bubble table:has(.aira-generated-image){
+    display:block;width:100%;max-width:100%;table-layout:auto
+  }
+  #shell #view-chat .bot .bubble table:has(img) tbody,
+  #shell #view-chat .bot .bubble table:has(.aira-generated-image) tbody{
+    display:block;width:100%
+  }
+  #shell #view-chat .bot .bubble table:has(img) tr,
+  #shell #view-chat .bot .bubble table:has(.aira-generated-image) tr{
+    display:flex;flex-direction:column;width:100%
+  }
+  #shell #view-chat .bot .bubble table:has(img) td,
+  #shell #view-chat .bot .bubble table:has(img) th,
+  #shell #view-chat .bot .bubble table:has(.aira-generated-image) td,
+  #shell #view-chat .bot .bubble table:has(.aira-generated-image) th{
+    display:block;width:100%;max-width:100%;box-sizing:border-box
+  }
+  #shell #view-chat .bot .bubble .md-table-wrap:has(img){
+    width:100%;max-width:100%;overflow-x:hidden
+  }
+  #shell #view-chat .chat-composer-shell>.controls{
+    display:flex;align-items:center;flex-wrap:wrap;gap:6px
+  }
+  #shell #view-chat .chat-composer-shell>.controls>#mode{
+    flex:0 1 150px!important;width:auto!important;min-width:110px;max-width:165px
+  }
+  #shell #view-chat .chat-composer-shell>.controls>#searchWrap,
+  #shell #view-chat .chat-composer-shell>.controls>#chatToolsMenu,
+  #shell #view-chat .chat-composer-shell>.controls>#thinkHarder{
+    flex:0 0 auto!important;width:auto!important;max-width:100%
+  }
+  #shell #view-chat .chat-composer-shell>.controls>#searchWrap{
+    display:inline-flex;align-items:center;white-space:nowrap
+  }
+  #shell #view-chat .chat-composer-shell>.controls>#thinkStatus{
+    flex:1 1 100%;min-width:0
+  }
+}
+@media(max-width:520px){
+  #shell #view-chat .chat-composer-shell>.controls>#mode{
+    flex:0 1 132px!important;min-width:105px;max-width:145px
+  }
+  #shell #view-chat .chat-composer-shell>.controls{gap:5px;padding:7px 7px 2px}
+  #shell #view-chat .chat-composer-shell #chatToolsMenu summary,
+  #shell #view-chat .chat-composer-shell #thinkHarder{padding:7px 8px;font-size:12px}
+  #shell #view-chat .chat-composer-shell>.controls>#searchWrap{font-size:12px}
+}
