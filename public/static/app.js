@@ -1202,8 +1202,11 @@
       if (requestTimer) clearTimeout(requestTimer);
       if (isCurrentChat()) clearPendingRequest(requestChatId);
       if (isCurrentChat()) window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
-      setBusy(false);
-      if (controller === requestController) controller = null;
+      // A response from an older chat must not clear the busy state of a newer request.
+      if (controller === requestController) {
+        controller = null;
+        setBusy(false);
+      }
       if (isCurrentChat()) { saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify(); }
     }
   }
