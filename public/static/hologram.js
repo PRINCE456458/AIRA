@@ -544,6 +544,24 @@
         if (renderer) renderer.setPointer(yaw,pitch);
       });
       const endDrag = () => { dragging = false; };
+      const onHandPose = event => {
+        const detail = event.detail || {};
+        if (Number.isFinite(detail.x) && Number.isFinite(detail.y)) {
+          yaw = Math.max(-1.1, Math.min(1.1, detail.x * 1.1));
+          pitch = Math.max(-0.65, Math.min(0.65, detail.y * 0.65));
+          if (renderer) renderer.setPointer(yaw, pitch);
+        }
+        const modes = { open: 1, fist: 0, peace: 2, thumb: 3 };
+        if (Object.prototype.hasOwnProperty.call(modes, detail.gesture)) {
+          const value = modes[detail.gesture];
+          page.querySelectorAll("[data-mode]").forEach(item => item.classList.toggle("active", Number(item.dataset.mode) === value));
+          stateLabel.textContent = modeNotes[value][0];
+          code.textContent = modeNotes[value][1];
+          if (renderer) renderer.setMode(value);
+          page.dataset.mode = String(value);
+        }
+      };
+      canvas.addEventListener("aira:handpose", onHandPose);
       canvas.addEventListener("pointerup", endDrag);
       canvas.addEventListener("pointercancel", endDrag);
       page.querySelector(".aira-holo-exit").addEventListener("click", () => { location.hash = "#/home"; });
@@ -566,6 +584,7 @@
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
         canvas.removeEventListener("webglcontextlost", onContextLost);
+        canvas.removeEventListener("aira:handpose", onHandPose);
         document.removeEventListener("aira:route", onRoute);
         document.removeEventListener("keydown", onEscape);
         window.removeEventListener("pagehide", cleanup);
