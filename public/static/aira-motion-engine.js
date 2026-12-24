@@ -59,8 +59,11 @@
   let lastView = "";
   function animateView() {
     const hash = location.hash || "#/home";
-    const view = document.querySelector(".main > .view.active, .main > .view:not([hidden])");
-    if (!view || hash === lastView) return;
+    if (hash === lastView) return;
+    const route = hash.replace(/^#\\/?/, "").split(/[/?]/)[0] || "home";
+    const view = document.getElementById("view-" + route)
+      || document.querySelector(".main > .view.active");
+    if (!view) return;
     lastView = hash;
     view.classList.remove("aira-view-enter");
     void view.offsetWidth;
