@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const root = document.documentElement;
-  const key = "aira_theme_preference_v1";
+  const key = "aira_theme_preference_v2";
   const button = document.getElementById("themeToggle");
   const meta = document.querySelector('meta[name="theme-color"]');
 
