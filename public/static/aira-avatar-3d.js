@@ -25,7 +25,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     const white = material(0xf4fbff, 0x8bdcff, 0.25, 0.12, 0.24);
 
     function sphere(parent, mat, position, scale, detail = 32) {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, detail, Math.max(16, detail * 0.72)), mat);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, detail, Math.max(16, Math.round(detail * 0.72))), mat);
       mesh.position.set(position[0], position[1], position[2]);
       mesh.scale.set(scale[0], scale[1], scale[2]);
       parent.add(mesh);
