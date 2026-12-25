@@ -4,7 +4,7 @@ Team members can collaborate on a project's task board. Saved chats remain priva
 to their original owner; this module never exposes chat message contents.
 """
 import hashlib
-import re
+import tracker
 import secrets
 import time
 
@@ -18,7 +18,7 @@ def register(app, db, login_needed, too_many, project_id_re):
         if not isinstance(project_id, str) or not project_id_re.match(project_id):
             return None, None
         project = conn.execute(
-            "SELECT id, user_id, name, instructions, created, updated FROM projects WHERE id = ?",
+            "SELECT id, user_id, name, instructions, created, updated, status, due_date FROM projects WHERE id = ?",
             (project_id,),
         ).fetchone()
         if not project:
@@ -38,14 +38,15 @@ def register(app, db, login_needed, too_many, project_id_re):
             return bad
         with db() as conn:
             rows = conn.execute(
-                "SELECT p.id, p.name, p.instructions, p.updated, "
-                "CASE WHEN p.user_id = ? THEN 'owner' ELSE 'editor' END "
+                "SELECT DISTINCT p.id, p.name, p.instructions, p.updated, "
+                "CASE WHEN p.user_id = ? THEN 'owner' ELSE tm.role END, p.status, p.due_date, p.user_id, p.created "
                 "FROM projects p LEFT JOIN team_members tm ON tm.project_id = p.id "
                 "WHERE p.user_id = ? OR tm.user_id = ? ORDER BY p.updated DESC",
                 (user[0], user[0], user[0]),
             ).fetchall()
         return jsonify(projects=[
-            {"id": r[0], "name": r[1], "instructions": r[2] or "", "updated": r[3], "role": r[4]}
+            {"id": r[0], "name": r[1], "instructions": r[2] or "", "updated": r[3], "role": r[4],
+             "status": r[5], "due_date": r[6], "owner_id": r[7], "created": r[8]}
             for r in rows
         ])
 
@@ -60,7 +61,7 @@ def register(app, db, login_needed, too_many, project_id_re):
                 return jsonify(error="Team project not found or you do not have access."), 404
             tasks = conn.execute(
                 "SELECT t.id, t.title, t.priority, t.status, t.due_date, t.assigned_to, "
-                "COALESCE(NULLIF(assignee.name, ''), 'Team member') "
+                "COALESCE(NULLIF(assignee.name, ''), 'Team member'), t.description, t.created, t.updated "
                 "FROM team_tasks t LEFT JOIN users assignee ON assignee.id = t.assigned_to "
                 "WHERE t.project_id = ? ORDER BY CASE t.status WHEN 'In progress' THEN 0 "
                 "WHEN 'Backlog' THEN 1 ELSE 2 END, t.updated DESC",
@@ -76,10 +77,13 @@ def register(app, db, login_needed, too_many, project_id_re):
                 (project_id,),
             ).fetchall()
         return jsonify(
-            project={"id": project[0], "name": project[2], "instructions": project[3] or "", "role": role},
+            project={"id": project[0], "name": project[2], "instructions": project[3] or "", "role": role,
+                     "owner_id": project[1], "created": project[4], "updated": project[5],
+                     "status": project[6], "due_date": project[7]},
             tasks=[
                 {"id": t[0], "title": t[1], "priority": t[2], "status": t[3], "due_date": t[4],
-                 "assigned_to": t[5], "assignee": t[6]}
+                 "assigned_to": t[5], "assignee": t[6], "description": t[7],
+                 "created": t[8], "updated": t[9], "project_id": project_id}
                 for t in tasks
             ],
             members=[{"id": m[0], "name": m[1], "role": m[2]} for m in members],
@@ -177,6 +181,30 @@ def register(app, db, login_needed, too_many, project_id_re):
                 return jsonify(error="This invite link has expired or has already been used."), 410
         return jsonify(ok=True, project_id=invite[0])
 
+    def task_fields(data, creating=False):
+        fields = {}
+        if creating or "title" in data:
+            title = data.get("title")
+            if not isinstance(title, str) or not 1 <= len(title.strip()) <= 120:
+                return None, "Use a task title of 1 to 120 characters."
+            fields["title"] = " ".join(title.split())
+        if creating or "description" in data:
+            description = data.get("description", "")
+            if not isinstance(description, str) or len(description) > 10000:
+                return None, "Use a description of up to 10000 characters."
+            fields["description"] = description
+        if creating or "due_date" in data:
+            if not tracker.valid_date(data.get("due_date")):
+                return None, "Use a valid YYYY-MM-DD due date."
+            fields["due_date"] = data.get("due_date") or None
+        for key, options, default in (("status", tracker.TASK_STATUSES, "Backlog"),
+                                      ("priority", tracker.PRIORITIES, "Medium")):
+            if creating or key in data:
+                if data.get(key, default) not in options:
+                    return None, "Choose a valid task " + key + "."
+                fields[key] = data.get(key, default)
+        return fields, None
+
     @bp.post("/api/team/projects/<project_id>/tasks")
     def create_team_task(project_id):
         user, bad = login_needed()
@@ -185,22 +213,16 @@ def register(app, db, login_needed, too_many, project_id_re):
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return jsonify(error="Please provide task details."), 400
-        title = " ".join(str(data.get("title", "")).split())[:120]
-        priority = data.get("priority", "Medium")
-        due_date = data.get("due_date") or None
+        fields, problem = task_fields(data, creating=True)
+        if problem:
+            return jsonify(error=problem), 400
         assigned_to = data.get("assigned_to")
-        if not title:
-            return jsonify(error="Task title is required."), 400
-        if priority not in ("Low", "Medium", "High"):
-            return jsonify(error="Choose a valid priority."), 400
-        if due_date is not None and (
-            not isinstance(due_date, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", due_date)
-        ):
-            return jsonify(error="Due date must use YYYY-MM-DD."), 400
         with db() as conn:
             project, role = access(conn, user[0], project_id)
             if not project or not role:
                 return jsonify(error="Team project not found or you do not have access."), 404
+            if role not in ("owner", "editor"):
+                return jsonify(error="Read-only project."), 403
             if assigned_to not in (None, ""):
                 try:
                     assigned_to = int(assigned_to)
@@ -216,9 +238,10 @@ def register(app, db, login_needed, too_many, project_id_re):
                 assigned_to = None
             now = time.time()
             cur = conn.execute(
-                "INSERT INTO team_tasks (project_id, created_by, assigned_to, title, priority, status, due_date, created, updated) "
-                "VALUES (?, ?, ?, ?, ?, 'Backlog', ?, ?, ?)",
-                (project_id, user[0], assigned_to, title, priority, due_date, now, now),
+                "INSERT INTO team_tasks (project_id, created_by, assigned_to, title, description, priority, status, due_date, created, updated) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (project_id, user[0], assigned_to, fields["title"], fields["description"],
+                 fields["priority"], fields["status"], fields["due_date"], now, now),
             )
         return jsonify(ok=True, task_id=cur.lastrowid), 201
 
@@ -237,11 +260,11 @@ def register(app, db, login_needed, too_many, project_id_re):
             project, role = access(conn, user[0], task[0])
             if not project or not role:
                 return jsonify(error="Task not found or you do not have access."), 404
-            fields = {}
-            if "status" in data:
-                if data["status"] not in ("Backlog", "In progress", "Completed"):
-                    return jsonify(error="Choose a valid task status."), 400
-                fields["status"] = data["status"]
+            if role not in ("owner", "editor"):
+                return jsonify(error="Read-only project."), 403
+            fields, problem = task_fields(data)
+            if problem:
+                return jsonify(error=problem), 400
             if "assigned_to" in data:
                 value = data["assigned_to"]
                 if value in (None, ""):
@@ -279,6 +302,8 @@ def register(app, db, login_needed, too_many, project_id_re):
             project, role = access(conn, user[0], task[0])
             if not project or not role:
                 return jsonify(error="Task not found or you do not have access."), 404
+            if role not in ("owner", "editor"):
+                return jsonify(error="Read-only project."), 403
             conn.execute("DELETE FROM team_tasks WHERE id = ?", (task_id,))
         return jsonify(ok=True)
 
@@ -303,4 +328,51 @@ def register(app, db, login_needed, too_many, project_id_re):
             )
         return jsonify(ok=True)
 
+    @bp.route("/api/team/tasks/<int:task_id>/comments", methods=["GET", "POST"])
+    @bp.route("/api/team/tasks/<int:task_id>/comments/<int:comment_id>", methods=["PATCH", "DELETE"])
+    def task_comments(task_id, comment_id=None):
+        user, bad = login_needed()
+        if bad:
+            return bad
+        with db() as conn:
+            task = conn.execute("SELECT project_id FROM team_tasks WHERE id=?", (task_id,)).fetchone()
+            project, role = access(conn, user[0], task[0]) if task else (None, None)
+            if not project or not role:
+                return jsonify(error="Task not found."), 404
+            if request.method in ("GET", "HEAD"):
+                rows = conn.execute(
+                    "SELECT c.id,c.text,c.author_id,u.name,c.created,c.updated "
+                    "FROM task_comments c LEFT JOIN users u ON u.id=c.author_id "
+                    "WHERE c.task_id=? ORDER BY c.created,c.id", (task_id,)).fetchall()
+                return jsonify(comments=[
+                    {"id": r[0], "task_id": task_id, "text": r[1], "author_id": r[2],
+                     "author": (r[3] or "Team member") if r[2] else "Deleted user",
+                     "created": r[4], "updated": r[5]} for r in rows])
+            if role not in ("editor", "owner"):
+                return jsonify(error="Read-only project."), 403
+            if request.method == "DELETE":
+                removed = conn.execute(
+                    "DELETE FROM task_comments WHERE id=? AND task_id=? AND (author_id=? OR ?='owner') RETURNING id",
+                    (comment_id, task_id, user[0], role)).fetchone()
+                if not removed:
+                    return jsonify(error="Comment not found or not yours."), 404
+                return jsonify(ok=True)
+            data = request.get_json(silent=True)
+            text = data.get("text") if isinstance(data, dict) else None
+            if not isinstance(text, str) or not 1 <= len(text.strip()) <= 5000:
+                return jsonify(error="Write a comment of 1 to 5000 characters."), 400
+            now = time.time()
+            if request.method == "POST":
+                row = conn.execute(
+                    "INSERT INTO task_comments(task_id,author_id,text,created,updated) VALUES (?,?,?,?,?) RETURNING id",
+                    (task_id, user[0], text.strip(), now, now)).fetchone()
+                return jsonify(comment_id=row[0]), 201
+            changed = conn.execute(
+                "UPDATE task_comments SET text=?,updated=? WHERE id=? AND task_id=? AND author_id=? RETURNING id",
+                (text.strip(), now, comment_id, task_id, user[0])).fetchone()
+            if not changed:
+                return jsonify(error="Comment not found or not yours."), 404
+            return jsonify(ok=True)
+
     app.register_blueprint(bp)
+

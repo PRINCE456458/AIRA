@@ -18,6 +18,7 @@ import team_workspace
 import site_publisher
 import site_workspace
 import page_access
+import tracker
 import json
 import os
 import re
@@ -314,11 +315,11 @@ BASE_SQL = [
     "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, pw TEXT, created TEXT)",
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)",
     "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, mode TEXT, updated REAL, messages TEXT, project_id TEXT, pinned INTEGER NOT NULL DEFAULT 0)",
-    "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, user_id INTEGER, name TEXT, instructions TEXT, created REAL, updated REAL)",
+    tracker.PROJECTS_SQL,
     "CREATE TABLE IF NOT EXISTS workspace_sync (user_id INTEGER NOT NULL, tool TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, payload TEXT NOT NULL, updated REAL NOT NULL, PRIMARY KEY (user_id, tool))",
     "CREATE TABLE IF NOT EXISTS team_members (project_id TEXT NOT NULL, user_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'editor', added REAL NOT NULL, PRIMARY KEY (project_id, user_id))",
     "CREATE TABLE IF NOT EXISTS team_invites (token_hash TEXT PRIMARY KEY, project_id TEXT NOT NULL, created_by INTEGER NOT NULL, created REAL NOT NULL, expires REAL NOT NULL, used_by INTEGER, used REAL)",
-    "CREATE TABLE IF NOT EXISTS team_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL, created_by INTEGER NOT NULL, assigned_to INTEGER, title TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'Medium', status TEXT NOT NULL DEFAULT 'Backlog', due_date TEXT, created REAL NOT NULL, updated REAL NOT NULL)",
+    tracker.TEAM_TASKS_SQL,
     "CREATE INDEX IF NOT EXISTS team_members_user ON team_members (user_id, project_id)",
     "CREATE INDEX IF NOT EXISTS team_tasks_project ON team_tasks (project_id, status, updated)",
     "CREATE TABLE IF NOT EXISTS message_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, user_id INTEGER, visitor TEXT, chat_id TEXT, message_index INTEGER, rating INTEGER, message_preview TEXT, task_type TEXT)",
@@ -339,7 +340,8 @@ CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 def schema_version():
     """Changes whenever a table, index or column changes in the core schema, features.SCHEMA, or site_workspace.SCHEMA."""
     text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, site_workspace.SCHEMA,
-                       page_access.SCHEMA, page_access.AFTER_COLUMNS], sort_keys=True)
+                       page_access.SCHEMA, page_access.AFTER_COLUMNS, tracker.PROJECT_COLUMNS,
+                       tracker.TASK_COLUMNS, tracker.SCHEMA], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
@@ -365,6 +367,7 @@ def migrate(conn):
     batch(conn, [(sql, ()) for sql in page_access.SCHEMA])
     add_columns(conn, "users", USER_COLUMNS)
     batch(conn, [(sql, ()) for sql in page_access.AFTER_COLUMNS])
+    tracker.migrate(conn, add_columns, batch)
     add_columns(conn, "feedback", FEEDBACK_COLUMNS)
     add_columns(conn, "message_feedback", {"task_type": "TEXT"})
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
@@ -2906,7 +2909,7 @@ def delete_chat(chat_id):
 
 # ---------------- projects (logged-in people only; every query checks user_id) ----------------
 def clean_project_fields(data, need_name):
-    """Validate name and instructions. Returns (fields_dict, error_text)."""
+    """Validate project metadata. Returns (fields_dict, error_text)."""
     if not isinstance(data, dict):
         return None, "Please fill in the project name."
     fields = {}
@@ -2928,11 +2931,20 @@ def clean_project_fields(data, need_name):
         if len(text) > MAX_INSTRUCTIONS:
             return None, f"The instructions must be {MAX_INSTRUCTIONS} characters or fewer."
         fields["instructions"] = text
+    if "status" in data:
+        if data["status"] not in tracker.PROJECT_STATUSES:
+            return None, "Choose a valid project status."
+        fields["status"] = data["status"]
+    if "due_date" in data:
+        if not tracker.valid_date(data["due_date"]):
+            return None, "Use a valid YYYY-MM-DD due date."
+        fields["due_date"] = data["due_date"] or None
     return fields, ""
 
 
 def project_json(row, chats=None):
-    item = {"id": row[0], "name": row[1], "instructions": row[2] or "", "created": row[3], "updated": row[4]}
+    item = {"id": row[0], "name": row[1], "instructions": row[2] or "", "created": row[3], "updated": row[4],
+            "status": row[5], "due_date": row[6], "owner_id": row[7]}
     if chats is not None:
         item["chats"] = chats
     return item
@@ -2941,7 +2953,7 @@ def project_json(row, chats=None):
 def owned_project(conn, user_id, project_id):
     if not isinstance(project_id, str) or not PROJECT_ID_RE.match(project_id):
         return None
-    return conn.execute("SELECT id, name, instructions, created, updated FROM projects WHERE id = ? AND user_id = ?",
+    return conn.execute("SELECT id, name, instructions, created, updated, status, due_date, user_id FROM projects WHERE id = ? AND user_id = ?",
                         (project_id, user_id)).fetchone()
 
 
@@ -2951,7 +2963,7 @@ def list_projects():
     if bad:
         return bad
     with db() as conn:
-        rows = conn.execute("SELECT id, name, instructions, created, updated FROM projects WHERE user_id = ? "
+        rows = conn.execute("SELECT id, name, instructions, created, updated, status, due_date, user_id FROM projects WHERE user_id = ? "
                             "ORDER BY updated DESC", (user[0],)).fetchall()
         counts = dict(conn.execute("SELECT project_id, COUNT(*) FROM chats WHERE user_id = ? AND project_id IS NOT NULL "
                                    "GROUP BY project_id", (user[0],)).fetchall())
@@ -2974,9 +2986,12 @@ def create_project():
         if count >= CFG.max_projects:
             return jsonify(error=f"You can have {CFG.max_projects} projects. Delete one first."), 400
         project_id = secrets.token_hex(8)
-        conn.execute("INSERT INTO projects (id, user_id, name, instructions, created, updated) VALUES (?, ?, ?, ?, ?, ?)",
-                     (project_id, user[0], fields["name"], fields.get("instructions", ""), now, now))
-    return jsonify(project=project_json((project_id, fields["name"], fields.get("instructions", ""), now, now), 0)), 201
+        row = conn.execute(
+            "INSERT INTO projects (id,user_id,name,instructions,created,updated,status,due_date) "
+            "VALUES (?,?,?,?,?,?,?,?) RETURNING id,name,instructions,created,updated,status,due_date,user_id",
+            (project_id, user[0], fields["name"], fields.get("instructions", ""), now, now,
+             fields.get("status", "Active"), fields.get("due_date"))).fetchone()
+    return jsonify(project=project_json(row, 0)), 201
 
 
 @app.get("/api/projects/<project_id>")
