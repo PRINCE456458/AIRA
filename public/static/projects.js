@@ -28,9 +28,11 @@
   async function loadProjects(force) {
     const u = app() ? app().state.user : null;
     if (!force && u === loadedFor) return false;
+    if (u !== loadedFor) { projects = []; drawSelector(); }
     loadedFor = u;
     if (!u) { projects = []; } else {
       const r = await call("/api/projects");
+      if (u !== app().state.user) return false;
       if (r.ok) { projects = r.data.projects; max = r.data.max || max; } else projects = [];
     }
     drawSelector();

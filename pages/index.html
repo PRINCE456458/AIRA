@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/rail.css?v=1">
 <link rel="stylesheet" href="/static/style.css?v=aira-chat-auto-tools-20261221-1">
 <link rel="stylesheet" href="/static/standalone-tools.css?v=aira-chat-finish-20261206">
 <link rel="stylesheet" href="/static/knowledge-universe.css?v=aira-knowledge-universe-20261208">
@@ -90,41 +91,31 @@
 <div class="shell" id="shell">
   <div id="sideScrim" class="scrim" hidden></div>
   <aside id="sidebar" class="sidebar" aria-label="Main menu">
-    <div class="side-brand">
-      <img class="logoimg" src="/static/logo.svg" alt="" width="36" height="36">
-      <div class="side-text"><strong>Aira AI</strong><span class="tag">Your Personal AI</span></div>
+    <div class="railScroll">
+      <button id="newChat" class="railRow" title="New chat" type="button" data-testid="new-chat-button-top"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>New chat</span></button>
+      <div id="railMain"></div>
+      <button id="railMore" class="railRow" title="More" type="button" aria-expanded="false" aria-controls="railPopup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.6"/><circle cx="6" cy="18" r="3.6"/><circle cx="18" cy="6" r="3.6"/><circle cx="18" cy="18" r="3.6"/></svg><span>More</span></button>
+      <section class="railGroup" aria-label="Projects">
+        <div class="railHeading"><a href="#/projects">Projects</a><button id="railAdd" title="New project" aria-label="New project" type="button">＋</button></div>
+        <div id="railProjects"></div>
+      </section>
+      <section class="railGroup" aria-label="Recent chats">
+        <div class="railHeading"><span>Recents</span><button type="button" id="railSearch" title="Search chats" aria-label="Search chats"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button></div>
+        <input type="search" hidden id="railFilter" placeholder="Search recent chats" aria-label="Filter recent chats">
+        <div id="railHistory"></div>
+        <button class="railRow" type="button" id="railAll">Manage chats</button>
+      </section>
     </div>
-    <button id="newChat" class="aira-new-chat" type="button" data-testid="new-chat-button-top"><span aria-hidden="true">＋</span> New chat</button>
-    <nav class="side-quick-links" aria-label="Quick links">
-      <button id="sidebarSearch" class="side-quick-link" type="button" aria-label="Search saved chats">
-        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="side-text">Search</span><kbd class="side-text">Ctrl K</kbd>
-      </button>
-      <a class="side-quick-link" href="#/memory"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span class="side-text">Memory</span></a>
-      <a class="side-quick-link" href="/download"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><span class="side-text">Download apps</span></a>
-    </nav>
-    <div class="side-workspace-label side-text">WORKSPACE</div>
-    <nav id="sideNav" class="side-nav" aria-label="Sections"></nav>
-    <section class="side-recents" aria-label="Recent chats">
-      <div class="side-recents-head"><span class="side-text">Recents</span><button id="sidebarRefreshChats" type="button" aria-label="Refresh recent chats" title="Refresh recent chats">↻</button></div>
-      <div id="sideRecentList" class="side-recent-list"></div>
-      <p id="sideRecentEmpty" class="side-recent-empty">Your recent chats will appear here.</p>
-    </section>
-    <div class="side-foot">
-      <label class="side-speak-control" for="speakReplies">
-        <input id="speakReplies" type="checkbox" aria-label="Speak AIRA replies automatically">
-        <span class="side-speak-switch" aria-hidden="true"></span>
-        <span class="side-text">Speak replies</span>
-      </label>
-      <button id="sidebarProfile" class="side-profile" type="button" aria-label="Open account">
-        <span class="side-profile-avatar">
-          <img id="sidebarProfilePicture" alt="" hidden>
-          <span id="sidebarProfileInitial">G</span>
-        </span>
-        <span class="side-profile-copy side-text"><strong id="sidebarProfileName">Guest</strong><small id="sidebarProfileMeta">Guest workspace</small></span>
-        <span class="side-profile-more side-text" aria-hidden="true">•••</span>
-      </button>
-      <button id="collapseBtn" class="ghost side-collapse" type="button" aria-label="Shrink or expand the menu"><svg class="ic"><use href="#i-chevrons"/></svg><span class="side-text">Collapse sidebar</span></button>
-      <a class="side-link side-text" href="/privacy">Privacy</a>
+    <div class="railBottom">
+      <button id="railAccount" type="button" class="railRow"><span id="railInitial"></span><span id="railName">Guest</span></button>
+      <button type="button" id="collapseBtn" title="Toggle sidebar" aria-label="Toggle sidebar"><svg class="ic" aria-hidden="true"><use href="#i-chevrons"/></svg></button>
+    </div>
+    <div id="railPopup" popover="manual" aria-label="More tools">
+      <div id="railExtra"></div>
+      <button type="button" id="railCustomize" class="railRow" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg>Customize sidebar</button>
+      <div id="railPrefs" hidden></div>
+      <nav id="sideNav" aria-label="Workspace"></nav>
+      <label class="railRow" for="speakReplies"><input id="speakReplies" type="checkbox">Speak replies</label>
     </div>
   </aside>
 
@@ -870,7 +861,7 @@
 <script defer src="/static/aira-theme.js?v=aira-atelier-theme-20261225-1"></script>
 <script defer src="/static/route-entry.js?v=aira-activity-route-fix-20261220"></script>
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
-<script defer src="/static/app.js?v=reasoning-2"></script>
+<script defer src="/static/app.js?v=rail1"></script>
 <script defer src="/static/tool-intelligence.js?v=studio1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
@@ -928,7 +919,7 @@
 <script defer src="/static/aira-creator-suite.js?v=aira-visual-polish-2"></script>
 <script defer src="/static/goal-orbit.js?v=aira-visual-polish-1"></script>
 <script defer src="/static/achievement-vault.js?v=aira-visual-polish-1"></script>
-<script defer src="/static/projects.js?v=aira-project-reliability-20261207"></script>
+<script defer src="/static/projects.js?v=rail1"></script>
 <script defer src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
 <script type="module" src="/static/aira-three-hero.js?v=aira-three-hero-20261222-1"></script>
@@ -937,5 +928,6 @@
 <script defer src="/static/aira-motion-engine.js?v=aira-motion-engine-20261224-2"></script>
 <script defer src="/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2"></script>
 <script defer src="/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1"></script>
+<script defer src="/static/rail.js?v=1"></script>
 </body>
 </html>

@@ -1356,7 +1356,9 @@
     const q = e.target.value.trim();
     if (q.length < 2) { chatFilter = null; drawList(); return; }
     searchTimer = setTimeout(async () => {
+      const owner = user;
       const r = await api("/api/chat-search?q=" + encodeURIComponent(q));
+      if (owner !== user) return;
       if (e.target.value.trim() !== q) return;          // the person kept typing
       chatFilter = r.ok ? r.data.chats : [];
       drawList();
@@ -1365,8 +1367,10 @@
   });
   async function loadList() {
     if (!user) { savedChats = []; drawList(); return; }
+    const owner = user;
     const r = await api("/api/chats");
-    savedChats = r.ok ? r.data.chats : [];
+    if (owner !== user) return;
+    if (r.ok) savedChats = r.data.chats;
     drawList();
   }
   async function saveRemote() {
@@ -1378,7 +1382,9 @@
   }
   async function openSaved(id) {
     if (busy && controller) controller.abort();
+    const owner = user;
     const r = await api("/api/chats/" + id);
+    if (owner !== user) return;
     if (!r.ok) { alert(r.data.error || "Could not open that chat."); return; }
     chatId = id; messages = r.data.messages; chatProject = r.data.project_id || null;
     input.value = ""; autosize(); clearDraft(); clearPendingRequest();
@@ -1427,6 +1433,7 @@
   function openDialog(d) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
   let me = {};   // what the server says about the logged-in person (name, picture, google, admin ...)
   function setUser(email, info) {
+    if (user !== email) { savedChats = []; chatFilter = null; }
     user = email; me = email ? (info || {}) : {};
     if (docAttachBtn) docAttachBtn.hidden = !email;
     if (!email && attachedDoc) clearDocument();
@@ -1656,7 +1663,7 @@
   window.AiraApp = {
     get state() {
       return {
-        user, savedChats, features, perDay, userPerDay, hasMessages: messages.length > 0,
+        user, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
         profile: {
           name: me.name || (user ? user.split("@")[0] : ""),
           email: user,
