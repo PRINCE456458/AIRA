@@ -1,0 +1,21 @@
+@layer avatarControls {
+#shell #holoDevice{flex:1;min-width:75px;border:1px solid #85eddf80!important;border-radius:10px;background:#113c45!important;color:#c2fff4!important;font-size:13px;cursor:pointer;padding:9px}
+#shell .aira-holo-talk-actions{flex-wrap:wrap}
+dialog.deviceDock{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(94vw,510px);max-height:88dvh;padding:20px;overflow:auto;overscroll-behavior:contain;border:1px solid #384960!important;border-radius:24px;background:#0c1522!important;color:#edf6ff!important;box-shadow:0 24px 90px #0008;font:14px/1.45 Inter,system-ui,sans-serif;color-scheme:dark}
+.deviceDock::backdrop{background:#020816bb;backdrop-filter:blur(7px)}
+.deviceDock [hidden]{display:none!important}
+.deviceDock :is(header,form,.deviceConfirm){display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;background:none!important}
+.deviceDock :is(h2,h3,p,small,footer,b,pre){background:none!important;color:inherit!important;text-align:left;overflow-wrap:anywhere}
+.deviceDock h2{font:600 24px/1.2 Inter,sans-serif;letter-spacing:-.04em;margin:4px 0}
+.deviceDock small,.deviceDock h3{font:600 11px/1.4 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8ae8da!important}
+.deviceActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.deviceDock h3{grid-column:1/-1;margin:12px 0 2px}
+.deviceDock :is(input,button){margin:0!important;padding:10px 12px!important;border:1px solid #36465e!important;border-radius:12px!important;min-height:44px;min-width:0;background:#172539!important;color:#f0f7ff!important;font:500 14px/1.35 Inter,sans-serif;box-shadow:none!important}
+.deviceDock input{flex:1;font-size:16px!important}
+.deviceDock button{cursor:pointer;white-space:normal}
+.deviceDock button:hover,.deviceDock form button,.deviceDock .deviceConfirm button{background:#95f0df!important;color:#062731!important}
+.deviceDock [role=status]{font-size:13px;color:#c2d1e8!important}
+.deviceDock :is(video,img,pre){display:block;max-height:24dvh;width:100%;object-fit:contain;border-radius:14px;overflow:auto;white-space:pre-wrap}
+.deviceDock footer{font-size:12px;line-height:1.6;color:#a4b6ce!important;position:static;margin-top:16px;padding:0}
+.deviceDock :focus-visible{outline:2px solid #95f0df!important;outline-offset:2px}
+}

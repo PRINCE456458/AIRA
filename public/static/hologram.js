@@ -281,9 +281,10 @@
             <div class="aira-holo-footer"><span>HIGH-DPI WEBGL RENDER</span><span>VOICE READY</span></div>
             <section class="aira-holo-talk" aria-label="Talk with AIRA">
               <div class="aira-holo-talk-head"><div><small>LIVE CONVERSATION</small><b>Talk with AIRA</b></div><span class="aira-holo-talk-status" id="holoTalkStatus">READY</span></div>
-              <div class="aira-holo-transcript" id="holoTranscript" aria-live="polite"><p class="aira-holo-empty">Hi! I'm AIRA. Tap the mic to talk, or type a message below.</p></div>
+              <div class="aira-holo-transcript" id="holoTranscript" aria-live="polite"><p class="aira-holo-empty">Tap Talk or type “YouTube kholo”, “camera kholo” or “device controls”.</p></div>
               <div class="aira-holo-talk-actions">
                 <button type="button" class="aira-holo-mic" id="holoMic" aria-label="Start voice input">🎙 <span>Talk</span></button>
+                <button type="button" id="holoDevice" aria-label="Device controls">Devices</button>
                 <button type="button" class="aira-holo-interview" id="holoInterview">Start interview</button>
               </div>
               <form class="aira-holo-input-row" id="holoChatForm">
@@ -369,6 +370,7 @@
       const talkStatus = page.querySelector("#holoTalkStatus");
       const stopButton = page.querySelector("#holoStop");
       const sendButton = page.querySelector("#holoSend");
+      const devices = window.AiraDeviceControls.mount(page);
       const conversation = [];
       let interviewMode = false, sending = false, recognition = null, listening = false, requestController = null;
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -386,7 +388,7 @@
         stopButton.hidden = true;
       };
       const speak = value => {
-        if (!("speechSynthesis" in window) || !value) return;
+        if (disposed || devices.muted || !("speechSynthesis" in window) || !value) return;
         stopSpeaking();
         const utterance = new SpeechSynthesisUtterance(value.slice(0, 3500));
         utterance.rate = 1;
@@ -411,9 +413,13 @@
       };
       async function askAira(raw) {
         const question = String(raw || "").trim();
-        if (!question || sending) return;
+        if (!question || sending || disposed) return;
         stopSpeaking();
         if (recognition && listening) { try { recognition.stop(); } catch (_) {} }
+        if (!interviewMode && devices.command(question)) {
+          setTalkStatus("DEVICE CONTROLS");
+          return;
+        }
         if (transcript.querySelector(".aira-holo-empty")) transcript.replaceChildren();
         addLine("user", question);
         conversation.push({role:"user",content:question});
@@ -588,12 +594,18 @@
         if (event.detail && event.detail.view !== "hologram") cleanup();
       };
       const onEscape = event => {
+        if (devices.open) return;
         if (event.key === "Escape") { event.preventDefault(); location.hash = "#/home"; }
       };
       document.addEventListener("keydown", onEscape);
       function cleanup() {
         if (disposed) return;
         disposed = true;
+        window.removeEventListener("beforeunload",stopSpeaking);
+        devices.destroy();
+        requestController?.abort();
+        stopSpeaking();
+        if(recognition){recognition.onstart=null;recognition.onresult=null;recognition.onerror=null;recognition.onend=null;try{recognition.abort()}catch{}}
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
         document.removeEventListener("aira:avatar-3d-ready", onAvatar3DReady);
