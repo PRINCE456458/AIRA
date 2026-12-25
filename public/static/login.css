@@ -4,32 +4,32 @@ html, body { min-height: 100%; margin: 0; background: var(--bg); color: var(--te
 body { font-family: var(--font-sans); }
 a { color: var(--primary); }
 .auth-layout { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: max(34px,env(safe-area-inset-top)) 20px max(25px,env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb,var(--primary) 8%,transparent),transparent 48%),var(--bg); }
-.auth-brand { display: inline-flex; align-items: center; gap: 11px; margin-bottom: 25px; color: var(--text); text-decoration: none; font-size: 18px; font-weight: 850; letter-spacing: .025em; }
+.auth-brand { display: inline-flex; align-items: center; gap: 11px; margin-bottom: 25px; color: var(--text); text-decoration: none; font-size: 18px; font-weight: var(--heading); letter-spacing: .025em; }
 .auth-brand img { display: block; filter: drop-shadow(0 0 14px var(--glow)); }
-.auth-brand small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 8px; font-weight: 700; letter-spacing: .2em; }
+.auth-brand small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 8px; font-weight: var(--heading); letter-spacing: .2em; }
 .auth-card { width: min(100%,440px); padding: clamp(23px,4vw,35px); border: 1px solid var(--border); border-radius: 23px; background: var(--surface); box-shadow: var(--shadow); }
-.auth-eyebrow { color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: .16em; }
-.auth-card h1 { margin: 12px 0 7px; color: var(--text); font-family: var(--font-heading); font-size: clamp(29px,5vw,35px); font-weight: 650; letter-spacing: -.04em; }
+.auth-eyebrow { color: var(--primary); font-size: 10px; font-weight: var(--heading); letter-spacing: .16em; }
+.auth-card h1 { margin: 12px 0 7px; color: var(--text); font-family: var(--font-heading); font-size: clamp(29px,5vw,35px); font-weight: var(--subheading); letter-spacing: -.04em; }
 .auth-intro { margin: 0 0 22px; color: var(--text-muted); font-size: 13px; line-height: 1.65; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; margin: 0 0 19px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
-.auth-tab { min-height: 39px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .18s,color .18s; }
+.auth-tab { min-height: 39px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; font-weight: var(--heading); cursor: pointer; transition: background .18s,color .18s; }
 .auth-tab.active { background: var(--primary); color: #FFFFFF; box-shadow: var(--glow); }
-.google-button { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 49px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 720; transition: background .18s ease,transform .18s ease; }
+.google-button { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 49px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); color: var(--text); text-decoration: none; font-size: 13px; font-weight: var(--heading); transition: background .18s ease,transform .18s ease; }
 .google-button:hover { background: var(--surface); transform: translateY(-1px); }
-.auth-divider { display: flex; align-items: center; gap: 12px; margin: 21px 0; color: var(--text-muted); font-size: 9px; font-weight: 800; letter-spacing: .13em; white-space: nowrap; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 21px 0; color: var(--text-muted); font-size: 9px; font-weight: var(--heading); letter-spacing: .13em; white-space: nowrap; }
 .auth-divider:before,.auth-divider:after { content: ""; height: 1px; flex: 1; background: var(--border); }
 form { display: grid; gap: 9px; }
-label { margin-top: 5px; color: var(--text); font-size: 11px; font-weight: 680; }
-label small { color: var(--text-muted); font-weight: 400; }
+label { margin-top: 5px; color: var(--text); font-size: 11px; font-weight: var(--subheading); }
+label small { color: var(--text-muted); font-weight: var(--body); }
 input { width: 100%; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 11px; outline: none; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; transition: border-color .18s ease,box-shadow .18s ease; }
 input::placeholder { color: var(--text-muted); }
 input:hover { border-color: var(--primary); }
 input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--glow); }
 .password-wrap { position: relative; }
 .password-wrap input { padding-right: 64px; }
-.password-visibility { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--primary); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.password-visibility { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--primary); font: inherit; font-size: 10px; font-weight: var(--heading); cursor: pointer; }
 .password-visibility:hover { background: color-mix(in srgb,var(--primary) 8%,transparent); }
-.auth-primary { min-height: 49px; margin-top: 7px; border: 1px solid var(--primary); border-radius: 11px; background: var(--primary); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 760; cursor: pointer; box-shadow: var(--shadow); transition: filter .18s ease,transform .18s ease; }
+.auth-primary { min-height: 49px; margin-top: 7px; border: 1px solid var(--primary); border-radius: 11px; background: var(--primary); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: var(--heading); cursor: pointer; box-shadow: var(--shadow); transition: filter .18s ease,transform .18s ease; }
 .auth-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
 .auth-primary:active { transform: translateY(0); }
 .auth-primary:disabled { opacity: .55; cursor: wait; transform: none; }
@@ -37,16 +37,16 @@ input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--glow); }
 .auth-message.error { color: var(--danger); }
 .field-hint { margin: 1px 0; color: var(--text-muted); font-size: 10px; line-height: 1.5; }
 .phone-option { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px; }
-.phone-option summary { color: var(--primary); font-size: 11px; font-weight: 700; cursor: pointer; list-style: none; text-align: center; }
+.phone-option summary { color: var(--primary); font-size: 11px; font-weight: var(--heading); cursor: pointer; list-style: none; text-align: center; }
 .phone-option summary::-webkit-details-marker { display: none; }
 .phone-option summary:after { content: "＋"; margin-left: 8px; color: var(--accent-gold); }
 .phone-option[open] summary:after { content: "−"; }
 .phone-option form { margin-top: 16px; }
 .phone-field { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
 .phone-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--glow); }
-.phone-field span { flex: none; color: var(--text); font-size: 12px; font-weight: 750; }
+.phone-field span { flex: none; color: var(--text); font-size: 12px; font-weight: var(--heading); }
 .phone-field input { height: 44px; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.text-action { display: block; margin: 4px auto; padding: 8px 10px; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.text-action { display: block; margin: 4px auto; padding: 8px 10px; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 11px; font-weight: var(--subheading); cursor: pointer; }
 .text-action:hover { color: var(--primary-hover); }
 .change-number { justify-self: start; margin: 0; padding: 5px 0; font-size: 10px; }
 .turnstile-widget { display: flex; justify-content: center; min-height: 0; margin: 14px 0 4px; }

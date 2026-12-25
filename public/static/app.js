@@ -719,6 +719,26 @@
   // ---------- photo attach ----------
   attachBtn.addEventListener("click", () => fileInput.click());
   function clearPhoto() { attached = null; thumbWrap.hidden = true; thumb.removeAttribute("src"); fileInput.value = ""; }
+  // Each selection owns one upload, shared by Send and any retry for that file.
+  const uploads = new WeakMap();
+  function prepareDocument(file) {
+    const existing = uploads.get(file);
+    if (existing && existing.owner === user) return existing.result;
+    const body = new FormData();
+    body.append("file", file);
+    const result = fetch("/api/docs", { method: "POST", credentials: "same-origin",
+      cache: "no-store", body, signal: AbortSignal.timeout(60000) })
+      .then(async res => {
+        const data = await res.json();
+        if (!res.ok || !data.doc?.id) throw Error(data.error || "Upload failed.");
+        return data;
+      }).catch(error => {
+        if (uploads.get(file)?.result === result) uploads.delete(file);
+        return {error: error.message};
+      });
+    uploads.set(file, {owner:user, result});
+    return result;
+  }
   function clearDocument() {
     attachedDoc = null;
     if (docAttachLabel) { docAttachLabel.hidden = true; docAttachLabel.textContent = ""; }
@@ -735,8 +755,17 @@
         clearDocument();
         return;
       }
+      if (!user || temporary) {
+        clearDocument();
+        alert("Use a signed-in, non-temporary chat to upload documents.");
+        return;
+      }
       attachedDoc = file;
-      docAttachLabel.textContent = "📄 " + file.name;
+      prepareDocument(file).then(data => {
+        if (attachedDoc === file) docAttachLabel.textContent = data.error
+          ? "Upload failed. Send to retry: " + file.name : "Saved: " + file.name;
+      });
+      docAttachLabel.textContent = "Uploading: " + file.name;
       docAttachLabel.hidden = false;
     });
   }
@@ -1089,7 +1118,7 @@
     window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: "running" } }));
     const requestController = new AbortController();
     controller = requestController;
-    let answer = "";
+    let answer = "", frame = 0;
     let taskSucceeded = false;
     let requestTimer = null;
     let timedOut = false, timeoutSeconds=120;
@@ -1109,10 +1138,9 @@
       let uploadedDocumentId = null;
       if (request.documentFile) {
         if (!user) throw new Error("Log in before attaching a document to AIRA chat.");
-        const upload = new FormData(); upload.append("file", request.documentFile);
-        const uploadResponse = await fetch("/api/docs", { method: "POST", credentials: "same-origin", cache: "no-store", body: upload, signal: requestController.signal });
-        const uploadData = await uploadResponse.json().catch(() => ({}));
-        if (!uploadResponse.ok || !uploadData.doc || !uploadData.doc.id) throw new Error(uploadData.error || "AIRA could not upload this document.");
+        const uploadData = await prepareDocument(request.documentFile);
+        if (requestController.signal.aborted || !isCurrentChat()) throw new DOMException("Stopped", "AbortError");
+        if (uploadData.error) throw new Error(uploadData.error);
         uploadedDocumentId = uploadData.doc.id;
         if (uploadData.truncated) { bubble.textContent = "Document uploaded. AIRA will read the supported portion of this long file…"; scrollDown(false); }
       }
@@ -1180,9 +1208,14 @@
         if (!isCurrentChat()) { try { await reader.cancel(); } catch (_) {} return; }
         if (done) break;
         answer += decoder.decode(value, { stream: true });
-        bubble.innerHTML = format(answer);
-        scrollDown(false);
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (!isCurrentChat()) return;
+          bubble.innerHTML = format(answer);
+          scrollDown(false);
+        });
       }
+      cancelAnimationFrame(frame);
       answer += decoder.decode();
       }
       if (!answer.trim()) {
@@ -1192,6 +1225,7 @@
         offerRetry();
       } else {
         bubble.innerHTML = format(answer);
+        scrollDown(false);
         attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
         if (request.autoImage && !answer.startsWith("⚠")) {
           const status = document.createElement("p");
@@ -1278,6 +1312,7 @@
         offerRetry();
       }
     } finally {
+      cancelAnimationFrame(frame);
       if (requestTimer) clearTimeout(requestTimer);
       if (isCurrentChat()) clearPendingRequest(requestChatId);
       if (isCurrentChat()) window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: taskSucceeded ? "completed" : "failed", answer: answer } }));
@@ -1670,7 +1705,7 @@
   async function start() {
     const prefs = readPrefs();
     const local = loadLocal();
-    const [cfgRes, meRes] = await Promise.all([api("/api/config"), api("/api/me")]);
+    const [cfgRes, meRes] = await Promise.all([window.AiraApp.config, api("/api/me")]);
     if (cfgRes.ok) {
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
@@ -1706,6 +1741,7 @@
   if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
+    config: api("/api/config"),
     get state() {
       return {
         temporary, busy, user, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,

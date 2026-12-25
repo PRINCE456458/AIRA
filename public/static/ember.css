@@ -9,21 +9,21 @@ html[data-theme=dark],html[data-theme=dark] :is(body,#shell,#sidebar,.auth-layou
  color-scheme:dark!important;--paper:#191818!important;--soft:#131212!important;--card:#242222!important;--edge:#3e3a38!important;--ink:#fff8f2!important;--sub:#bcb4ad!important;--tint:#432a20!important;--blue:#ff996b!important}
 #shell .main{background:radial-gradient(ellipse at 55% 20%,#ff8f5210,transparent 58%),var(--paper)!important}
 #sidebar{background:var(--soft)!important;border-right:1px solid var(--edge)!important;box-shadow:none!important}
-.emberBrand{display:flex!important;align-items:center!important;gap:10px!important;margin:6px 10px 22px!important;font:bold 19px Arial!important;letter-spacing:.13em!important;text-decoration:none!important;color:var(--ink)!important}
+.emberBrand{display:flex!important;align-items:center!important;gap:10px!important;margin:6px 10px 22px!important;font:var(--heading) 19px Arial!important;letter-spacing:.13em!important;text-decoration:none!important;color:var(--ink)!important}
 .emberBrand img{width:34px!important;height:34px!important}
 .railScroll{padding:16px 13px!important}
 #sidebar #newChat,#accountBtn,.auth-layout .auth-primary,#form :is(#send,#stop){background:var(--ink)!important;color:var(--paper)!important;border:none!important;box-shadow:none!important}
 #sidebar #newChat{border-radius:13px!important;padding:13px!important;margin-bottom:14px!important;height:auto!important}
 #sidebar .railHeading{font-size:12px!important;letter-spacing:.035em!important}
 #shell .topbar{box-shadow:none!important;border-bottom:1px solid var(--edge)!important;background:transparent!important;padding-inline:clamp(12px,3vw,48px)!important;min-height:64px!important}
-#shell .topbar #viewTitle{font:600 17px Arial,sans-serif!important;color:var(--ink)!important}
+#shell .topbar #viewTitle{font:var(--subheading) 17px Arial,sans-serif!important;color:var(--ink)!important}
 #accountBtn{padding:9px 16px!important;border-radius:30px!important}
-#station{display:flex!important;align-items:center!important;gap:7px!important;border:1px solid var(--edge)!important;background:var(--card)!important;color:var(--ink)!important;border-radius:24px!important;padding:8px 12px!important;cursor:pointer!important;font:500 14px Arial!important;white-space:nowrap!important}
+#station{display:flex!important;align-items:center!important;gap:7px!important;border:1px solid var(--edge)!important;background:var(--card)!important;color:var(--ink)!important;border-radius:24px!important;padding:8px 12px!important;cursor:pointer!important;font:var(--subheading) 14px Arial!important;white-space:nowrap!important}
 #station:before{content:""!important;width:9px!important;height:9px!important;background:var(--hot)!important;border-radius:50%!important}
 #station.device:before{background:#36ac7c!important}
 #shell #airaKnot{width:clamp(86px,16vh,150px)!important;background:radial-gradient(ellipse,#ff763121,transparent 70%)!important}
 #shell #airaKnot canvas{filter:none!important}
-#shell #chatGreeting,.auth-layout h1,.privacy-hero h1,.view.page-wrap h2{font:400 clamp(36px,4.6vw,68px)/1.07 Georgia,serif!important;letter-spacing:-.055em!important;color:var(--ink)!important;overflow-wrap:anywhere!important}
+#shell #chatGreeting,.auth-layout h1,.privacy-hero h1,.view.page-wrap h2{font:var(--body) clamp(36px,4.6vw,68px)/1.07 Georgia,serif!important;letter-spacing:-.055em!important;color:var(--ink)!important;overflow-wrap:anywhere!important}
 #shell #chatGreetingSub{font-size:16px!important;line-height:1.5!important;color:var(--sub)!important}
 #chips .chip,.kitGrid button,.kitGrid select{border:1px solid var(--edge)!important;background:var(--card)!important;border-radius:14px!important;color:var(--ink)!important}
 #chips .chip:hover,.kit button:hover,#station:hover{background:var(--tint)!important;border-color:var(--blue)!important}
@@ -45,7 +45,7 @@ html[data-theme=dark],html[data-theme=dark] :is(body,#shell,#sidebar,.auth-layou
 dialog.kit{color-scheme:light!important;background:var(--paper)!important;color:var(--ink)!important}
 html[data-theme=dark] dialog.kit{color-scheme:dark!important}
 .kit :is(header,.kitStatus){background:var(--paper)!important;border-color:var(--edge)!important}
-.kit h2{font:400 28px Georgia!important;letter-spacing:-.04em!important}
+.kit h2{font:var(--body) 28px Georgia!important;letter-spacing:-.04em!important}
 .kit h3{color:var(--blue)!important}
 .kitGrid button{min-height:48px!important}
 .kitBody p{color:var(--sub)!important;overflow-wrap:anywhere!important}

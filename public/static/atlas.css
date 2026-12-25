@@ -16,18 +16,18 @@ a:hover,button:hover,summary:hover,.eyebrow,#category,.capability-index,.access-
 .nav-inner,.logo,.page-links,.nav-actions,.rail,.controls,.button,.footer-links,.footer-bottom,.tool-filters,.download-actions,.phone-status,.phone-head,.phone-input,.phone-chips,.tool-card,summary{display:flex;align-items:center;gap:20px}
 .nav-inner,.rail,.footer-bottom,summary,.phone-status,.phone-head,.phone-input{justify-content:space-between}
 .nav-inner{height:76px;border-bottom:1px solid #ffffff14;font-size:14px}
-.logo{font:bold 23px 'Space Grotesk',sans-serif;letter-spacing:.12em;gap:10px}
+.logo{font:var(--heading) 23px 'Space Grotesk',sans-serif;letter-spacing:.12em;gap:10px}
 .logo-mark,.phone-logo{display:grid;place-items:center;border:1px solid var(--ice);border-radius:50%;width:34px;height:34px;color:var(--ice);font-size:18px;letter-spacing:0}
 .capability-decoration,.step-line{display:none}
-.button{display:inline-flex;background:#fff8f1;color:#05111b;border-radius:60px;padding:15px 25px;font-weight:700;justify-content:center;transition:background .2s}
+.button{display:inline-flex;background:#fff8f1;color:#05111b;border-radius:60px;padding:15px 25px;font-weight:var(--heading);justify-content:center;transition:background .2s}
 .button:hover{background:var(--ice);color:#03101b}
 .button-small{padding:10px 18px}
 #hero{position:relative;display:grid;align-items:center;height:100svh;min-height:615px;isolation:isolate;background:radial-gradient(ellipse at 72% 50%,#271815,transparent 57%)}
 #cosmos{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .story{margin-left:max(6%,(100% - 1380px)/2);width:45%}
-#category,.eyebrow,.capability-index,.access-kicker,.feedback-panel-label,.phone-welcome small{font:600 12px/1.4 'DM Sans',sans-serif;letter-spacing:.18em}
+#category,.eyebrow,.capability-index,.access-kicker,.feedback-panel-label,.phone-welcome small{font:var(--subheading) 12px/1.4 'DM Sans',sans-serif;letter-spacing:.18em}
 #category:before,.eyebrow:before{content:'';display:inline-block;width:34px;height:1px;background:currentColor;vertical-align:middle;margin-right:12px}
-h1,h2,h3{font:500 clamp(38px,5vw,80px)/1.04 'Space Grotesk',sans-serif;letter-spacing:-.055em;margin:20px 0;text-wrap:balance}
+h1,h2,h3{font:var(--subheading) clamp(38px,5vw,80px)/1.04 'Space Grotesk',sans-serif;letter-spacing:-.055em;margin:20px 0;text-wrap:balance}
 h1{font-size:min(8.35vw,150px);line-height:1;white-space:nowrap;letter-spacing:-.075em}
 p,small,.page-links,.footer-links,.footer-bottom{color:#c5bfbc}
 #intro,.section-heading p,.mobile-copy>p,.feedback-layout>div>p{font-size:clamp(17px,1.4vw,22px);max-width:43ch}
@@ -73,7 +73,7 @@ small{display:block}
 .feedback-panel,.download-panel{background:radial-gradient(ellipse at top right,#143248,transparent 76%),#09111c}
 .faq-layout{align-items:start}
 .faq-list details{border-bottom:1px solid var(--line)}
-summary{list-style:none;padding:20px 0;font-weight:600}
+summary{list-style:none;padding:20px 0;font-weight:var(--subheading)}
 summary::-webkit-details-marker{display:none}
 .faq-list details[open] summary span{transform:rotate(45deg)}
 .faq-list a{text-decoration:underline}
@@ -125,11 +125,6 @@ h1{font-size:min(16vw,82px);margin:12px 0}
 .public-page h1{font-size:clamp(36px,5vw,76px);white-space:normal;line-height:1.07;letter-spacing:-.055em;overflow-wrap:anywhere}
 .public-page h1 span{color:#a6dff6}
 .scroll-progress span{width:100%;transform:scaleX(0)}
-@media(prefers-reduced-motion:no-preference){
- .public-page .page-container{animation:arrive .55s ease-out both}
- .public-page :is(.step-card,.capability-card,.access-card,.download-panel,.phone-frame,.feedback-panel){animation:arrive .65s .12s ease-out both}
- @keyframes arrive{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-}
 @media(max-width:759px){.public-page{padding-top:64px}.public-page h1{font-size:clamp(32px,9vw,48px)}}
 
 @media(max-width:350px){
@@ -145,7 +140,7 @@ body{color:#fff7f0;font-family:'DM Sans',Arial,sans-serif}
 .download-orb span{visibility:hidden}.logo{gap:8px;letter-spacing:.07em}
 .site-nav{background:#100f10ed}.page-links{color:#d4ccca}.page-links a[aria-current]{color:var(--ice)}
 #hero{background:radial-gradient(ellipse at 75% 50%,#29160f80,transparent 51%),#100f10}
-.story h1,.public-page h1,.paths h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.065em}
+.story h1,.public-page h1,.paths h2{font-family:Georgia,'Times New Roman',serif;font-weight:var(--body);letter-spacing:-.065em}
 .story h1{font-size:min(8.8vw,155px);margin:24px 0}
 #intro{line-height:1.58}.button:not(.button-secondary){background:var(--ice);color:#251711}
 .button:hover{filter:brightness(1.13)}.button-small:not(.button-secondary){background:#fff7ed}

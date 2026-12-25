@@ -3,7 +3,7 @@ body.lpOpen{--previewWidth:48vw !important}
 #liveProject{position:fixed !important;inset:0 0 0 auto !important;width:var(--previewWidth) !important;height:100dvh !important;z-index:35 !important;display:flex !important;flex-direction:column !important;gap:9px !important;padding:12px !important;background:#101620 !important;border-left:1px solid #384459 !important;color:#eaf2ff !important;box-sizing:border-box !important;font:13px/1.4 Inter,system-ui,sans-serif !important;color-scheme:dark !important}
 body.lpOpen:not(.lpMax) #shell{width:calc(100% - var(--previewWidth)) !important;max-width:none !important}
 #liveProject .lpBar{display:flex !important;align-items:center !important;flex-wrap:wrap !important;gap:6px !important}
-#liveProject :is(button,select){background:#202b3d !important;color:#eaf2ff !important;border:1px solid #354461 !important;padding:7px 10px !important;min-height:36px !important;min-width:0 !important;width:auto !important;height:auto !important;box-shadow:none !important;border-radius:9px !important;cursor:pointer !important;font:500 13px/1.4 Inter,system-ui,sans-serif !important;margin:0 !important}
+#liveProject :is(button,select){background:#202b3d !important;color:#eaf2ff !important;border:1px solid #354461 !important;padding:7px 10px !important;min-height:36px !important;min-width:0 !important;width:auto !important;height:auto !important;box-shadow:none !important;border-radius:9px !important;cursor:pointer !important;font:var(--subheading) 13px/1.4 Inter,system-ui,sans-serif !important;margin:0 !important}
 #liveProject :is(button:hover,button[aria-pressed=true],[data-run]){background:#a4f2df !important;color:#10202b !important}
 #liveProject :is(select,b,[role=status]){flex:1 1 95px !important;min-width:0 !important;max-width:100% !important;overflow-wrap:anywhere !important}
 #liveProject [role=status]{max-height:56px !important;overflow:auto !important;color:#c6d5ef !important}
@@ -29,5 +29,5 @@ body.lpOpen:not(.lpMax) #view-chat :is(.bottom>.note,.task-details:not([open])){
 }
 #liveProject[hidden],#liveProject [hidden]{display:none !important}
 #view-chat .lpExamples{display:flex !important;gap:10px !important;flex-wrap:wrap !important;justify-content:center !important;margin-bottom:14px !important}
-#view-chat .lpExamples button{background:var(--tint) !important;color:var(--blue) !important;cursor:pointer !important;border:0 !important;border-radius:22px !important;font:600 13px Inter,sans-serif !important;padding:12px 16px !important}
+#view-chat .lpExamples button{background:var(--tint) !important;color:var(--blue) !important;cursor:pointer !important;border:0 !important;border-radius:22px !important;font:var(--subheading) 13px Inter,sans-serif !important;padding:12px 16px !important}
 }

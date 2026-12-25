@@ -1,0 +1,23 @@
+:root {
+  --heading: 700;
+  --subheading: 500;
+  --body: 400;
+}
+*, *::before, *::after { box-sizing: border-box }
+html, body { max-width: 100%; overflow-x: clip; overflow-wrap: anywhere }
+body, p, input, textarea, select, td { font-weight: var(--body) }
+h1, h2, strong, b, th { font-weight: var(--heading) }
+h3, h4, h5, h6, label, button, summary { font-weight: var(--subheading) }
+img, video, canvas, iframe, input, select, textarea, button { max-width: 100% }
+:where(.view, .view *, .page, .page *, .dialog *, main *, header *, footer *) { min-width: 0 }
+pre { max-width: 100%; overflow-x: auto }
+body :is(h1,h2,[role="heading"]) { font-weight: var(--heading) !important }
+body :is(h3,h4,h5,h6,label,button,summary) { font-weight: var(--subheading) !important }
+body :is(p,textarea,input,select) { font-weight: var(--body) !important }
+@media(max-width: 520px) {
+  .dialog, dialog { max-width: calc(100vw - 24px) }
+  .chatbar, .pvbar, .controls, .actions, .row { flex-wrap: wrap }
+  .vision-stage { width:100%; max-width:100% }
+  .composer textarea { min-width:0 }
+  .page-wrap { max-width:100% }
+}

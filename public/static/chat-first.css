@@ -14,7 +14,7 @@
 .aira-publish-card>b{font-size:13px;color:#e9ddff}
 .aira-publish-card>p,.aira-publish-status{margin:0;color:#aaa0bd;font-size:12px;line-height:1.5}
 .aira-publish-card>button{justify-self:start}
-.aira-publish-card>a{color:#c9a8ff;font-weight:700;font-size:13px;text-decoration:none}
+.aira-publish-card>a{color:#c9a8ff;font-weight:var(--heading);font-size:13px;text-decoration:none}
 .aira-publish-card>a:hover{text-decoration:underline}
 
 
@@ -24,7 +24,7 @@
 .aira-workspace-files{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .aira-file-tab{flex:0 0 auto;border:1px solid rgba(167,139,250,.22);border-radius:8px;padding:7px 10px;background:rgba(255,255,255,.035);color:#bcb2ce;font-size:12px}
 .aira-file-tab.active{background:rgba(139,92,246,.2);border-color:#8b5cf6;color:#fff}
-.aira-workspace-active{font-size:12px;color:#c8b7e8;font-weight:700}
+.aira-workspace-active{font-size:12px;color:#c8b7e8;font-weight:var(--heading)}
 .aira-workspace-editor{display:block;width:100%;min-height:260px;resize:vertical;border:1px solid rgba(167,139,250,.22);border-radius:9px;background:#080610;color:#eee8fa;padding:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2;white-space:pre;overflow:auto;outline:none}
 .aira-workspace-editor:focus{border-color:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,.12)}
 .aira-workspace-controls{display:flex;flex-wrap:wrap;gap:7px}
