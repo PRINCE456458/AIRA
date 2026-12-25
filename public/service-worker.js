@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v31";
+const CACHE = "aira-shell-v32";
 const CORE_URLS = [
   "/",
   "/chat",
@@ -27,7 +27,7 @@ const CORE_URLS = [
   "/static/aira-liquid-glass-cursor.css?v=aira-liquid-glass-20261224-2",
   "/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2",
   "/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1",
-  "/static/aira-avatar-3d.js?v=aira-avatar-bronze-pass-20261224-1",
+  "/static/aira-avatar-3d.js?v=aira-avatar-speech-sync-20261225-1",
   "/static/jarvis-gestures.css?v=aira-hand-control-20261224-2",
   "/static/jarvis-gestures.js?v=aira-hand-control-20261224-2",
   "/static/aira-theme.js?v=aira-cream-default-20261224-2",
@@ -45,7 +45,7 @@ const CORE_URLS = [
   "/static/mobile-experience.css?v=aira-mobile-experience-20261224-2",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
   "/static/route-entry.js?v=aira-activity-route-fix-20261220",
-  "/static/app.js?v=aira-session-reliability-20261224-1",
+  "/static/app.js?v=aira-voice-avatar-sync-20261225-1",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
   "/static/views1.js?v=aira-research-module-load-fix-20261208",
@@ -96,6 +96,8 @@ const CORE_URLS = [
   "/static/aira-antigravity-redesign.css?v=aira-antigravity-20261224-1",
   "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
   "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
+  "/static/tool-intelligence.js?v=aira-intelligence-routing-20261225-1",
+  "/static/tool-intelligence.css?v=aira-intelligence-blue-20261225-1",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",

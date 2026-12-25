@@ -99,7 +99,7 @@ class NavigationContractTests(unittest.TestCase):
         self.assertIn('create:"create"', ROUTE_ENTRY)
         self.assertIn('activity:"activity"', ROUTE_ENTRY)
         worker = (ROOT / "public" / "service-worker.js").read_text(encoding="utf-8")
-        self.assertIn('aira-shell-v11', worker)
+        self.assertIn('aira-shell-v32', worker)
         self.assertIn('aira-openjarvis-activity-20261220', INDEX)
         self.assertIn('aira-interactive-simulation-20261220-2', INDEX)
         self.assertIn('VIEWS.activity = "AI Activity";', DASHBOARD)

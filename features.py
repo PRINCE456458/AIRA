@@ -238,6 +238,19 @@ def record_ai_trace(uid, metadata):
         return False
 
 
+
+def _memory_terms(value):
+    """Tokenize English, Hinglish and Devanagari memory queries without filler words."""
+    stopwords = {
+        "the","and","for","with","from","this","that","what","when","where","how","please",
+        "mera","meri","mere","mujhe","mujhko","tum","aap","hai","hain","tha","thi","aur",
+        "ka","ki","ke","ko","se","mein","me","par","ye","yeh","woh","kya","kaise","kab","kyun","batao","bataiye",
+        "मेरा","मेरी","मेरे","मुझे","आप","तुम","है","हैं","था","थी","और","का","की","के",
+        "को","से","में","पर","यह","वह","क्या","कैसे","कब","क्यों","कृपया",
+    }
+    return {token for token in re.findall(r"[A-Za-z0-9]+|[\u0900-\u097F]+", str(value or "").casefold())
+            if token not in stopwords}
+
 def memory_prompt(uid, query=""):
     """Load user-controlled preferences and retrieve only notes relevant to the current request."""
     try:
@@ -292,18 +305,16 @@ def memory_prompt(uid, query=""):
                     "SELECT text, created FROM memories WHERE user_id = ? ORDER BY created DESC LIMIT ?",
                     (uid, LIMITS["memories"]),
                 ).fetchall()
-            query_terms = {
-                token for token in re.findall(r"[a-z0-9]{3,}", str(query or "").lower())
-                if token not in {"the", "and", "for", "with", "from", "this", "that", "what", "when", "where", "how", "please"}
-            }
+            query_terms = _memory_terms(query)
             ranked = []
             for row in rows:
                 note = str(row[0] or "").strip()
                 if not note:
                     continue
-                note_terms = set(re.findall(r"[a-z0-9]{3,}", note.lower()))
+                note_terms = _memory_terms(note)
                 overlap = len(query_terms & note_terms)
-                ranked.append((overlap, float(row[1] or 0), note))
+                phrase_bonus = 3 if query_terms and query_terms.issubset(note_terms) else 0
+                ranked.append((overlap + phrase_bonus, float(row[1] or 0), note))
             ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
             selected = [item[2] for item in ranked[:8] if not query_terms or item[0] > 0]
             if selected:

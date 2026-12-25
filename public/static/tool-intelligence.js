@@ -7,13 +7,15 @@
 
   const STORE = "aira_task_tracker_v1";
   const registry = [
-    { id:"research", name:"Research", route:"#/research", description:"Web research, current facts and sourced summaries", match:/\b(research|latest|current|today|news|sources?|citations?|web search|find online|look up)\b/i },
-    { id:"builder", name:"App Builder", route:"#/builder", description:"Create and preview websites or app prototypes", match:/\b(build|create|make|develop|website|web app|app builder|landing page|prototype)\b/i },
-    { id:"write", name:"Aira Studio", route:"#/write", description:"Draft, rewrite, polish and format writing", match:/\b(write|writing|draft|email|caption|blog|article|rewrite|grammar|proofread|resume|cover letter)\b/i },
-    { id:"image", name:"Image Studio", route:"#/image", description:"Create a visual from a text description", match:/\b(image|picture|illustration|poster|logo|thumbnail|visual|draw|generate an image)\b/i },
-    { id:"docs", name:"PDF & Notes", route:"#/docs", description:"Work with uploaded PDFs and notes", match:/\b(pdf|document|docx|notes|summarize this file|summarise this file|extract from file)\b/i },
-    { id:"planner", name:"Study Planner", route:"#/planner", description:"Turn study goals and exam dates into a schedule", match:/\b(study plan|revision plan|exam schedule|study schedule|timetable|revision timetable)\b/i },
-    { id:"tasks", name:"Tasks", route:"#/tasks", description:"Track to-dos and due dates", match:/\b(to-do|todo|task list|remind me|track tasks|checklist)\b/i }
+    { id:"agent", name:"AI Agents", route:"#/agents", description:"Delegate a bounded task to a specialist agent", match:/\b(ai agent|agents?|autonomous|multi.?agent|delegate|automate workflow|agent banao|kaam automate)\b/i },
+    { id:"coding", name:"Code Lab", route:"#/code-lab", description:"Write, inspect and debug code", match:/\b(code|coding|debug|bug fix|python|javascript|typescript|html|css|sql|compiler|syntax error|code likho|error fix|bug fix karo)\b/i },
+    { id:"research", name:"Research", route:"#/research", description:"Web research, current facts and sourced summaries", match:/\b(research|latest|current|today|news|sources?|citations?|web search|find online|look up|aaj ke|aaj ka|latest batao|online dhundo)\b/i },
+    { id:"builder", name:"App Builder", route:"#/builder", description:"Create and preview websites or app prototypes", match:/\b(website|web app|app builder|landing page|prototype|website banao|site banao|app banao|(?:build|create|make|develop)\s+(?:a |an )?(?:website|web app|app|prototype))\b/i },
+    { id:"write", name:"Aira Studio", route:"#/write", description:"Draft, rewrite, polish and format writing", match:/\b(write|writing|draft|email|caption|blog|article|rewrite|grammar|proofread|resume|cover letter|likho|likhna|email banao|caption likho)\b/i },
+    { id:"image", name:"Image Studio", route:"#/image", description:"Create a visual from a text description", match:/\b(image|picture|illustration|poster|logo|thumbnail|visual|draw|generate an image|tasveer|image banao|photo banao)\b/i },
+    { id:"docs", name:"PDF & Notes", route:"#/docs", description:"Work with uploaded PDFs and notes", match:/\b(pdf|document|docx|notes|summarize this file|summarise this file|extract from file|file samjhao)\b/i },
+    { id:"planner", name:"Study Planner", route:"#/planner", description:"Turn study goals and exam dates into a schedule", match:/\b(study plan|revision plan|exam schedule|study schedule|timetable|revision timetable|padhai ka plan|time table|padhai schedule)\b/i },
+    { id:"tasks", name:"Tasks", route:"#/tasks", description:"Track to-dos and due dates", match:/\b(to-do|todo|task list|remind me|track tasks|checklist|yaad dilao|kaam ki list)\b/i }
   ];
 
   let history = [];
@@ -26,11 +28,11 @@
   panel.id = "aira-intelligence";
   panel.className = "aira-intel";
   panel.setAttribute("aria-label", "AIRA tool intelligence and task progress");
-  panel.innerHTML = '<div class="aira-intel-head"><span class="aira-intel-kicker">AIRA INTELLIGENCE</span><span class="aira-intel-state" id="airaIntelState">READY</span></div>' +
+  panel.innerHTML = '<div class="aira-intel-head"><span class="aira-intel-kicker">AIRA INTELLIGENCE</span><span class="aira-intel-state" id="airaIntelState" aria-live="polite">READY</span></div>' +
     '<div class="aira-intel-main"><div class="aira-intel-recommend"><div><small>RECOMMENDED TOOL</small><strong id="airaIntelTool">AIRA Chat</strong><p id="airaIntelWhy">Ask anything. AIRA will suggest a workspace when it helps.</p></div><a id="airaIntelOpen" href="#/chat" hidden>Open tool ↗</a></div>' +
     '<div class="aira-intel-plan" id="airaIntelPlan" hidden><small>PROPOSED TASK PLAN</small><ol id="airaIntelSteps"></ol></div></div>' +
     '<div class="aira-intel-approval" id="airaIntelApproval" hidden><div><b>Web search needs your approval</b><p id="airaIntelApprovalText">This request may use an external search provider. Nothing will be searched until you approve.</p></div><button type="button" id="airaIntelApprove">Approve & search</button></div>' +
-    '<div class="aira-intel-progress"><div class="aira-intel-progress-top"><small>TASK PROGRESS</small><span id="airaIntelProgressLabel">No active task</span></div><div class="aira-intel-track"><i id="airaIntelProgressBar"></i></div><ol id="airaIntelHistory" class="aira-intel-history"></ol></div>';
+    '<div class="aira-intel-progress"><div class="aira-intel-progress-top"><small>TASK PROGRESS</small><span id="airaIntelProgressLabel" aria-live="polite">No active task</span></div><div class="aira-intel-track"><i id="airaIntelProgressBar"></i></div><ol id="airaIntelHistory" class="aira-intel-history"></ol></div>';
   form.parentElement.insertBefore(panel, form);
 
   const el = (id) => $("#" + id);
@@ -72,6 +74,8 @@
       docs:["Read the supplied document","Extract relevant sections and key facts","Organise findings by topic","Summarise without adding unsupported details"],
       planner:["Define the goal, deadline and available time","Break the goal into manageable sessions","Add practice and review checkpoints","Check that the schedule is realistic"],
       tasks:["Identify the actions and due dates","Order tasks by priority","Add the tasks to the tracker","Review and update progress"],
+      agent:["Define the goal, constraints and allowed actions","Choose the specialist and tools","Complete bounded steps and collect evidence","Review the result and flag anything needing approval"],
+      coding:["Understand expected behavior and current code","Inspect relevant files and reproduce the issue","Make the smallest compatible change","Run syntax, regression and edge-case checks"],
       chat:["Break the request into smaller questions","Work through the important parts","Check the result against the request"]
     };
     return {tool, why, complex, steps:plans[tool.id] || plans.chat, requiresApproval:tool.id === "research" && /\b(search the web|web search|look up online|find online|latest|today|current|news)\b/i.test(value)};

@@ -46,7 +46,9 @@ class PublicLandingTests(unittest.TestCase):
         self.assertIn('id="gl"', HTML)
         self.assertIn('aira-character.glb', THREE_JS)
         self.assertIn('landing3d.js?v=aira-jarvis-public-site-20261220', HTML)
-        self.assertIn('landing-page.js?v=aira-jarvis-public-site-20261220', HTML)
+        self.assertIn('landing-page.js?v=aira-cream-pwa-refresh-20261224-1', HTML)
+        self.assertIn('landing3d-antigravity.css?v=aira-antigravity-20261224-1', HTML)
+        self.assertIn('aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1', HTML)
         self.assertIn('serviceWorker.register("/service-worker.js"', PAGE_JS)
         self.assertIn('beforeinstallprompt', PAGE_JS)
 

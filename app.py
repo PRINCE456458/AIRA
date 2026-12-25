@@ -845,11 +845,16 @@ def ai_task_route(messages):
     content = messages[-1].get("content", "")
     if not isinstance(content, str):
         return "general"
-    text = intent_context_text(messages)[:3000].lower()
+    # Route from the latest user turn only; old topics must not hijack a new task.
+    text = content.strip()[:3000].lower()
     profiles = (
-        ("coding", r"\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|c language|github|vercel)\b"),
-        ("reasoning", r"\b(reason|reasoning|analy[sz]e|analysis|proof|derive|architecture|trade.?off|complex|solve|strategy|why does|compare)\b"),
-        ("writing", r"\b(write|rewrite|draft|essay|article|email|story|script|caption|summari[sz]e|proofread)\b"),
+        ("coding", r"\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|github|vercel|code likho|code banao|error fix|bug fix)\b"),
+        ("agent", r"\b(ai agent|agents|agent|autonomous|multi.?agent|delegate|automate|automation|agent banao|kaam automate)\b"),
+        ("research", r"\b(research|latest|current|today|news|sources?|citations?|web search|look up|find online|papers?|studies|aaj ke|aaj ka|latest batao|online dhundo)\b"),
+        ("multimodal", r"\b(image|picture|photo|video|audio|voice|screenshot|visual|tasveer|photo samjhao|image banao|awaaz)\b"),
+        ("planning", r"\b(plan|planning|schedule|timetable|study plan|revision|exam|routine|calendar|reminder|tasks?|to.?do|padhai ka plan|time table|padhai schedule|yaad dilao)\b"),
+        ("writing", r"\b(write|rewrite|draft|essay|article|email|story|script|caption|summari[sz]e|proofread|likho|likhna|email banao|caption likho)\b"),
+        ("reasoning", r"\b(reason|reasoning|analy[sz]e|analysis|proof|derive|architecture|trade.?off|complex|solve|strategy|why does|compare|samjhao|kyun|kaise)\b"),
     )
     for route, pattern in profiles:
         if re.search(pattern, text):
@@ -860,12 +865,9 @@ def ai_task_route(messages):
 def ai_task_temperature(messages):
     """Choose a conservative sampling temperature for the detected task type."""
     route = ai_task_route(messages)
-    return {
-        "coding": 0.2,
-        "reasoning": 0.25,
-        "writing": 0.8,
-        "general": 0.6,
-    }.get(route, 0.6)
+    return {"coding": 0.2, "agent": 0.2, "research": 0.25,
+            "multimodal": 0.35, "planning": 0.35, "reasoning": 0.25,
+            "writing": 0.8, "general": 0.6}.get(route, 0.6)
 
 
 def adaptive_reasoning_effort(messages):
@@ -1739,9 +1741,20 @@ def aira_intelligence_guidance(messages, question, mode_id, has_image=False, use
             rules.append("Research with search enabled: synthesize supplied results, prioritize primary and recent sources, cite only supplied URLs, identify conflicts and evidence gaps, and separate facts from interpretation.")
         else:
             rules.append("Research without web search: do not imply current web verification; flag facts that need up-to-date checking.")
+    route = "vision" if has_image else ai_task_route(messages)
+    if route == "coding":
+        rules.append("Coding: inspect the supplied code and error before proposing edits; preserve the existing stack and unrelated behavior; never execute untrusted code; provide focused changes and identify the exact tests or checks needed.")
+    elif route == "agent":
+        rules.append("Agent execution: define the goal, constraints, allowed tools and completion checks before acting; split work into bounded stages; request approval before external, destructive, financial or irreversible actions; report only actions actually completed.")
+    elif route == "research":
+        rules.append("Research: prioritize primary and recent sources, keep citations attached to supported claims, distinguish verified facts from inference, and disclose when search or date verification is unavailable.")
+    elif route == "multimodal" or has_image:
+        rules.append("Multimodal: ground descriptions in supplied image, file, audio or video evidence; distinguish observation from interpretation; never claim to open unsupported media.")
+    elif route == "planning":
+        rules.append("Planning and productivity: create realistic dated actions only when dates are supplied, respect available time and dependencies, include review checkpoints, and do not invent completed reminders or calendar events.")
     if has_image:
         rules.append("Image: ground observations in visible content, distinguish certainty from interpretation, and do not infer identity or hidden attributes.")
-    if re.search(r"\b(plan|schedule|workflow|automate|steps|organize)\b", lower):
+    if re.search(r"\b(plan|schedule|workflow|automate|steps|organize|padhai|timetable|routine)\b", lower):
         rules.append("Planning/workflow: produce actionable ordered stages, identify dependencies and required inputs, and report blockers rather than pretending later stages completed.")
     if len(messages or []) > 4:
         rules.append("Use earlier turns only when relevant; the latest explicit instruction overrides stale context.")

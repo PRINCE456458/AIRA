@@ -1434,8 +1434,20 @@
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(spoken);
-      utterance.lang = navigator.language || "en-US";
+      const locale = navigator.language || "en-IN";
+      const language = locale.split("-")[0].toLowerCase();
+      utterance.lang = locale;
       utterance.rate = 1;
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(item => item.lang.toLowerCase() === locale.toLowerCase())
+        || voices.find(item => item.lang.toLowerCase().startsWith(language + "-"));
+      if (voice) utterance.voice = voice;
+      const setAvatarSpeech = speaking => document.dispatchEvent(
+        new CustomEvent("aira:avatar-speech", { detail: { speaking } })
+      );
+      utterance.onstart = () => setAvatarSpeech(true);
+      utterance.onend = () => setAvatarSpeech(false);
+      utterance.onerror = () => setAvatarSpeech(false);
       window.speechSynthesis.speak(utterance);
     } catch (error) {
       console.warn("[AIRA] Speech playback is unavailable:", error);
@@ -1487,7 +1499,10 @@
       const prefs = readPrefs();
       prefs.speakReplies = !!speakRepliesToggle.checked;
       writePrefs(prefs);
-      if (!prefs.speakReplies && speechAvailable) window.speechSynthesis.cancel();
+      if (!prefs.speakReplies && speechAvailable) {
+        window.speechSynthesis.cancel();
+        document.dispatchEvent(new CustomEvent("aira:avatar-speech", { detail: { speaking: false } }));
+      }
     });
   }
   $("#accountBtn").addEventListener("click", (event) => {

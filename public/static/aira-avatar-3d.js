@@ -195,6 +195,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     const target = new THREE.Vector2(0, 0);
     const modeColors = [0xd2a45f, 0xe8c98f, 0xb8a48a, 0x9cae9a];
     let mode = 0;
+    let speechActive = false;
     let raf = 0;
     let lastFrame = 0;
     let alive = true;
@@ -251,7 +252,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
         const blinkPhase = t % 4.8;
         const blink = blinkPhase > 4.56 ? Math.min(1, (blinkPhase - 4.56) / 0.09) : (blinkPhase > 4.44 ? 1 - (blinkPhase - 4.44) / 0.12 : 0);
         character.eyes.forEach(eye => { eye.scale.y = 1 - blink * 0.92; });
-        const talkPulse = mode === 3 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 8.8)) : 0.45;
+        const talkPulse = (mode === 3 || speechActive) ? 0.55 + 0.45 * Math.abs(Math.sin(t * 8.8)) : 0.45;
         character.mouth.scale.y = talkPulse;
         character.halo.rotation.z = t * 0.12;
         character.haloInner.rotation.z = -t * 0.16;
@@ -288,6 +289,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     }
     const onPointerEnd = () => { dragging = false; };
     const onMode = event => setMode(event.detail?.value);
+    const onSpeech = event => { speechActive = !!event.detail?.speaking; requestDraw(); };
     const onPointer = event => setPointer(event.detail?.x || 0, event.detail?.y || 0);
     const onHandPose = event => {
       const detail = event.detail || {};
@@ -314,6 +316,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
       canvas.removeEventListener("pointercancel", onPointerEnd);
       legacyCanvas.removeEventListener("aira:handpose", onHandPose);
       document.removeEventListener("aira:avatar-mode", onMode);
+      document.removeEventListener("aira:avatar-speech", onSpeech);
       document.removeEventListener("aira:avatar-pointer", onPointer);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("aira:route", onRoute);
@@ -338,6 +341,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
     canvas.addEventListener("pointercancel", onPointerEnd);
     legacyCanvas.addEventListener("aira:handpose", onHandPose);
     document.addEventListener("aira:avatar-mode", onMode);
+    document.addEventListener("aira:avatar-speech", onSpeech);
     document.addEventListener("aira:avatar-pointer", onPointer);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("aira:route", onRoute);
