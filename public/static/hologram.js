@@ -262,6 +262,7 @@
             <canvas class="aira-holo-canvas" aria-label="Interactive 3D holographic human avatar"></canvas>
             <div class="aira-holo-fallback" aria-hidden="true"><div class="aira-holo-fallback-head"></div><div class="aira-holo-fallback-neck"></div><div class="aira-holo-fallback-shoulders"></div><div class="aira-holo-fallback-eyes"></div></div>
             <div class="aira-holo-scan"></div>
+            <div class="projection-tools"><button type="button" class="projection-motion">Pause motion</button><button type="button" class="projection-focus" aria-pressed="false">Full view</button></div>
             <div class="aira-holo-name"><b>AIRA</b><span>PERSONAL AI AVATAR</span></div>
             <div class="aira-holo-hint">DRAG TO ROTATE · TOUCH TO INTERACT</div>
           </div>
@@ -278,7 +279,7 @@
               <button type="button" data-mode="3"><span>⌁</span>Speaking</button>
             </div>
             <p class="aira-holo-note" id="holoNote">AIRA is standing by. Choose a mode to animate the avatar.</p>
-            <div class="aira-holo-footer"><span>HIGH-DPI WEBGL RENDER</span><span>VOICE READY</span></div>
+            <div class="aira-holo-footer"><span>REAL-TIME PROJECTION</span><span>VOICE READY</span></div>
             <section class="aira-holo-talk" aria-label="Talk with AIRA">
               <div class="aira-holo-talk-head"><div><small>LIVE CONVERSATION</small><b>Talk with AIRA</b></div><span class="aira-holo-talk-status" id="holoTalkStatus">READY</span></div>
               <div class="aira-holo-transcript" id="holoTranscript" aria-live="polite"><p class="aira-holo-empty">Tap Talk or type “YouTube kholo”, “camera kholo” or “device controls”.</p></div>
@@ -308,17 +309,14 @@
       const code = page.querySelector("#holoCode");
       let renderer = null, dragging = false, lastX = 0, lastY = 0, yaw = 0, pitch = 0;
       let resizeObserver = null, disposed = false;
-      const onAvatar3DReady = () => {
-        if (!canvas.isConnected) return;
-        if (renderer) { renderer.stop(); renderer = null; }
-        canvas.hidden = true;
-        fallback.hidden = true;
-        connection.textContent = "PROCEDURAL 3D AVATAR ONLINE";
-        stateLabel.textContent = "Idle";
-        note.textContent = "AIRA's new 3D character is active. Drag to rotate or enable hand control.";
-      };
-      document.addEventListener("aira:avatar-3d-ready", onAvatar3DReady);
-
+      const focus=page.querySelector(".projection-focus");
+      function expand(open){
+        page.classList.toggle("projection-expanded",open);
+        focus.textContent=open?"Show controls":"Full view";
+        focus.setAttribute("aria-pressed",String(open));
+      }
+      focus.onclick=()=>expand(!page.classList.contains("projection-expanded"));
+      if(new URLSearchParams(location.search).get("view")==="full")expand(true);
       const onContextLost = event => {
         event.preventDefault();
         if (renderer) renderer.stop();
@@ -332,22 +330,23 @@
       canvas.addEventListener("webglcontextlost", onContextLost);
 
       try {
-        renderer = createRenderer(canvas, connection);
+        renderer = window.AiraProjection ? window.AiraProjection(canvas, connection) : createRenderer(canvas, connection);
+        if(!window.AiraProjection)page.querySelector('.projection-motion').hidden=true;
         fallback.hidden = true;
         canvas.classList.add("is-ready");
       } catch (error) {
         canvas.hidden = true;
         fallback.hidden = false;
         connection.textContent = "2D FALLBACK MODE";
-        note.textContent = "WebGL could not start: " + error.message + ". Showing the hologram fallback.";
+        note.textContent = "Renderer could not start: " + error.message + ". Showing the hologram fallback.";
         console.warn("AIRA Hologram renderer:", error);
       }
 
       const modeNotes = [
         ["Idle", "SYS-01", "AIRA is standing by. Choose a mode to animate the avatar."],
-        ["Listening", "AUD-02", "Listening mode active. Voice integration can be connected separately."],
+        ["Listening", "AUD-02", "Listening animation · tap Talk to use your microphone."],
         ["Thinking", "COG-03", "Thinking mode active. The hologram is visualizing an AI processing state."],
-        ["Speaking", "VOC-04", "Speaking mode active. Voice-synchronized animation can be connected to AIRA voice output."]
+        ["Speaking", "VOC-04", "Speaking animation · the visor pulses during voice replies."]
       ];
       page.querySelectorAll("[data-mode]").forEach(button => {
         button.addEventListener("click", () => {
@@ -407,6 +406,7 @@
         };
         utterance.onerror = () => {
           setTalkStatus("VOICE UNAVAILABLE");
+          if(renderer)renderer.setMode(0);
           stopButton.hidden = true;
         };
         window.speechSynthesis.speak(utterance);
@@ -595,6 +595,7 @@
       };
       const onEscape = event => {
         if (devices.open) return;
+        if (event.key==="Escape" && page.classList.contains("projection-expanded")){event.preventDefault();expand(false);return}
         if (event.key === "Escape") { event.preventDefault(); location.hash = "#/home"; }
       };
       document.addEventListener("keydown", onEscape);
@@ -608,7 +609,7 @@
         if(recognition){recognition.onstart=null;recognition.onresult=null;recognition.onerror=null;recognition.onend=null;try{recognition.abort()}catch{}}
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
-        document.removeEventListener("aira:avatar-3d-ready", onAvatar3DReady);
+
         canvas.removeEventListener("webglcontextlost", onContextLost);
         canvas.removeEventListener("aira:handpose", onHandPose);
         document.removeEventListener("aira:route", onRoute);

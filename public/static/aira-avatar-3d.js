@@ -1,371 +1,243 @@
-/* AIRA procedural 3D character — generated locally at runtime; no GLB or texture files required. */
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
-(() => {
-  "use strict";
-
-  let active = null;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  const material = (color, emissive, intensity, metalness, roughness) => new THREE.MeshStandardMaterial({
-    color, emissive, emissiveIntensity: intensity, metalness, roughness
-  });
-
-  function createCharacter(scene) {
-    const root = new THREE.Group();
-    scene.add(root);
-
-    const shell = material(0x8a7152, 0x4a3420, 0.12, 0.58, 0.34);
-    const shellLight = material(0xcbb58f, 0x49351f, 0.1, 0.42, 0.38);
-    const face = material(0xf1dfc4, 0x6c4b2b, 0.07, 0.2, 0.48);
-    const hair = material(0x2b2119, 0x24170d, 0.08, 0.28, 0.42);
-    const dark = material(0x211a13, 0x100b06, 0.04, 0.12, 0.38);
-    const trim = material(0xd2a45f, 0x956021, 0.72, 0.68, 0.24);
-    const violet = material(0xe6c58d, 0x94652d, 0.42, 0.48, 0.3);
-    const white = material(0xfff8eb, 0xe8c98f, 0.12, 0.08, 0.26);
-
-    function sphere(parent, mat, position, scale, detail = 32) {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, detail, Math.max(16, Math.round(detail * 0.72))), mat);
-      mesh.position.set(position[0], position[1], position[2]);
-      mesh.scale.set(scale[0], scale[1], scale[2]);
-      parent.add(mesh);
-      return mesh;
-    }
-
-    function cylinder(parent, mat, top, bottom, height, position, radial = 32) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, radial, 1, false), mat);
-      mesh.position.set(position[0], position[1], position[2]);
-      parent.add(mesh);
-      return mesh;
-    }
-
-    function tube(parent, points, radius, mat) {
-      const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(point[0], point[1], point[2])));
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radius, 8, false), mat);
-      parent.add(mesh);
-      return mesh;
-    }
-
-    // Torso and neck.
-    const torso = new THREE.Group();
-    root.add(torso);
-    sphere(torso, shell, [0, -0.91, 0], [0.78, 0.91, 0.48], 40);
-    sphere(torso, shellLight, [0, -0.48, 0.025], [0.76, 0.43, 0.46], 36);
-    cylinder(torso, face, 0.25, 0.31, 0.56, [0, -0.05, 0.015]);
-    cylinder(torso, shellLight, 0.31, 0.35, 0.12, [0, -0.29, 0.015]);
-    const chest = sphere(torso, shell, [0, -0.78, 0.405], [0.39, 0.47, 0.105], 32);
-    chest.material = shellLight;
-    sphere(torso, dark, [0, -0.67, 0.5], [0.19, 0.23, 0.035], 28);
-    sphere(torso, trim, [0, -0.63, 0.538], [0.052, 0.052, 0.018], 20);
-    tube(torso, [[-0.47,-0.44,0.37],[-0.28,-0.35,0.455],[0,-0.32,0.49],[0.28,-0.35,0.455],[0.47,-0.44,0.37]], 0.018, trim);
-    tube(torso, [[-0.52,-1.14,0.31],[-0.29,-1.26,0.42],[0,-1.3,0.44],[0.29,-1.26,0.42],[0.52,-1.14,0.31]], 0.012, violet);
-
-    // Shoulder shells, arms and illuminated cuffs.
-    const arms = [];
-    [-1, 1].forEach(side => {
-      const arm = new THREE.Group();
-      arm.position.set(side * 0.68, -0.48, 0);
-      torso.add(arm);
-      sphere(arm, shellLight, [0, 0, 0], [0.29, 0.31, 0.32], 28);
-      const upper = sphere(arm, shell, [side * 0.08, -0.39, 0], [0.23, 0.48, 0.25], 28);
-      upper.rotation.z = side * -0.12;
-      sphere(arm, shellLight, [side * 0.1, -0.79, 0.025], [0.2, 0.22, 0.22], 24);
-      sphere(arm, face, [side * 0.12, -1.02, 0.07], [0.16, 0.22, 0.17], 24);
-      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 32), trim);
-      cuff.position.set(side * 0.12, -0.9, 0.075);
-      cuff.rotation.x = Math.PI / 2.4;
-      arm.add(cuff);
-      arms.push(arm);
-    });
-
-    // Head rig.
-    const neckPivot = new THREE.Group();
-    neckPivot.position.set(0, 0.17, 0);
-    root.add(neckPivot);
-    sphere(neckPivot, hair, [0, 0.78, -0.11], [0.65, 0.8, 0.53], 40);
-    const head = sphere(neckPivot, face, [0, 0.81, 0.055], [0.59, 0.75, 0.49], 48);
-    head.material = face;
-
-    // Hair cap and side locks.
-    sphere(neckPivot, hair, [0, 1.24, -0.01], [0.63, 0.38, 0.56], 40);
-    sphere(neckPivot, hair, [-0.48, 0.82, -0.005], [0.16, 0.55, 0.24], 28);
-    sphere(neckPivot, hair, [0.48, 0.82, -0.005], [0.16, 0.55, 0.24], 28);
-    tube(neckPivot, [[-0.43,1.19,0.32],[-0.34,1.08,0.45],[-0.18,1.01,0.49],[0.02,1.05,0.49]], 0.035, shellLight);
-    tube(neckPivot, [[0.43,1.19,0.32],[0.34,1.08,0.45],[0.18,1.01,0.49],[-0.02,1.05,0.49]], 0.035, shellLight);
-    tube(neckPivot, [[-0.22,1.48,0.17],[-0.12,1.39,0.36],[0.02,1.27,0.48],[0.16,1.18,0.48]], 0.026, violet);
-
-    // Ears and face details.
-    [-1, 1].forEach(side => {
-      sphere(neckPivot, shellLight, [side * 0.57, 0.79, 0.025], [0.12, 0.19, 0.13], 24);
-      sphere(neckPivot, trim, [side * 0.61, 0.8, 0.105], [0.035, 0.085, 0.025], 16);
-    });
-    const eyes = [];
-    const irises = [];
-    [-1, 1].forEach(side => {
-      const eye = new THREE.Group();
-      eye.position.set(side * 0.215, 0.89, 0.49);
-      neckPivot.add(eye);
-      sphere(eye, dark, [0, 0, 0], [0.13, 0.085, 0.045], 24);
-      sphere(eye, trim, [0.012, 0, 0.038], [0.061, 0.06, 0.035], 24);
-      sphere(eye, dark, [0.018, 0, 0.066], [0.027, 0.039, 0.022], 20);
-      sphere(eye, white, [-0.006, 0.022, 0.084], [0.012, 0.012, 0.009], 12);
-      eyes.push(eye);
-      irises.push(eye);
-      tube(neckPivot, [[side * 0.34,1.04,0.46],[side * 0.23,1.09,0.49],[side * 0.12,1.06,0.46]], 0.022, hair);
-    });
-    sphere(neckPivot, shellLight, [0, 0.68, 0.49], [0.075, 0.13, 0.065], 20);
-    const mouth = sphere(neckPivot, dark, [0, 0.49, 0.495], [0.12, 0.024, 0.025], 24);
-    tube(neckPivot, [[-0.11,0.48,0.51],[0,0.46,0.525],[0.11,0.48,0.51]], 0.008, trim);
-    sphere(neckPivot, violet, [0, 1.38, 0.31], [0.08, 0.025, 0.025], 18);
-
-    // Floating halo and base ring.
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.012, 8, 128), trim);
-    halo.position.set(0, 0.85, -0.62);
-    halo.rotation.y = 0.12;
-    root.add(halo);
-    const haloInner = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.006, 6, 120), violet);
-    haloInner.position.set(0, 0.85, -0.64);
-    root.add(haloInner);
-    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.009, 8, 100), trim);
-    baseRing.rotation.x = Math.PI / 2;
-    baseRing.position.set(0, -1.83, 0);
-    root.add(baseRing);
-
-    // Tiny orbiting particles around the shoulders.
-    const particlePositions = new Float32Array(72 * 3);
-    for (let i = 0; i < 72; i++) {
-      const angle = (i / 72) * Math.PI * 2;
-      const radius = 1.06 + (i % 7) * 0.025;
-      particlePositions[i * 3] = Math.cos(angle) * radius;
-      particlePositions[i * 3 + 1] = -0.12 + Math.sin(angle * 2.0) * 0.78;
-      particlePositions[i * 3 + 2] = -0.2 + Math.sin(angle) * 0.15;
-    }
-    const particlesGeometry = new THREE.BufferGeometry();
-    particlesGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
-    const particles = new THREE.Points(particlesGeometry, new THREE.PointsMaterial({ color: 0xe6c58d, size: 0.022, transparent: true, opacity: 0.58, depthWrite: false }));
-    root.add(particles);
-
-    return { root, torso, neckPivot, arms, eyes, irises, mouth, halo, haloInner, baseRing, particles, trim, violet };
+// AIRA projection chamber. Cross sections are [height, half-width, depth, lateral offset, forward offset].
+(()=>{
+"use strict";
+const {sin,cos,PI}=Math,T=2*PI;
+const blooms=new WeakMap();
+function bloom(c){
+ const src=c.canvas;
+ let b=blooms.get(src);
+ if(!b){b=document.createElement("canvas");blooms.set(src,b)}
+ const w=Math.ceil(src.width/7),h=Math.ceil(src.height/7);
+ if(b.width!==w||b.height!==h){b.width=w;b.height=h}
+ const q=b.getContext('2d');
+ q.drawImage(src,0,0,w,h);
+ c.save();c.resetTransform();c.globalCompositeOperation='lighter';
+ c.globalAlpha=.36;c.drawImage(b,0,0,src.width,src.height);
+ q.drawImage(b,0,0,Math.ceil(w/3),Math.ceil(h/3));
+ c.globalAlpha=.25;c.drawImage(b,0,0,Math.ceil(w/3),Math.ceil(h/3),0,0,src.width,src.height);
+ c.restore()
+}
+function frame(c,w,h,t,mode,rotation,tilt,compact){
+ const u=Math.min(h/9.5,w/4.95),cx=w/2,ground=h*.5+3.5*u;
+ const voice=mode===3?.5+.28*sin(t*17)+.22*sin(t*31):0;
+ const breathe=.035*sin(t*2.2),angle=.2+rotation+.095*sin(t*.73);
+ const ca=cos(angle),sa=sin(angle),head=mode===1?-.12:mode===2?.14:0;
+ const color=mode===2?'112,182,255':'52,231,255';
+ const aqua=a=>'rgba('+color+','+a+')';
+ function glow(x,y,r,a,sy=1,rgb=color){
+  c.save();c.translate(x,y);c.scale(1,sy);
+  const g=c.createRadialGradient(0,0,0,0,0,r);
+  for(const [stop,m] of [[0,1],[.25,.51],[.63,.13],[1,0]])g.addColorStop(stop,'rgba('+rgb+','+a*m+')');
+  c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
+ }
+ function stroke(points,style,l=1,close=false,fill=null){
+  c.beginPath();for(const p of points)c.lineTo(p[0],p[1]);
+  if(close)c.closePath();
+  if(fill){c.fillStyle=fill;c.fill()}
+  c.strokeStyle=style;c.lineWidth=l;c.stroke()
+ }
+ c.fillStyle='#020810';c.fillRect(0,0,w,h);
+ c.lineJoin='round';c.lineCap='round';
+ glow(cx,h*.42,u*5,.31,1,'19,108,147');
+ let seed=128;
+ const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<26;i++){
+  const x=cx+(rnd()-.5)*u*12+.5*u*sin(t*.17+i),y=h*rnd();
+  glow(x,y,u*(.6+rnd()*2.3),.055,.45,'43,143,184');
+ }
+ for(let i=0;i<15;i++){
+  const x=cx+(i-7)*u*.77+.16*u*sin(t*.23+i),y=rnd()*h*.53;
+  if(Math.abs(x-cx)<u*1.6)continue;
+  stroke([[x,y-u],[x,ground]],aqua(.07),.6);
+  for(let j=0;j<8;j++){
+   const yy=y+j*u*.55,dx=rnd()*1.1*u;
+   stroke([[x,yy],[x+dx,yy-dx*.05]],aqua(.13),.6);
+   glow(x,yy,.13*u,.65,.58);c.fillStyle=aqua(.75);c.fillRect(x-1,yy-1,2,2)
   }
-
-  function mount() {
-    const sceneHost = document.querySelector("#view-hologram .aira-holo-scene, .aira-holo-scene");
-    if (!sceneHost || location.hash.split("/")[1] !== "hologram" || active?.host === sceneHost) return;
-    if (active) active.cleanup();
-
-    const legacyCanvas = sceneHost.querySelector(".aira-holo-canvas");
-    if (!legacyCanvas) return;
-
-    const canvas = document.createElement("canvas");
-    canvas.className = "aira-avatar-3d-canvas";
-    canvas.setAttribute("aria-label", "AIRA procedural three-dimensional character");
-    canvas.setAttribute("role", "img");
-    sceneHost.appendChild(canvas);
-
-    let renderer;
-    try {
-      const mobile = window.matchMedia("(max-width: 700px)").matches;
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !mobile, powerPreference: "low-power" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.2 : 1.5));
-      renderer.setClearColor(0x000000, 0);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-    } catch (error) {
-      canvas.remove();
-      console.warn("AIRA 3D avatar unavailable; keeping the built-in hologram.", error);
-      return;
-    }
-
-    const world = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
-    camera.position.set(0, 0.02, 7.1);
-    world.add(new THREE.HemisphereLight(0xfff1d8, 0x342719, 1.8));
-    const key = new THREE.DirectionalLight(0xfff3dc, 2.35);
-    key.position.set(-3, 4, 5);
-    world.add(key);
-    const cyan = new THREE.PointLight(0xe5b96f, 2.35, 9);
-    cyan.position.set(2.3, 0.8, 3.2);
-    world.add(cyan);
-    const warmFill = new THREE.PointLight(0xffe3b0, 1.35, 8);
-    warmFill.position.set(-2.5, -1.1, 2.1);
-    world.add(warmFill);
-
-    const character = createCharacter(world);
-    const clock = new THREE.Clock();
-    const pointer = new THREE.Vector2(0, 0);
-    const target = new THREE.Vector2(0, 0);
-    const modeColors = [0xd2a45f, 0xe8c98f, 0xb8a48a, 0x9cae9a];
-    let mode = 0;
-    let speechActive = false;
-    let raf = 0;
-    let lastFrame = 0;
-    let alive = true;
-    let dragging = false;
-    let previous = { x: 0, y: 0 };
-    let yaw = 0;
-    let pitch = 0;
-
-    function resize() {
-      if (!alive) return;
-      const rect = sceneHost.getBoundingClientRect();
-      const width = Math.max(1, rect.width);
-      const height = Math.max(1, rect.height);
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      if (reducedMotion.matches) renderer.render(world, camera);
-    }
-
-    function setMode(value) {
-      const next = Number(value);
-      if (!Number.isFinite(next)) return;
-      mode = Math.max(0, Math.min(3, Math.round(next)));
-      const color = new THREE.Color(modeColors[mode]);
-      character.trim.emissive.copy(color);
-      character.trim.color.copy(color);
-      cyan.color.copy(color);
-      if (reducedMotion.matches) renderer.render(world, camera);
-    }
-
-    function setPointer(x, y) {
-      target.set(THREE.MathUtils.clamp(x, -1, 1), THREE.MathUtils.clamp(y, -1, 1));
-      if (reducedMotion.matches) renderer.render(world, camera);
-    }
-
-    function draw(now) {
-      if (!alive || document.hidden || !sceneHost.isConnected) return;
-      const interval = window.matchMedia("(max-width: 700px)").matches ? 1000 / 30 : 1000 / 45;
-      if (!reducedMotion.matches && lastFrame && now - lastFrame < interval) {
-        raf = requestAnimationFrame(draw);
-        return;
-      }
-      lastFrame = now;
-      const t = clock.getElapsedTime();
-      if (!reducedMotion.matches) {
-        pointer.lerp(target, 0.055);
-        character.root.rotation.y = pointer.x * 0.34 + Math.sin(t * 0.25) * 0.035;
-        character.root.rotation.x = -pointer.y * 0.13;
-        character.root.position.y = Math.sin(t * 0.78) * 0.025;
-        character.torso.scale.y = 1 + Math.sin(t * 1.55) * 0.008;
-        character.neckPivot.rotation.y = pointer.x * 0.12 + (mode === 2 ? 0.18 : 0);
-        character.neckPivot.rotation.x = -pointer.y * 0.08 + (mode === 2 ? -0.08 : 0);
-        character.neckPivot.rotation.z = mode === 1 ? -0.035 : (mode === 2 ? 0.045 : Math.sin(t * 0.45) * 0.012);
-        const blinkPhase = t % 4.8;
-        const blink = blinkPhase > 4.56 ? Math.min(1, (blinkPhase - 4.56) / 0.09) : (blinkPhase > 4.44 ? 1 - (blinkPhase - 4.44) / 0.12 : 0);
-        character.eyes.forEach(eye => { eye.scale.y = 1 - blink * 0.92; });
-        const talkPulse = (mode === 3 || speechActive) ? 0.55 + 0.45 * Math.abs(Math.sin(t * 8.8)) : 0.45;
-        character.mouth.scale.y = talkPulse;
-        character.halo.rotation.z = t * 0.12;
-        character.haloInner.rotation.z = -t * 0.16;
-        character.baseRing.rotation.z = t * 0.09;
-        character.particles.rotation.y = -t * 0.12;
-        character.arms.forEach((arm, i) => { arm.rotation.z = Math.sin(t * 0.62 + i * Math.PI) * 0.018; });
-      }
-      renderer.render(world, camera);
-      if (!reducedMotion.matches) raf = requestAnimationFrame(draw);
-    }
-
-    function requestDraw() {
-      if (!alive) return;
-      if (reducedMotion.matches) renderer.render(world, camera);
-      else if (!raf && !document.hidden) raf = requestAnimationFrame(draw);
-    }
-
-    function onPointerDown(event) {
-      dragging = true;
-      previous = { x: event.clientX, y: event.clientY };
-      if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
-    }
-    function onPointerMove(event) {
-      const rect = canvas.getBoundingClientRect();
-      if (dragging) {
-        yaw = THREE.MathUtils.clamp(yaw + (event.clientX - previous.x) * 0.007, -1.1, 1.1);
-        pitch = THREE.MathUtils.clamp(pitch + (event.clientY - previous.y) * 0.005, -0.65, 0.65);
-        previous = { x: event.clientX, y: event.clientY };
-        target.set(yaw, pitch);
-      } else {
-        target.set(((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 0.55, ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 0.38);
-      }
-      requestDraw();
-    }
-    const onPointerEnd = () => { dragging = false; };
-    const onMode = event => setMode(event.detail?.value);
-    const onSpeech = event => { speechActive = !!event.detail?.speaking; requestDraw(); };
-    const onPointer = event => setPointer(event.detail?.x || 0, event.detail?.y || 0);
-    const onHandPose = event => {
-      const detail = event.detail || {};
-      if (Number.isFinite(detail.x) && Number.isFinite(detail.y)) setPointer(detail.x, detail.y);
-    };
-    const onVisibility = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      } else requestDraw();
-    };
-    const onRoute = event => {
-      if (event.detail && event.detail.view !== "hologram") cleanup();
-    };
-
-    function cleanup() {
-      if (!alive) return;
-      alive = false;
-      cancelAnimationFrame(raf);
-      observer?.disconnect();
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerEnd);
-      canvas.removeEventListener("pointercancel", onPointerEnd);
-      legacyCanvas.removeEventListener("aira:handpose", onHandPose);
-      document.removeEventListener("aira:avatar-mode", onMode);
-      document.removeEventListener("aira:avatar-speech", onSpeech);
-      document.removeEventListener("aira:avatar-pointer", onPointer);
-      document.removeEventListener("visibilitychange", onVisibility);
-      document.removeEventListener("aira:route", onRoute);
-      window.removeEventListener("pagehide", cleanup);
-      renderer.dispose();
-      world.traverse(object => {
-        if (object.geometry) object.geometry.dispose();
-        if (object.material) {
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach(item => item.dispose());
-        }
-      });
-      canvas.remove();
-      if (active?.cleanup === cleanup) active = null;
-    }
-
-    const observer = "ResizeObserver" in window ? new ResizeObserver(resize) : null;
-    observer?.observe(sceneHost);
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointermove", onPointerMove, { passive: true });
-    canvas.addEventListener("pointerup", onPointerEnd);
-    canvas.addEventListener("pointercancel", onPointerEnd);
-    legacyCanvas.addEventListener("aira:handpose", onHandPose);
-    document.addEventListener("aira:avatar-mode", onMode);
-    document.addEventListener("aira:avatar-speech", onSpeech);
-    document.addEventListener("aira:avatar-pointer", onPointer);
-    document.addEventListener("visibilitychange", onVisibility);
-    document.addEventListener("aira:route", onRoute);
-    window.addEventListener("pagehide", cleanup, { once: true });
-    active = { host: sceneHost, cleanup };
-    resize();
-    setMode(0);
-    if (reducedMotion.matches) renderer.render(world, camera);
-    else raf = requestAnimationFrame(draw);
-    document.dispatchEvent(new CustomEvent("aira:avatar-3d-ready"));
+ }
+ c.globalCompositeOperation='lighter';
+ glow(cx,ground,u*5.8,.44,.23);
+ glow(cx,ground,u*2.8,.69,.19);
+ function ring(r,a,b,opacity,l){
+  c.beginPath();c.ellipse(cx,ground,r*u,r*u*.205,0,a,b);
+  c.strokeStyle=aqua(opacity);c.lineWidth=l;c.stroke()
+ }
+ for(let j=0;j<39;j++)ring(1.05+j*.09,0,T,j%6?.1:.51,j%6?.6:1.15);
+ for(let j=0;j<54;j++){
+  const a=t*(j%2?1:-1)*(.15+.22*rnd())+j*2.4;
+  ring(1.1+3.7*rnd(),a,a+.15+rnd()*.94,.23+.48*rnd(),.6+1.5*rnd())
+ }
+ for(let j=0;j<144;j++){
+  const a=j*T/144+t*.09,r=u*3.27,v=r+(j%6===0?.33:.1)*u;
+  stroke([[cx+r*cos(a),ground+r*.205*sin(a)],[cx+v*cos(a),ground+v*.205*sin(a)]],aqua(.4),.8)
+ }
+ for(let i=0;i<230;i++){
+  const x=cx+(rnd()-.5)*w*1.16,y=h*((rnd()+10-t*(.012+.024*rnd()))%1);
+  const b=.68+.31*sin(i+t*1.9);
+  if(i%7===0)glow(x,y,u*.104,b*.55);
+  c.fillStyle=aqua(b);c.fillRect(x,y,rnd()*1.7+.3,rnd()*1.7+.3)
+ }
+ glow(cx,ground-4.8*u,u*2.15,.19,2);
+ c.globalCompositeOperation='source-over';
+ const N=compact?20:32;
+ function project(x,y,z){
+  const X=x*ca+z*sa,Z=z*ca-x*sa,k=26/(26-Z);
+  return [cx+u*k*X,ground-u*(3.95+(y-3.95)*k-Z*(.07+tilt*.24)),Z];
+ }
+ // Smooth lofts with cloth folds, edge light and a fine UV grid.
+ function shell(profile,side=1,part='',intensity=1){
+  const rings=[],rows=profile.length-1,seg=part==='finger'?1:compact?3:5;
+  const sideSway=side*.038*sin(t*1.8);
+  const shape=(row,q)=>{
+   const p=profile[row],n=profile[row+1],prev=profile[Math.max(0,row-1)],next=profile[Math.min(rows,row+2)];
+   return p.map((v,k)=>v+.5*q*(n[k]-prev[k]+q*(2*prev[k]-5*v+4*n[k]-next[k]+q*(3*(v-n[k])+next[k]-prev[k]))))
+  };
+  for(let j=0;j<=rows*seg;j++){
+   const [y,rx,rz,x,z]=j===rows*seg?profile[rows]:shape(Math.floor(j/seg),j/seg%1);
+   const ring=[];
+   for(let i=0;i<N;i++){
+    const v=i*T/N,arm=part==='arm'||part==='finger';
+    const crease=part==='cloth'||part==='arm'?1+.047*sin(7*v+3*y)+.033*sin(y*23+sin(v*3)*1.5):1;
+    const offset=arm?sideSway*Math.max(0,6-y):0;
+    const X=side*x+rx*sin(v)*crease+offset;
+    const Y=y+(y>4?breathe*Math.min(1,y-4):0)+(part==='hood'?head*rz*cos(v):0);
+    ring.push(project(X,Y,z+rz*cos(v)*crease))
+   }
+   rings.push(ring)
   }
-
-  function scheduleMount() {
-    if (location.hash.split("/")[1] !== "hologram") {
-      if (active) active.cleanup();
-      return;
-    }
-    window.requestAnimationFrame(() => window.requestAnimationFrame(mount));
+  const front=Math.round(-angle*N/T),at=(r,i)=>r[(i+N*4)%N],left=front-N/4,right=front+N/4;
+  const edge1=rings.map(r=>at(r,left)),edge2=rings.map(r=>at(r,right));
+  const outline=[...edge1,...edge2.slice().reverse()];
+  const coords=outline.map(p=>p[0]);
+  const g=c.createLinearGradient(Math.min(...coords),0,Math.max(...coords)+.01,0);
+  for(const [p,col] of [[0,'#68f8ffbb'],[.08,'#1abbd395'],[.28,'#095169db'],[.55,'#072636dd'],[.84,'#087b98ae'],[1,'#89ffffc9']])g.addColorStop(p,col);
+  stroke(outline,aqua(.8*intensity),.85,true,g);
+  c.globalCompositeOperation='lighter';
+  for(let j=0;j<rings.length;j++){
+   const r=rings[j];
+   stroke(r,aqua((j%seg?.095:.33)*intensity),j%seg?.52:.75,true);
   }
+  for(let i=left;i<=right;i++){
+   stroke(rings.map(r=>at(r,i)),aqua((i%3?.2:.4)*intensity),.62);
+   if(part!=='finger'&&i%2===0){
+    const p=[];for(let j=0;j<rings.length;j+=seg)p.push(at(rings[j],i+(j/seg%2)));
+    stroke(p,aqua(.21*intensity),.58)
+   }
+  }
+  stroke(edge1,aqua(.56),1);stroke(edge2,aqua(.62),1);
+  c.globalCompositeOperation='source-over'
+ }
+ function line(points,a=.82,b=.94,fill=null){stroke(points.map(p=>project(...p)),aqua(a),b,!!fill,fill)}
+ function leg(s){
+  const z=s*.115;
+  shell([[0,.34,.54,.62,z+.14],[.11,.36,.58,.62,z+.14],[.27,.34,.51,.62,z+.12],[.43,.29,.34,.62,z],[.75,.31,.32,.61,z]],s);
+  shell([[.45,.28,.28,.62,z],[.82,.34,.34,.61,z],[1.38,.38,.38,.59,z-.03],[1.88,.31,.32,.56,z+.01],[2.13,.35,.37,.56,z+.04],[2.39,.38,.4,.56,z],[3.15,.45,.45,.53,z],[3.78,.51,.49,.49,z],[4.15,.45,.42,.46,z]],s,'cloth');
+  for(const y of [.18,.51,.73,1.71,2.38,3.39]){
+   const x=s*(.63-y*.038),r=y>3?.455:y>2?.38:.32;
+   line([[x-r,y,z],[x-r*.65,y-.06,z+r*.78],[x,y-.09,z+r],[x+r*.65,y-.06,z+r*.78],[x+r,y,z]],.77,1.2)
+  }
+  const x=s*.56;
+  line([[x-.26,2.16,z+.33],[x,2.28,z+.44],[x+.26,2.16,z+.33],[x+.2,1.86,z+.37],[x,1.76,z+.39],[x-.2,1.86,z+.37]],.76,1,'#14678175');
+  line([[s*.63,3.38,z+.45],[s*.92,3.32,z+.28],[s*.88,2.67,z+.26],[s*.63,2.73,z+.42]],.57,.9,'#0f547944')
+ }
+ function arm(s){
+  shell([[3.65,.18,.19,1.48,.17],[4.05,.24,.24,1.48,.12],[4.5,.31,.31,1.45,.02],[4.95,.27,.3,1.38,-.06],[5.18,.31,.31,1.34,-.04],[5.73,.365,.4,1.25,0],[6.05,.38,.41,1.13,0],[6.37,.32,.35,1.02,0],[6.52,.14,.22,.89,0]],s,'arm');
+  shell([[3.43,.135,.12,1.46,.22],[3.61,.205,.165,1.49,.19],[3.87,.18,.15,1.48,.17],[4.05,.16,.17,1.48,.11]],s,'arm');
+  shell([[3.47,.042,.05,1.21,.31],[3.55,.065,.09,1.245,.29],[3.73,.085,.09,1.355,.23]],s,'finger');
+  for(let i=0;i<4;i++){
+   const x=1.34+i*.09,y=3.14+.049*Math.abs(i-1);
+   shell([[y,.025,.035,x-.05,.29],[y+.16,.043,.055,x,.24],[3.55,.048,.056,x,.205]],s,'finger',.6)
+  }
+  for(const [y,x,r] of [[4.04,1.48,.25],[4.72,1.42,.3],[5.55,1.27,.36],[6,1.15,.4]]){
+   const X=s*x+s*.038*sin(t*1.8)*(6-y);
+   line([[X-r,y,0],[X,y-.08,r+.06],[X+r,y,0]],.86,1.3)
+  }
+ }
+ const near=sa>=0?-1:1;
+ leg(-near);leg(near);arm(-near);
+ shell([[3.66,.29,.34,0,0],[3.95,.88,.49,0,0],[4.33,.92,.5,0,0],[4.72,.83,.45,0,0],[5.33,.99,.57,0,0],[5.89,1.11,.62,0,0],[6.24,1.09,.53,0,0],[6.45,.87,.45,0,0],[6.67,.47,.4,0,0]],1,'cloth');
+ shell([[4.03,.94,.51,0,.01],[4.12,.98,.535,0,.01],[4.4,.94,.53,0,.01],[4.46,.9,.5,0,.01]]);
+ for(const s of [-1,1]){
+  const plate=[[.075,5.27,.59],[.79,5.38,.41],[.98,5.94,.29],[.72,6.27,.43],[.18,6.04,.65]];
+  line(plate.map(([x,y,z])=>[x*s,y+breathe,z]),.77,1.1,'#0b476f52');
+  for(let i=0;i<6;i++)line([[s*.17,5.43+i*.08+breathe,.64],[s*.76,5.51+i*.08+breathe,.47]],.41,.7);
+  for(let i=0;i<3;i++){
+   const x=i*.29+.09;
+   line([[x*s,4.08,.56-x*x*.31],[(x+.24)*s,4.08,.54-x*x*.38],[(x+.24)*s,4.41,.54-x*x*.38],[x*s,4.41,.56-x*x*.31]],.65,.9,'#0d4a64b9')
+  }
+ }
+ arm(near);
+ shell([[6.13,.23,.36,0,.22],[6.4,.65,.55,0,.08],[6.68,.525,.53,0,0],[7.04,.56,.59,0,0],[7.55,.56,.56,0,0],[7.85,.38,.4,0,0],[7.99,.09,.12,0,0]],1,'hood');
+ // Recessed face and nested illuminated hood seams.
+ for(let j=4;j>=0;j--){
+  const points=[];
+  for(let i=0;i<60;i++){
+   const v=T*i/60,x=(.393+.022*j)*sin(v)*(.96+.12*cos(v));
+   points.push([x,7.19+breathe+head*.54+(.47+.041*j)*cos(v)-.052*cos(2*v),.627-.64*x*x-.086*Math.abs(cos(v))-.01*j])
+  }
+  line(points,j===1?1:.52,j===1?1.6:.74,j===0?'#02101cee':null)
+ }
+ for(let j=0;j<4;j++){
+  const y=6.18+j*.058+breathe;
+  line([[-.59,y+.28,.32],[-.32,y+.07,.53],[.06,y,.6],[.45,y+.12,.46],[.58,y+.23,.29]],.68,.78)
+ }
+ for(let i=0;i<4;i++){
+  const y=5.83+breathe-i*.064;
+  line([[.22,y,.668],[.53,y,.57]],.91,1.48)
+ }
+ const [hx,hy]=project(0,7.25+breathe,.63);
+ glow(hx,hy,u*.37,.26+voice*.37,.62);
+ for(let j=-5;j<=5;j++){
+  const l=.005+(voice*.115+(mode===1?.09:.011))*(.55+.44*sin(j*3+t*12));
+  line([[j*.039,7.19-l+breathe,.65],[j*.039,7.19+l+breathe,.65]],.25+voice*.45,1.1)
+ }
+ c.globalCompositeOperation='lighter';
+ for(const y of [7.92,6.42,4.35,2.06,.34]){
+  const [x,v]=project(0,y,.3);glow(x,v,u*1.55,.17,.16)
+ }
+ for(let k=0;k<6;k++)glow(cx+sin(t*.6+k*2)*u*1.8,ground-u*(.3+.25*cos(t+k)),u*.85,.12,.55);
+ const scan=(t*(mode===2?.72:.39))%1;
+ glow(cx,ground-u*scan*8.15,u*2,.19,.055);
+ for(let i=0;i<85;i++){
+  const x=cx+(rnd()-.5)*u*3.65,y=ground-u*8.16*((rnd()+t*.08)%1);
+  c.fillStyle=aqua(rnd()*.77);c.fillRect(x,y,.7+rnd(),1.6)
+ }
+ glow(cx,ground,u*2.28,.37,.125);
+ for(const s of [-1,1])glow(cx+s*u*.62,ground,u*.69,.45,.21);
+ c.globalCompositeOperation='source-over';
+ bloom(c);
+}
 
-  document.addEventListener("aira:hologram-mounted", scheduleMount);
-  document.addEventListener("aira:route", scheduleMount);
-  window.addEventListener("hashchange", scheduleMount);
-  window.addEventListener("pageshow", scheduleMount);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scheduleMount, { once: true });
-  else scheduleMount();
+window.AiraProjection=(canvas,status)=>{
+ const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error("No canvas");
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ let alive=true,raf=0,mode=0,yaw=0,pitch=0,t=0,last=-100,paused=reduce.matches;
+ const button=canvas.parentNode.querySelector('.projection-motion');
+ function draw(now){
+  raf=0;if(!alive||document.hidden)return;
+  const w=canvas.clientWidth,h=canvas.clientHeight,compact=w<520;
+  if(w&&h&&(paused||now-last>=(compact?40:31))){
+   const d=Math.min(devicePixelRatio||1,compact?1.5:1.35,Math.sqrt(1550000/(w*h)));
+   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
+   }
+   ctx.setTransform(d,0,0,d,0,0);
+   if(!paused)t+=Math.min(64,now-last)/1000;
+   last=now;frame(ctx,w,h,t,mode,yaw,pitch,compact)
+  }
+  if(!paused&&w&&h)raf=requestAnimationFrame(draw)
+ }
+ function refresh(){if(raf)cancelAnimationFrame(raf);last=-100;raf=requestAnimationFrame(draw)}
+ function toggle(){
+  if(button){button.textContent=paused?'Play motion':'Pause motion';button.setAttribute('aria-pressed',String(paused))}
+  refresh()
+ }
+ if(button)button.onclick=()=>{paused=!paused;toggle()};
+ document.addEventListener('visibilitychange',refresh);toggle();
+ status.textContent='HOLOGRAM ONLINE';
+ return {setMode(m){mode=Number(m);if(paused)refresh()},
+ setPointer(x,y){yaw=x;pitch=y;if(paused||!raf)refresh()},
+ stop(){alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',refresh);if(button)button.onclick=null}};
+};
+window.AiraProjection.frame=frame;
 })();
