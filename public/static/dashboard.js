@@ -13,11 +13,13 @@
   ];
   const NAV = [
     [null, [
-      ["chat", "Chat", "i-chat"],
-      ["knowledge-hub", "Knowledge", "i-brain"],
-      ["projects", "Projects", "i-folder"],
-      ["create", "Create", "i-pen"],
-      ["settings", "Settings", "i-cog"],
+      ["chat", "Chat", "i-chat"], ["dot", "Dot", "i-dot"],
+      ["team", "Space", "i-space"], ["plugins", "Plugins", "i-plug"],
+      ["business", "Business", "i-shop"], ["projects", "Projects", "i-folder"],
+      ["image", "Images", "i-image"], ["builder", "Sites", "i-grid"],
+      ["reminders", "Scheduled", "i-check"], ["maps", "Maps", "i-map"],
+      ["agents", "Agents", "i-agent"], ["research", "Deep research", "i-scope"],
+      ["codelab", "Codex", "i-code"], ["settings", "Settings", "i-cog"],
     ]],
   ];
   const VIEWS = {};
@@ -418,6 +420,7 @@
     try {
     const m = location.hash.match(/^#\/([\w-]+)(?:\/([a-f0-9]{16}))?/) || [];
     const name = m[1];
+    if (name === "business") { location.replace("/tracker"); return; }
     const view = VIEWS[name] ? name : "chat";
     current = view;
     document.body.classList.toggle("aira-hologram-active", view === "hologram");

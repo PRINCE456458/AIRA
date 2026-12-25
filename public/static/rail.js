@@ -4,19 +4,18 @@
   const app = window.AiraApp, popup = $("railPopup"), more = $("railMore");
   if (!app || !popup) return;
   const tools = [
-    ["hologram","AIRA Avatar","star"], ["team","Team space","folder"],
-    ["toolbox","Toolbox","plug"], ["opportunities","Opportunities","wallet"],
-    ["image","Images","image"], ["builder","Website builder","home"],
-    ["reminders","Scheduled reminders","bell"], ["maps","Maps ↗","search"],
-    ["agents","Agents","brain"], ["research","Research","book"],
-    ["codelab","Code Lab","pen"], ["memory","Memory","book"],
-    ["library","Library","doc"], ["download","Download apps","plug"]
+    ["dot","Dot","dot"], ["team","Space","space"],
+    ["plugins","Plugins","plug"], ["business","Business","shop"],
+    ["image","Images","image"], ["builder","Sites","grid"],
+    ["reminders","Scheduled","check"], ["maps","Maps","map"],
+    ["agents","Agents","agent"], ["research","Deep research","scope"],
+    ["codelab","Codex","code"]
   ];
-  const key = "aira.sidebar.v1";
+  const key = "aira.sidebar.v2";
   let chosen = tools.slice(0,4).map(t=>t[0]);
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if(Array.isArray(saved)) chosen = saved;
+    if(Array.isArray(saved)) chosen = saved.filter(id=>tools.some(t=>t[0]===id));
   } catch {}
   function element(tag, label, cls) {
     const item = document.createElement(tag);
@@ -32,6 +31,7 @@
   }
   function markCurrent() {
     const current = location.hash || "#/chat";
+    more.classList.toggle("has-current",Array.from($("railExtra").querySelectorAll("a")).some(a=>a.hash===current));
     for(const a of $("sidebar").querySelectorAll(".railRow[href]")) {
       if(a.getAttribute("href")===current) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
@@ -41,8 +41,7 @@
     $("railMain").replaceChildren(); $("railExtra").replaceChildren();
     for(const [id,label,symbol] of tools) {
       const a = element("a",null,"railRow");
-      a.href = id==="maps" ? "https://maps.google.com/" : id==="download" ? "/download" : "#/"+id;
-      if(id==="maps"){a.target="_blank";a.rel="noopener noreferrer"}
+      a.href = id==="business" ? "/tracker" : "#/"+id;
       a.title=label; a.append(icon(symbol),element("span",label));
       $(chosen.includes(id)?"railMain":"railExtra").append(a);
     }
@@ -62,8 +61,8 @@
   function position(){
     const r=more.getBoundingClientRect(),edge=$("sidebar").getBoundingClientRect().right;
     const x=innerWidth>=edge+popup.offsetWidth+12 ? edge-5 : innerWidth-popup.offsetWidth-10;
-    popup.style.left=Math.max(8,x)+"px";
-    popup.style.top=Math.max(8,Math.min(r.top-8,innerHeight-popup.offsetHeight-12))+"px";
+    popup.style.setProperty("left",Math.max(8,x)+"px","important");
+    popup.style.setProperty("top",Math.max(8,Math.min(r.top-8,innerHeight-popup.offsetHeight-12))+"px","important");
   }
   const native=typeof popup.showPopover==="function";
   if(!native)popup.hidden=true;
@@ -71,6 +70,8 @@
   function close(){
     if(opened()){if(native)popup.hidePopover();else popup.hidden=true}
     more.setAttribute("aria-expanded","false");
+    $("railPrefs").hidden=true;
+    $("railCustomize").setAttribute("aria-expanded","false");
   }
   function dismiss(){
     close();
@@ -97,7 +98,15 @@
   document.addEventListener("focusin",e=>{
     if(opened()&&!popup.contains(e.target)&&!more.contains(e.target))close();
   });
-  $("sidebar").addEventListener("click",e=>{if(e.target.closest("a"))dismiss()});
+  $("sidebar").addEventListener("click",e=>{
+    const a=e.target.closest("a");
+    if(!a)return;
+    dismiss();
+    // Keep the current conversation in memory when switching between tools.
+    if(a.hash.startsWith("#/")){
+      e.preventDefault();e.stopPropagation();location.hash=a.hash;
+    }
+  });
   $("newChat").addEventListener("click",()=>{dismiss();location.hash="#/chat"});
   $("railAccount").onclick=()=>{dismiss();$("accountBtn").click()};
   $("railAdd").onclick=()=>{dismiss();$(app.state.user?"projNew":"accountBtn").click()};
@@ -129,7 +138,7 @@
       list.append(b);
     }
     if(!list.childElementCount)list.append(element("p",q?"No matching chats":s.user?"No chats yet":"Sign in to sync chat history","railEmpty"));
-    $("railAll").hidden=!s.user;
+    $("railAll").hidden=!s.user || !chats.length;
   }
   function projectList(){
     const list=$("railProjects");list.replaceChildren();
@@ -144,7 +153,7 @@
   }
   function refresh(){
     const s=app.state, name=s.profile.name||"Guest";
-    $("railName").textContent=name;$("railInitial").textContent=name.slice(0,1).toUpperCase();
+    $("railName").textContent=name;$("railInitial").textContent=Array.from(name)[0].toUpperCase();
     $("railAccount").title=s.user?"Account settings":"Log in";
     historyList();projectList();
   }

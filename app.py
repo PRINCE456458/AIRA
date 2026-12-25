@@ -3396,7 +3396,7 @@ def _dashboard_response(initial_view="home", project_id=""):
 @app.get("/workspace")
 @app.get("/app")
 def workspace_page():
-    return redirect("/tracker", code=302)
+    return redirect("/chat#/chat", code=302)
 
 
 TOOL_ROUTES = {

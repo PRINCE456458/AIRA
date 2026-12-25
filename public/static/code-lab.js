@@ -212,7 +212,7 @@
       const previewPanel = make("section", "cl-panel cl-preview-panel");
       const previewHead = make("div", "cl-panel-head");
       previewHead.append(make("b", "", "LIVE PREVIEW"), make("span", "cl-preview-note", "Runs only when you press Run"));
-      const frame = make("iframe", "cl-frame");
+      let frame = make("iframe", "cl-frame");
       frame.setAttribute("sandbox", "allow-scripts");
       frame.setAttribute("title", "AIRA Code Lab isolated webpage preview");
       frame.setAttribute("referrerpolicy", "no-referrer");
@@ -414,10 +414,21 @@
         consoleEmpty.textContent = "Running your code…";
         consoleList.appendChild(consoleEmpty);
         activeRunId = newId();
+        // Use a fresh opaque sandbox for every run. A srcdoc would inherit
+        // the chat page's policy, which intentionally blocks inline scripts.
+        const next = frame.cloneNode(false);
+        const preview = makePreviewDocument(filesForPreview(), activeRunId);
+        next.setAttribute("allow", "camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'");
+        next.src = "/aira-stage";
+        next.sendProject = port => {
+          port.postMessage({page:"index.html", files:[{path:"index.html",content:preview}]});
+          port.close();
+        };
+        frame.replaceWith(next);
+        frame = next;
         activeFrame = frame;
         compilerFrame.hidden=true;
         frame.hidden=false;
-        frame.srcdoc = makePreviewDocument(filesForPreview(), activeRunId);
         setStatus("Running preview…");
       }
       function scheduleSave() {
@@ -525,6 +536,12 @@
       if (window.__airaCodeLabMessage) window.removeEventListener("message", window.__airaCodeLabMessage);
       window.__airaCodeLabMessage = event => {
         const data = event.data;
+        if (activeFrame && event.source === activeFrame.contentWindow && event.origin === "null"
+            && data === "aira:stage-ready" && event.ports[0] && activeFrame.sendProject) {
+          activeFrame.sendProject(event.ports[0]);
+          delete activeFrame.sendProject;
+          return;
+        }
         if (!activeFrame || event.source !== activeFrame.contentWindow || !data || data.source !== "aira-code-lab" || data.runId !== activeRunId) return;
         if (data.type === "ready") {
           setStatus("Preview ready");

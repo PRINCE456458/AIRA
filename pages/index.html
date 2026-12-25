@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
+<link rel="stylesheet" href="/static/rail.css?v=2">
 <link rel="stylesheet" href="/static/ember.css?v=devices2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,12 +24,8 @@
 <link rel="manifest" href="/static/site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/static/ember.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/chat-kit.css?v=1">
 <link rel="stylesheet" href="/static/live-project.css?v=1">
-<link rel="stylesheet" href="/static/rail.css?v=1">
 <link rel="stylesheet" href="/static/style.css?v=aira-chat-auto-tools-20261221-1">
 <link rel="stylesheet" href="/static/standalone-tools.css?v=aira-chat-finish-20261206">
 <link rel="stylesheet" href="/static/knowledge-universe.css?v=aira-knowledge-universe-20261208">
@@ -91,6 +88,14 @@
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-chevrons" viewBox="0 0 24 24"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 24 24"><path d="M5 17a4 4 0 0 1-2-7 5 5 0 0 1 6-6 5 5 0 0 1 8 1 5 5 0 0 1 4 7 5 5 0 0 1-5 7 6 6 0 0 1-11-2Z"/><path d="M8 10q1-2 2 0m4 0q1-2 2 0"/></symbol>
+    <symbol id="i-space" viewBox="0 0 24 24"><path d="M7 8V5q0-3 3-2l9 2q2 0 2 3l-2 9q0 2-3 1"/><rect x="3" y="8" width="13" height="13" rx="3"/><path d="M10 8v3q0 3 3 3h3"/></symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 12v7q0 2 2 2h12q2 0 2-2v-7M2 9l2-6h16l2 6q-2 6-7 1-3 4-6 0-5 5-7-1Zm7 1 1-7m5 7-1-7"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9v8m-5-4c-11 3-3 8 5 8s16-5 5-8"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="10" rx="4"/><path d="M12 2v2M9 9h.1m5.8 0h.1M4 22q8-11 16 0"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="i-scope" viewBox="0 0 24 24"><path d="M2 10 18 4l3 7-16 5zM7 9l2 5m6-9 3 7M12 14l-4 7m5-7 4 7"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
   </defs>
 </svg>
 
@@ -98,11 +103,9 @@
   <div id="sideScrim" class="scrim" hidden></div>
   <aside id="sidebar" class="sidebar" aria-label="Main menu">
     <div class="railScroll">
-      <a class="emberBrand" href="/"><img src="/static/ember.svg" alt="">AIRA</a>
       <button id="newChat" class="railRow" title="New chat" type="button" data-testid="new-chat-button-top"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>New chat</span></button>
-      <a class="railRow" href="/tracker">Project tracker</a>
       <div id="railMain"></div>
-      <button id="railMore" class="railRow" title="More" type="button" aria-expanded="false" aria-controls="railPopup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.6"/><circle cx="6" cy="18" r="3.6"/><circle cx="18" cy="6" r="3.6"/><circle cx="18" cy="18" r="3.6"/></svg><span>More</span></button>
+      <button id="railMore" aria-label="More" class="railRow" title="More" type="button" aria-expanded="false" aria-controls="railPopup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.6"/><circle cx="6" cy="18" r="3.6"/><circle cx="18" cy="6" r="3.6"/><circle cx="18" cy="18" r="3.6"/></svg><span>More</span></button>
       <section class="railGroup" aria-label="Projects">
         <div class="railHeading"><a href="#/projects">Projects</a><button id="railAdd" title="New project" aria-label="New project" type="button">＋</button></div>
         <div id="railProjects"></div>
@@ -122,8 +125,6 @@
       <div id="railExtra"></div>
       <button type="button" id="railCustomize" class="railRow" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-cog"/></svg>Customize sidebar</button>
       <div id="railPrefs" hidden></div>
-      <nav id="sideNav" aria-label="Workspace"></nav>
-      <label class="railRow" for="speakReplies"><input id="speakReplies" type="checkbox">Speak replies</label>
     </div>
   </aside>
 
@@ -132,7 +133,7 @@
       <button id="sideBtn" class="ghost icon sidebtn" type="button" aria-label="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
       <h1 id="viewTitle" class="view-title">Home</h1>
       <div class="actions">
-        <button type="button" id="station" aria-label="Skills and local models">Skills</button>
+        <button hidden type="button" id="station" aria-label="Skills and local models">Skills</button>
         <button id="openCommand" class="ghost command-open" type="button" aria-label="Open AIRA Command" title="Search all tools (Ctrl+K)">⌕ <span>Command</span> <kbd>Ctrl K</kbd></button>
         <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
         <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to dark theme" title="Switch theme" data-testid="theme-toggle-button">☾</button>
@@ -844,6 +845,8 @@
       <img id="accountPic" class="avatar" alt="" width="44" height="44" referrerpolicy="no-referrer" hidden>
       <div><b id="accountName"></b><p id="accountEmail" class="muted"></p></div>
     </div>
+    <p><a href="/settings">Settings</a></p>
+    <label><input id="speakReplies" type="checkbox"> Speak replies</label>
     <p><a id="adminLink" href="/admin" hidden>Open the feedback page (admin)</a></p>
     <label id="delLabel" for="delPass">To delete your account and all saved chats, type your password:</label>
     <input id="delPass" type="password" maxlength="100" autocomplete="current-password">
@@ -856,6 +859,7 @@
   </form>
 </dialog>
 
+<div hidden><nav id="sideNav" aria-label="Command shortcuts"></nav></div>
 <dialog id="commandDialog" class="command-dialog" aria-label="AIRA Command">
   <div class="command-head"><div><span class="command-mark">A</span><div><b>AIRA COMMAND</b><small>Universal workspace launcher</small></div></div><button type="button" id="commandClose" class="ghost icon" aria-label="Close command">×</button></div>
   <label class="command-search"><span>⌕</span><input id="commandSearch" type="search" autocomplete="off" placeholder="Search tools, workspaces and actions..." aria-label="Search all AIRA tools"><kbd>ESC</kbd></label>
@@ -875,7 +879,7 @@
 <script defer src="/static/project-examples.js?v=1"></script>
 <script defer src="/static/live-project.js?v=1"></script>
 <script defer src="/static/app.js?v=devices2"></script>
-<script defer src="/static/chat-kit.js?v=devices2"></script>
+<script defer src="/static/chat-kit.js?v=sidebar2"></script>
 <script defer src="/static/tool-intelligence.js?v=chatkit1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
@@ -892,7 +896,7 @@
 <script defer src="/static/simulab.js?v=aira-simulab-20261208"></script>
 <script defer src="/static/digital-twin.js?v=aira-digital-twin-20261209"></script>
 <script defer src="/static/sentinel.js?v=aira-sentinel-20261209"></script>
-<script defer src="/static/code-lab.js?v=aira-code-lab-multiruntime-20261213"></script>
+<script defer src="/static/code-lab.js?v=stage2"></script>
 <script defer src="/static/data-studio.js?v=aira-data-studio-20261213"></script>
 <script defer src="/static/agents.js?v=aira-openjarvis-activity-20261220"></script>
 <script defer src="/static/lifesolver.js?v=20261203-tools"></script>
@@ -905,13 +909,13 @@
 
 <script defer src="/static/jarvis-gestures.js?v=aira-hand-control-20261224-2"></script>
 <script defer src="/static/guardian.js"></script>
-<script defer src="/static/dashboard.js?v=aira-interactive-simulation-20261220-2"></script>
+<script defer src="/static/assistant-views.js?v=1"></script>
+<script defer src="/static/dashboard.js?v=sidebar2"></script>
 <script defer src="/static/jarvis-workspace.js?v=aira-jarvis-workspace-20261220"></script>
 <link rel="stylesheet" href="/static/workflow-engine.css?v=aira-autopilot-expansion-20261208">
 <link rel="stylesheet" href="/static/tool-intelligence.css?v=aira-intelligence-blue-20261225-1">
 <link rel="stylesheet" href="/static/aira-workspace-cream.css?v=aira-motion-20261224-1">
 <link rel="stylesheet" href="/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3">
-<link rel="stylesheet" href="/static/aira-liquid-glass-cursor.css?v=aira-liquid-glass-20261224-2">
 <script src="/static/workflow-engine.js?v=aira-autopilot-expansion-20261208" defer></script>
 <script defer src="/static/command-center.js?v=aira-team-knowledge-20261208"></script>
 <script defer src="/static/workspace-os.js?v=20261203-1"></script>
@@ -938,12 +942,10 @@
 <script defer src="/static/projects.js?v=rail1"></script>
 <script defer src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
-<script type="module" src="/static/aira-three-hero.js?v=aira-three-hero-20261222-1"></script>
 
 <script defer src="/static/chat-composer-tools.js?v=2"></script>
 
-<script defer src="/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2"></script>
 
-<script defer src="/static/rail.js?v=1"></script>
+<script defer src="/static/rail.js?v=2"></script>
 </body>
 </html>
