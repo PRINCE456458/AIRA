@@ -473,7 +473,7 @@ async function settings(id) {
         )
         .join("") || "<p>No subscriptions yet.</p>"
     }
-    ${d.cycles.length ? `<div class="bar"><label>AIRA Pro<select id="cycle">${options(d.cycles)}</select></label>${button("subscribe", "Subscribe")}</div>` : "<small>Checkout is currently unavailable.</small>"}</article>`;
+    ${d.cycles.length ? `<div class="bar"><label>AIRA Pro<select id="cycle">${d.cycles.map(c => `<option value="${esc(c)}">${esc(d.plans[c])}</option>`).join("")}</select></label>${button("subscribe", "Subscribe")}</div>` : `<p>AIRA Pro · ${esc(d.plans.monthly)} or ${esc(d.plans.yearly)}</p><small>Checkout is currently unavailable.</small>`}</article>`;
   $("#setup").onclick = onboarding;
   $("#logout").onclick = async () => {
     await api("logout", "POST", {});

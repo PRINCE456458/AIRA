@@ -102,6 +102,10 @@ def session_mail(A, uid):
         A.app.logger.exception("Account email could not be processed")
 
 
+# Recurring base amounts in paise, before any applicable taxes.
+PRO_PLANS = {"monthly": (19900, "month"), "yearly": (199900, "year")}
+
+
 def prices():
     return {cycle: os.getenv("STRIPE_PRICE_" + cycle.upper()) for cycle in ("monthly", "yearly")}
 
@@ -208,7 +212,11 @@ def register(A):
                 index[r[1]]["invoices"].append(
                     dict(zip(("id", "subscription", "amount", "currency", "status", "created"), r))
                 )
-        return jsonify(subscriptions=subs, cycles=[k for k, v in prices().items() if v and enabled()])
+        return jsonify(
+            subscriptions=subs,
+            cycles=[k for k, v in prices().items() if v and enabled()],
+            plans={k: f"₹{amount // 100:,}/{period}" for k, (amount, period) in PRO_PLANS.items()},
+        )
 
     @A.app.post("/api/checkout")
     def checkout():
@@ -223,12 +231,25 @@ def register(A):
             return jsonify(error="Checkout is not configured."), 503
         base = os.environ["AIRA_PUBLIC_URL"].rstrip("/") + "/tracker"
         try:
+            price_id = prices()[cycle]
+            price = stripe.Price.retrieve(price_id, api_key=os.environ["STRIPE_SECRET_KEY"]).to_dict()
+            amount, interval = PRO_PLANS[cycle]
+            recurring = price.get("recurring") or {}
+            if not (
+                price.get("active") and price.get("currency") == "inr"
+                and price.get("unit_amount") == amount
+                and price.get("billing_scheme") == "per_unit"
+                and not price.get("transform_quantity")
+                and recurring.get("interval") == interval and recurring.get("interval_count") == 1
+                and recurring.get("usage_type") == "licensed"
+            ):
+                return jsonify(error="The Stripe price does not match this plan. Checkout paused."), 503
             session = stripe.checkout.Session.create(
                 api_key=os.environ["STRIPE_SECRET_KEY"],
                 mode="subscription",
                 client_reference_id=str(user[0]),
                 subscription_data={"metadata": {"aira_uid": str(user[0])}},
-                line_items=[{"price": prices()[cycle], "quantity": 1}],
+                line_items=[{"price": price_id, "quantity": 1}],
                 success_url=base + "?session_id={CHECKOUT_SESSION_ID}#settings",
                 cancel_url=base + "#settings",
             )

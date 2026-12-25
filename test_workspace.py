@@ -127,11 +127,25 @@ class WorkspaceTests(unittest.TestCase):
             latest_invoice=inv,
         )
         checkout = billing.stripe.checkout.Session
-        with patch.object(
+        price = dict(active=True, currency="inr", unit_amount=19900, billing_scheme="per_unit",
+                     recurring=dict(interval="month", interval_count=1, usage_type="licensed"))
+        with patch.object(billing.stripe.Price, "retrieve", return_value=Mock(to_dict=lambda: price)), patch.object(
             checkout, "create", return_value=Mock(url="https://checkout.example.invalid")
         ) as create:
             self.call(1, "checkout", "POST", {"cycle": "monthly", "price": "invalid"})
             self.assertEqual(create.call_args.kwargs["line_items"][0]["price"], "price_local")
+            os.environ["STRIPE_PRICE_YEARLY"] = "price_year"
+            self.assertEqual(self.call(1, "billing")["plans"], {"monthly":"₹199/month","yearly":"₹1,999/year"})
+            price["unit_amount"] = 199900
+            self.call(1, "checkout", "POST", {"cycle":"monthly"}, 503)
+            self.call(1, "checkout", "POST", {"cycle":"yearly"}, 503)
+            price["recurring"]["interval"] = "year"
+            price["currency"] = "usd"
+            self.call(1, "checkout", "POST", {"cycle":"yearly"}, 503)
+            create.assert_called_once()
+            price["currency"] = "inr"
+            self.call(1, "checkout", "POST", {"cycle":"yearly"})
+            self.assertEqual(create.call_args.kwargs["line_items"][0]["price"], "price_year")
         payload = json.dumps(
             dict(id="evt_1", object="event", type="invoice.paid", data={"object": inv})
         )
