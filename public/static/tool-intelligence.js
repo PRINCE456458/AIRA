@@ -33,7 +33,14 @@
     '<div class="aira-intel-plan" id="airaIntelPlan" hidden><small>PROPOSED TASK PLAN</small><ol id="airaIntelSteps"></ol></div></div>' +
     '<div class="aira-intel-approval" id="airaIntelApproval" hidden><div><b>Web search needs your approval</b><p id="airaIntelApprovalText">This request may use an external search provider. Nothing will be searched until you approve.</p></div><button type="button" id="airaIntelApprove">Approve & search</button></div>' +
     '<div class="aira-intel-progress"><div class="aira-intel-progress-top"><small>TASK PROGRESS</small><span id="airaIntelProgressLabel" aria-live="polite">No active task</span></div><div class="aira-intel-track"><i id="airaIntelProgressBar"></i></div><ol id="airaIntelHistory" class="aira-intel-history"></ol></div>';
-  form.parentElement.insertBefore(panel, form);
+  const details = document.createElement("details");
+  details.className = "task-details";
+  const summary = document.createElement("summary");
+  summary.append("Task details · ", panel.querySelector("#airaIntelState"));
+  const approvalRow = panel.querySelector("#airaIntelApproval");
+  panel.querySelector(".aira-intel-head").remove();
+  details.append(summary, panel);
+  form.before(details, approvalRow);
 
   const el = (id) => $("#" + id);
   const safeSave = () => { try { localStorage.setItem(STORE, JSON.stringify(history.slice(-20))); } catch (_) {} };
@@ -149,7 +156,6 @@
     if (result.requiresApproval && searchOn && !searchOn.disabled && !searchOn.checked) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      beginPending();
       el("airaIntelApproval").hidden = false;
       el("airaIntelApprovalText").textContent = "A web search can contact an external provider. AIRA will only enable it after you approve this request.";
       el("airaIntelState").textContent = "APPROVAL REQUIRED";
@@ -159,7 +165,7 @@
   }, true);
 
   el("airaIntelApprove").addEventListener("click", () => {
-    if (!activeTask || !input.value.trim()) return;
+    if (!input.value.trim() || !classify(input.value.trim()).requiresApproval) return;
     if (!searchOn || searchOn.disabled) {
       el("airaIntelApprovalText").textContent = "Web search is not enabled for this account yet. You can still open the Research workspace.";
       return;
