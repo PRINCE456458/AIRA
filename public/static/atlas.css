@@ -1,0 +1,110 @@
+:root{color-scheme:dark;--ice:#80dfff;--line:#23313e;--bg:#05090f;--pad:6vw;scroll-padding-top:78px;scroll-behavior:smooth}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#f5fbff;font:16px/1.58 'DM Sans',sans-serif}
+a,button,input{color:inherit;text-decoration:none;font:inherit}
+button,summary{cursor:pointer}
+button{background:none;border:none;padding:0}
+a:hover,button:hover,summary:hover,.eyebrow,#category,.capability-index,.access-kicker,.text-link,.capability-card a,.feedback-panel-label{color:var(--ice)}
+:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
+.skip-link{position:fixed;left:10px;top:-100px;background:black;z-index:50}
+.skip-link:focus{top:12px}
+.scroll-progress{position:fixed;inset:0 0 auto;z-index:30}
+.scroll-progress span{display:block;background:var(--ice);height:2px;transform-origin:left;width:0}
+.site-nav{position:fixed;inset:0 0 auto;z-index:20;background:#05090fcd;backdrop-filter:blur(18px)}
+.nav-inner,.page-container,.rail{margin:auto;width:min(88%,1380px)}
+.nav-inner,.logo,.desktop-links,.nav-actions,.rail,.controls,.button,.footer-links,.footer-bottom,.tool-filters,.download-actions,.phone-status,.phone-head,.phone-input,.phone-chips,.tool-card,summary{display:flex;align-items:center;gap:20px}
+.nav-inner,.rail,.footer-bottom,summary,.phone-status,.phone-head,.phone-input{justify-content:space-between}
+.nav-inner{height:76px;border-bottom:1px solid #ffffff14;font-size:14px}
+.logo{font:bold 23px 'Space Grotesk',sans-serif;letter-spacing:.12em;gap:10px}
+.logo-mark,.phone-logo{display:grid;place-items:center;border:1px solid var(--ice);border-radius:50%;width:34px;height:34px;color:var(--ice);font-size:18px;letter-spacing:0}
+.mobile-nav,.capability-decoration,.step-line{display:none}
+.button{display:inline-flex;background:#effaff;color:#05111b;border-radius:60px;padding:15px 25px;font-weight:700;justify-content:center;transition:background .2s}
+.button:hover{background:var(--ice);color:#03101b}
+.button-small{padding:10px 18px}
+#hero{position:relative;display:grid;align-items:center;height:100svh;min-height:615px;isolation:isolate;background:radial-gradient(ellipse at 72% 50%,#0c1926,transparent 57%)}
+#cosmos{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.story{margin-left:max(6%,(100% - 1380px)/2);width:45%}
+#category,.eyebrow,.capability-index,.access-kicker,.feedback-panel-label,.phone-welcome small{font:600 12px/1.4 'DM Sans',sans-serif;letter-spacing:.18em}
+#category:before,.eyebrow:before{content:'';display:inline-block;width:34px;height:1px;background:currentColor;vertical-align:middle;margin-right:12px}
+h1,h2,h3{font:500 clamp(38px,5vw,80px)/1.04 'Space Grotesk',sans-serif;letter-spacing:-.055em;margin:20px 0;text-wrap:balance}
+h1{font-size:min(8.35vw,150px);line-height:1;white-space:nowrap;letter-spacing:-.075em}
+p,small,.desktop-links,.footer-links,.footer-bottom{color:#a9bacb}
+#intro,.section-heading p,.mobile-copy>p,.feedback-layout>div>p{font-size:clamp(17px,1.4vw,22px);max-width:43ch}
+#intro{max-width:35ch;margin-bottom:32px}
+.rail{position:absolute;bottom:4%;inset-inline:0;font-size:14px}
+.controls{position:absolute;left:50%;transform:translateX(-50%);font:13px monospace}
+.controls button,.back-to-top{border:1px solid #ffffff50;border-radius:50%;width:48px;height:48px;font-size:22px}
+.controls button:hover{background:var(--ice);color:black}
+.section-block,.site-footer{padding:clamp(64px,9vw,155px) 0;border-top:1px solid var(--line)}
+.section-heading{max-width:860px;margin-bottom:50px}
+h3{font-size:clamp(25px,2.3vw,40px);letter-spacing:-.04em}
+.capability-grid,.steps-grid,.tool-card-grid,.mobile-layout,.feedback-layout,.faq-layout,.access-card,.footer-main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.capability-large{grid-column:span 2;background:radial-gradient(circle at 98% 120%,#164569,transparent 60%)}
+.capability-card,.step-card,.feedback-panel,.access-card,.download-panel,.tool-card{border:1px solid var(--line);border-radius:22px;padding:clamp(24px,3vw,50px);background-color:#0a111b}
+.capability-icon,.step-icon,.feedback-panel-mark{display:block;font-size:36px;margin-bottom:24px;color:var(--ice)}
+.capability-card p{max-width:48ch}
+.tool-directory-heading{margin-top:110px}
+.tool-search{margin:32px 0}
+input{display:block;width:100%;padding:17px 20px;background:#0d1621;border:1px solid #394954;border-radius:14px;margin:12px 0 20px}
+.tool-filters,.download-actions,.footer-links{flex-wrap:wrap;gap:10px}
+.tool-filter,.phone-chips span,#toolSearchReset{padding:9px 16px;border:1px solid var(--line);border-radius:50px;font-size:14px}
+.tool-filter.active{background:var(--ice);color:#000}
+.tool-search p,.install-help{font-size:14px;margin:5px 0}
+.tool-group{margin-top:45px}
+.tool-card{padding:19px;border-radius:14px;gap:14px;transition:transform .25s}
+.tool-card:hover{transform:translateY(-3px);border-color:var(--ice)}
+.tool-card i,.tool-card em,.access-check{color:var(--ice);font:22px sans-serif}
+.tool-card em{margin-left:auto}
+small{display:block}
+.section-action{margin-top:30px}
+.mobile-layout,.feedback-layout,.faq-layout,.access-card{grid-template-columns:repeat(2,minmax(0,1fr));gap:6vw;align-items:center}
+.mobile-points{margin:30px 0}
+.mobile-visual{background:radial-gradient(ellipse,#17425c,transparent 70%);text-align:center}
+.phone-frame{position:relative;margin:auto;max-width:315px;border:6px solid #354657;border-radius:42px;background:#09111c;padding:18px;text-align:left;font-size:14px;box-shadow:0 25px 60px #0008}
+.phone-island{position:absolute;left:36%;width:28%;height:22px;background:black;border-radius:30px}
+.phone-status,.mobile-visual-caption,.phone-disclaimer{font-size:12px}
+.phone-head,.phone-answer,.phone-input,.phone-chips{margin:18px 0}
+.phone-welcome b{display:block;font-size:24px;line-height:1.15;margin:12px 0 24px}
+.phone-prompt,.phone-input{background:#172939;padding:12px;border-radius:18px}
+.phone-chips{gap:6px}
+.phone-chips span{font-size:12px;padding:5px 10px}
+.access-card-side>div{display:flex;align-items:center;gap:14px}
+.feedback-panel,.download-panel{background:radial-gradient(ellipse at top right,#143248,transparent 76%),#09111c}
+.faq-layout{align-items:start}
+.faq-list details{border-bottom:1px solid var(--line)}
+summary{list-style:none;padding:20px 0;font-weight:600}
+summary::-webkit-details-marker{display:none}
+.faq-list details[open] summary span{transform:rotate(45deg)}
+.faq-list a{text-decoration:underline}
+.download-copy{max-width:780px}
+.download-actions{margin:30px 0 20px}
+.site-footer{padding:60px 0}
+.footer-main{align-items:center}
+.footer-links{justify-content:end;gap:17px}
+.footer-bottom{border-top:1px solid var(--line);margin-top:36px;padding-top:25px;font-size:13px}
+.back-to-top{position:fixed;bottom:22px;right:22px;display:none;background:#101c28}
+.back-to-top.visible{display:block}
+@media(max-width:1100px){
+.desktop-links{display:none}.nav-actions{margin-left:auto}.mobile-nav{display:block}
+.mobile-nav summary{display:grid;gap:5px;padding:12px}
+.mobile-nav summary span{height:1px;background:white;width:24px}
+.mobile-nav-panel{position:absolute;inset:100% 0 auto;background:#09121f;padding:16px 6%;display:grid;max-height:75svh;overflow:auto}
+.mobile-nav-panel a{padding:11px;border-bottom:1px solid var(--line)}
+.tool-card-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:759px){
+.nav-inner{height:64px;gap:6px}.logo{font-size:18px;gap:6px}.button-small{padding:9px 13px}.sign-in-link,.tool-search-hint{display:none}
+#hero{min-height:700px;align-items:start;background:radial-gradient(ellipse at 50% 26%,#0c1926,transparent 54%)}
+.story{position:absolute;top:49%;width:88%;text-align:center;margin:0 6%}
+h1{font-size:min(16vw,82px);margin:12px 0}
+#intro{font-size:16px;margin:0 auto 20px}
+.rail{font-size:12px;bottom:3%;width:94%}.controls{gap:6px;font-size:11px}.controls button{width:39px;height:39px}
+.capability-grid,.steps-grid,.tool-card-grid,.mobile-layout,.feedback-layout,.faq-layout,.access-card,.footer-main{grid-template-columns:minmax(0,1fr)}
+.capability-large{grid-column:auto}
+.footer-links{justify-content:start}
+.footer-bottom{align-items:start;flex-direction:column}
+.mobile-visual{margin-top:30px}
+}
+@media(max-width:370px){.rail>a{visibility:hidden}.controls{left:4%;transform:none}.button-small span{display:none}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}

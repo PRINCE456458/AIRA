@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080711">
+  <meta name="theme-color" content="#05090f">
   <meta name="description" content="AIRA is your personal AI workspace for chat, research, writing, learning, creating and organising projects.">
   <meta property="og:title" content="AIRA — Your personal AI workspace">
   <meta property="og:description" content="Think, learn, create and move ideas forward with AIRA.">
@@ -22,23 +22,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/landing3d.css?v=aira-jarvis-public-site-20261220">
-  <link rel="stylesheet" href="/static/landing3d-cream.css?v=aira-public-motion-20261224-1">
-  <link rel="stylesheet" href="/static/aira-liquid-glass-cursor.css?v=aira-liquid-glass-20261224-2">
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="stylesheet" href="/static/atlas.css?v=1">
   <script defer src="/static/landing3d.js?v=aira-jarvis-public-site-20261220"></script>
   <script defer src="/static/landing-page.js?v=aira-cream-pwa-refresh-20261224-1"></script>
-  <script defer src="/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2"></script>
-<link rel="stylesheet" href="/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1">
+  <script defer src="/static/atlas.js?v=1"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="scroll-progress" role="progressbar" aria-label="Page scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
-  <div id="load" aria-live="polite"><span>Preparing your AIRA experience…</span><div><i id="bar"></i></div></div>
-  <canvas id="gl" aria-hidden="true"></canvas>
-
-  <nav class="site-nav" aria-label="Primary navigation">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="scroll-progress" role="progressbar" aria-label="Scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+<nav class="site-nav" aria-label="Primary navigation">
     <div class="nav-inner">
       <a class="logo" href="/" aria-label="AIRA home"><span class="logo-mark">A</span><span>AIRA</span></a>
       <div class="desktop-links">
@@ -72,71 +64,18 @@
   </nav>
 
   <main id="main">
-    <section id="hero" class="hero-section">
-      <div class="hero-glow" aria-hidden="true"></div>
-      <div class="hero-grid page-container">
-        <div class="hero-copy">
-          <span class="eyebrow-pill"><span class="status-dot"></span> YOUR PERSONAL AI WORKSPACE</span>
-          <h1>One workspace.<br><span>More ways to move forward.</span></h1>
-          <p class="hero-lead">Think through an idea, learn something new, create with AI or organise your next project — all from one connected workspace.</p>
-          <div class="hero-actions">
-            <a class="button" href="/chat">Try AIRA <span aria-hidden="true">↗</span></a>
-            <a class="button button-secondary" href="#features">Explore features <span aria-hidden="true">↓</span></a>
-          </div>
-          <div class="hero-proof" aria-label="AIRA capabilities">
-            <span><i aria-hidden="true">✳</i> AI chat</span>
-            <span><i aria-hidden="true">⌘</i> Create &amp; research</span>
-            <span><i aria-hidden="true">◈</i> Projects &amp; knowledge</span>
-          </div>
-        </div>
-
-        <div class="hero-visual" aria-label="Illustrative AIRA workspace preview">
-          <div class="visual-orbit orbit-one" aria-hidden="true"></div>
-          <div class="visual-orbit orbit-two" aria-hidden="true"></div>
-          <div class="workspace-preview">
-            <div class="preview-topbar">
-              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-              <span class="preview-label">AIRA WORKSPACE</span>
-              <span class="preview-status"><i></i> Ready</span>
-            </div>
-            <div class="preview-layout">
-              <aside class="preview-sidebar" aria-hidden="true">
-                <div class="preview-brand"><span class="preview-brand-mark">A</span> AIRA</div>
-                <div class="preview-side-active">▣ <span>Chat</span></div>
-                <div class="preview-side-item">◈ <span>Knowledge</span></div>
-                <div class="preview-side-item">▤ <span>Projects</span></div>
-                <div class="preview-side-item">✦ <span>Create</span></div>
-                <div class="preview-side-item">⚙ <span>Settings</span></div>
-              </aside>
-              <div class="preview-chat">
-                <div class="preview-chat-head">
-                  <span>Workspace chat</span>
-                  <span class="preview-model">AIRA AI</span>
-                </div>
-                <div class="preview-greeting">
-                  <span class="preview-avatar">A</span>
-                  <div><b>What are we working on?</b><small>Start with a question or an idea.</small></div>
-                </div>
-                <div class="preview-user-message">Help me turn an idea into a clear project plan.</div>
-                <div class="preview-assistant-message">
-                  <div class="preview-assistant-heading"><span class="mini-avatar">A</span><b>AIRA</b><span>Just now</span></div>
-                  <p>Let's shape it into a goal, a few milestones and practical next steps.</p>
-                  <div class="preview-task"><i>01</i><span>Clarify the goal</span><b>→</b></div>
-                  <div class="preview-task"><i>02</i><span>Break it into milestones</span><b>→</b></div>
-                  <div class="preview-task"><i>03</i><span>Choose your first action</span><b>→</b></div>
-                </div>
-                <div class="preview-composer"><span>Message AIRA…</span><b aria-hidden="true">↑</b></div>
-              </div>
-            </div>
-            <div class="preview-caption"><span class="caption-spark">✦</span> One workspace for many kinds of work</div>
-          </div>
-          <div class="floating-chip chip-top"><span>✦</span> Create with AI</div>
-          <div class="floating-chip chip-bottom"><span>◈</span> Keep ideas organised</div>
-        </div>
-      </div>
-      <a class="scroll-cue" href="#features"><span></span> SCROLL TO EXPLORE</a>
-    </section>
-
+<section id="hero" aria-label="Explore AIRA" aria-roledescription="carousel">
+<canvas id="cosmos" aria-hidden="true"></canvas>
+<div class="story" aria-live="polite" aria-atomic="true">
+<span id="category">PERSONAL AI WORKSPACE</span>
+<h1>Meet AIRA.</h1>
+<p id="intro">Ask a question, explore a new subject or build your next project with AI.</p>
+<a class="button" id="launch" href="/chat">Start chatting ↗</a>
+</div>
+<div class="rail"><a href="#features">Explore tools ↓</a>
+<div class="controls"><button id="prev" aria-label="Previous scene">←</button><output id="position">01 / 04</output><button id="next" aria-label="Next scene">→</button></div>
+<button id="motion">Pause motion</button></div>
+</section>
     <section id="features" class="section-block features-section">
       <div id="tools" class="page-container">
         <div class="section-heading">
@@ -370,17 +309,7 @@
       </div>
     </section>
 
-    <section id="cta" class="final-cta">
-      <div class="page-container final-cta-inner">
-        <span class="eyebrow">READY WHEN YOU ARE</span>
-        <h2>Make space for<br><span>what's next.</span></h2>
-        <p>Bring your questions, plans and ideas into one workspace.</p>
-        <a class="button" href="/chat">Try AIRA today <span>↗</span></a>
-      </div>
-    </section>
-  </main>
-
-  <button class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
+</main>  <button class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
   <footer class="site-footer">
     <div class="page-container footer-main">
       <a class="logo footer-logo" href="/"><span class="logo-mark">A</span><span>AIRA</span></a>
@@ -389,6 +318,4 @@
     </div>
     <div class="page-container footer-bottom"><span>© 2026 AIRA. Built to help ideas move forward.</span><a href="#hero">Back to top ↑</a></div>
   </footer>
-<script defer src="/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1"></script>
-</body>
-</html>
+</body></html>
