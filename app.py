@@ -1196,6 +1196,16 @@ def admin():
         return refusal
     q, kind, wa = feedback_args()
     found = search_feedback(q, kind, wa)
+    with db() as conn:
+        review_stats = conn.execute("SELECT COUNT(*), AVG(CASE WHEN rating BETWEEN 1 AND 5 THEN rating END) FROM feedback").fetchone()
+        votes = conn.execute("SELECT rating, COUNT(*) FROM message_feedback GROUP BY rating").fetchall()
+        recent_votes = conn.execute("SELECT created, rating FROM message_feedback ORDER BY id DESC LIMIT 200").fetchall()
+    vote_counts = dict(votes)
+    average = f"{review_stats[1]:.1f}/5" if review_stats[1] is not None else "Not rated yet"
+    vote_rows = "".join(
+        f"<tr><td>{escape(c or '')}</td><td>{'Helpful' if rating == 1 else 'Not helpful'}</td></tr>"
+        for c, rating in recent_votes
+    )
     options = "".join(f"<option value='{k}'{' selected' if k == kind else ''}>{k or 'All types'}</option>"
                       for k in [""] + FEEDBACK_TYPES + ["pro"])
     rows = "".join(
@@ -1212,6 +1222,7 @@ def admin():
         "th{background:#241638}a{color:#c9a0ff}input,select,button{font:inherit;padding:6px 8px;margin-right:6px}"
         ".wide{overflow-x:auto}</style>"
         f"<h2>Feedback ({len(found)} shown) &middot; accounts: {count_users()}</h2>"
+        f"<p>Total feedback: {review_stats[0]} &middot; Average star rating: {average}</p>"
         "<form method=get action=/admin>"
         f"<input name=q value='{escape(q, quote=True)}' placeholder='Search name, email, number, message' maxlength=100>"
         f"<select name=type>{options}</select>"
@@ -1219,6 +1230,9 @@ def admin():
         "<button>Search</button> <a href=/admin>Clear</a></form><br><div class=wide><table>"
         "<tr><th>When</th><th>Name</th><th>Verified Gmail</th><th>WhatsApp</th><th>Type</th><th>Message</th></tr>"
         f"{rows}</table></div>"
+        f"<h2>AI answer feedback</h2><p>Helpful: {vote_counts.get(1, 0)} &middot; Not helpful: {vote_counts.get(-1, 0)}</p>"
+        "<div class=wide><table><tr><th>When</th><th>Rating</th></tr>"
+        f"{vote_rows}</table></div>"
     )
     return Response(page, mimetype="text/html", headers={
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'",
