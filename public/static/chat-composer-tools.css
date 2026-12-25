@@ -1,0 +1,10 @@
+.aira-composer-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 8px}
+#chatToolsMenu{position:relative}
+#chatToolsMenu summary{list-style:none;cursor:pointer;border:1px solid var(--border,#d8cfe1);border-radius:18px;padding:7px 12px;color:var(--text,inherit);font-size:13px}
+#chatToolsMenu summary::-webkit-details-marker{display:none}
+.aira-tools-menu{position:absolute;bottom:calc(100% + 8px);left:0;z-index:40;display:grid;gap:4px;min-width:175px;padding:8px;border:1px solid var(--border,#d8cfe1);border-radius:14px;background:var(--panel,#fffdf8);box-shadow:0 8px 24px #0002}
+.aira-tools-menu button{background:transparent;color:inherit;text-align:left;border:0;border-radius:8px;padding:10px;cursor:pointer}
+.aira-tools-menu button:hover{background:#8b5cf61a}
+.aira-tools-menu button:disabled{opacity:.45;cursor:not-allowed}
+#thinkHarder[aria-pressed=true]{color:#6d4aff;border-color:#6d4aff;background:#6d4aff15}
+@media(max-width:899px){.aira-composer-tools button,.aira-composer-tools summary{min-height:40px;display:inline-flex;align-items:center}}

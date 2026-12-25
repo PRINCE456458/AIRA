@@ -213,10 +213,12 @@
     document.addEventListener("visibilitychange", onVisibilityChange);
     function setMode(value) {
       modeValue = value;
+      document.dispatchEvent(new CustomEvent("aira:avatar-mode", { detail: { value } }));
       if (reducedMotion && alive && !document.hidden) frame(performance.now());
     }
     function setPointer(x,y) {
       pointerX = x; pointerY = y;
+      document.dispatchEvent(new CustomEvent("aira:avatar-pointer", { detail: { x, y } }));
       if (reducedMotion && alive && !document.hidden) frame(performance.now());
     }
     function stop() {
@@ -295,6 +297,7 @@
         <div class="aira-holo-bottom"><span>● SYSTEM NOMINAL</span><span>INTERACTIVE 3D HUMAN HOLOGRAM</span><span>© AIRA AI</span></div>
       `;
       root.appendChild(page);
+      document.dispatchEvent(new CustomEvent("aira:hologram-mounted"));
 
       const canvas = page.querySelector(".aira-holo-canvas");
       const fallback = page.querySelector(".aira-holo-fallback");
@@ -304,6 +307,16 @@
       const code = page.querySelector("#holoCode");
       let renderer = null, dragging = false, lastX = 0, lastY = 0, yaw = 0, pitch = 0;
       let resizeObserver = null, disposed = false;
+      const onAvatar3DReady = () => {
+        if (!canvas.isConnected) return;
+        if (renderer) { renderer.stop(); renderer = null; }
+        canvas.hidden = true;
+        fallback.hidden = true;
+        connection.textContent = "PROCEDURAL 3D AVATAR ONLINE";
+        stateLabel.textContent = "Idle";
+        note.textContent = "AIRA's new 3D character is active. Drag to rotate or enable hand control.";
+      };
+      document.addEventListener("aira:avatar-3d-ready", onAvatar3DReady);
 
       const onContextLost = event => {
         event.preventDefault();
@@ -544,6 +557,24 @@
         if (renderer) renderer.setPointer(yaw,pitch);
       });
       const endDrag = () => { dragging = false; };
+      const onHandPose = event => {
+        const detail = event.detail || {};
+        if (Number.isFinite(detail.x) && Number.isFinite(detail.y)) {
+          yaw = Math.max(-1.1, Math.min(1.1, detail.x * 1.1));
+          pitch = Math.max(-0.65, Math.min(0.65, detail.y * 0.65));
+          if (renderer) renderer.setPointer(yaw, pitch);
+        }
+        const modes = { open: 1, fist: 0, peace: 2, thumb: 3 };
+        if (Object.prototype.hasOwnProperty.call(modes, detail.gesture)) {
+          const value = modes[detail.gesture];
+          page.querySelectorAll("[data-mode]").forEach(item => item.classList.toggle("active", Number(item.dataset.mode) === value));
+          stateLabel.textContent = modeNotes[value][0];
+          code.textContent = modeNotes[value][1];
+          if (renderer) renderer.setMode(value);
+          page.dataset.mode = String(value);
+        }
+      };
+      canvas.addEventListener("aira:handpose", onHandPose);
       canvas.addEventListener("pointerup", endDrag);
       canvas.addEventListener("pointercancel", endDrag);
       page.querySelector(".aira-holo-exit").addEventListener("click", () => { location.hash = "#/home"; });
@@ -565,7 +596,9 @@
         disposed = true;
         if (renderer) renderer.stop();
         if (resizeObserver) resizeObserver.disconnect();
+        document.removeEventListener("aira:avatar-3d-ready", onAvatar3DReady);
         canvas.removeEventListener("webglcontextlost", onContextLost);
+        canvas.removeEventListener("aira:handpose", onHandPose);
         document.removeEventListener("aira:route", onRoute);
         document.removeEventListener("keydown", onEscape);
         window.removeEventListener("pagehide", cleanup);

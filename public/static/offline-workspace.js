@@ -3,7 +3,7 @@
 
   const V = window.AiraViews = window.AiraViews || {};
   const LAST_REFRESH_KEY = "aira_offline_cache_refreshed_v1";
-  const EXPECTED_ASSETS = 75;
+  const EXPECTED_ASSETS = 96;
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);

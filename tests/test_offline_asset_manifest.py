@@ -36,7 +36,7 @@ class OfflineAssetManifestTests(unittest.TestCase):
         missing = []
         for url in read_manifest():
             path = url.split("?", 1)[0]
-            if path == "/chat":
+            if path in ("/", "/chat"):
                 continue
             local_file = ROOT / "public" / path.lstrip("/")
             if not local_file.is_file():

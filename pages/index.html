@@ -17,11 +17,14 @@
 <meta name="twitter:title" content="AIRA — Your Personal AI Workspace">
 <meta name="twitter:description" content="Think, learn, create and get things done with your personal AI workspace.">
 <meta name="twitter:image" content="__ORIGIN__/static/og.png">
-<meta name="theme-color" content="#0b0911">
+<meta name="theme-color" content="#FAF6EE">
 <link rel="manifest" href="/static/site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css?v=aira-openjarvis-activity-ui-20261220">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=aira-chat-auto-tools-20261221-1">
 <link rel="stylesheet" href="/static/standalone-tools.css?v=aira-chat-finish-20261206">
 <link rel="stylesheet" href="/static/knowledge-universe.css?v=aira-knowledge-universe-20261208">
 <link rel="stylesheet" href="/static/desktop-install.css?v=aira-desktop-app-20261208">
@@ -37,8 +40,14 @@
 <link rel="stylesheet" href="/static/code-lab.css?v=aira-code-lab-multiruntime-20261213">
 <link rel="stylesheet" href="/static/data-studio.css?v=aira-data-studio-20261213">
 <link rel="stylesheet" href="/static/chat-first.css?v=aira-layout-recovery-20261210-1">
-<link rel="stylesheet" href="/static/mobile-experience.css?v=aira-mobile-experience-20261214-1">
-<link rel="stylesheet" href="/static/jarvis-workspace.css?v=aira-interactive-simulation-20261220-3">
+<link rel="stylesheet" href="/static/mobile-experience.css?v=aira-mobile-experience-20261224-2">
+<link rel="stylesheet" href="/static/jarvis-workspace.css?v=aira-interactive-simulation-20261220-3&layering=20261221-1">
+<link rel="stylesheet" href="/static/jarvis-gestures.css?v=aira-hand-control-20261224-2">
+<link rel="stylesheet" href="/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1">
+
+<link rel="stylesheet" href="/static/chat-composer-tools.css?v=1">
+  <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1">
+<link rel="stylesheet" href="/static/aira-antigravity-redesign.css?v=aira-antigravity-20261224-1">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -75,8 +84,8 @@
   </defs>
 </svg>
 
-<div id="sideScrim" class="scrim" hidden></div>
 <div class="shell" id="shell">
+  <div id="sideScrim" class="scrim" hidden></div>
   <aside id="sidebar" class="sidebar" aria-label="Main menu">
     <div class="side-brand">
       <img class="logoimg" src="/static/logo.svg" alt="" width="36" height="36">
@@ -123,7 +132,7 @@
       <div class="actions">
         <button id="openCommand" class="ghost command-open" type="button" aria-label="Open AIRA Command" title="Search all tools (Ctrl+K)">⌕ <span>Command</span> <kbd>Ctrl K</kbd></button>
         <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
-        <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to light theme" data-testid="theme-toggle-button">☼</button>
+        <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to dark theme" title="Switch theme" data-testid="theme-toggle-button">☾</button>
         <a id="accountBtn" class="ghost" href="/login">Log in</a>
       </div>
     </header>
@@ -462,7 +471,7 @@
           <form id="acsContentForm">
             <label class="acs-field">Post / video idea<input id="acsContentTitle" maxlength="120" required placeholder="e.g. Explain neural networks simply"></label>
             <div class="acs-two"><label class="acs-field">Platform<select id="acsContentPlatform"><option>Instagram</option><option>YouTube</option><option>LinkedIn</option><option>Blog</option><option>Other</option></select></label><label class="acs-field">Publish date<input id="acsContentDate" type="date"></label></div>
-            <label class="acs-field">Status<select id="acsContentStatus"><option>Idea</option><option>Planned</option><option>In progress</option><option>Published</option></select></label>
+            <label class="acs-field">Status<select id="acsContentStage"><option>Idea</option><option>Planned</option><option>In progress</option><option>Published</option></select></label>
             <label class="acs-field">Notes<textarea id="acsContentNotes" rows="3" maxlength="1000" placeholder="Hook, key points or call to action..."></textarea></label>
             <button type="submit" class="acs-main-btn">＋ Add to calendar</button>
           </form>
@@ -528,7 +537,7 @@
     <section class="cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">RECENT ACTIVITY</span><h3>Your conversations</h3></div><a href="#/chat">OPEN CHAT ↗</a></div><ul id="recentList" class="recent cc-recent"></ul><p id="recentEmpty" class="cc-muted"></p><button id="homeLogin" class="ghost" type="button" hidden>Log in to save your chats</button></section>
   </div>
   <section class="cc-panel cc-capabilities"><div class="cc-panel-head"><div><span class="cc-eyebrow">CAPABILITY STATUS</span><h3>Connected services</h3></div><span class="cc-panel-tag">SYSTEM CHECK</span></div><ul id="capList" class="caps"></ul></section>
-  <section class="cc-tools" id="cc-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">YOUR WORKSPACE</span><h3>Five main sections</h3></div></div><div id="toolCards" class="cards"></div></section>
+  <section class="cc-tools" id="cc-workspace-tools"><div class="cc-section-head"><div><span class="cc-eyebrow">YOUR WORKSPACE</span><h3>Five main sections</h3></div></div><div id="toolCards" class="cards"></div></section>
   <footer class="cc-footer"><span>AIRA AI · YOUR PERSONAL AI</span><span>BUILT TO THINK, CREATE & ASSIST</span></footer>
 </section>
 
@@ -618,6 +627,7 @@
           <h2 id="chatGreeting">Good afternoon.</h2>
           <p class="chat-greeting-sub" id="chatGreetingSub">What would you like to work on today?</p>
           <p>Ask a question, explore an idea, or pick up where you left off.</p>
+  
           <div class="features">
             <div class="feature"><b>Chat</b><span>Ask anything</span></div>
             <div class="feature" data-feature="search"><b>Search</b><span>Web answers with sources</span></div>
@@ -711,20 +721,34 @@
       <button id="scrollBottom" class="chat-scroll-bottom" type="button" aria-label="Scroll to latest message" hidden>↓ Latest</button>
 
       <footer class="bottom">
-        <div class="controls">
-          <label class="sr" for="mode">Mode</label>
-          <select id="mode" aria-label="Mode"></select>
-          <label id="searchWrap" class="toggle" hidden><input type="checkbox" id="searchOn"> Search web</label>
-          <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
-          <input id="fileInput" type="file" accept="image/*" hidden>
-          <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
-        </div>
-        <form id="form" class="composer" autocomplete="off">
+        <div class="chat-composer-shell">
+          <div class="controls" aria-label="Chat options">
+            <label class="sr" for="mode">Mode</label>
+            <select id="mode" aria-label="Mode"></select>
+            <details id="chatToolsMenu"><summary aria-label="Add chat tools">＋ Tools</summary>
+              <div class="aira-tools-menu">
+                <button type="button" id="toolPhoto">▧ Add image</button>
+                <button type="button" id="toolFile">▤ Add file</button>
+                <button type="button" id="toolWeb">◎ Web search</button>
+              </div>
+            </details>
+            <button type="button" id="thinkHarder" class="ghost" aria-pressed="false">✧ Think harder</button>
+            <span id="thinkStatus" class="note" role="status" hidden>Deep reasoning requested</span>
+            <label id="searchWrap" class="toggle" hidden><input type="checkbox" id="searchOn"> Search web</label>
+            <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
+            <input id="fileInput" type="file" accept="image/*" hidden>
+            <button id="docAttachBtn" class="ghost" type="button" hidden>Attach file</button>
+            <input id="docFileInput" type="file" accept=".pdf,.docx,.txt,.md" hidden>
+            <span id="docAttachLabel" class="note" hidden></span>
+            <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
+          </div>
+          <form id="form" class="composer" autocomplete="off">
           <textarea id="input" rows="1" maxlength="2000" placeholder="Message AIRA..." aria-label="Message AIRA" data-testid="chat-message-input"></textarea>
-          <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">⌕</button>
+          <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">🎙</button>
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button">Send</button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button">Stop</button>
-        </form>
+          </form>
+        </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
           <span id="left"></span>
@@ -844,9 +868,11 @@
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
+<script defer src="/static/aira-theme.js?v=aira-cream-default-20261224-2"></script>
 <script defer src="/static/route-entry.js?v=aira-activity-route-fix-20261220"></script>
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
-<script defer src="/static/app.js?v=aira-workspace-20261209-1"></script>
+<script defer src="/static/app.js?v=aira-voice-avatar-sync-20261225-1"></script>
+<script defer src="/static/tool-intelligence.js?v=aira-intelligence-routing-20261225-1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
 <script defer src="/static/views1.js?v=aira-research-module-load-fix-20261208"></script>
@@ -854,7 +880,7 @@
 <script defer src="/static/calendar.js?v=aira-calendar-20261213-3"></script>
 <script defer src="/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213"></script>
 <script defer src="/static/knowledge-universe.js?v=aira-knowledge-universe-20261208"></script>
-<script defer src="/static/desktop-install.js?v=aira-desktop-app-20261208"></script>
+<script defer src="/static/desktop-install.js?v=aira-sw-refresh-20261224-1"></script>
 <script defer src="/static/offline-workspace.js?v=aira-offline-workspace-20261214-mobile"></script>
 <script defer src="/static/backup-center.js?v=aira-backup-center-20261213-2"></script>
 <script defer src="/static/cloud-sync.js?v=aira-cloud-sync-20261213-2"></script>
@@ -869,11 +895,17 @@
 <script defer src="/static/builder.js?v=aira-app-factory-save-20261208"></script>
 <script defer src="/static/repair-lab.js?v=20261205-1"></script>
  <script src="/static/autoheal.js?v=20261205-autoheal-1" defer></script>
-<script defer src="/static/hologram.js?v=aira-voice-control-20261207"></script>
+<script defer src="/static/hologram.js?v=aira-avatar-bridge-20261224-1"></script>
+<script type="module" src="/static/aira-avatar-3d.js?v=aira-avatar-speech-sync-20261225-1"></script>
+<script defer src="/static/jarvis-gestures.js?v=aira-hand-control-20261224-2"></script>
 <script defer src="/static/guardian.js"></script>
 <script defer src="/static/dashboard.js?v=aira-interactive-simulation-20261220-2"></script>
 <script defer src="/static/jarvis-workspace.js?v=aira-jarvis-workspace-20261220"></script>
 <link rel="stylesheet" href="/static/workflow-engine.css?v=aira-autopilot-expansion-20261208">
+<link rel="stylesheet" href="/static/tool-intelligence.css?v=aira-intelligence-blue-20261225-1">
+<link rel="stylesheet" href="/static/aira-workspace-cream.css?v=aira-motion-20261224-1">
+<link rel="stylesheet" href="/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3">
+<link rel="stylesheet" href="/static/aira-liquid-glass-cursor.css?v=aira-liquid-glass-20261224-2">
 <script src="/static/workflow-engine.js?v=aira-autopilot-expansion-20261208" defer></script>
 <script defer src="/static/command-center.js?v=aira-team-knowledge-20261208"></script>
 <script defer src="/static/workspace-os.js?v=20261203-1"></script>
@@ -900,5 +932,11 @@
 <script defer src="/static/projects.js?v=aira-project-reliability-20261207"></script>
 <script defer src="static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
+<script type="module" src="/static/aira-three-hero.js?v=aira-three-hero-20261222-1"></script>
+
+<script defer src="/static/chat-composer-tools.js?v=1"></script>
+<script defer src="/static/aira-motion-engine.js?v=aira-motion-engine-20261224-2"></script>
+<script defer src="/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2"></script>
+<script defer src="/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1"></script>
 </body>
 </html>

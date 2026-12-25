@@ -1,0 +1,533 @@
+/* AIRA cream design system. All application surfaces consume the shared semantic tokens. */
+:root {
+  --bg: #FAF6EE;
+  --surface: #FFFDF8;
+  --surface-2: #F0E8D8;
+  --border: #E4D9C3;
+  --text: #2A2118;
+  --text-muted: #7A6E5D;
+  --primary: #741BEE;
+  --primary-hover: #5B0FC7;
+  --accent-gold: #D6A044;
+  --success: #5E9C76;
+  --danger: #C85A4A;
+  --shadow: 0 8px 30px rgba(42, 33, 24, 0.08);
+  --glow: 0 0 42px rgba(116, 27, 238, 0.22);
+  --panel: var(--surface);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --accent: var(--primary);
+  --accent2: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-text: #ffffff;
+  --user: var(--surface-2);
+  --user-text: var(--text);
+  --bot: var(--surface);
+  --code: #2A2118;
+  --code-text: #FFFDF8;
+  --aira-glow: var(--glow);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Playfair Display", Georgia, serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #100E17;
+  --surface: #191622;
+  --surface-2: #211C2E;
+  --border: #373044;
+  --text: #F5F0E8;
+  --text-muted: #B7ACC4;
+  --primary: #A879FF;
+  --primary-hover: #C09CFF;
+  --accent-gold: #E1B65F;
+  --success: #75B98E;
+  --danger: #E27B72;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+  --glow: 0 0 44px rgba(168, 121, 255, 0.24);
+  --panel: var(--surface);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --accent: var(--primary);
+  --accent2: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-text: #FFFFFF;
+  --user: var(--surface-2);
+  --user-text: var(--text);
+  --bot: var(--surface);
+  --code: #0C0A12;
+  --code-text: #F5F0E8;
+  --aira-glow: var(--glow);
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--text); }
+body, button, input, textarea, select { font-family: var(--font-sans); }
+h1, h2, h3, h4, .view-title, .page-head h1, .pagehead h1,
+.auth-card h1, .cc-hero h3, .aira-hub-header h2 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.025em;
+}
+#shell, #shell .main, #shell .page-wrap, #shell .view { background-color: var(--bg); color: var(--text); }
+#shell .sidebar, #shell .drawer, #shell .dialog, #shell .command-dialog {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+#shell .sidebar { border-right: 1px solid var(--border); }
+#shell .topbar, #shell .chatbar, #shell .bottom, #shell .composer,
+#shell .side-foot, #shell .side-quick-links, #shell .side-recents {
+  background: var(--surface);
+  border-color: var(--border);
+}
+#shell .side-brand strong, #shell .side-profile-copy strong,
+#shell .view-title, #shell .welcome h2, #shell .welcome .chat-greeting-sub,
+#shell .aira-hub-header h2, #shell .aira-hub-group-head h3 { color: var(--text); }
+#shell .side-workspace-label, #shell .side-recents-head, #shell .side-profile-copy small,
+#shell .side-quick-link, #shell .side-recent-item, #shell .muted, #shell .sub,
+#shell .hint, #shell .description, #shell .memory-sub, #shell .memory-count {
+  color: var(--text-muted);
+}
+#shell .side-quick-link:hover, #shell .side-recent-item:hover, #shell .side-profile:hover,
+#shell #sideNav .nav-item:hover { background: var(--surface-2); color: var(--text); }
+#shell #sideNav .nav-item { color: var(--text-muted); }
+#shell #sideNav .nav-item.active {
+  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  color: var(--primary);
+}
+#shell #sideNav .nav-item.active .ic { color: var(--primary); }
+#shell .aira-new-chat { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+#shell .aira-new-chat:hover { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); border-color: var(--primary); }
+#shell :is(.card, .panel, .tool-card, .workspace-card, .agent-card, .life-card,
+.repair-card, .builder-workspace, .settings-card, .section-card, .memory-panel,
+.memory-item, .stat, .aira-activity-stat, .aira-activity-trace) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+#shell :is(.card, .panel, .tool-card, .workspace-card, .agent-card, .life-card,
+.repair-card, .builder-workspace, .settings-card, .section-card) :is(h1,h2,h3,h4,b,strong) { color: var(--text); }
+#shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select,
+.composer textarea, .controls select, .dialog input, .dialog textarea, .dialog select) {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  accent-color: var(--primary);
+}
+#shell :is(input, textarea, select)::placeholder { color: var(--text-muted); opacity: .8; }
+#shell :is(input, textarea, select):focus-visible,
+#shell button:focus-visible, #shell a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+#shell :is(button.primary, .primary, .send, .auth-primary, button[type="submit"]) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+#shell :is(button.primary, .primary, .send, .auth-primary, button[type="submit"]):hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+#shell .ghost, #shell .tagchip, #shell .message-actions button {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+#shell .ghost:hover, #shell .tagchip:hover, #shell .message-actions button:hover { background: var(--surface-2); }
+#shell .chip, #shell .feature, #shell .aira-hub-card, #shell .aira-studio-feature-card,
+#shell .aira-studio-rail, #shell .aira-studio-status, #shell .memory-hero {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+#shell .chip:hover, #shell .feature:hover, #shell .aira-hub-card:hover,
+#shell .aira-studio-feature-card:hover { border-color: var(--primary); }
+#shell .feature b, #shell .aira-studio-feature-card b, #shell .memory-panel h3,
+#shell .memory-item-copy p, #shell .memory-hero h3, #shell .memory-hero p,
+#shell .aira-studio-preview-hero h3 { color: var(--text); }
+#shell .feature span, #shell .aira-studio-feature-card small,
+#shell .aira-studio-preview-hero p { color: var(--text-muted); }
+#shell .memory-orb, #shell .aira-studio-rail-icon, #shell .aira-studio-feature-icon {
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  color: var(--primary);
+}
+#shell .memory-hero { background: linear-gradient(115deg, var(--surface-2), var(--surface)); }
+#shell .aira-studio-preview, #shell .aira-simulation-browser, #shell .aira-sim-site {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+#shell .aira-studio-preview-hero, #shell .aira-sim-site-head, #shell .aira-sim-site-content {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+#shell .aira-simulation-browser-bar { background: var(--surface-2); border-color: var(--border); }
+#shell .aira-simulation-address { background: var(--surface); color: var(--text-muted); border-color: var(--border); }
+#shell .aira-sim-site-brand, #shell .aira-sim-site-breadcrumb b,
+#shell .aira-sim-site-content .page-head h1, #shell .aira-sim-site-content .pagehead h1 { color: var(--text); }
+#shell .aira-sim-site-content .card { background: var(--surface); border-color: var(--border); }
+#shell .aira-activity-stat span, #shell .aira-activity-trace-title small,
+#shell .aira-activity-detail small { color: var(--text-muted); }
+#shell .aira-activity-stat b, #shell .aira-activity-trace-title b,
+#shell .aira-activity-detail b { color: var(--text); }
+#shell .bubble code, #shell .codeblock pre, #shell pre, #shell .builder-source {
+  background: var(--code);
+  color: var(--code-text);
+  border-color: var(--border);
+}
+#shell .user .bubble { background: var(--surface-2); color: var(--text); }
+#shell .bot .bubble { color: var(--text); }
+#shell .bot .bubble a, #shell .page a, #shell .back { color: var(--primary); }
+#shell .error .bubble, #shell .status.bad, #shell .danger { color: var(--danger); }
+#shell .status.success, #shell .success, #shell .aira-activity-outcome.completed { color: var(--success); }
+#shell .note, #shell .recovery-notice { color: var(--text-muted); }
+#shell .dialog::backdrop { background: color-mix(in srgb, var(--text) 34%, transparent); }
+#shell .aira-studio-rail-label, #shell .aira-studio-rail-foot small { color: var(--text-muted); }
+#shell .side-speak-switch { background: var(--surface-2); border-color: var(--border); }
+#shell .side-speak-control input:checked + .side-speak-switch { background: var(--primary); border-color: var(--primary); }
+#shell .side-profile-avatar { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+#shell .aira-hub-eyebrow, #shell .aira-studio-eyebrow { color: var(--primary); }
+#shell .cc-hero, #shell .cc-topline, #shell .cc-tool-card { color: var(--text); }
+#shell .cc-hero { background: var(--surface-2); border-color: var(--border); }
+#shell .cc-hero h3, #shell .cc-hero p { color: var(--text); }
+#shell .cc-live { color: var(--success); }
+#shell .danger, #shell .status.bad { color: var(--danger); }
+#shell .success { color: var(--success); }
+#shell .gold, #shell .accent-gold { color: var(--accent-gold); }
+#shell .scrim { background: color-mix(in srgb, var(--text) 35%, transparent); }
+#shell .theme-toggle, .auth-theme-toggle { border-color: var(--border); color: var(--text); background: var(--surface); }
+#shell .theme-toggle:hover, .auth-theme-toggle:hover { background: var(--surface-2); }
+.auth-layout { position: relative; background: var(--bg); color: var(--text); }
+.auth-brand { color: var(--text); }
+.auth-brand small, .auth-intro, .auth-legal, .auth-bottom { color: var(--text-muted); }
+.auth-card { background: var(--surface); border-color: var(--border); color: var(--text); box-shadow: var(--shadow); }
+.auth-card h1 { color: var(--text); }
+.auth-eyebrow { color: var(--primary); }
+.auth-tabs { background: var(--surface-2); border-color: var(--border); }
+.auth-tab { color: var(--text-muted); }
+.auth-tab.active { background: var(--primary); color: #FFFFFF; }
+.google-button { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.auth-divider { color: var(--text-muted); }
+.auth-divider:before, .auth-divider:after, .phone-option { border-color: var(--border); }
+.auth-card label { color: var(--text); }
+.auth-card label small, .field-hint { color: var(--text-muted); }
+.auth-card input, .phone-field { background: var(--surface); color: var(--text); border-color: var(--border); }
+.auth-card input::placeholder { color: var(--text-muted); }
+.auth-primary { background: var(--primary); color: #FFFFFF; border-color: var(--primary); box-shadow: var(--shadow); }
+.auth-primary:hover { background: var(--primary-hover); }
+.password-visibility, .phone-option summary, .text-action { color: var(--primary); }
+.auth-message { color: var(--text-muted); }
+.auth-message.error, .security-status.error { color: var(--danger); }
+.security-status { color: var(--text-muted); }
+.auth-legal, .auth-bottom a { color: var(--text-muted); }
+.auth-bottom a:hover, .text-action:hover { color: var(--primary-hover); }
+.auth-theme-toggle { position: fixed; z-index: 10; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-width: 42px; min-height: 42px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+:root[data-theme="dark"] .auth-card { background: var(--surface); }
+@media (max-width: 760px) {
+  #shell .aira-studio-preview-hero { min-height: 220px; }
+}
+@media (max-width: 520px) {
+  .auth-layout { min-height: 100svh; padding: 28px 16px 20px; }
+  .auth-card { padding: 23px 19px; border-radius: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shell *, #shell *::before, #shell *::after,
+  .auth-layout *, .auth-layout *::before, .auth-layout *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* Three.js animated AIRA core on the command-center hero. */
+#shell .cc-core-art { position: relative; isolation: isolate; }
+#shell .cc-core-art .aira-three-canvas {
+  position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%;
+  pointer-events: none; filter: drop-shadow(0 8px 28px rgba(128, 79, 230, .2));
+}
+#shell .cc-core-art.aira-three-ready > .cc-core-ring,
+#shell .cc-core-art.aira-three-ready > .cc-core-orb { opacity: 0; transition: opacity .35s ease; }
+#shell .cc-core-art .cc-core-caption { position: relative; z-index: 2; pointer-events: none; }
+@media (max-width: 700px) {
+  #shell .cc-core-art .aira-three-canvas { opacity: .88; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shell .cc-core-art.aira-three-ready > .cc-core-ring,
+  #shell .cc-core-art.aira-three-ready > .cc-core-orb { transition: none; }
+}
+
+
+/* AIRA signature identity: violet light, warm ivory and orbital gold. */
+:root {
+  --primary-soft: #F0E5FF;
+  --primary-deep: #26064F;
+  --gold-soft: #F8EEDB;
+  --shadow: 0 12px 34px rgba(55, 20, 94, .09);
+  --glow: 0 0 42px rgba(116, 27, 238, .20);
+}
+:root[data-theme="dark"] {
+  --primary-soft: #302044;
+  --primary-deep: #160B25;
+  --gold-soft: #382B1C;
+  --shadow: 0 14px 38px rgba(0, 0, 0, .34);
+  --glow: 0 0 46px rgba(168, 121, 255, .25);
+}
+#shell .topbar { box-shadow: 0 4px 22px rgba(55, 20, 94, .035); }
+#shell .sidebar { box-shadow: 8px 0 28px rgba(55, 20, 94, .035); }
+#shell .aira-new-chat {
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 10%, var(--surface)), var(--surface));
+}
+#shell .aira-new-chat:hover { box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 14%, transparent); }
+#shell :is(.primary, .send, .auth-primary, button[type="submit"]) {
+  background: linear-gradient(120deg, #5410B8 0%, #852BFA 58%, #A45CFF 100%);
+  border-color: transparent;
+}
+#shell :is(.primary, .send, .auth-primary, button[type="submit"]):hover {
+  background: linear-gradient(120deg, #430A9A 0%, #7018E8 58%, #9145F4 100%);
+}
+#shell .cc-hero, #shell .aira-studio-preview-hero {
+  background: radial-gradient(ellipse at 78% 18%, color-mix(in srgb, var(--accent-gold) 15%, transparent), transparent 34%),
+    linear-gradient(125deg, color-mix(in srgb, var(--primary) 9%, var(--surface-2)), var(--surface));
+}
+#shell .cc-live i { background: var(--accent-gold); box-shadow: 0 0 12px color-mix(in srgb, var(--accent-gold) 65%, transparent); }
+#shell :is(.aira-hub-eyebrow, .aira-studio-eyebrow, .cc-eyebrow) { color: var(--primary); }
+#shell .side-brand .logoimg { filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--primary) 24%, transparent)); }
+#shell .composer, #shell .chatbar, #shell .bottom { background: color-mix(in srgb, var(--surface) 94%, transparent); }
+#shell .composer textarea:focus, #shell input:focus, #shell textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+#shell .gold, #shell .accent-gold, #shell .cc-live small { color: var(--accent-gold); }
+.auth-layout {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 48%),
+    radial-gradient(ellipse at 100% 85%, color-mix(in srgb, var(--accent-gold) 9%, transparent), transparent 34%),
+    var(--bg);
+}
+.auth-card { box-shadow: 0 22px 70px rgba(55, 20, 94, .10); }
+.auth-tab.active, .auth-primary {
+  background: linear-gradient(120deg, #5410B8, #852BFA 62%, #A45CFF);
+  border-color: transparent;
+}
+.auth-primary:hover { background: linear-gradient(120deg, #430A9A, #7018E8 62%, #9145F4); }
+.auth-eyebrow, .phone-option summary { color: var(--primary); }
+@media (prefers-reduced-motion: no-preference) {
+  #shell .primary, #shell .send, #shell .aira-new-chat, .auth-primary {
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  #shell .primary:hover, #shell .send:hover, .auth-primary:hover { transform: translateY(-1px); }
+}
+
+
+/* Requested final direction: original AIRA site keeps white typography;
+   the signed-in app workspace uses a true near-black canvas. */
+:root {
+  --bg: #07050D;
+  --surface: #100D18;
+  --surface-2: #181323;
+  --border: #30243D;
+  --text: #FFFFFF;
+  --text-muted: #B9AEC8;
+  --primary: #A879FF;
+  --primary-hover: #C09CFF;
+  --accent-gold: #E1B65F;
+  --success: #75B98E;
+  --danger: #E27B72;
+  --shadow: 0 12px 34px rgba(0, 0, 0, .34);
+  --glow: 0 0 42px rgba(168, 121, 255, .24);
+  --panel: var(--surface);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --accent: var(--primary);
+  --accent2: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-text: #FFFFFF;
+  --user: #21182E;
+  --user-text: #FFFFFF;
+  --bot: var(--surface);
+  --code: #05040A;
+  --code-text: #FFFFFF;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] {
+  --bg: #07050D;
+  --surface: #100D18;
+  --surface-2: #181323;
+  --border: #30243D;
+  --text: #FFFFFF;
+  --text-muted: #B9AEC8;
+  --primary: #A879FF;
+  --primary-hover: #C09CFF;
+  --accent-gold: #E1B65F;
+  --success: #75B98E;
+  --danger: #E27B72;
+  --shadow: 0 12px 34px rgba(0, 0, 0, .34);
+  --glow: 0 0 42px rgba(168, 121, 255, .24);
+  --panel: var(--surface);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --accent: var(--primary);
+  --accent2: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-text: #FFFFFF;
+  --user: #21182E;
+  --user-text: #FFFFFF;
+  --bot: var(--surface);
+  --code: #05040A;
+  --code-text: #FFFFFF;
+  color-scheme: dark;
+}
+/* Keep the main website and its headings legible in white. */
+html, body { background: #07050D; color: #FFFFFF; }
+body :is(h1,h2,h3,h4,h5,h6), body .hero-title, body .hero-heading,
+body .site-title, body .section-title { color: #FFFFFF; }
+/* Signed-in AIRA application: black canvas, dark panels, white text. */
+#shell, #shell .main, #shell .page-wrap, #shell .view,
+#shell .chat, #shell .chat-area, #shell .workspace {
+  background-color: #07050D;
+  color: #FFFFFF;
+}
+#shell .sidebar, #shell .drawer, #shell .dialog, #shell .command-dialog,
+#shell .topbar, #shell .chatbar, #shell .bottom, #shell .composer,
+#shell .side-foot, #shell .side-quick-links, #shell .side-recents,
+#shell :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card,
+.repair-card,.builder-workspace,.settings-card,.section-card,.memory-panel,
+.memory-item,.stat,.aira-activity-stat,.aira-activity-trace) {
+  background: #100D18;
+  color: #FFFFFF;
+  border-color: #30243D;
+}
+#shell :is(h1,h2,h3,h4,h5,h6,.view-title,.welcome h2,.side-brand strong,
+.side-profile-copy strong,.aira-hub-header h2,.aira-hub-group-head h3,
+.feature b,.aira-studio-feature-card b,.memory-panel h3,.memory-hero h3,
+.memory-hero p,.aira-studio-preview-hero h3,.cc-hero h3,.cc-hero p) {
+  color: #FFFFFF;
+}
+#shell :is(.chip,.feature,.aira-hub-card,.aira-studio-feature-card,
+.aira-studio-rail,.aira-studio-status,.memory-hero,.cc-hero,
+.aira-studio-preview-hero,.aira-sim-site-head,.aira-sim-site-content) {
+  background: #181323;
+  color: #FFFFFF;
+  border-color: #30243D;
+}
+#shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,select,.composer textarea,.controls select) {
+  background: #100D18;
+  color: #FFFFFF;
+  border-color: #3A2B4A;
+}
+#shell :is(input,textarea,select)::placeholder,
+#shell .muted,#shell .sub,#shell .hint,#shell .description,
+#shell .side-workspace-label,#shell .side-recents-head,
+#shell .side-profile-copy small,#shell .side-quick-link,
+#shell .side-recent-item,#shell .feature span,
+#shell .aira-studio-feature-card small,#shell .memory-sub,
+#shell .memory-count,#shell .aira-studio-preview-hero p {
+  color: #B9AEC8;
+}
+#shell .user .bubble { background: #21182E; color: #FFFFFF; }
+#shell .bot .bubble { background: #100D18; color: #FFFFFF; }
+#shell .ghost,#shell .tagchip,#shell .message-actions button,
+#shell .aira-new-chat { background: #181323; color: #FFFFFF; border-color: #30243D; }
+#shell #sideNav .nav-item { color: #B9AEC8; }
+#shell #sideNav .nav-item.active {
+  color: #C09CFF;
+  background: rgba(168,121,255,.14);
+  border-color: rgba(168,121,255,.28);
+}
+#shell .primary,#shell .send,#shell .auth-primary,#shell button[type="submit"] {
+  color: #FFFFFF;
+  background: linear-gradient(120deg,#5410B8,#852BFA 62%,#A45CFF);
+  border-color: transparent;
+}
+.auth-layout { background: #07050D; color: #FFFFFF; }
+.auth-card,.google-button,.auth-tabs,.auth-card input,.phone-field {
+  background: #100D18;
+  color: #FFFFFF;
+  border-color: #30243D;
+}
+.auth-card h1,.auth-card label,.auth-brand { color: #FFFFFF; }
+.auth-intro,.auth-legal,.auth-bottom,.auth-brand small,.auth-divider,
+.auth-card label small,.field-hint { color: #B9AEC8; }
+
+
+/* Cream refinement: override legacy Dark Aurora !important rules on workspace modules. */
+#shell .aira-home,
+#shell .ah-page,
+#shell .life-page,
+#shell .command-home {
+  color: #221E18 !important;
+}
+#shell .home-hero,
+#shell .ah-hero,
+#shell .life-hero {
+  background: linear-gradient(120deg, #F0E9DC 0%, #FFFDF8 72%) !important;
+  color: #221E18 !important;
+  border: 1px solid #E5DCCB !important;
+  box-shadow: 0 12px 34px rgba(53,43,27,.07) !important;
+}
+#shell :is(.home-status,.home-float-card,.home-personal-card,.home-tool-card,
+.home-all-tools,.home-section-heading,.home-card,.ah-agent,.ah-workspace,
+.life-card,.life-panel) {
+  background: #FFFDF8 !important;
+  color: #221E18 !important;
+  border-color: #E5DCCB !important;
+  box-shadow: 0 8px 24px rgba(53,43,27,.045) !important;
+}
+#shell :is(.home-welcome-row h2,.home-section-heading h3,.home-card-heading h3,
+.home-tool-card>b,.home-hero h3,.home-hero h3 em,.ah-hero h2,
+.ah-section-head h3,.ah-workspace h3,.ah-agent h4,.life-hero h2) {
+  color: #221E18 !important;
+}
+#shell :is(.home-intro,.home-hero-copy>p,.home-tool-card p,.home-section-heading p,
+.home-card p,.home-personal-grid p,.ah-hero p,.ah-agent p,.ah-workspace>p,
+.ah-agent-tag,.ah-section-note,.ah-hint,.ah-footnote) {
+  color: #6B6255 !important;
+}
+#shell .home-orb {
+  box-shadow: 0 0 42px rgba(168,123,45,.16) !important;
+}
+#shell .ah-core:before,
+#shell .ah-core:after {
+  border-color: rgba(91,63,209,.2) !important;
+}
+#shell .ah-core-glow {
+  background: linear-gradient(135deg,#E8DDFB,#D9C8F3 52%,#F2EBDD) !important;
+  color: #4930A8 !important;
+  box-shadow: 0 12px 30px rgba(91,63,209,.12) !important;
+}
+#shell .ah-agent-icon {
+  background: #EEE9FB !important;
+  color: #5B3FD1 !important;
+}
+#shell .ah-agent button {
+  background: #FFFDF8 !important;
+  color: #4930A8 !important;
+  border-color: #DCD3F8 !important;
+}
+#shell .ah-agent button:hover {
+  background: #EEE9FB !important;
+  color: #4930A8 !important;
+}
+#shell .ah-prompt-label,
+#shell .life-page label {
+  color: #51483D !important;
+}
+#shell .ah-prompt,
+#shell .ah-agent-select,
+#shell .life-page textarea,
+#shell .life-page select {
+  background: #FFFDF8 !important;
+  color: #221E18 !important;
+  border-color: #E5DCCB !important;
+}
+#shell .ah-prompt:focus {
+  border-color: #B8A8EB !important;
+  box-shadow: 0 0 0 3px rgba(91,63,209,.09) !important;
+}

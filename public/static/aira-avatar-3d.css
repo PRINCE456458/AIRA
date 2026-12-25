@@ -1,0 +1,4 @@
+.aira-avatar-3d-canvas{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;filter:drop-shadow(0 0 24px rgba(194,151,83,.18))}
+.aira-avatar-3d-canvas:active{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){.aira-avatar-3d-canvas{filter:none}}
+@media(max-width:650px){.aira-avatar-3d-canvas{touch-action:pan-y}}

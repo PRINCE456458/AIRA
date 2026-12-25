@@ -31,9 +31,11 @@
     });
     if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) button.hidden = true;
     if ("serviceWorker" in navigator && window.isSecureContext) {
-      navigator.serviceWorker.register("/service-worker.js", {scope:"/"}).catch(error => {
-        console.warn("[AIRA] Desktop app support could not register:", error);
-      });
+      navigator.serviceWorker.register("/service-worker.js", {scope:"/", updateViaCache:"none"})
+        .then(registration => registration.update())
+        .catch(error => {
+          console.warn("[AIRA] Desktop app support could not register:", error);
+        });
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup, {once:true});

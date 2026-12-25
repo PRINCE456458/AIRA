@@ -1,8 +1,13 @@
 "use strict";
 
-const CACHE = "aira-shell-v11";
+const CACHE = "aira-shell-v32";
 const CORE_URLS = [
+  "/",
   "/chat",
+  "/static/landing3d.css?v=aira-jarvis-public-site-20261220",
+  "/static/landing3d-cream.css?v=aira-public-motion-20261224-1",
+  "/static/landing3d.js?v=aira-jarvis-public-site-20261220",
+  "/static/landing-page.js?v=aira-cream-pwa-refresh-20261224-1",
   "/static/backup-center.css?v=aira-backup-center-20261213",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.css?v=aira-cloud-sync-20261213-2",
@@ -14,7 +19,18 @@ const CORE_URLS = [
   "/static/site.webmanifest",
   "/static/logo.svg",
   "/static/apple-touch-icon.png",
-  "/static/style.css?v=aira-openjarvis-activity-ui-20261220",
+  "/static/style.css?v=aira-chat-auto-tools-20261221-1",
+  "/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1",
+  "/static/aira-workspace-cream.css?v=aira-motion-20261224-1",
+  "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3",
+  "/static/aira-motion-engine.js?v=aira-motion-engine-20261224-2",
+  "/static/aira-liquid-glass-cursor.css?v=aira-liquid-glass-20261224-2",
+  "/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2",
+  "/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1",
+  "/static/aira-avatar-3d.js?v=aira-avatar-speech-sync-20261225-1",
+  "/static/jarvis-gestures.css?v=aira-hand-control-20261224-2",
+  "/static/jarvis-gestures.js?v=aira-hand-control-20261224-2",
+  "/static/aira-theme.js?v=aira-cream-default-20261224-2",
   "/static/standalone-tools.css?v=aira-chat-finish-20261206",
   "/static/knowledge-universe.css?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.css?v=aira-desktop-app-20261208",
@@ -26,16 +42,16 @@ const CORE_URLS = [
   "/static/code-lab.css?v=aira-code-lab-multiruntime-20261213",
   "/static/data-studio.css?v=aira-data-studio-20261213",
   "/static/chat-first.css?v=aira-layout-recovery-20261210-1",
-  "/static/mobile-experience.css?v=aira-mobile-experience-20261214-1",
+  "/static/mobile-experience.css?v=aira-mobile-experience-20261224-2",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
   "/static/route-entry.js?v=aira-activity-route-fix-20261220",
-  "/static/app.js?v=aira-workspace-20261209-1",
+  "/static/app.js?v=aira-voice-avatar-sync-20261225-1",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
   "/static/views1.js?v=aira-research-module-load-fix-20261208",
   "/static/views2.js?v=aira-profile-settings-privacy-20261208",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
-  "/static/desktop-install.js?v=aira-desktop-app-20261208",
+  "/static/desktop-install.js?v=aira-sw-refresh-20261224-1",
   "/static/offline-workspace.js?v=aira-offline-workspace-20261214-mobile",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
   "/static/simulab.js?v=aira-simulab-20261208",
@@ -76,7 +92,12 @@ const CORE_URLS = [
   "/static/goal-orbit.js?v=aira-visual-polish-1",
   "/static/achievement-vault.js?v=aira-visual-polish-1",
   "/static/projects.js?v=aira-project-reliability-20261207",
-  "/static/cosmic-motion.js"
+  "/static/cosmic-motion.js",
+  "/static/aira-antigravity-redesign.css?v=aira-antigravity-20261224-1",
+  "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
+  "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
+  "/static/tool-intelligence.js?v=aira-intelligence-routing-20261225-1",
+  "/static/tool-intelligence.css?v=aira-intelligence-blue-20261225-1",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",
@@ -184,7 +205,9 @@ self.addEventListener("fetch", event => {
   if (url.pathname.startsWith("/static/")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
+      // Versioned assets must be matched by their full URL. Ignoring query strings can
+      // return an older stylesheet or script after a deployment changes its ?v key.
+      const cached = await cache.match(request);
       if (cached) return cached;
       const response = await fetch(request);
       if (response.ok) await cache.put(request, response.clone());
