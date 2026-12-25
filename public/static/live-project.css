@@ -1,0 +1,33 @@
+@layer liveProject {
+body.lpOpen{--previewWidth:48vw !important}
+#liveProject{position:fixed !important;inset:0 0 0 auto !important;width:var(--previewWidth) !important;height:100dvh !important;z-index:35 !important;display:flex !important;flex-direction:column !important;gap:9px !important;padding:12px !important;background:#101620 !important;border-left:1px solid #384459 !important;color:#eaf2ff !important;box-sizing:border-box !important;font:13px/1.4 Inter,system-ui,sans-serif !important;color-scheme:dark !important}
+body.lpOpen:not(.lpMax) #shell{width:calc(100% - var(--previewWidth)) !important;max-width:none !important}
+#liveProject .lpBar{display:flex !important;align-items:center !important;flex-wrap:wrap !important;gap:6px !important}
+#liveProject :is(button,select){background:#202b3d !important;color:#eaf2ff !important;border:1px solid #354461 !important;padding:7px 10px !important;min-height:36px !important;min-width:0 !important;width:auto !important;height:auto !important;box-shadow:none !important;border-radius:9px !important;cursor:pointer !important;font:500 13px/1.4 Inter,system-ui,sans-serif !important;margin:0 !important}
+#liveProject :is(button:hover,button[aria-pressed=true],[data-run]){background:#a4f2df !important;color:#10202b !important}
+#liveProject :is(select,b,[role=status]){flex:1 1 95px !important;min-width:0 !important;max-width:100% !important;overflow-wrap:anywhere !important}
+#liveProject [role=status]{max-height:56px !important;overflow:auto !important;color:#c6d5ef !important}
+#liveProject :is(.lpStage,textarea){flex:1 1 0 !important;min-height:0 !important;max-height:none !important;width:100% !important;display:block !important;overflow:hidden !important;padding:0 !important;margin:0 !important;border:0 !important;border-radius:12px !important;background:#263447 !important}
+#liveProject iframe{display:block !important;border:0 !important;width:100% !important;height:100% !important;background:white !important;margin:auto !important}
+#liveProject .lpPhone iframe{max-width:390px !important}
+#liveProject textarea{font:14px/1.55 ui-monospace,monospace !important;background:#0a1019 !important;color:#d8e4f5 !important;resize:none !important;overflow:auto !important;padding:14px !important;tab-size:2 !important;box-sizing:border-box !important;white-space:pre !important}
+#liveProject label{display:flex !important;align-items:center !important;gap:7px !important;color:#cfdaeb !important;font-size:12px !important;margin:0 !important}
+#liveProject input{width:16px !important;height:16px !important;accent-color:#a4f2df !important}
+#liveProject.lpWide{width:100vw !important;height:100dvh !important;inset:0 !important;z-index:200 !important}
+@media(min-width:900px) and (max-width:1440px){
+body.lpOpen:not(.lpMax) #shell{grid-template-columns:64px minmax(0,1fr) !important}
+body.lpOpen:not(.lpMax) #sidebar :is(.railGroup,.railScroll .railRow>span,#railName,#collapseBtn){display:none !important}
+body.lpOpen:not(.lpMax) #sidebar .railRow{justify-content:center !important;padding:7px !important}
+}
+@media(max-width:1060px){
+body.lpOpen:not(.lpMax) #shell{width:100% !important;height:47dvh !important}
+body.lpOpen:not(.lpMax) #shell .main{height:47dvh !important;min-height:0 !important}
+#liveProject{width:100% !important;height:53dvh !important;inset:auto 0 0 !important;gap:5px !important;padding:7px 9px max(8px,env(safe-area-inset-bottom)) !important;border-top:1px solid #354461 !important}
+#liveProject :is(button,select){font-size:12px !important;padding:6px !important;min-height:32px !important}
+#liveProject .lpBar{gap:4px !important}
+body.lpOpen:not(.lpMax) #view-chat :is(.bottom>.note,.task-details:not([open])){display:none !important}
+}
+#liveProject[hidden],#liveProject [hidden]{display:none !important}
+#view-chat .lpExamples{display:flex !important;gap:10px !important;flex-wrap:wrap !important;justify-content:center !important;margin-bottom:14px !important}
+#view-chat .lpExamples button{background:var(--tint) !important;color:var(--blue) !important;cursor:pointer !important;border:0 !important;border-radius:22px !important;font:600 13px Inter,sans-serif !important;padding:12px 16px !important}
+}

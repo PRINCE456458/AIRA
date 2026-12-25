@@ -291,10 +291,10 @@
     notify();
   }
 
-  function attachPublishAction(row, answer) {
+  function attachPublishAction(row, answer, autoOpen=false) {
     if (!row || row.querySelector(".aira-publish-card")) return;
     const files = [];
-    const filePattern = /^###\s+File:\s*([A-Za-z0-9._/-]+)\s*\n[ \t]*\x60{3}[^\n]*\n([\s\S]*?)\n[ \t]*\x60{3}/gm;
+    const filePattern = /^(?:#{1,4}\s+)?File:\s*([A-Za-z0-9._/-]+)\s*\n[ \t]*\x60{3}[^\n]*\n([\s\S]*?)\n[ \t]*\x60{3}/gm;
     let found;
     while ((found = filePattern.exec(String(answer || ""))) !== null) {
       files.push({ path: found[1], content: found[2].replace(/\n$/, "") });
@@ -306,6 +306,7 @@
       files.push({ path: "index.html", content: htmlMatch[1].trim() });
     }
     if (!files.some(file => file.path.toLowerCase() === "index.html")) return;
+    if (files.some(f=>f.path.startsWith("/")||f.path.split("/").includes(".."))) return;
     const card = document.createElement("div");
     card.className = "aira-publish-card aira-workspace-card";
     const heading = document.createElement("b");
@@ -350,7 +351,9 @@
     publish.textContent = "Publish live";
     controls.append(save, check, repair, fix, preview, publish);
     panel.append(fileBar, activeName, editor, controls, output);
-    card.append(heading, note, open, panel);
+    const live = document.createElement("button");
+    live.type="button";live.textContent="Open live preview";live.className="primary live-trigger";
+    card.append(heading, note, live, open, panel);
     row.appendChild(card);
 
     let workspaceId = "";
@@ -396,6 +399,11 @@
       files[selected].content = editor.value;
       return files.map(file => ({ path: file.path, content: file.content }));
     };
+    const project = {files, sync: () => {editor.value=files[selected].content}};
+    editor.value=files[0].content;
+    editor.addEventListener("input",()=>{files[selected].content=editor.value});
+    live.onclick=()=>window.AiraLive.open(project);
+    if(autoOpen)live.click();
     const saveWorkspace = async () => {
       const current = collect();
       const payload = { title: (files.find(x => x.path.toLowerCase() === "index.html")?.content.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "AIRA website").replace(/<[^>]+>/g, "").trim().slice(0, 70), files: current };
@@ -474,38 +482,7 @@
       catch (error) { showOutput("Local fixes applied, but saving failed: " + error.message); }
       finally { setBusy(false); }
     });
-    preview.addEventListener("click", async () => {
-      if (busy) return;
-      setBusy(true);
-      try {
-        const current = collect();
-        const index = current.find(x => x.path.toLowerCase() === "index.html");
-        let html = index.content;
-        const css = current.filter(x => x.path.toLowerCase().endsWith(".css")).map(x => x.content.replace(/<\/style/gi, "<\\/style")).join("\n");
-        const js = current.filter(x => /\.(js|mjs)$/i.test(x.path)).map(x => x.content.replace(/<\/script/gi, "<\\/script")).join("\n");
-        if (css) html = html.replace(/<\/head\s*>/i, "<style>\n" + css + "\n</style>\n</head>");
-        if (js) html = html.replace(/<\/body\s*>/i, "<script>\n" + js + "\n</script>\n</body>");
-        if (!workspaceId) await saveWorkspace();
-        else await saveWorkspace();
-        const data = await requestJson("/api/preview", "POST", { html });
-        const dialog = document.querySelector("#previewDialog");
-        const holder = document.querySelector("#pvHolder");
-        if (!dialog || !holder) throw new Error("The preview window is unavailable.");
-        holder.replaceChildren();
-        const frame = document.createElement("iframe");
-        frame.setAttribute("sandbox", "allow-scripts allow-modals");
-        frame.setAttribute("referrerpolicy", "no-referrer");
-        frame.title = "AIRA generated website preview";
-        frame.src = data.url;
-        holder.appendChild(frame);
-        const close = document.querySelector("#pvClose");
-        if (close) close.onclick = () => dialog.close();
-        if (typeof dialog.showModal === "function") dialog.showModal();
-        else dialog.setAttribute("open", "");
-        showOutput("Preview is running inside a restricted sandbox. External file imports are not bundled in this first version.");
-      } catch (error) { showOutput(error.message); }
-      finally { setBusy(false); }
-    });
+    preview.addEventListener("click", () => live.click());
     publish.addEventListener("click", async () => {
       if (busy) return;
       if (!window.confirm("Publish this saved website as a new public Vercel project? This creates a separate project and uses the connected Vercel account limits.")) return;
@@ -660,6 +637,7 @@
   }
 
   function showAll() {
+    window.AiraLive?.close();
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
     welcome.hidden = messages.length > 0;
     messages.forEach((m) => addMessage(m.role, m.content));
@@ -684,17 +662,9 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } else if (button.classList.contains("prev")) {
-      button.disabled = true;
-      const r = await api("/api/preview", "POST", { html: code });
-      button.disabled = false;
-      if (!r.ok) { alert(r.data.error || "Could not make a preview."); return; }
-      pvHolder.replaceChildren();
-      const frame = document.createElement("iframe");
-      frame.setAttribute("sandbox", "allow-scripts allow-modals");
-      frame.title = "Website preview";
-      frame.src = r.data.url;
-      pvHolder.appendChild(frame);
-      if (typeof previewDialog.showModal === "function") previewDialog.showModal(); else previewDialog.setAttribute("open", "");
+      const live=button.closest(".msg")?.querySelector(".live-trigger");
+      if(live)live.click();
+      else window.AiraLive.open({files:[{path:"index.html",content:code}]});
     }
   });
   $("#pvClose").addEventListener("click", () => previewDialog.close());
@@ -998,17 +968,28 @@
     if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
     if (!text && documentFile) text = "Summarize this document and list its key points.";
     const detected = retryRequest ? null : inferChatIntent(text, photo);
+    const isBuild = /\b(website|web site|web app|webpage|landing page|browser project|game|gaming app|canvas game|html5|portfolio site)\b/i.test(text)
+      && /\b(build|create|develop|make|design|code|generate|fix|update|change|banao|bana|banado|kardo|banaao|preview|improve)\b/i.test(text);
+    const continued = /\b(fix|update|add|remove|change|replace|edit|improve|modify|redesign|color|layout|button|isme|isko|karo|kardo|badlo|hatao|daalo)\b/i.test(text);
+    const previewSource = !retryRequest && !photo && !documentFile && (continued||modeSel.value==="builder") ? window.AiraLive.source() : "";
     const request = retryRequest || {
       text, photo, mode: modeSel.value && modeSel.value !== "aira" ? modeSel.value : detected.mode,
       search: !!(features.search && (searchOn.checked || detected.search)),
       projectId: chatProject
     };
+    if(!retryRequest && !photo && !documentFile && (previewSource || (isBuild && ["aira","builder"].includes(modeSel.value)))){
+      request.mode="builder"; request.previewSource=previewSource;
+    }
     request.thinking = request.thinking || document.getElementById("reasoningMode")?.value || "auto";
     request.answerSize = request.answerSize || document.getElementById("answerSize")?.value || "auto";
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
     request.documentFile = documentFile || null;
     request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage, documentFile);
     request.autoSpecialist = retryRequest ? (retryRequest.autoSpecialist || null) : inferChatSpecialist(text, photo, request.autoImage, request.autoWorkflow, documentFile);
+    if (request.mode==="builder" && !documentFile && !photo) {
+      request.autoImage=false;request.autoWorkflow=false;request.autoSpecialist=null;
+      if(request.thinking==="auto")request.thinking="deep";
+    }
     // One-off auto routing must not change the user's selected profile.
     if (["study", "dev", "writing"].includes(request.autoSpecialist) &&
         (request.thinking !== "auto" || request.answerSize !== "auto" || request.search || modeSel.value !== "aira")) {
@@ -1115,6 +1096,7 @@
         signal: requestController.signal,
         body: JSON.stringify({
           messages: sendList, mode: request.mode, search: request.search,
+          preview_source: request.previewSource || undefined,
           thinking: request.thinking, answer_size: request.answerSize,
           context_summary: contextSummary || undefined,
           image: photo || undefined, project_id: request.projectId || undefined,
@@ -1163,7 +1145,7 @@
         offerRetry();
       } else {
         bubble.innerHTML = format(answer);
-        attachPublishAction(botRow, answer);
+        attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
         if (request.autoImage && !answer.startsWith("⚠")) {
           const status = document.createElement("p");
           status.className = "aira-tool-status";
@@ -1701,5 +1683,14 @@
     refreshChats: loadList,
     showChat() { scrollDown(true); if (matchMedia("(pointer: fine)").matches) input.focus(); },
   };
-  start().then(notify);
+  function example(name) {
+    if (!["site","game"].includes(name)) return;
+    window.AiraLive.open({files:window.AiraExamples[name].map(f=>({...f}))});
+  }
+  document.querySelectorAll("[data-example]").forEach(btn=>btn.onclick=()=>example(btn.dataset.example));
+  start().then(()=>{
+    notify();
+    if(location.pathname==="/chat"&&!document.getElementById("view-chat").hidden)
+      example(new URLSearchParams(location.search).get("preview"));
+  });
 })();

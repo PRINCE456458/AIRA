@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Project preview</title></head><body>
+<script>
+(() => {
+  if (parent===window) return;
+  const channel=new MessageChannel(), port=channel.port1;
+  const warn=message=>port.postMessage({error:String(message).slice(0,240)});
+  port.onmessage=({data})=>{
+    port.onmessage=null;
+    try {
+      const files=new Map(data.files.map(f=>[f.path,f.content]));
+      const page=data.page, origin="https://project.invalid/";
+      const resolve=(path,from=page)=>{
+        const url=new URL(path,new URL(from,origin));
+        if(url.origin+"/"!==origin)return "";
+        const key=decodeURIComponent(url.pathname.slice(1));
+        return key.endsWith("/")||!key ? key+"index.html" : key;
+      };
+      const doc=new DOMParser().parseFromString(files.get(page),"text/html");
+      doc.querySelectorAll("base,meta[http-equiv],iframe,object,embed").forEach(e=>e.remove());
+      const asset=(path,from)=>{
+        if(/^(data:|#)/i.test(path))return path;
+        const key=resolve(path,from);
+        if(files.has(key)&&key.endsWith(".svg"))return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(files.get(key));
+        return path;
+      };
+      for(const node of doc.querySelectorAll("img[src]"))node.setAttribute("src",asset(node.getAttribute("src"),page));
+      for(const node of doc.querySelectorAll('link[rel="stylesheet"][href]')){
+        const path=resolve(node.getAttribute("href"));
+        if(!files.has(path)){warn("Missing stylesheet: "+node.getAttribute("href"));node.remove();continue}
+        const css=files.get(path).replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g,(_,p)=>'url("'+asset(p,path)+'")');
+        node.href=URL.createObjectURL(new Blob([css],{type:"text/css"}));
+      }
+      for(const node of doc.querySelectorAll("script[src]")){
+        const src=node.getAttribute("src"),path=resolve(src);
+        if(files.has(path)&&/\.m?js$/i.test(path)){
+          node.src=URL.createObjectURL(new Blob([files.get(path)],{type:"text/javascript"}));
+        }else if(src!=="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"){
+          warn("Missing or blocked script: "+src);node.remove();
+        }
+      }
+      document.open();
+      window.addEventListener("error",e=>warn(e.message||"An asset failed to load"),true);
+      window.addEventListener("unhandledrejection",e=>warn(e.reason));
+      document.addEventListener("securitypolicyviolation",e=>warn("Blocked resource: "+e.violatedDirective));
+      document.addEventListener("click",e=>{
+        const link=e.target.closest?.("a[href]");
+        if(!link||e.defaultPrevented)return;
+        const target=link.getAttribute("href");
+        if(target.startsWith("#"))return;
+        e.preventDefault();
+        const to=resolve(target);
+        if(files.has(to)&&/\.html?$/i.test(to))port.postMessage({page:to});
+        else warn("Outside this project: "+target);
+      });
+      window.addEventListener("load",()=>port.postMessage({ready:true}),{once:true});
+      document.write("<!doctype html>"+doc.documentElement.outerHTML);
+      document.close();
+    } catch(error){warn(error.message)}
+  };
+  parent.postMessage("aira:stage-ready","*",[channel.port2]);
+})();
+</script></body></html>
