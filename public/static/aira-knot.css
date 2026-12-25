@@ -1,0 +1,25 @@
+#shell #view-chat #airaKnot {
+  position:relative; isolation:isolate; display:grid; place-items:center;
+  width:clamp(128px,22vh,214px); aspect-ratio:1; margin:0 auto 10px;
+  background:radial-gradient(ellipse,#84b59836,transparent 69%);
+}
+#airaKnot canvas { display:block; width:100%; height:auto; aspect-ratio:1; cursor:grab;
+  touch-action:pan-y; opacity:0; border-radius:50%; }
+#airaKnot canvas:active {cursor:grabbing}
+#airaKnot canvas:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#airaKnot.ready canvas {opacity:1}
+#airaKnot:not(.ready)::before {
+  content:""; position:absolute; width:53%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 32% 27%,#ffffe9,#a5d7b8 22%,#48816b 53%,#173e35 78%,#cca266);
+}
+#airaKnot:not(.ready) button {display:none}
+#shell #airaKnot button {
+  position:absolute; bottom:0; right:-14px; display:grid; place-items:center;
+  height:36px;width:36px; border-radius:50%; padding:0; font-size:13px;
+  color:var(--text); background:var(--surface); border:1px solid var(--line); cursor:pointer;
+}
+#shell #airaKnot button:hover {color:var(--accent);border-color:var(--accent)}
+@media(max-width:700px),(max-height:680px){
+  #shell #view-chat #airaKnot {width:clamp(98px,16dvh,144px);margin-bottom:6px}
+  #shell #airaKnot button {width:40px;height:40px;right:-30px}
+}

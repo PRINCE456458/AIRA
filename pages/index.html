@@ -48,6 +48,8 @@
 <link rel="stylesheet" href="/static/chat-composer-tools.css?v=1">
   <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1">
 <link rel="stylesheet" href="/static/aira-antigravity-redesign.css?v=aira-atelier-20261225-1">
+<link rel="stylesheet" href="/static/aira-knot.css?v=1">
+<script defer src="/static/aira-knot.js?v=1"></script>
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -612,18 +614,10 @@
       </div>
       <section id="chat" class="chat" aria-live="polite">
         <section id="welcome" class="welcome hero">
-          <div class="aira-orb-stage" aria-label="AIRA cosmic AI core">
-            <span class="aira-orbit aira-orbit-one" aria-hidden="true"></span>
-            <span class="aira-orbit aira-orbit-two" aria-hidden="true"></span>
-            <span class="aira-orbit aira-orbit-three" aria-hidden="true"></span>
-            <span class="aira-orb-aura" aria-hidden="true"></span>
-            <div class="aira-planet-core" role="img" aria-label="AIRA cosmic AI planet">
-              <span class="planet-land" aria-hidden="true"></span>
-              <span class="planet-cloud" aria-hidden="true"></span>
-              <span class="planet-flare" aria-hidden="true"></span>
-            </div>
+          <div id="airaKnot">
+            <canvas width="240" height="240" tabindex="0" role="img" aria-label="AIRA 3D knot. Drag or use arrow keys to rotate." title="Drag or use arrow keys to rotate"></canvas>
+            <button type="button" aria-label="Pause animation">Ⅱ</button>
           </div>
-          
           <h2 id="chatGreeting">Good afternoon.</h2>
           <p class="chat-greeting-sub" id="chatGreetingSub">What would you like to work on today?</p>
           
