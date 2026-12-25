@@ -1237,7 +1237,7 @@
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
   stopBtn.addEventListener("click", () => { if (controller) controller.abort(); });
-  $("#chips").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) ask(c.textContent); });
+  $("#chips").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { input.value = c.dataset.prompt || c.textContent.trim(); autosize(); saveDraft(); input.focus(); } });
 
   function newChat() {
     if (busy && controller) controller.abort();
@@ -1667,7 +1667,7 @@
     },
     openSaved, newChat,
     refreshChats: loadList,
-    showChat() { scrollDown(true); input.focus(); },
+    showChat() { scrollDown(true); if (matchMedia("(pointer: fine)").matches) input.focus(); },
   };
   start().then(notify);
 })();

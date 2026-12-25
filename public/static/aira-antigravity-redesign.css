@@ -1,65 +1,181 @@
-/* AIRA agent-first redesign: Antigravity-inspired deep-space surfaces and blue light. */
-:root{--ag-bg:#070c16;--ag-panel:#101c2e;--ag-line:rgba(144,184,228,.16);--ag-text:#eef5ff;--ag-muted:#98abc4;--ag-blue:#79baff;--ag-cyan:#6bdde9;color-scheme:dark}
-html,body{background:#070c16!important;color:#eef5ff!important;color-scheme:dark!important}
-body{background-image:radial-gradient(ellipse at 78% 4%,rgba(31,94,168,.18),transparent 38%),radial-gradient(ellipse at 8% 75%,rgba(26,105,139,.10),transparent 34%)!important}
-#shell,.shell,#shell>.main,#shell .main,#shell .page-wrap,#shell .view,#shell .chatview,#shell .chat-area,#shell .workspace,#shell .chat-scroll{background:transparent!important;color:var(--ag-text)!important}
-#shell .sidebar,#shell .drawer,#shell .side-recents,#shell .side-quick-links,#shell .side-foot{background:rgba(7,13,24,.95)!important;color:var(--ag-text)!important;border-color:var(--ag-line)!important;box-shadow:12px 0 38px #0003!important;backdrop-filter:blur(22px) saturate(145%)}
-#shell .topbar,#shell .chatbar,#shell .bottom{background:rgba(8,15,27,.82)!important;color:var(--ag-text)!important;border-color:var(--ag-line)!important;backdrop-filter:blur(20px) saturate(145%)}
-#shell .side-brand strong,#shell .view-title,#shell .topbar h1,#shell .side-profile-copy strong,#shell .welcome h2,#shell .chat-title,#shell .page-wrap h1,#shell .page-wrap h2,#shell .page-wrap h3,#shell .page-wrap h4{color:#f3f7ff!important;-webkit-text-fill-color:#f3f7ff!important}
-#shell .side-brand .tag,#shell .side-label,#shell .side-workspace-label,#shell .side-recents-head,#shell .side-profile-copy small,#shell .side-foot,#shell .muted,#shell .small,#shell .description,#shell .hint,#shell .sub,#shell .note,#shell .side-recent-empty{color:var(--ag-muted)!important}
-#shell .side-nav .nav-item,#shell .side-nav button,#shell .side-nav a,#shell .side-link,#shell .side-quick-link,#shell .side-collapse{color:#b8c9df!important;border-color:transparent!important}
-#shell .side-nav .nav-item:hover,#shell .side-nav button:hover,#shell .side-nav a:hover,#shell .side-quick-link:hover{background:rgba(83,151,226,.11)!important;color:#fff!important}
-#shell .side-nav .nav-item.active,#shell .side-nav .active{background:linear-gradient(100deg,rgba(73,143,223,.2),rgba(48,102,166,.08))!important;color:#b5dcff!important;border:1px solid rgba(120,183,255,.2)!important;box-shadow:inset 2px 0 #70b8ff!important}
-#shell .aira-new-chat,#shell .drawer .primary,#shell .cc-primary,#shell .ah-run,#shell .life-page button.primary{background:linear-gradient(110deg,#397fd0,#2868b5)!important;color:#fff!important;border:1px solid #9bcfff44!important;box-shadow:0 8px 24px #1f69be40!important}
-#shell .side-profile-avatar,#shell .cc-suggestion-kicker,#shell .cc-module-icon,#shell .cc-quick-grid>a>span,#shell .ah-agent-icon{background:#488fdc24!important;color:#a6d6ff!important;border-color:#78b7ff30!important}
-#shell .ghost,#shell .tagchip,#shell .message-actions button,#shell .chat-scroll-bottom,#shell .workspace-refresh,#shell .cc-secondary,#shell .cc-text-action{background:#121e30cc!important;color:#c6d7eb!important;border-color:var(--ag-line)!important}
-#shell .cc-hero,#shell .home-hero,#shell .ah-hero,#shell .life-hero,#shell .builder-hero,#shell .repair-hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 78% 22%,#3589e233,transparent 42%),linear-gradient(125deg,#0d192b,#0a1322 58%,#0b1b2c)!important;color:#f2f7ff!important;border:1px solid #87b8eb2b!important;border-radius:24px!important;box-shadow:0 24px 70px #0004!important}
-#shell .cc-hero:before,#shell .home-hero:before,#shell .ah-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.44;background-image:radial-gradient(#7ebeff8a .7px,transparent .9px);background-size:19px 19px;mask-image:linear-gradient(110deg,transparent 8%,#000 72%,transparent)}
-#shell .cc-hero h3,#shell .cc-hero p,#shell .cc-hero-copy,#shell .cc-hero-copy h3,#shell .cc-hero-copy em,#shell .home-hero h3,#shell .home-hero h3 em,#shell .ah-hero h2,#shell .ah-hero p,#shell .life-hero h2{color:#f2f7ff!important;-webkit-text-fill-color:#f2f7ff!important}
-#shell .cc-eyebrow,#shell .cc-kicker,#shell .cc-live,#shell .cc-section-note,#shell .ah-eyebrow,#shell .life-eyebrow{color:#8fd6ff!important}
-#shell .cc-core-ring{border-color:#6eb8ff47!important}
-#shell .cc-core-orb{background:radial-gradient(circle at 34% 26%,#e7f7ff,#8dcfff 17%,#347fc4 48%,#102e53 80%)!important;border-color:#8ac8f5!important;box-shadow:0 0 48px #439def47!important}
-#shell .cc-suggestion,#shell .cc-module,#shell .cc-quick-grid>a,#shell .home-status,#shell .home-float-card,#shell .home-personal-card,#shell .home-tool-card,#shell .home-all-tools,#shell .home-section-heading,#shell .home-card,#shell .ah-agent,#shell .ah-workspace,#shell .life-card,#shell .life-panel,#shell .login-gate,#shell .workspace-card,#shell .tool-card,#shell .agent-card,#shell .section-card,#shell .memory-panel,#shell .settings-card,#shell .panel,#shell .card{background:linear-gradient(145deg,rgba(19,31,50,.9),rgba(12,22,37,.94))!important;color:#eaf2ff!important;border:1px solid var(--ag-line)!important;border-radius:18px!important;box-shadow:0 12px 34px #0003!important}
-#shell .cc-suggestion:hover,#shell .cc-module:hover,#shell .cc-quick-grid>a:hover,#shell .home-tool-card:hover,#shell .home-personal-card:hover,#shell .ah-agent:hover,#shell .tool-card:hover,#shell .workspace-card:hover{background:linear-gradient(145deg,#182b44,#0e1d30)!important;border-color:#70b7fa55!important;box-shadow:0 18px 42px #0005!important}
-#shell .cc-suggestion b,#shell .cc-module b,#shell .cc-quick-grid b,#shell .home-welcome-row h2,#shell .home-section-heading h3,#shell .home-card-heading h3,#shell .home-tool-card>b,#shell .ah-section-head h3,#shell .ah-workspace h3,#shell .ah-agent h4,#shell .life-card h3,#shell .life-panel h3{color:#eff6ff!important}
-#shell .cc-suggestion small,#shell .cc-module p,#shell .home-intro,#shell .home-hero-copy>p,#shell .home-tool-card p,#shell .home-section-heading p,#shell .home-card p,#shell .ah-agent p,#shell .ah-workspace>p,#shell .life-card p{color:#9eb1ca!important}
-#shell #view-chat,#shell #view-chat .chatview,#shell #view-chat .chat,#shell #view-chat .messages,#shell #view-chat .chat-messages{background:transparent!important;color:#edf4ff!important}
-#shell #view-chat .welcome h2{color:#f3f7ff!important;-webkit-text-fill-color:#f3f7ff!important}
-#shell #view-chat .welcome p{color:#9aacc4!important}
-#shell #view-chat .chip,#shell #view-chat .chips .chip{background:#121f32dc!important;color:#c5d8ef!important;border:1px solid var(--ag-line)!important}
-#shell #view-chat .user .bubble,#shell #view-chat .message.user,#shell #view-chat .user-message{background:linear-gradient(135deg,#234e7ca6,#16314fcc)!important;color:#eff7ff!important;border:1px solid #70b4f430!important}
-#shell #view-chat .bot .bubble,#shell #view-chat .message.assistant,#shell #view-chat .bot-message{background:#0e1828d1!important;color:#eaf2ff!important;border-color:var(--ag-line)!important}
-#shell #view-chat .bottom{background:linear-gradient(180deg,#070c1600,#070c16f0 22%)!important;border:0!important}
-#shell .chat-composer-shell,#shell #view-chat textarea,#shell #view-chat input,#shell #view-chat select,#shell input,#shell textarea,#shell select{background:#0d1727f0!important;color:#edf5ff!important;border-color:#89b0da33!important}
-#shell input::placeholder,#shell textarea::placeholder{color:#7287a2!important}
-#shell input:focus,#shell textarea:focus,#shell select:focus{border-color:#6fb9ff8f!important;box-shadow:0 0 0 3px #4693e021!important;outline:none!important}
-#shell .modal,#shell .dialog,#shell .command-dialog,#shell .command-panel,#shell .popover,#shell .dropdown-menu{background:#101b2c!important;color:#edf4ff!important;border:1px solid var(--ag-line)!important;box-shadow:0 24px 80px #0008!important}
-#shell table,#shell th,#shell td{border-color:var(--ag-line)!important;color:#dbe8f8!important}
-#shell pre,#shell .codeblock,#shell .codeblock pre{background:#07101d!important;color:#d9ecff!important;border-color:#1e3550!important}
-#shell a{color:#8ecbff}#shell button:focus-visible,#shell a:focus-visible,#shell [tabindex]:focus-visible{outline:2px solid #7cc7ff!important;outline-offset:3px!important}
-#shell .jarvis-gesture-panel,#shell .gesture-panel,#shell .hand-gesture-panel{background:#0c1626f0!important;color:#eaf4ff!important;border-color:#80b9ef33!important}
-#shell .aira-avatar-3d-canvas{filter:drop-shadow(0 0 26px #5baef640)}
-@media(max-width:760px){#shell .cc-hero,#shell .home-hero,#shell .ah-hero{border-radius:18px!important}}
-@media(prefers-reduced-motion:reduce){#shell *,#shell *:before,#shell *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-/* Enter/reveal motion is progressive enhancement; no content is hidden by default. */
-.aira-ag-motion-ready #shell .aira-ag-reveal{opacity:0;transform:translate3d(0,14px,0);transition:opacity .56s cubic-bezier(.2,.7,.2,1),transform .56s cubic-bezier(.2,.7,.2,1)}
-.aira-ag-motion-ready #shell .aira-ag-reveal.aira-ag-inview{opacity:1;transform:none}
-#shell .main>.view.aira-ag-view-enter{animation:aira-ag-view-enter .38s cubic-bezier(.2,.7,.2,1) both}
-@keyframes aira-ag-view-enter{from{opacity:.55;transform:translate3d(0,9px,0)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.aira-ag-motion-ready #shell .aira-ag-reveal{opacity:1!important;transform:none!important;transition:none!important}#shell .main>.view.aira-ag-view-enter{animation:none!important}}
-/* Consistent material for the less-frequently opened feature workspaces too. */
-#shell .view [class*="card"],#shell .view [class*="panel"],#shell .view [class*="tile"]{
-  background:linear-gradient(145deg,rgba(18,30,49,.9),rgba(10,20,35,.94))!important;
-  color:#eaf2ff!important;border-color:var(--ag-line)!important;
-  box-shadow:0 12px 32px rgba(0,0,0,.16)!important
+/* AIRA Atelier. Semantic colors and original workspace styling; this layer
+   replaces the legacy hard-coded dark-only palette. Avatar/WebGL is untouched. */
+:root, :root[data-theme="light"] {
+  --bg:#f7f4ee; --surface:#fffdf8; --surface-2:#eeeee5; --border:#deded2;
+  --text:#262b25; --text-muted:#686e62; --primary:#315b49; --primary-hover:#244637;
+  --accent-gold:#987347; --success:#38724c; --danger:#a22d36;
+  --shadow:0 10px 32px #2933260c; --glow:#315b491a;
+  --panel:var(--surface); --panel-solid:var(--surface); --muted:var(--text-muted);
+  --line:var(--border); --accent:var(--primary); --accent2:var(--primary);
+  --accent-soft:#315b49; --accent-hover:var(--primary-hover); --accent-text:#fffdf8;
+  --user:#e0eadf; --user-text:#263b2c; --bot:var(--surface);
+  --code:#202b24; --code-text:#eaf1e8; --soft:#dce6d8; --hero:#e9ebdd;
+  --side-bg:#eeeee5; --input-bg:var(--surface); --chrome-bg:var(--bg);
+  --subtle-bg:var(--surface-2); --aira-glow:var(--glow);
+  --font-heading:"Manrope","Inter",system-ui,sans-serif;
+  --font-sans:"Inter",system-ui,sans-serif; color-scheme:light;
 }
-#shell .view [class*="card"] h1,#shell .view [class*="card"] h2,
-#shell .view [class*="card"] h3,#shell .view [class*="card"] h4,
-#shell .view [class*="panel"] h1,#shell .view [class*="panel"] h2,
-#shell .view [class*="panel"] h3,#shell .view [class*="panel"] h4{color:#eff6ff!important}
-#shell .view [class*="card"] p,#shell .view [class*="panel"] p,
-#shell .view [class*="tile"] p{color:#9eb1ca}
-#shell button,#shell .side-nav a,#shell .side-nav button{transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
-#shell .view .empty-state,#shell .view .empty,#shell .view .notice,
-#shell .view .info-banner{background:rgba(18,31,50,.76)!important;color:#a9bdd6!important;border-color:var(--ag-line)!important}
+:root[data-theme="dark"] {
+  --bg:#171916; --surface:#222721; --surface-2:#2c342b; --border:#414a3e;
+  --text:#edf1e9; --text-muted:#abb6a6; --primary:#a8cdb0; --primary-hover:#c0dec6;
+  --accent-gold:#d5bb92; --success:#92c99e; --danger:#ff9f9f;
+  --shadow:0 10px 32px #0003; --glow:#9fc6a424;
+  --panel:var(--surface); --panel-solid:var(--surface); --muted:var(--text-muted);
+  --line:var(--border); --accent:var(--primary); --accent2:var(--primary);
+  --accent-soft:#b8dabe; --accent-hover:var(--primary-hover); --accent-text:#18281b;
+  --user:#344b39; --user-text:#eef4ea; --bot:var(--surface); --code:#101812;
+  --code-text:#eaf1e8; --soft:#344b39; --hero:#27362b; --side-bg:#1d221c;
+  --input-bg:var(--surface); --chrome-bg:var(--bg); --subtle-bg:var(--surface-2);
+  --aira-glow:var(--glow); color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body:not(.aira-hologram-active){background:var(--bg)!important;color:var(--text)!important}
+body:not(.aira-hologram-active){background-image:none!important;font-family:var(--font-sans);letter-spacing:-.012em}
+body:not(.aira-hologram-active) #shell{background:var(--bg)!important;color:var(--text)!important}
+body:not(.aira-hologram-active) #shell>.main,
+body:not(.aira-hologram-active) #shell .main>.view:not([hidden]){background:var(--bg)!important;color:var(--text)!important;min-width:0}
+body:not(.aira-hologram-active) #shell .main>.view :is(h1,h2,h3,h4,h5,h6){color:var(--text);font-family:var(--font-heading)}
+#shell .sidebar{background:var(--side-bg)!important;border-right:1px solid var(--line)!important;box-shadow:none!important;color:var(--text)!important;padding:18px 12px 12px;gap:10px;min-width:0}
+#shell .sidebar :is(.side-quick-links,.side-recents,.side-foot){background:transparent!important;border-color:var(--line)!important;box-shadow:none!important}
+#shell .side-brand{padding:6px 8px 10px;gap:10px}
+#shell .side-brand strong{color:var(--text)!important;background:none!important;-webkit-text-fill-color:var(--text)!important;font-weight:800;font-family:var(--font-heading);font-size:20px;letter-spacing:-.05em}
+#shell :is(.side-brand .tag,.side-label,.side-workspace-label,.side-recents-head,.side-profile-copy small,.side-recent-empty,.muted,.note,.hint,.description){color:var(--muted)!important}
+#shell .aira-new-chat{background:var(--accent)!important;color:var(--accent-text)!important;border:1px solid transparent!important;border-radius:10px;box-shadow:none!important;min-height:42px;font-weight:700;font-size:13px}
+#shell .aira-new-chat:hover{background:var(--accent-hover)!important}
+#shell .side-nav .nav-item,#shell :is(.side-quick-link,.side-recent-item,.side-collapse,.side-link){color:var(--muted)!important;border-color:transparent!important;background:transparent!important;border-radius:8px}
+#shell .side-nav .nav-item{font-size:13px;min-height:40px;padding:8px 10px;gap:10px}
+#shell .side-nav .nav-item:hover,#shell :is(.side-quick-link,.side-recent-item,.side-profile):hover{background:var(--surface-2)!important;color:var(--text)!important}
+#shell .side-nav .nav-item.active{background:var(--soft)!important;border-color:transparent!important;color:var(--accent)!important;box-shadow:none!important;font-weight:700}
+#shell .side-nav .ic{width:18px;height:18px}
+#shell .side-profile{border-color:var(--line);background:var(--surface)!important;border-radius:12px}
+#shell .side-profile-avatar{background:var(--soft)!important;color:var(--accent)!important}
+#shell .topbar{background:var(--bg)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important;min-height:61px;padding:10px clamp(14px,2.5vw,32px);gap:10px;backdrop-filter:none}
+#shell .view-title{font-family:var(--font-heading);font-size:18px;letter-spacing:-.04em;color:var(--text)!important;font-weight:800;min-width:0}
+#shell .topbar .actions{gap:7px;align-items:center}
+#shell :is(.ghost,.cc-secondary,.cc-text-action,.tagchip,.message-actions button,.workspace-refresh,.chat-scroll-bottom),.dialog .ghost{background:transparent!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:none!important;border-radius:9px}
+#shell :is(.ghost,.cc-secondary,.tagchip,.message-actions button):hover{background:var(--surface-2)!important;border-color:var(--accent)!important}
+#shell #accountBtn{color:var(--accent)!important;font-weight:700}
+#shell :is(.primary,.send,.cc-primary,.ah-run),.dialog .primary{background:var(--accent)!important;color:var(--accent-text)!important;border-color:transparent!important;border-radius:10px;box-shadow:none!important}
+#shell :is(.primary,.send,.cc-primary,.ah-run):hover,.dialog .primary:hover{background:var(--accent-hover)!important}
+#shell :is(.page-wrap,.command-home){color:var(--text)!important}
+body:not(.aira-hologram-active) #shell .page-wrap :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.life-card,.section-card,.settings-card,.memory-panel,.aira-activity-stat,.aira-activity-trace,.aira-hub-card,.empty-state,.notice,.info-banner){background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important;border-radius:15px!important;min-width:0}
+#shell .page-wrap :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.aira-hub-card) :is(h1,h2,h3,h4,b,strong){color:var(--text)!important}
+#shell .page-wrap :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.aira-hub-card) p{color:var(--muted)}
+#shell .aira-hub-card{padding:16px!important;min-height:92px!important}
+#shell .aira-hub-card:hover{border-color:var(--accent)!important;background:var(--soft)!important}
+#shell .aira-hub-card-icon{background:var(--soft)!important;color:var(--accent)!important;border-color:var(--line)!important;border-radius:10px}
+#shell .aira-hub-card-copy b{font-size:14px}
+#shell .aira-hub-card-copy small{font-size:12px;color:var(--muted)!important}
+#shell .aira-hub-header h2{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.055em}
+#shell .aira-hub-search{background:var(--surface)!important;border-color:var(--line)!important;color:var(--accent)!important}
+#shell .aira-hub-search input{background:transparent!important;color:var(--text)!important}
+#shell .aira-hub-card-arrow,#shell .aira-hub-eyebrow{color:var(--accent)!important}
+#shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),.dialog :is(input,select,textarea){background:var(--input-bg)!important;color:var(--text)!important;border-color:var(--line)!important}
+#shell input::placeholder,#shell textarea::placeholder{color:var(--muted)!important}
+#shell :is(input,textarea,select):focus{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--glow)!important}
+#shell :is(input[type=checkbox],input[type=range]){accent-color:var(--accent)}
+#shell .cc-hero,#shell .home-hero,#shell .ah-hero,#shell .life-hero,#shell .builder-hero,#shell .repair-hero{background:var(--hero)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:none!important}
+#shell :is(.cc-hero h3,.home-hero h3,.ah-hero h2,.life-hero h2){color:var(--text)!important;font-family:var(--font-heading)!important;letter-spacing:-.055em;font-weight:800;-webkit-text-fill-color:var(--text)!important}
+#shell :is(.cc-hero h3 em,.home-hero h3 em){color:var(--accent)!important;-webkit-text-fill-color:var(--accent)!important}
+#shell :is(.cc-eyebrow,.cc-kicker,.cc-live,.cc-section-note,.ah-eyebrow,.life-eyebrow){color:var(--accent)!important}
+#shell :is(.cc-hero-copy p,.home-hero-copy p,.ah-hero p,.life-hero p,.cc-suggestion small,.cc-module p){color:var(--muted)!important}
+#shell :is(.cc-suggestion,.cc-module,.cc-quick-grid>a,.home-status,.home-float-card,.home-personal-card,.home-tool-card,.home-all-tools,.home-card,.ah-agent,.ah-workspace,.life-card,.life-panel){background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important}
+#shell :is(.cc-suggestion,.cc-module,.cc-quick-grid>a,.home-tool-card,.home-personal-card,.ah-agent):hover{border-color:var(--accent)!important;box-shadow:var(--shadow)!important}
+#shell :is(.cc-module b,.cc-suggestion b,.cc-quick-grid b,.cc-section-head h3,.cc-panel-head h3,.home-welcome-row h2,.home-section-heading h3,.home-card-heading h3,.home-tool-card>b,.ah-section-head h3,.ah-agent h4){color:var(--text)!important}
+#shell :is(.cc-module-icon,.cc-quick-grid>a>span,.cc-suggestion-kicker,.ah-agent-icon){background:var(--soft)!important;color:var(--accent)!important;border-color:var(--line)!important}
+#shell .cc-module b{font-size:15px}
+#shell .cc-module p{font-size:13px;line-height:1.5}
+#shell .cc-module-status,#shell .cc-launch{color:var(--muted)!important;font-size:10px}
+#shell .cc-core-orb{background:radial-gradient(circle at 30% 25%,#fcfef2,#c8d9bb 24%,#729375 50%,#305641 77%,#202e25)!important;border-color:#97ae8a!important;box-shadow:0 14px 50px #24463736!important}
+#shell .cc-core-ring{border-color:var(--accent)!important}
+#shell .cc-panel{background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important}
+#shell .cc-usage-value,#shell .cc-topline h2,#shell .cc-section-head h3{color:var(--text)!important}
+#shell #view-chat{background:var(--bg)!important;min-width:0;color:var(--text)!important}
+#shell #view-chat .chatbar{background:var(--bg)!important;border-color:var(--line)!important;padding:8px 22px;min-height:52px;box-shadow:none}
+#shell #view-chat .chat{background:transparent!important;color:var(--text)!important;min-width:0;overflow-x:hidden;overscroll-behavior-y:contain}
+#shell #view-chat .welcome{padding:clamp(14px,3vh,32px) 0 24px!important;margin:auto;max-width:720px}
+#shell #view-chat .welcome h2{font-family:var(--font-heading)!important;font-size:clamp(30px,4.5vw,49px)!important;line-height:1.12;letter-spacing:-.065em;color:var(--text)!important;-webkit-text-fill-color:var(--text)!important;font-weight:800;margin:12px 0 10px}
+#shell #view-chat .welcome p,#shell #view-chat .chat-greeting-sub{color:var(--muted)!important;font-size:15px!important;font-weight:400}
+#shell #view-chat .welcome .aira-orb-stage{width:128px!important;height:128px!important;min-height:0!important;margin:0 auto 8px!important}
+#shell #view-chat .welcome .aira-planet-core{width:68px!important;height:68px!important;max-width:100%;background:radial-gradient(circle at 30% 24%,#f6fdf0,#b3cbb0 22%,#5d876b 55%,#273e2e 90%)!important;box-shadow:0 0 34px #78966b50!important;border-color:var(--accent)!important}
+#shell #view-chat .welcome .aira-orbit{border-color:var(--accent)!important}
+#shell #view-chat .welcome .aira-orb-aura{opacity:.28}
+#shell #view-chat .welcome .features{display:none!important}
+#shell #view-chat .chips{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:650px;margin:26px auto 0}
+#shell #view-chat .chips .chip{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:108px;text-align:left;min-width:0;padding:15px 17px;border-radius:13px;background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:none!important;color:var(--text)!important;transform:none!important}
+#shell #view-chat .chips .chip:hover{background:var(--soft)!important;border-color:var(--accent)!important}
+#shell #view-chat .chip .ic{width:21px;height:21px;color:var(--accent);margin-bottom:2px}
+#shell #view-chat .chip b{font-size:14px;color:var(--text)!important}
+#shell #view-chat .chip small{font-size:12px;line-height:1.45;color:var(--muted)!important}
+#shell #view-chat .user .bubble{background:var(--user)!important;color:var(--user-text)!important;border:0!important;box-shadow:none!important;border-radius:18px 18px 5px 18px;overflow-wrap:anywhere}
+#shell #view-chat .bot .bubble{background:transparent!important;color:var(--text)!important;border:0!important;box-shadow:none!important;font-size:15.5px;line-height:1.75}
+#shell #view-chat .bot .bubble :is(h1,h2,h3,h4,p,li){color:var(--text)!important}
+#shell #view-chat .bot .bubble a{color:var(--accent)!important;text-underline-offset:3px}
+#shell #view-chat .bubble blockquote{background:var(--surface-2)!important;border-color:var(--accent)!important;color:var(--muted)!important}
+#shell #view-chat .bubble :is(table,th,td){color:var(--text)!important;border-color:var(--line)!important}
+#shell #view-chat .bubble th{background:var(--surface-2)!important}
+#shell #view-chat .codeblock pre,#shell #view-chat .bubble pre{background:var(--code)!important;color:var(--code-text)!important;border-color:var(--line)!important;max-width:100%;overflow-x:auto}
+#shell #view-chat .bottom{background:var(--bg)!important;border:0!important;box-shadow:none!important;padding:10px 16px max(12px,var(--aira-safe-bottom,0px))!important;min-width:0;flex:0 0 auto}
+#shell #view-chat .chat-composer-shell{background:var(--surface)!important;color:var(--text)!important;box-shadow:var(--shadow)!important;border:1px solid var(--line)!important;border-radius:19px!important;padding:10px!important;max-width:820px;width:100%;min-width:0;margin:0 auto;box-sizing:border-box}
+#shell #view-chat .chat-composer-shell:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--glow)!important}
+#shell #view-chat .controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:0 0 6px!important;background:transparent!important;border:0!important}
+#shell #view-chat .controls :is(select,button,summary){font-size:12px!important;min-height:32px;max-width:100%;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--text)!important;border-radius:8px!important;padding:6px 9px}
+#shell #view-chat .controls #thinkHarder[aria-pressed="true"]{background:var(--soft)!important;color:var(--accent)!important;border-color:var(--accent)!important}
+#shell #view-chat .aira-tools-menu{background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:var(--shadow)!important}
+#shell #view-chat .composer{display:flex;align-items:flex-end;flex-wrap:nowrap;gap:8px;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;max-width:100%;min-width:0}
+#shell #view-chat .composer textarea#input{flex:1 1 0;min-width:0!important;width:0!important;min-height:48px;max-height:150px;padding:11px 8px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)!important;font:inherit;font-size:16px!important;line-height:1.45;resize:none}
+#shell #view-chat .composer textarea#input:focus{box-shadow:none!important;outline:none}
+#shell #view-chat .composer :is(.send,.voice-input){flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;margin:0!important;padding:0!important;display:grid;place-items:center;border-radius:12px!important;line-height:1}
+#shell #view-chat .composer .send{font-size:25px!important;font-weight:600}
+#shell #view-chat .composer .stop{font-size:17px!important;background:var(--text)!important;color:var(--bg)!important}
+#shell #view-chat .composer .voice-input{color:var(--accent)!important;border:1px solid var(--line)!important;background:var(--surface)!important}
+#shell #view-chat .bottom>.note{font-size:11px;color:var(--muted)!important;margin:8px auto 0;max-width:820px;line-height:1.5}
+#shell #view-chat .composer-shortcut{color:var(--muted)!important}
+#shell #view-chat .chat-workspace-details{border-color:var(--line)!important;background:var(--surface)!important;color:var(--text)!important;border-radius:12px}
+#shell #view-chat .chat-workspace-details>summary{color:var(--muted)!important}
+.dialog,.drawer,#shell :is(.command-dialog,.command-panel,.dropdown-menu,.popover){background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important}
+.dialog h3,.drawer strong{color:var(--text)!important}
+#shell a{color:var(--accent)}
+#shell :is(button,a,summary,[tabindex]):focus-visible,.dialog :is(button,input,textarea,select):focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important}
+@media(max-width:899px){
+ #shell .sidebar{padding:14px 12px;box-shadow:12px 0 38px #0002!important}
+ #shell #view-chat .chatbar{padding:6px 13px;min-height:45px}
+ #shell #view-chat .chat{padding:14px 16px 18px!important}
+ #shell #view-chat .chat-scroll-bottom{bottom:calc(114px + var(--aira-safe-bottom,0px))!important;right:14px!important}
+ #shell #view-chat .welcome{padding:16px 0!important}
+ #shell #view-chat .welcome .aira-orb-stage{width:90px!important;height:90px!important}
+ #shell #view-chat .welcome .aira-planet-core{width:48px!important;height:48px!important}
+ #shell #view-chat .welcome h2{font-size:clamp(26px,7vw,39px)!important}
+ #shell #view-chat .welcome p{font-size:13px!important}
+ #shell #view-chat .chips{margin-top:18px;gap:8px}
+ #shell #view-chat .chips .chip{padding:12px!important;min-height:92px}
+ #shell #view-chat .chip b{font-size:13px}
+ #shell #view-chat .chip small{font-size:11.5px}
+ #shell #view-chat .bottom{padding:8px 10px max(8px,var(--aira-safe-bottom,0px))!important}
+ #shell #view-chat .chat-composer-shell{padding:8px!important;border-radius:16px!important}
+ #shell #view-chat .composer textarea#input{max-height:120px;padding:9px 6px!important}
+ #shell #view-chat .controls{gap:5px}
+ #shell #view-chat .controls :is(select,button,summary){padding:6px 8px;min-height:32px}
+ #shell #view-chat .bottom>.note{font-size:10px}
+ #shell #view-chat .composer-shortcut{display:none}
+}
+@media(max-width:520px){
+ #shell .topbar{padding:8px 10px;gap:6px}
+ #shell .topbar .actions{gap:5px;overflow:visible}
+ #shell .topbar .actions>button{flex:0 0 auto;min-width:36px;min-height:36px;padding:7px}
+ #shell .topbar #openFeedback{display:none!important}
+ #shell .topbar #openCommand span,#shell .topbar #openCommand kbd{display:none!important}
+ #shell #accountBtn{font-size:12px;white-space:nowrap}
+ #shell #view-chat .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell #view-chat .welcome .aira-orb-stage{margin-bottom:0!important}
+ #shell #view-chat .composer :is(.send,.voice-input){width:44px;min-width:44px;height:44px}
+ #shell #view-chat .chatbar .chat-avatar{min-width:105px}
+ #shell .cc-hero,#shell .home-hero,#shell .ah-hero{border-radius:16px!important}
+}
+@media(max-width:360px){#shell #view-chat .chip small{font-size:11px}#shell #view-chat .chips .chip{padding:10px!important}#shell #view-chat .controls :is(select,button,summary){font-size:11px!important}}
+/* Preserve progressive animation hooks without forcing a dark theme. */
+.aira-ag-motion-ready #shell .aira-ag-reveal{opacity:0;transform:translate3d(0,12px,0);transition:opacity .42s ease,transform .42s ease}
+.aira-ag-motion-ready #shell .aira-ag-reveal.aira-ag-inview{opacity:1;transform:none}
+#shell .main>.view.aira-ag-view-enter{animation:aira-ag-view-enter .24s ease both}
+@keyframes aira-ag-view-enter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.aira-ag-motion-ready #shell .aira-ag-reveal{opacity:1!important;transform:none!important;transition:none!important}#shell .main>.view.aira-ag-view-enter{animation:none!important}#shell *{scroll-behavior:auto!important}}

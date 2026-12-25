@@ -8,7 +8,7 @@
   function applyTheme(theme) {
     const selected = theme === "dark" ? "dark" : "light";
     root.dataset.theme = selected;
-    if (meta) meta.setAttribute("content", selected === "dark" ? "#100E17" : "#FAF6EE");
+    if (meta) meta.setAttribute("content", selected === "dark" ? "#171916" : "#F7F4EE");
     if (button) {
       const next = selected === "dark" ? "light" : "dark";
       button.textContent = selected === "dark" ? "☼" : "☾";

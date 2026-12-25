@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,13 +17,13 @@
 <meta name="twitter:title" content="AIRA — Your Personal AI Workspace">
 <meta name="twitter:description" content="Think, learn, create and get things done with your personal AI workspace.">
 <meta name="twitter:image" content="__ORIGIN__/static/og.png">
-<meta name="theme-color" content="#FAF6EE">
+<meta name="theme-color" content="#F7F4EE">
 <link rel="manifest" href="/static/site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css?v=aira-chat-auto-tools-20261221-1">
 <link rel="stylesheet" href="/static/standalone-tools.css?v=aira-chat-finish-20261206">
 <link rel="stylesheet" href="/static/knowledge-universe.css?v=aira-knowledge-universe-20261208">
@@ -43,11 +43,11 @@
 <link rel="stylesheet" href="/static/mobile-experience.css?v=aira-mobile-experience-20261224-2">
 <link rel="stylesheet" href="/static/jarvis-workspace.css?v=aira-interactive-simulation-20261220-3&layering=20261221-1">
 <link rel="stylesheet" href="/static/jarvis-gestures.css?v=aira-hand-control-20261224-2">
-<link rel="stylesheet" href="/static/aira-cream-theme.css?v=aira-cream-ivory-fix-20261224-1">
+<link rel="stylesheet" href="/static/aira-cream-theme.css?v=aira-atelier-20261225-1">
 
 <link rel="stylesheet" href="/static/chat-composer-tools.css?v=1">
   <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1">
-<link rel="stylesheet" href="/static/aira-antigravity-redesign.css?v=aira-antigravity-20261224-1">
+<link rel="stylesheet" href="/static/aira-antigravity-redesign.css?v=aira-atelier-20261225-1">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -623,10 +623,10 @@
               <span class="planet-flare" aria-hidden="true"></span>
             </div>
           </div>
-          <span class="welcome-eyebrow">YOUR PERSONAL AI WORKSPACE</span>
+          
           <h2 id="chatGreeting">Good afternoon.</h2>
           <p class="chat-greeting-sub" id="chatGreetingSub">What would you like to work on today?</p>
-          <p>Ask a question, explore an idea, or pick up where you left off.</p>
+          
   
           <div class="features">
             <div class="feature"><b>Chat</b><span>Ask anything</span></div>
@@ -635,10 +635,10 @@
             <div class="feature"><b>Builder</b><span>Make a website</span></div>
           </div>
           <div class="chips" id="chips">
-            <button type="button" class="chip" data-prompt="Explain quantum computing in simple words with real-life examples" data-testid="suggested-task-card-explain"><span class="chip-kicker">STUDY</span><b>Explain a topic</b><small>Break down a difficult idea in simple words</small></button>
-            <button type="button" class="chip" data-prompt="Write a beginner-friendly Python script to scrape news headlines with error handling" data-testid="suggested-task-card-code"><span class="chip-kicker">CODER</span><b>Write clean code</b><small>Create a useful script with an explanation</small></button>
-            <button type="button" class="chip" data-prompt="Help me extract key action items and bullet notes from a document I will share" data-testid="suggested-task-card-document"><span class="chip-kicker">DOCUMENT</span><b>Summarize a PDF or note</b><small>Find the key points and action items</small></button>
-            <button type="button" class="chip" data-prompt="Create a 7-day revision schedule for my exams with 3 focused hours per day" data-testid="suggested-task-card-planner"><span class="chip-kicker">PLANNER</span><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
+            <button type="button" class="chip" data-prompt="Explain quantum computing in simple words with real-life examples" data-testid="suggested-task-card-explain"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><b>Explain a topic</b><small>Break down a difficult idea in simple words</small></button>
+            <button type="button" class="chip" data-prompt="Write a beginner-friendly Python script to scrape news headlines with error handling" data-testid="suggested-task-card-code"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><b>Write clean code</b><small>Create a useful script with an explanation</small></button>
+            <button type="button" class="chip" data-prompt="Help me extract key action items and bullet notes from a document I will share" data-testid="suggested-task-card-document"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><b>Summarize a PDF or note</b><small>Find the key points and action items</small></button>
+            <button type="button" class="chip" data-prompt="Create a 7-day revision schedule for my exams with 3 focused hours per day" data-testid="suggested-task-card-planner"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><b>Plan my study schedule</b><small>Build a realistic revision routine</small></button>
             
           </div>
         </section>
@@ -745,15 +745,15 @@
           <form id="form" class="composer" autocomplete="off">
           <textarea id="input" rows="1" maxlength="2000" placeholder="Message AIRA..." aria-label="Message AIRA" data-testid="chat-message-input"></textarea>
           <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">🎙</button>
-          <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button">Send</button>
-          <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button">Stop</button>
+          <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button" title="Send message"><span aria-hidden="true">↑</span></button>
+          <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button" title="Stop response"><span aria-hidden="true">■</span></button>
           </form>
         </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
           <span id="left"></span>
           <span id="recoveryNotice" class="recovery-notice" role="status" aria-live="polite" hidden></span>
-          Aira is an AI and can make mistakes. Don't share passwords or private details.
+          AIRA can make mistakes. Check important information.
           <a href="/privacy">Privacy</a>
         </p>
       </footer>
@@ -868,10 +868,10 @@
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
-<script defer src="/static/aira-theme.js?v=aira-cream-default-20261224-2"></script>
+<script defer src="/static/aira-theme.js?v=aira-atelier-theme-20261225-1"></script>
 <script defer src="/static/route-entry.js?v=aira-activity-route-fix-20261220"></script>
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
-<script defer src="/static/app.js?v=aira-voice-avatar-sync-20261225-1"></script>
+<script defer src="/static/app.js?v=aira-atelier-chat-20261225-1"></script>
 <script defer src="/static/tool-intelligence.js?v=aira-intelligence-routing-20261225-1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
