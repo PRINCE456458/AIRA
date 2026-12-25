@@ -82,3 +82,12 @@ body:has(#station.device) #view-chat :is(#voiceInput,#mode,#searchWrap,#reasonin
 #shell #view-chat #welcome .chip{min-height:42px!important}
 @media(max-width:370px){#shell .topbar #openCommand{display:none!important}#shell .topbar .actions{margin-left:auto!important}}
 }
+@layer ember{
+.kitGrid a{display:grid;align-items:center;padding:12px;color:var(--blue);font-size:14px}
+.kitBody audio{max-width:100%}
+.kitBody details summary{cursor:pointer;color:var(--blue)!important}
+.kitBody button:disabled{opacity:.55;cursor:progress!important}
+.deviceDock{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:22px!important}
+.deviceDock :is(input,button,.deviceConfirm){background:var(--soft)!important;color:var(--ink)!important;border-color:var(--edge)!important}
+.deviceDock :is(small,h2,h3,[role=status],footer){color:var(--blue)!important}
+}

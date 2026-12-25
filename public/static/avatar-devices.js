@@ -43,12 +43,13 @@
   function mount(page) {
     const dialog=document.createElement("dialog");
     dialog.className="deviceDock";
-    dialog.setAttribute("aria-labelledby","deviceTitle");
+    dialog.setAttribute("aria-labelledby",page?"deviceTitle":"deviceChatTitle");
     dialog.innerHTML='<header><div><small>AIRA / AVATAR</small><h2 id="deviceTitle">Device controls</h2></div><button type="button" aria-label="Close device controls" data-close>×</button></header>'+
       '<form><input type="text" maxlength="250" placeholder="Try “YouTube kholo”" aria-label="Device command"><button type="button" data-talk hidden>Talk</button><button>Go</button></form>'+
       '<p role="status"></p><div class="deviceConfirm" hidden><b></b><button type="button">Continue</button></div>'+
       '<video autoplay muted playsinline hidden></video><input type="file" accept="image/jpeg,image/png,image/webp,text/plain" hidden><img alt="Selected local preview" hidden><pre hidden></pre>'+
       '<div class="deviceActions"></div><footer>Try “Maps Delhi”, “call +91…” or “camera kholo”. External apps need a tap. Close to stop the camera and release the screen lock.</footer>';
+    if(!page)dialog.querySelector("h2").id="deviceChatTitle";
     document.body.append(dialog);
     const $=s=>dialog.querySelector(s), video=$("video"), confirmBox=$(".deviceConfirm"), file=$('[type="file"]');
     let voice=null,stream=null, lock=null, generation=0, pending=null, localUrl="", muted=false, disposed=false;
@@ -208,7 +209,7 @@
     dialog.addEventListener("close",()=>{if(!dialog.open)reset()});
     const onHidden=()=>{if(document.hidden){reset();if(dialog.open)note("Camera stopped and screen lock released.")}};
     document.addEventListener("visibilitychange",onHidden);
-    page.querySelector("#holoDevice").onclick=()=>prepare({id:"controls"});
+    if(page)page.querySelector("#holoDevice").onclick=()=>prepare({id:"controls"});
     return {
       get muted(){return muted},
       get open(){return dialog.open},
@@ -216,5 +217,8 @@
       destroy(){disposed=true;document.removeEventListener("visibilitychange",onHidden);reset();dialog.remove()}
     };
   }
-  window.AiraDeviceControls={mount};
+  let chatPanel;
+  window.AiraDeviceControls={mount,chat:()=>chatPanel ||= mount(null)};
+  document.addEventListener("aira:route",()=>{if(chatPanel){chatPanel.destroy();chatPanel=null}});
+  window.addEventListener("pagehide",()=>{if(chatPanel){chatPanel.destroy();chatPanel=null}});
 })();

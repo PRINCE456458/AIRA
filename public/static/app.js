@@ -116,6 +116,7 @@
   }
   function saveDraft() {
     if (temporary) return;
+    if (/^\/?(?:device|phone|android|laptop)(?:\s|$)/i.test(input.value.trim())){clearDraft();return}
     try {
       if (input.value) localStorage.setItem(DRAFT_STORE, JSON.stringify({ id: chatId, text: input.value.slice(0, 2000) }));
       else clearDraft();
@@ -1288,7 +1289,19 @@
       if (isCurrentChat()) { saveLocal(); saveRemote(); refreshMessageActions(); input.focus(); notify(); }
     }
   }
-  form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
+  // Intercept device commands before task history, search hints or AI routing.
+  form.addEventListener("submit", e=>{
+    const value=input.value.trim();
+    if(!/^\/?(?:device|phone|android|laptop)(?:\s|$)/i.test(value))return;
+    if(busy){e.preventDefault();e.stopImmediatePropagation();return}
+    try{
+      if(!window.ChatKit)throw Error("Device controls unavailable. Reload AIRA.");
+      if(!window.ChatKit.askDevice(value))return;
+      input.value="";input.dispatchEvent(new Event("input",{bubbles:true}));
+    }catch(err){alert(err.message)}
+    e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  form.addEventListener("submit", e=>{e.preventDefault();ask(input.value)});
   stopBtn.addEventListener("click", () => { if (controller) controller.abort(); });
   $("#chips").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { input.value = c.dataset.prompt || c.textContent.trim(); autosize(); saveDraft(); input.focus(); } });
 

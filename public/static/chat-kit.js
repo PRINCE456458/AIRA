@@ -96,8 +96,180 @@ function activity(){
  }
  button("Back to skills",station);
 }
+
+const isLocal=()=>location.origin==="http://127.0.0.1:5000";
+function browserDevice(command="controls"){
+ if(!window.AiraDeviceControls)throw Error("Device controls are still loading.");
+ const panel=window.AiraDeviceControls.chat();
+ if(dlg.open)close();
+ if(!panel.command(command))panel.command("controls");
+}
+function askDevice(text){
+ const match=String(text).trim().match(/^\/?(device|laptop|phone|android)(?:\s+(.+))?$/i);
+ if(!match){if(/^\/(device|phone|laptop|android)\b/i.test(text.trim())){controlsPage();return true}return false;}
+ const target=match[1].toLowerCase(),value=(match[2]||"").trim();
+ if(!text.trim().startsWith("/")&&target!=="device"&&!/^(?:open |launch |volume |play pause|home$|back$)|(?: kholo| chalao| open karo)$/i.test(value))return false;
+ if(target==="device")browserDevice(value||"controls");
+ else nativePage(target==="laptop"?"Laptop":"Phone",value).catch(e=>note(e.message));
+ return true;
+}
+function setup(target){
+ info("Native controls need AIRA running on your own Windows laptop. In the repository launch Start-AIRA.cmd or run python aira_local.py, then visit http://127.0.0.1:5000/chat on that computer. Native actions do not need a model.");
+ if(target!=="Laptop")info("Android USB · use the official SDK platform-tools, connect your own unlocked phone and approve this computer on the phone. Set AIRA_ADB to the full path of adb.exe before starting AIRA if installed outside the default Android SDK. Use one authorized phone. Revoke USB debugging access when finished.");
+ info("On a phone, open AIRA in the phone browser and choose This device. Camera, torch and external apps depend on browser support and permission.");
+ button("This device",()=>browserDevice());
+}
+async function nativePage(target,wanted=""){
+ page(target+" controls");
+ if(!isLocal()){setup(target);return}
+ const n=generation;note("Checking the local launcher…");
+ const config=await post("/api/native",{list:true});
+ if(n!==generation||!dlg.open)return;
+ note("");
+ if(!config.windows||target==="Phone"&&!config.adb){setup(target);return}
+ const actions=config.actions[target];
+ const term=wanted.toLowerCase().replace(/^(?:open|launch|start)\s+/,"").replace(/\s+(?:kholo|chalao|open karo)$/,"").replace(/[.!?]+$/,"").trim();
+ if(term&&!actions.includes(term))info("No exact match. Choose a supported command below.");
+ info("Choose a command and confirm once in the Windows dialog. AIRA never runs arbitrary text as a command.");
+ const g=group(target==="Phone"?"Authorized Android over USB":"Windows");
+ async function run(action){
+  const controls=g.querySelectorAll("button");controls.forEach(b=>b.disabled=true);
+  note("Confirm on Windows · "+action);
+  try{
+   const r=await post("/api/native",{target,action});
+   if(n===generation)note(r.message);
+  }catch(e){if(n===generation)note(e.message)}
+  finally{controls.forEach(b=>b.disabled=false)}
+ }
+ for(const action of actions.filter(a=>!term||!actions.includes(term)||a===term)){
+  button(action[0].toUpperCase()+action.slice(1),()=>run(action),g);
+ }
+ button("All device controls",controlsPage);
+}
+function controlsPage(){
+ page("Device controls");
+ const g=group("Choose a device");
+ button("This device",()=>browserDevice(),g);
+ button("Windows laptop",()=>nativePage("Laptop"),g);
+ button("Android via USB",()=>nativePage("Phone"),g);
+ button("Share screen frame",screen,g);
+ info("Try /device camera kholo, /laptop notepad or /phone volume up in chat. For a call, use /device call followed by a phone number. You complete calls and messages in the phone app.");
+ button("Back to skills",station);
+}
+function memoryPage(){
+ page("OpenJarvis memory");
+ info("This is the memory of your local OpenJarvis service. Search results stay here unless you choose to move a passage into chat.");
+ const input=field("Search or store a note","","area");input.maxLength=1500;
+ const n=generation,g=group("Memory actions"),box=el("section");body.append(box);
+ let serial=0;
+ button("Search",async()=>{
+  const i=++serial;box.replaceChildren();
+  const data=await post("/api/device",{op:"recall",text:input.value});
+  if(generation!==n||i!==serial)return;
+  note(data.result.length+" matches");
+  for(const text of data.result){
+   box.append(el("p",text));
+   button("Review in chat",()=>{if(!device&&!confirm("This chat may send the passage to a cloud provider when you press Send. Continue?"))return;location.hash="#/chat";draft(text)},box);
+  }
+ },g);
+ button("Store note",async()=>{
+  if(!input.value.trim())throw Error("Enter a note first.");
+  if(!confirm("Store this note in OpenJarvis memory?"))return;
+  const r=await post("/api/device",{op:"remember",text:input.value});
+  if(n===generation)note(r.result.status==="stored"?"Saved by OpenJarvis.":"Check the local service for status.");
+ },g);
+}
+function digestPage(){
+ page("Morning digest");
+ info("Use the time zone configured in OpenJarvis. Daily runs require its scheduler and may access configured sources.");
+ const time=field("Daily time","08:00","time");
+ for(const enabled of [true,false])button(enabled?"Schedule daily":"Disable schedule",async()=>{
+  if(!time.value)throw Error("Choose a time.");
+  if(!confirm(enabled?"Schedule a digest every day at "+time.value+"?":"Disable the current digest schedule?"))return;
+  const n=generation;
+  await post("/api/device",{op:"schedule",enabled,time:time.value});
+  const r=await post("/api/device",{op:"Digest schedule"});
+  if(n===generation)note("Server schedule · "+(r.result.enabled?r.result.cron:"Off"));
+ });
+}
+function speechPage(){
+ page("OpenJarvis voice");
+ info("The text below goes to your configured speech service when you press Generate.");
+ const text=field("Text to read",(app().transcript().at(-1)?.content||"").slice(0,1500),"area");text.maxLength=1500;
+ const player=el("audio");player.controls=true;
+ const n=generation;
+ button("Generate voice",async()=>{
+  const blob=await post("/api/device",{op:"speak",text:text.value},true);
+  if(n!==generation)return;
+  cleanup();const url=URL.createObjectURL(blob);player.src=url;body.append(player);
+  cleanup=()=>{player.pause();URL.revokeObjectURL(url)};
+  note("Press play to listen.");
+ });
+}
+function analysisPage(op){
+ const audio=op==="transcribe",n=generation+1;
+ page(audio?"Transcribe a recording":"OpenJarvis research");
+ info(audio?"Choose a WAV clip up to 2 MB. Your OpenJarvis speech provider will process it.":"Research may use external search, models and your configured providers. Only the question below will be submitted.");
+ const input=field(audio?"WAV file":"Question","",audio?"file":"area");
+ if(audio)input.accept=".wav";else input.maxLength=1500;
+ const go=button(audio?"Transcribe":"Start research",async()=>{
+  const payload={op};
+  if(audio){
+   const file=input.files[0];if(!file||file.size>2097152)throw Error("Choose a WAV clip up to 2 MB.");
+   payload.wav=await new Promise((resolve,reject)=>{
+    const r=new FileReader();r.onerror=()=>reject(Error("Could not read recording."));
+    r.onload=()=>resolve(r.result.split(",")[1]);r.readAsDataURL(file)
+   });
+  }else{
+   if(!input.value.trim())throw Error("Enter a question first.");
+   payload.text=input.value;
+  }
+  if(n!==generation||!dlg.open)return;
+  go.disabled=true;note("Waiting for OpenJarvis…");
+  try{
+   const {result}=await post("/api/device",payload);if(n!==generation)return;
+   note("");page(audio?"Transcript":"Research report");
+   const text=field("Review",audio?result:result.answer,"area");
+   if(!audio)body.append(el("pre",JSON.stringify(result.sources,null,2)));
+   button("Download result",()=>download(new Blob([text.value+(audio?"":"\n\n"+JSON.stringify(result.sources,null,2))],{type:"text/plain"}),"aira-"+op+".txt"));
+   button("Move to canvas",()=>canvas(text.value));
+  }finally{go.disabled=false}
+ });
+}
+async function reports(){
+ page("OpenJarvis workspace");
+ if(!isLocal()){info("Open the local AIRA workspace to use server tools.");button("Setup",devicePage);return}
+ const n=generation;
+ const config=await post("/api/native",{list:true});
+ if(n!==generation)return;
+ const g=group("Tools");
+ button("Search or save memory",memoryPage,g);
+ button("Daily schedule",digestPage,g);
+ button("Generate voice",speechPage,g);
+ button("Transcribe WAV",()=>analysisPage("transcribe"),g);
+ button("Deep research",()=>analysisPage("research"),g);
+ button("Model picker",devicePage,g);
+ for(const route of ["dashboard","comparison"]){
+  const a=el("a",route==="dashboard"?"OpenJarvis dashboard ↗":"Compare models ↗");
+  a.href="http://127.0.0.1:8000/"+route;a.target="_blank";a.rel="noopener noreferrer";g.append(a);
+ }
+ info("Reports can contain private local data. Open only on your own screen. Availability depends on your server modules and configuration.");
+ const grid=group("Live reports");
+ for(const op of config.reports)button(op,async()=>{
+  page(op);button("Back to workspace",reports);note("Reading OpenJarvis…");const token=generation;
+  const r=await post("/api/device",{op});if(token!==generation)return;
+  note("");const data=JSON.stringify(r.result,null,2);
+  if(op==="Today's digest"&&r.result?.text)body.append(el("p",r.result.text));
+  const entries=Object.entries(r.result||{}).filter(([k,v])=>typeof v==="number"||typeof v==="boolean"||typeof v==="string"&&v.length<70);
+  if(entries.length){const list=group("Summary");for(const [key,v] of entries)list.append(el("p",key.replaceAll("_"," ")+" · "+v))}
+  const details=el("details");details.open=!entries.length;details.append(el("summary","Report data"),el("pre",data.slice(0,50000)));body.append(details);
+  if(data.length>50000)note("Showing the first 50,000 characters.");
+ },grid);
+}
+
 function devicePage(){
  page("OpenJarvis on this computer");
+ if(isLocal())button("Server tools & reports",reports);
  info("Use a local AIRA checkout and an installed OpenJarvis with Ollama and a downloaded model. Run these commands in separate terminals.");
  const cmd=el("pre","jarvis serve --host 127.0.0.1 --port 8000 --engine ollama --agent simple\n\npython aira_local.py");
  body.append(cmd);
@@ -155,6 +327,7 @@ function notebook(){
 }
 function station(){
  page("Skills");
+ const devices=group("Assistant");button("Device controls",controlsPage,devices);button("OpenJarvis workspace",reports,devices);
  const g=group("Choose a reusable prompt");
  for(const pair of presets)button(pair[0],()=>skill(pair,-1),g);
  const mine=group("My templates");
@@ -373,7 +546,7 @@ async function screen(){
 
 function menu(){
  page("Chat tools");
- button("Skills & OpenJarvis",station);
+ button("Skills & OpenJarvis",station);button("Device controls",controlsPage);
  if(device){
   info("Text chat via OpenJarvis · "+device);
   button("Local document",notebook);
@@ -415,5 +588,5 @@ $("kitMode").onclick=()=>{
 document.addEventListener("aira:update",sync);
 document.addEventListener("aira:route",()=>{if(dlg.open)close()});
 window.addEventListener("pagehide",()=>{cleanup();generation++;close()});
-window.ChatKit={options,decorate,begin,get device(){return device}};sync();
+window.ChatKit={options,decorate,begin,askDevice,get device(){return device}};sync();
 })();
