@@ -109,10 +109,17 @@
       pageHead(root, "PDF & Notes assistant", "Upload a PDF, Word, TXT or MD file (up to 3 MB), then summarise it, make notes, or ask questions.");
       if (!K.user()) return needLogin(root, "Log in to use PDF & Notes");
       const up = card("1. Upload a document");
-      const file = input("file", { accept: ".pdf,.docx,.txt,.md" }), upMsg = status(), upBtn = button("Upload", "primary");
+      const file = input("file", { accept: ".pdf,.docx,.txt,.md" }), upMsg = status(), upBtn = button("Retry upload", "primary");
+      upBtn.hidden = true;
+      file.addEventListener("change", () => {
+        upBtn.hidden = true;
+        if (file.files.length) upBtn.click();
+      });
       upBtn.addEventListener("click", () => busy(upBtn, "Reading file...", async () => {
         if (!file.files[0]) { say(upMsg, "Choose a file first.", true); return; }
         if (file.files[0].size > 3 * 1024 * 1024) { say(upMsg, "That file is bigger than 3 MB.", true); return; }
+        file.disabled = true;
+        say(upMsg, "Uploading and reading…");
         const fd = new FormData(); fd.append("file", file.files[0]);
         try {
           const res = await fetch("/api/docs", { method: "POST", body: fd });
@@ -121,8 +128,12 @@
           say(upMsg, d.truncated ? "Uploaded. The document was very long, so only the first part is used." : "Uploaded and read.");
           file.value = ""; selected = d.doc.id; await loadDocs();
         } catch (e) { say(upMsg, "No internet connection.", true); }
+        finally {
+          file.disabled = false;
+          upBtn.hidden = !file.files.length;
+        }
       }));
-      up.append(file, upBtn, upMsg);
+      up.append(el("p", "muted", "Selecting a file immediately uploads it and saves its text to your account."), file, upBtn, upMsg);
       const mine = card("2. Pick a document"), list = el("ul", "recent");
       mine.appendChild(list);
       const work = card("3. What do you want?");

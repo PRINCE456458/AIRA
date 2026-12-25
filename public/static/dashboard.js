@@ -73,6 +73,7 @@
 
   // ---------- side menu (built from NAV above) ----------
   const sideNav = $("#sideNav");
+  sideNav.replaceChildren();
   NAV.forEach(([label, items]) => {
     if (label) sideNav.appendChild(el("p", "side-label side-text", label));
     items.forEach(([id, name, ic]) => {
@@ -283,26 +284,32 @@
   }
 
   // ---------- Help ----------
-  async function setupHelp() {
+  function setupHelp() {
     const helpFeedback = $("#helpFeedback");
     if (helpFeedback) helpFeedback.addEventListener("click", () => $("#openFeedback").click());
-    try {
-      const cfg = await (await fetch("/api/config")).json();
+    window.AiraApp.config.then(({data: cfg}) => {
       if (cfg.whatsapp && /^https:\/\/wa\.me\//.test(cfg.whatsapp)) { const a = $("#helpWhatsapp"); if (a) { a.href = cfg.whatsapp; a.hidden = false; } }
       if (cfg.instagram && /^https:\/\//.test(cfg.instagram)) { const a = $("#helpInsta"); if (a) { a.href = cfg.instagram; a.hidden = false; } }
-    } catch (e) { /* help still works without these */ }
+    }).catch(() => {});
   }
 
   const homeLogin = $("#homeLogin");
   if (homeLogin) homeLogin.addEventListener("click", () => $("#accountBtn").click());
 
+  const previous = new Map();
+  function update(draw, data, state) {
+    const key = JSON.stringify(data);
+    if (previous.get(draw) === key) return;
+    draw(state);
+    previous.set(draw, key);
+  }
   function render() {
     const s = state();
     if (!s) return;
-    renderHello(s);
-    renderModes(s);
-    renderRecent(s);
-    renderCaps(s);
+    update(renderHello, [s.user,s.name], s);
+    update(renderModes, s.modes, s);
+    update(renderRecent, [s.user, s.user ? s.savedChats.slice(0, 5).map(c => [c.id, c.title]) : s.hasMessages], s);
+    update(renderCaps, [s.features.search, s.features.image, s.features.imageGen], s);
     renderTools();
   }
   function renderTools() {

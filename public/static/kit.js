@@ -13,7 +13,30 @@
   const user = () => (app() && app().state ? app().state.user : null);
   const features = () => (app() && app().state ? app().state.features : {}) || {};
 
-  async function call(path, method, body) {
+  // Consume a speculative read once. Never carry it across writes or sessions.
+  const warm = new Map();
+  document.addEventListener("aira:update", () => warm.clear());
+  function anticipate(event) {
+    if (!user() || navigator.connection?.saveData) return;
+    const href = event.target.closest?.("a")?.getAttribute("href");
+    const path = new Map([["#/docs", "/api/docs"], ["#/tasks", "/api/tasks"],
+      ["#/reminders", "/api/tasks"], ["#/memory", "/api/memories"],
+      ["#/settings", "/api/settings"]]).get(href);
+    if (!path || warm.has(path)) return;
+    const entry = { account: user(), result: request(path) };
+    warm.set(path, entry);
+    setTimeout(() => { if (warm.get(path) === entry) warm.delete(path); }, 5000);
+  }
+  for (const event of ["pointerenter", "focusin", "pointerdown"])
+    document.addEventListener(event, anticipate, true);
+  function call(path, method, body) {
+    if (method && method !== "GET") warm.clear();
+    const entry = warm.get(path);
+    warm.delete(path);
+    if (!entry || entry.account !== user()) return request(path, method, body);
+    return entry.result.then(r => r.ok ? r : request(path, method, body));
+  }
+  async function request(path, method, body) {
     try {
       const res = await fetch(path, {
         method: method || "GET",

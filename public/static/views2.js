@@ -331,7 +331,7 @@
       root.replaceChildren();
       pageHead(root, "Pro / Subscription", "Aira is free to use. A paid plan is not on sale yet.");
       let cfg = {};
-      try { cfg = await (await fetch("/api/config")).json(); } catch (e) { /* show without numbers */ }
+      try { cfg = (await window.AiraApp.config).data; } catch (e) { /* show without numbers */ }
       const free = card("Your plan: Free");
       const ul = el("ul", "caps");
       [["Messages per day, guests", cfg.perDay], ["Messages per day, logged in", cfg.userPerDay], ["Projects per account", cfg.maxProjects]].forEach(([l, v]) => {

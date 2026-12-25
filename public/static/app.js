@@ -58,44 +58,6 @@
     });
   }
 
-  // ---------- input auto-resize ----------
-  if (input) {
-    input.addEventListener("input", () => {
-      input.style.height = "auto";
-      input.style.height = Math.min(input.scrollHeight, 160) + "px";
-    });
-  }
-
-  // ---------- sidebar mobile handling ----------
-  const shell = $("#shell"), sideBtn = $("#sideBtn"), sideScrim = $("#sideScrim");
-  if (sideBtn) {
-    sideBtn.addEventListener("click", () => {
-      shell.classList.toggle("side-open");
-      if (sideScrim) sideScrim.hidden = !shell.classList.contains("side-open");
-    });
-  }
-  if (sideScrim) {
-    sideScrim.addEventListener("click", () => {
-      shell.classList.remove("side-open");
-      sideScrim.hidden = true;
-    });
-  }
-  const collapseBtn = $("#collapseBtn");
-  if (collapseBtn) {
-    collapseBtn.addEventListener("click", () => {
-      shell.classList.toggle("collapsed");
-      try {
-        const prefs = readPrefs();
-        prefs.collapsed = shell.classList.contains("collapsed");
-        writePrefs(prefs);
-      } catch (e) {}
-    });
-  }
-  {
-    const prefs = readPrefs();
-    if (shell && prefs.collapsed) shell.classList.add("collapsed");
-  }
-
   // ---------- chat history menu ----------
   const menuBtn = $("#menuBtn");
   if (menuBtn) {
@@ -555,7 +517,7 @@
     bubble.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
     setBusy(true);
     controller = new AbortController();
-    let answer = "";
+    let answer = "", frame = 0;
     try {
       const res = await fetch("/api/chat", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
@@ -579,12 +541,17 @@
         const { value, done } = await reader.read();
         if (done || chatId !== runChatId) break;
         answer += decoder.decode(value, { stream: true });
-        bubble.innerHTML = format(answer);
-        scrollDown(false);
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (chatId !== runChatId) return;
+          bubble.innerHTML = format(answer);
+          scrollDown(false);
+        });
       }
       if (chatId !== runChatId) return;
       answer += decoder.decode();
       bubble.innerHTML = format(answer);
+      scrollDown(false);
       if (answer.startsWith("⚠")) {
         row.classList.add("error");
         messages.pop();
@@ -619,6 +586,7 @@
         messages.pop();
       }
     } finally {
+      cancelAnimationFrame(frame);
       setBusy(false); controller = null;
       if (chatId === runChatId) {
         saveLocal();
@@ -858,11 +826,12 @@
   async function start() {
     const prefs = readPrefs();
     const local = loadLocal();
-    const [cfgRes, meRes] = await Promise.all([api("/api/config"), api("/api/me")]);
+    const [cfgRes, meRes] = await Promise.all([window.AiraApp.config, api("/api/me")]);
     if (cfgRes.ok) {
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
+      if (cfg.modes?.length) modeSel.replaceChildren();
       (cfg.modes || []).forEach((m) => { const o = document.createElement("option"); o.value = m.id; o.textContent = m.label; modeSel.appendChild(o); });
       loginOptions = { google: !!cfg.googleEnabled, password: cfg.passwordLogin !== false };
       applyLoginOptions();
@@ -893,6 +862,7 @@
   }
   if (location.protocol === "file:") $("#nofile").style.display = "block";
   window.AiraApp = {
+    config: api("/api/config"),
     get state() {
       return {
         user, name: me.name || "", savedChats, features, perDay, userPerDay, hasMessages: messages.length > 0,

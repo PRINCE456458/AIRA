@@ -14,10 +14,11 @@
 <meta name="theme-color" content="#07050D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cabin+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css?v=20261219-premium-ui">
+<link rel="stylesheet" href="/static/type.css">
+<link rel="stylesheet" href="/static/style.css?v=mobile-20261225">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -53,8 +54,8 @@
   </defs>
 </svg>
 
-<div id="sideScrim" class="scrim" hidden></div>
 <div class="shell" id="shell">
+  <div id="sideScrim" class="scrim" hidden></div>
   <aside id="sidebar" class="sidebar" aria-label="Main menu">
     <div class="side-brand">
       <img class="logoimg" src="/static/logo.svg" alt="" width="36" height="36">
@@ -90,7 +91,7 @@
       </div>
     </header>
 
-    <section id="view-home" class="view page-wrap command-home" hidden aria-label="AIRA Dashboard">
+    <section id="view-home" class="view page-wrap command-home" aria-label="AIRA Dashboard">
       <div class="cc-topline">
         <div>
           <span class="cc-eyebrow">WORKSPACE</span>
@@ -164,7 +165,7 @@
       </div>
     </section>
 
-    <section id="view-chat" class="view chatview" aria-label="AI Chat">
+    <section id="view-chat" class="view chatview" hidden aria-label="AI Chat">
       <div class="chatbar">
         <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats"><svg class="ic"><use href="#i-menu"/></svg> History</button>
         <button id="newChat" class="ghost" type="button">New Chat</button>
@@ -200,10 +201,11 @@
           <button id="attachBtn" class="ghost icon" type="button" aria-label="Attach file"><svg class="ic"><use href="#i-doc"/></svg></button>
           <input id="fileInput" type="file" accept="image/*" hidden>
           <button id="voiceInput" class="ghost icon" type="button" aria-label="Voice input" hidden>🎤</button>
-          <button id="send" class="send" type="button" aria-label="Send">↑</button>
+          <textarea id="input" rows="1" aria-label="Message AIRA" placeholder="Message AIRA"></textarea>
+          <button id="send" class="send" type="submit" aria-label="Send">↑</button>
           <button id="stop" class="send stop" type="button" aria-label="Stop" hidden>■</button>
           <button id="exportChat" class="ghost icon" type="button" aria-label="Export chat">↓</button>
-          <button id="scrollBottomBtn" class="ghost icon" type="button" aria-label="Scroll to bottom" hidden>↓</button>
+          <button id="scrollBottom" class="ghost icon" type="button" aria-label="Scroll to bottom" hidden>↓</button>
         </form>
         <div class="chat-foot">
           <span id="left" class="small muted"></span>
@@ -256,6 +258,7 @@
         <div class="card">
           <h3>Recent Project Chats</h3>
           <ul id="pdChats" class="recent"></ul>
+          <p id="pdEmpty" hidden>No project chats yet.</p>
         </div>
       </div>
     </section>
@@ -286,6 +289,7 @@
     <div class="stars" id="stars"><button type="button" data-v="1">&#9734;</button><button type="button" data-v="2">&#9734;</button><button type="button" data-v="3">&#9734;</button><button type="button" data-v="4">&#9734;</button><button type="button" data-v="5">&#9734;</button></div>
     <label for="fbText">Message</label>
     <textarea id="fbText" rows="4" maxlength="1000" placeholder="Your thoughts..."></textarea>
+    <p id="fbStatus" class="status" role="status"></p>
     <div class="row"><button type="button" id="fbCancel" class="ghost">Close</button><button type="submit" id="fbSend" class="primary">Submit</button></div>
   </form>
 </dialog>
@@ -293,7 +297,7 @@
 <dialog id="authDialog" class="dialog">
   <form id="authForm" method="dialog">
     <h3 id="authTitle">Log in to AIRA</h3>
-    <p class="muted small auth-subtitle" style="text-align:center; margin-bottom: 24px;">Welcome to the next generation of AI.</p>
+    <p class="muted small auth-subtitle" >Welcome to the next generation of AI.</p>
     <div id="googleBlock">
       <a id="googleBtn" class="google-btn" href="/auth/google">
         <svg viewBox="0 0 18 18" width="18" height="18"><path fill="#4285F4" d="M17.64 9.2045c0-.638-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.2086 1.125-.8427 2.0782-1.7959 2.7164v2.2581h2.9087c1.7018-1.5668 2.6836-3.874 2.6836-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.4673-.806 5.9564-2.1805l-2.9087-2.2581c-.8059.54-1.8368.859-3.0477.859-2.3441 0-4.3282-1.5831-5.0359-3.7104H.9573v2.3318C2.4382 15.9832 5.4818 18 9 18z"/><path fill="#FBBC05" d="M3.9641 10.71c-.18-.54-.2823-1.1168-.2823-1.71s.1023-1.17.2823-1.71V4.9582H.9573C.3477 6.1731 0 7.5477 0 9s.3477 2.8268.9573 4.0418L3.9641 10.71z"/><path fill="#EA4335" d="M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5813-2.5814C13.4632.8918 11.426 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.9641 7.29C4.6718 5.1627 6.6559 3.5795 9 3.5795z"/></svg>
@@ -339,12 +343,14 @@
   <div id="pvHolder" class="pvholder"></div>
 </dialog>
 
-<script src="/static/app.js?v=20261219-premium-ui"></script>
-<script src="/static/kit.js"></script>
-<script src="/static/views1.js?v=20261219-premium-ui"></script>
-<script src="/static/views2.js?v=20261219-premium-ui"></script>
-<script src="/static/dashboard.js?v=20261219-premium-ui"></script>
-<script src="/static/projects.js"></script>
-<script src="/static/vision.js?v=20261219-premium-ui"></script>
+<script defer src="/static/app.js?v=mobile-20261225"></script>
+<script defer src="/static/kit.js?v=mobile-20261225"></script>
+<script defer src="/static/views1.js?v=mobile-20261225"></script>
+<script defer src="/static/views2.js?v=mobile-20261225"></script>
+<script defer src="/static/vision.js?v=mobile-20261225"></script>
+<script defer src="/static/guardian.js?v=mobile-20261225"></script>
+<script defer src="/static/hologram.js?v=mobile-20261225"></script>
+<script defer src="/static/dashboard.js?v=mobile-20261225"></script>
+<script defer src="/static/projects.js"></script>
 </body>
 </html>
