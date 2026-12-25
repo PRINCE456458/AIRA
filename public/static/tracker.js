@@ -182,7 +182,7 @@ async function listing(page, params, id) {
         `<tr>${values(r)
           .map(
             (v, i) =>
-              `<td>${i === 0 ? `<button class="link" data-project="${esc(r.id)}">${esc(v)}</button>` : i === 1 ? `<span class="tag ${v === "Active" ? "active" : v === "On hold" ? "hold" : ""}">${esc(v)}</span>` : esc(v)}</td>`,
+              `<td data-label="${Object.values(fields)[i]}">${i === 0 ? `<button class="link" data-project="${esc(r.id)}">${esc(v)}</button>` : i === 1 ? `<span class="tag ${v === "Active" ? "active" : v === "On hold" ? "hold" : ""}">${esc(v)}</span>` : esc(v)}</td>`,
           )
           .join("")}</tr>`,
     )
