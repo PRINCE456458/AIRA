@@ -33,6 +33,7 @@
   });
 
   let messages = [];
+  let temporary = false, beforeTemp = null;
   let chatId = newId();
   let chatProject = null;     // id of the project this chat belongs to (logged-in only)
   let busy = false, controller = null, pinned = true, lastRequest = null;
@@ -110,15 +111,18 @@
     return null;
   }
   function saveLocal() {
+    if (temporary) return;
     try { localStorage.setItem(STORE, JSON.stringify({ id: chatId, mode: modeSel.value, project: chatProject, messages: messages.slice(-KEEP) })); } catch (e) { /* ignore */ }
   }
   function saveDraft() {
+    if (temporary) return;
     try {
       if (input.value) localStorage.setItem(DRAFT_STORE, JSON.stringify({ id: chatId, text: input.value.slice(0, 2000) }));
       else clearDraft();
     } catch (e) { /* storage may be blocked */ }
   }
-  function clearDraft() { try { localStorage.removeItem(DRAFT_STORE); } catch (e) { /* storage may be blocked */ } }
+  function clearDraft() {
+    if (temporary) return; try { localStorage.removeItem(DRAFT_STORE); } catch (e) { /* storage may be blocked */ } }
   function restoreDraft() {
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT_STORE) || "null");
@@ -129,9 +133,11 @@
     } catch (e) { clearDraft(); }
   }
   function markPendingRequest() {
+    if (temporary) return;
     try { localStorage.setItem(PENDING_STORE, JSON.stringify({ id: chatId, at: Date.now() })); } catch (e) { /* storage may be blocked */ }
   }
   function clearPendingRequest(requestId) {
+    if (temporary) return;
     try {
       const pending = JSON.parse(localStorage.getItem(PENDING_STORE) || "null");
       if (!requestId || (pending && pending.id === requestId)) localStorage.removeItem(PENDING_STORE);
@@ -279,6 +285,7 @@
   }
 
   async function persistMessageEdit() {
+    if (temporary) return;
     saveLocal();
     if (messages.length) {
       await saveRemote();
@@ -405,6 +412,7 @@
     live.onclick=()=>window.AiraLive.open(project);
     if(autoOpen)live.click();
     const saveWorkspace = async () => {
+      if(temporary)throw Error("Leave temporary chat before saving.");
       const current = collect();
       const payload = { title: (files.find(x => x.path.toLowerCase() === "index.html")?.content.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "AIRA website").replace(/<[^>]+>/g, "").trim().slice(0, 70), files: current };
       const data = workspaceId
@@ -418,7 +426,7 @@
       panel.hidden = !panel.hidden;
       open.textContent = panel.hidden ? "Open project workspace" : "Close project workspace";
       if (!panel.hidden) drawFiles();
-      if (!panel.hidden && !workspaceId) {
+      if (!temporary && !panel.hidden && !workspaceId) {
         setBusy(true);
         try { await saveWorkspace(); }
         catch (error) { showOutput(error.message); }
@@ -632,6 +640,7 @@
       row.appendChild(copy);
     }
     chat.appendChild(row);
+    if(role==="assistant"&&text) window.ChatKit?.decorate(row,text);
     scrollDown(true);
     return bubble;
   }
@@ -720,8 +729,8 @@
       const file = docFileInput.files && docFileInput.files[0];
       if (!file) return;
       const ext = String(file.name || "").split(".").pop().toLowerCase();
-      if (!["pdf", "docx", "txt", "md"].includes(ext) || file.size > 3 * 1024 * 1024) {
-        alert("Choose a PDF, DOCX, TXT or MD file under 3 MB.");
+      if (!["pdf", "docx", "txt", "md", "xlsx", "csv"].includes(ext) || file.size > 3 * 1024 * 1024) {
+        alert("Choose a PDF, DOCX, XLSX, CSV, TXT or MD file under 3 MB.");
         clearDocument();
         return;
       }
@@ -824,6 +833,7 @@
     const stages = planned.data.stages;
     const allowedTools = new Set(["research", "writing", "builder", "study", "knowledge", "dev", "business", "multimodal", "tasks", "calendar", "studyplan", "chat"]);
     if (stages.some((stage) => !stage || !allowedTools.has(String(stage.tool || "")) || !stage.task)) return null;
+    if (!window.confirm("Run this plan? Review each step before continuing.\n\n"+stages.map((s,i)=>(i+1)+". "+s.tool+" — "+s.task).join("\n"))) return "Plan cancelled before execution.";
     const update = async (payload) => {
       const result = await request("/api/workflows/" + id, payload, "PATCH");
       if (!result.response.ok) throw new Error(result.data.error || "Could not save workflow progress.");
@@ -995,6 +1005,31 @@
         (request.thinking !== "auto" || request.answerSize !== "auto" || request.search || modeSel.value !== "aira")) {
       request.autoSpecialist = null;
     }
+    const options = retryRequest ? {} : window.ChatKit?.options(text) || {};
+    if (!retryRequest) {
+      request.readme = options.context;
+      request.tool = options.context ? "readme" : options.tool;
+      request.output = options.output;
+      request.study = options.study;
+      request.preferences = options.preferences;
+    }
+    if (temporary && documentFile) { alert("Temporary chat does not store documents. Use a normal chat for document uploads."); return; }
+    if (!photo && !documentFile && request.tool) {
+      request.autoWorkflow=request.tool==="agent";
+      request.autoImage=request.tool==="image";
+      request.autoSpecialist=null;
+      request.mode=request.tool==="builder"?"builder":"aira";
+      if(request.tool==="builder" && request.thinking==="auto")request.thinking="deep";
+    }
+    if(request.study && !photo && !documentFile && !request.tool){
+      request.mode="study";request.autoSpecialist=null;request.autoWorkflow=false;
+    }
+    if(temporary){
+      request.autoImage=false;request.autoSpecialist=null;request.autoWorkflow=false;
+      request.tool=null;request.projectId=null;request.preferences="";
+    }
+    if(!temporary && ["tasks","calendar","studyplan"].includes(request.autoSpecialist) &&
+       !confirm("Allow AIRA to run the "+request.autoSpecialist+" tool for this request?")) return;
     const historyLength = messages.length;
     lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (documentFile ? "(document: " + documentFile.name + ") " : "") + (text || "Describe this photo.");
@@ -1051,15 +1086,20 @@
     let answer = "";
     let taskSucceeded = false;
     let requestTimer = null;
-    let timedOut = false;
+    let timedOut = false, timeoutSeconds=120;
     try {
       const timeoutMs = request.autoWorkflow ? 300000 : (request.autoSpecialist ? 180000 : 120000);
       requestTimer = setTimeout(() => {
         timedOut = true;
         requestController.abort();
       }, timeoutMs);
-      const timeoutSeconds = Math.round(timeoutMs / 1000);
+      timeoutSeconds = Math.round(timeoutMs / 1000);
       let workflowAnswer = null;
+      if(request.tool==="research"&&!request.documentFile&&!photo){
+        const research=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text.slice(0,200)}),signal:requestController.signal});
+        const report=await research.json();
+        workflowAnswer=research.ok ? report.answer+"\n\nSources\n"+report.sources.map((s,i)=>(i+1)+". "+s.url).join("\n") : "⚠ "+(report.error||"Research unavailable");
+      }
       let uploadedDocumentId = null;
       if (request.documentFile) {
         if (!user) throw new Error("Log in before attaching a document to AIRA chat.");
@@ -1096,6 +1136,7 @@
         signal: requestController.signal,
         body: JSON.stringify({
           messages: sendList, mode: request.mode, search: request.search,
+          temporary, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
           preview_source: request.previewSource || undefined,
           thinking: request.thinking, answer_size: request.answerSize,
           context_summary: contextSummary || undefined,
@@ -1191,7 +1232,7 @@
         } else {
           if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
           taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
-          if (taskSucceeded) speakReply(answer);
+          if(taskSucceeded && isCurrentChat()){window.ChatKit?.decorate(botRow,answer,request.output);speakReply(answer);}
           if (answer.includes("\n\n⚠ The answer was cut off:")) {
             botRow.classList.add("error");
             offerRetry();
@@ -1247,6 +1288,7 @@
   $("#chips").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { input.value = c.dataset.prompt || c.textContent.trim(); autosize(); saveDraft(); input.focus(); } });
 
   function newChat() {
+    temporary=false;beforeTemp=null;lastRequest=null;clearDocument();
     if (busy && controller) controller.abort();
     if (speechAvailable) window.speechSynthesis.cancel();
     chatId = newId(); chatProject = null; messages = []; input.value = ""; autosize(); clearDraft(); clearPendingRequest();
@@ -1356,6 +1398,7 @@
     drawList();
   }
   async function saveRemote() {
+    if (temporary) return;
     if (!user || !messages.length) return;
     const first = messages.find((m) => m.role === "user");
     const title = (first ? first.content : "New chat").slice(0, 40);
@@ -1368,6 +1411,7 @@
     const r = await api("/api/chats/" + id);
     if (owner !== user) return;
     if (!r.ok) { alert(r.data.error || "Could not open that chat."); return; }
+    temporary=false;beforeTemp=null;lastRequest=null;clearDocument();clearPhoto();
     chatId = id; messages = r.data.messages; chatProject = r.data.project_id || null;
     input.value = ""; autosize(); clearDraft(); clearPendingRequest();
     if (recoveryNotice) { recoveryNotice.hidden = true; recoveryNotice.textContent = ""; }
@@ -1415,6 +1459,7 @@
   function openDialog(d) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
   let me = {};   // what the server says about the logged-in person (name, picture, google, admin ...)
   function setUser(email, info) {
+    if(user!==email&&temporary){temporary=false;beforeTemp=null;messages=[];chatId=newId();lastRequest=null;input.value="";showAll()}
     if (user !== email) { savedChats = []; chatFilter = null; }
     user = email; me = email ? (info || {}) : {};
     if (docAttachBtn) docAttachBtn.hidden = !email;
@@ -1645,7 +1690,7 @@
   window.AiraApp = {
     get state() {
       return {
-        user, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
+        temporary, busy, user, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
         profile: {
           name: me.name || (user ? user.split("@")[0] : ""),
           email: user,
@@ -1659,6 +1704,7 @@
     },
     // Put the current chat in a project (or null to take it out). If it is already saved online it is moved there too.
     async setProject(id) {
+      if(temporary)return;
       chatProject = id || null; saveLocal();
       if (user && savedChats.some((c) => c.id === chatId)) {
         const r = await api("/api/chats/" + chatId, "PATCH", { project_id: chatProject });
@@ -1678,6 +1724,27 @@
       }
       newChat();
       if (projectId) { chatProject = projectId; saveLocal(); notify(); }
+    },
+    transcript(){return messages.map(({role,content})=>({role,content}))},
+    setPhoto(value){if(busy)return;clearDocument();attached=value;thumb.src=value;thumbWrap.hidden=false;input.focus()},
+    toggleTemporary(){
+      if(busy)return;
+      if(!temporary){
+        beforeTemp={chatId,chatProject,messages,draft:input.value,user,mode:modeSel.value};
+        temporary=true;chatId=newId();chatProject=null;messages=[];input.value="";
+      }else{
+        temporary=false;
+        if(!beforeTemp||beforeTemp.user!==user){newChat();return}
+        ({chatId,chatProject,messages}=beforeTemp);input.value=beforeTemp.draft;modeSel.value=beforeTemp.mode;beforeTemp=null;
+      }
+      lastRequest=null;clearPhoto();clearDocument();autosize();showAll();notify();input.focus();
+    },
+    async branch(index){
+      if(busy||temporary||!user||messages[index]?.role!=="assistant")return false;
+      const copy=messages.slice(0,index+1), id=newId(), owner=user, original=chatId;
+      const result=await api("/api/chats/"+id,"PUT",{title:"Branch · "+(copy[0]?.content||"Chat").slice(0,28),mode:modeSel.value,messages:copy,project_id:chatProject});
+      if (!result.ok||owner!==user||busy||original!==chatId)return false;
+      await openSaved(id);loadList();return true;
     },
     openSaved, newChat,
     refreshChats: loadList,

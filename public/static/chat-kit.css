@@ -1,0 +1,19 @@
+@layer kit{
+dialog.kit{color-scheme:light dark!important;background:Canvas!important;color:CanvasText!important;border:1px solid #8885!important;border-radius:22px!important;padding:0!important;width:min(94vw,540px)!important;max-height:88dvh!important;overflow:auto!important;margin:auto!important;box-shadow:0 24px 90px #0004!important;font:15px/1.45 system-ui!important}
+.kit:not([open]),#kitMode[hidden],.kitTemp #projPick,.kitTemp #view-chat .task-details,.kitTemp .aira-publish-card{display:none!important}
+.kit::backdrop{background:#060c19a6;backdrop-filter:blur(4px)}
+.kit :is(header,.kitStatus){display:flex!important;align-items:center!important;justify-content:space-between!important;position:sticky!important;top:0!important;background:Canvas!important;padding:14px 20px!important;margin:0!important;z-index:2!important;border-bottom:1px solid #8883!important}
+.kit .kitStatus{top:auto!important;bottom:0!important}.kitStatus:empty{display:none!important}
+.kitBody{padding:0 20px 22px!important;display:grid!important;gap:10px!important;grid-template-columns:minmax(0,1fr)!important}
+.kit h2{font-size:19px!important;margin:0!important;color:inherit!important}
+.kit h3,.kit p,.kit label{margin:14px 0 0!important;font-size:14px!important;line-height:1.5!important;color:inherit!important}
+.kitGrid,.kitPlot{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.kitPlot{grid-template-columns:1fr 2fr auto!important;overflow-wrap:anywhere;align-items:center}.kit progress{width:100%;accent-color:#3583dd}.kit .negative{accent-color:#f87d25}
+.kit :is(input,textarea,select,button),.kitActions button,#kitMode{font:inherit!important;font-size:14px!important;color:inherit!important;background:#8881!important;border:1px solid #8884!important;border-radius:12px!important;padding:11px!important;cursor:pointer!important;height:auto!important;white-space:normal!important;text-align:left!important}
+.kit :is(input,textarea,select){width:100%!important;box-sizing:border-box!important;cursor:auto!important;min-width:0!important}
+.kit textarea{min-height:140px!important;resize:vertical!important}.kit canvas,.kit video{max-width:100%!important;max-height:38vh!important;object-fit:contain!important;margin:auto}
+.kitActions{display:flex!important;flex-wrap:wrap!important;gap:5px!important;grid-column:1/-1!important;flex-basis:100%!important}
+.kitActions button,#kitMode{font-size:12px!important;padding:5px 10px!important}
+.kit button:hover,.kitActions button:hover{background:#57a4e62a!important}
+}
+.kitCopy{color-scheme:light dark;background:Canvas;color:CanvasText;font:16px/1.6 system-ui;margin:5vh auto;padding:20px;max-width:760px}.kitCopy pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}

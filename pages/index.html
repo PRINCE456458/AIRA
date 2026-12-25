@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/chat-kit.css?v=1">
 <link rel="stylesheet" href="/static/live-project.css?v=1">
 <link rel="stylesheet" href="/static/rail.css?v=1">
 <link rel="stylesheet" href="/static/style.css?v=aira-chat-auto-tools-20261221-1">
@@ -714,6 +715,7 @@
           <div class="controls" aria-label="Chat options">
             <label class="sr" for="mode">Mode</label>
             <select id="mode" aria-label="Mode"></select>
+            <button id="kitMode" type="button" hidden></button>
             <details id="chatToolsMenu"><summary aria-label="Add chat tools">＋ Tools</summary>
               <div class="aira-tools-menu">
                 <button type="button" id="toolPhoto">▧ Add image</button>
@@ -731,7 +733,7 @@
             <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
             <input id="fileInput" type="file" accept="image/*" hidden>
             <button id="docAttachBtn" class="ghost" type="button" hidden>Attach file</button>
-            <input id="docFileInput" type="file" accept=".pdf,.docx,.txt,.md" hidden>
+            <input id="docFileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv,.xlsx" hidden>
             <span id="docAttachLabel" class="note" hidden></span>
             <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
           </div>
@@ -866,8 +868,9 @@
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
 <script defer src="/static/project-examples.js?v=1"></script>
 <script defer src="/static/live-project.js?v=1"></script>
-<script defer src="/static/app.js?v=live1"></script>
-<script defer src="/static/tool-intelligence.js?v=studio1"></script>
+<script defer src="/static/app.js?v=chatkit1"></script>
+<script defer src="/static/chat-kit.js?v=1"></script>
+<script defer src="/static/tool-intelligence.js?v=chatkit1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
 <script defer src="/static/views1.js?v=aira-research-module-load-fix-20261208"></script>

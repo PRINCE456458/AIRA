@@ -43,7 +43,7 @@
   form.before(details, approvalRow);
 
   const el = (id) => $("#" + id);
-  const safeSave = () => { try { localStorage.setItem(STORE, JSON.stringify(history.slice(-20))); } catch (_) {} };
+  const safeSave = () => { if(window.AiraApp?.state.temporary)return; try { localStorage.setItem(STORE, JSON.stringify(history.slice(-20))); } catch (_) {} };
   const escapeText = (value) => String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let activeTask = null;
   let approvedText = "";
@@ -135,6 +135,7 @@
   }
 
   function beginPending() {
+    if(window.AiraApp?.state.temporary){ activeTask=null;return;}
     const title = input.value.trim().slice(0, 90);
     if (!title) return;
     activeTask = { id: Date.now().toString(36), title, status:"pending" };

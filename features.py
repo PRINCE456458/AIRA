@@ -408,6 +408,9 @@ def _pdf_text_fallback(raw):
 def extract_text(name, raw):
     """Returns (text, pages). Raises ValueError with a friendly message."""
     lower = name.lower()
+    if lower.endswith(".xlsx"):
+        from chat_files import read_workbook
+        return read_workbook(raw)
     if lower.endswith(".pdf"):
         if not raw.startswith(b"%PDF"):
             raise ValueError("That file does not look like a real PDF.")
@@ -451,7 +454,7 @@ def extract_text(name, raw):
         if len(text) < 5:
             raise ValueError("That document has no text.")
         return text, 1
-    if lower.endswith((".txt", ".md")):
+    if lower.endswith((".txt", ".md", ".csv")):
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -1361,12 +1364,21 @@ def register(A):
         fmt = data.get("format")
         title = _text(data.get("title"), 100)
         content = _multiline(data.get("content"), 40000)
-        if fmt not in ("pdf", "docx", "txt", "md"):
-            return jsonify(error="Choose PDF, DOCX, TXT or MD."), 400
+        if fmt not in ("pdf", "docx", "txt", "md", "xlsx", "pptx"):
+            return jsonify(error="Choose PDF, DOCX, PPTX, XLSX, TXT or MD."), 400
         if len(content) < 2:
             return jsonify(error="Please write or paste some content first."), 400
         stem = re.sub(r"[^A-Za-z0-9_-]+", "-", title).strip("-")[:40] or "aira-document"
-        if fmt == "pdf":
+        if fmt in ("xlsx", "pptx"):
+            from chat_files import workbook, deck
+            try:
+                if fmt == "xlsx":
+                    blob, mime = workbook(content), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                else:
+                    blob, mime = deck(title,content), "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            except ValueError as exc:
+                return jsonify(error=str(exc)), 400
+        elif fmt == "pdf":
             blob, mime = make_pdf(title, content), "application/pdf"
         elif fmt == "docx":
             blob, mime = make_docx(title, content), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
