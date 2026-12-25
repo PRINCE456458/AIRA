@@ -22,10 +22,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/atlas.css?v=1">
+  <link rel="stylesheet" href="/static/atlas.css?v=2">
   <script defer src="/static/landing3d.js?v=aira-jarvis-public-site-20261220"></script>
-  <script defer src="/static/landing-page.js?v=aira-cream-pwa-refresh-20261224-1"></script>
-  <script defer src="/static/atlas.js?v=1"></script>
+  <script defer src="/static/landing-page.js?v=pages-2"></script>
+  <script defer src="/static/atlas.js?v=2"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -34,13 +34,13 @@
     <div class="nav-inner">
       <a class="logo" href="/" aria-label="AIRA home"><span class="logo-mark">A</span><span>AIRA</span></a>
       <div class="desktop-links">
-        <a href="#features">Features</a>
-        <a href="#how">How it works</a>
-        <a href="#mobile">Mobile</a>
-        <a href="#pricing">Pricing</a>
-          <a href="#download">Download</a>
-        <a href="#reviews">Feedback</a>
-        <a href="#faq">FAQ</a>
+        <a href="/features">Features</a>
+        <a href="/how-it-works">How it works</a>
+        <a href="/mobile">Mobile</a>
+        <a href="/pricing">Pricing</a>
+          <a href="/download">Download</a>
+        <a href="/feedback">Feedback</a>
+        <a href="/faq">FAQ</a>
       </div>
       <div class="nav-actions">
         <a class="sign-in-link" href="/login">Sign in</a>
@@ -49,13 +49,13 @@
       <details class="mobile-nav">
         <summary aria-label="Open navigation menu"><span></span><span></span><span></span></summary>
         <div class="mobile-nav-panel">
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#mobile">Mobile</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#download">Download</a>
-          <a href="#reviews">Feedback</a>
-          <a href="#faq">FAQ</a>
+          <a href="/features">Features</a>
+          <a href="/how-it-works">How it works</a>
+          <a href="/mobile">Mobile</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/download">Download</a>
+          <a href="/feedback">Feedback</a>
+          <a href="/faq">FAQ</a>
           <a href="/login">Sign in</a>
           <a class="mobile-nav-cta" href="/chat">Try AIRA ↗</a>
         </div>
@@ -66,249 +66,16 @@
   <main id="main">
 <section id="hero" aria-label="Explore AIRA" aria-roledescription="carousel">
 <canvas id="cosmos" aria-hidden="true"></canvas>
-<div class="story" aria-live="polite" aria-atomic="true">
+<div class="story" aria-live="off" aria-atomic="true">
 <span id="category">PERSONAL AI WORKSPACE</span>
 <h1>Meet AIRA.</h1>
 <p id="intro">Ask a question, explore a new subject or build your next project with AI.</p>
 <a class="button" id="launch" href="/chat">Start chatting ↗</a>
 </div>
-<div class="rail"><a href="#features">Explore tools ↓</a>
+<div class="rail"><a href="/features">Explore tools ↗</a>
 <div class="controls"><button id="prev" aria-label="Previous scene">←</button><output id="position">01 / 04</output><button id="next" aria-label="Next scene">→</button></div>
 <button id="motion">Pause motion</button></div>
 </section>
-    <section id="features" class="section-block features-section">
-      <div id="tools" class="page-container">
-        <div class="section-heading">
-          <span class="eyebrow">A WORKSPACE THAT ADAPTS TO YOU</span>
-          <h2>Everything you need<br><span>to make progress.</span></h2>
-          <p>Move from a first question to focused work without juggling a different app for every task.</p>
-        </div>
-        <div class="capability-grid">
-          <article class="capability-card capability-large">
-            <span class="capability-icon">✳</span>
-            <span class="capability-index">01 / THINK</span>
-            <h3>Chat that helps you think</h3>
-            <p>Ask questions, explore ideas and work through a problem with your AI assistant.</p>
-            <a href="/chat">Open AI chat <span>↗</span></a>
-            <div class="capability-decoration chat-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
-          </article>
-          <article class="capability-card">
-            <span class="capability-icon">⌘</span>
-            <span class="capability-index">02 / EXPLORE</span>
-            <h3>Research &amp; discover</h3>
-            <p>Explore topics and organise useful findings with research tools.</p>
-            <a href="/research">Explore research <span>↗</span></a>
-          </article>
-          <article class="capability-card">
-            <span class="capability-icon">✎</span>
-            <span class="capability-index">03 / CREATE</span>
-            <h3>Make something new</h3>
-            <p>Work on writing, images, documents and website ideas.</p>
-            <a href="/writing">Open creative tools <span>↗</span></a>
-          </article>
-          <article class="capability-card">
-            <span class="capability-icon">⌁</span>
-            <span class="capability-index">04 / LEARN</span>
-            <h3>Learn step by step</h3>
-            <p>Break subjects into manageable study sessions, notes and practice.</p>
-            <a href="/study-planner">Open study planner <span>↗</span></a>
-          </article>
-          <article class="capability-card capability-large">
-            <span class="capability-icon">◈</span>
-            <span class="capability-index">05 / ORGANISE</span>
-            <h3>Keep your work connected</h3>
-            <p>Bring projects, saved knowledge, tasks and preferences into one personal workspace.</p>
-            <a href="/projects">Explore projects <span>↗</span></a>
-            <div class="capability-decoration organise-decoration" aria-hidden="true"><span>PROJECTS</span><span>KNOWLEDGE</span><span>TASKS</span></div>
-          </article>
-        </div>
-
-        <div class="tool-directory-heading">
-          <div><span class="eyebrow">THE AIRA TOOLKIT</span><h3>Explore the workspace</h3></div>
-          <p>Choose a tool and jump straight into it.</p>
-        </div>
-        <div class="tool-search">
-          <label for="toolSearch">Find a tool</label>
-          <input id="toolSearch" type="search" aria-label="Search AIRA tools" aria-keyshortcuts="/" aria-controls="tools" placeholder="Search chat, research, planner…" autocomplete="off" aria-describedby="toolSearchStatus">
-          <div class="tool-filters" role="group" aria-label="Filter tools by category">
-            <button type="button" class="tool-filter active" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="tool-filter" data-filter="create" aria-pressed="false">Create &amp; Build</button>
-            <button type="button" class="tool-filter" data-filter="learn" aria-pressed="false">Learn &amp; Explore</button>
-            <button type="button" class="tool-filter" data-filter="organise" aria-pressed="false">Organise</button>
-          </div>
-          <p id="toolSearchStatus" role="status" aria-live="polite">Showing all 25 tools</p>
-          <p class="tool-search-hint">Shortcut: press <kbd>/</kbd> to search · <kbd>Esc</kbd> to clear</p>
-        </div>
-        <div id="toolSearchEmpty" class="tool-search-empty" role="status" hidden><span>No matching tools. Try another search.</span><button id="toolSearchReset" type="button">Clear search &amp; filters</button></div>
-
-        <div class="tool-group">
-          <h3>Create &amp; Build</h3>
-          <div class="tool-card-grid">
-            <a class="tool-card card" href="/chat"><i>✳</i><span><b>AI Chat</b><small>Ask questions and explore ideas.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/writing"><i>✎</i><span><b>Writing Studio</b><small>Draft, rewrite and polish text.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/image"><i>▧</i><span><b>Image Studio</b><small>Create visuals from ideas.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/builder"><i>⌘</i><span><b>App Builder</b><small>Build and preview websites.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/repair"><i>⌁</i><span><b>Repair Lab</b><small>Inspect issues and prepare fixes.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/voice"><i>♫</i><span><b>AIRA Voice</b><small>Voice input and read-aloud tools.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/files"><i>▤</i><span><b>PDF &amp; DOCX Creator</b><small>Create documents from content.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/agents"><i>✣</i><span><b>Agent Hub</b><small>Focused helpers for different tasks.</small></span><em>↗</em></a>
-          </div>
-        </div>
-        <div class="tool-group">
-          <h3>Learn &amp; Explore</h3>
-          <div class="tool-card-grid">
-            <a class="tool-card card" href="/research"><i>⌕</i><span><b>Research</b><small>Explore topics and findings.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/pdf"><i>▧</i><span><b>PDF &amp; Notes</b><small>Work with supported documents.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/study-planner"><i>◷</i><span><b>Study Planner</b><small>Plan learning and revision.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/vision"><i>◉</i><span><b>AIRA Vision</b><small>Visual and camera tools.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/toolbox"><i>⌗</i><span><b>Toolbox</b><small>Useful everyday utilities.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/life"><i>✧</i><span><b>Life Solver</b><small>Structured help for everyday decisions.</small></span><em>↗</em></a>
-          </div>
-        </div>
-        <div class="tool-group">
-          <h3>Organise &amp; Personalise</h3>
-          <div class="tool-card-grid">
-            <a class="tool-card card" href="/projects"><i>▣</i><span><b>Projects</b><small>Keep related work together.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/tasks"><i>☑</i><span><b>Tasks</b><small>Track tasks and due dates.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/reminders"><i>◴</i><span><b>Reminders</b><small>Keep follow-ups visible.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/expenses"><i>◫</i><span><b>Expenses</b><small>Organise spending records.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/library"><i>▤</i><span><b>Library</b><small>Find saved notes and files.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/memory"><i>◉</i><span><b>AIRA Memory</b><small>Manage information you choose to save.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/settings"><i>⚙</i><span><b>Settings</b><small>Manage workspace preferences.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/guardian"><i>⬡</i><span><b>AIRA Guardian</b><small>Review browser security signals.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/hologram"><i>✧</i><span><b>AIRA Avatar</b><small>Explore the interactive avatar.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/pro"><i>◇</i><span><b>Plan &amp; Limits</b><small>Review current access and usage.</small></span><em>↗</em></a>
-            <a class="tool-card card" href="/help"><i>?</i><span><b>Help &amp; Support</b><small>Find help and share feedback.</small></span><em>↗</em></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="how" class="section-block how-section">
-      <div class="page-container">
-        <div class="section-heading">
-          <span class="eyebrow">A SIMPLE WAY TO START</span>
-          <h2>From first thought<br><span>to next step.</span></h2>
-          <p>AIRA keeps the experience approachable. Start with what you have and choose the tools that help.</p>
-        </div>
-        <div class="steps-grid">
-          <article class="step-card"><span class="step-number">01</span><div class="step-icon">✳</div><h3>Start with a thought</h3><p>Open AIRA Chat and describe a question, goal or idea in your own words.</p><span class="step-line"></span></article>
-          <article class="step-card"><span class="step-number">02</span><div class="step-icon">⌘</div><h3>Choose your next move</h3><p>Use research, writing, study, image and other tools as your work takes shape.</p><span class="step-line"></span></article>
-          <article class="step-card"><span class="step-number">03</span><div class="step-icon">◈</div><h3>Keep making progress</h3><p>Bring related work into projects, tasks, your library and workspace memory.</p><span class="step-line"></span></article>
-        </div>
-        <div class="section-action"><a class="text-link" href="/chat">Start a conversation <span>↗</span></a></div>
-      </div>
-    </section>
-
-    <section id="mobile" class="section-block mobile-section">
-      <div class="page-container mobile-layout">
-        <div class="mobile-copy">
-          <span class="eyebrow">AIRA GOES WHERE YOU WORK</span>
-          <h2>Your workspace.<br><span>On the screen you're using.</span></h2>
-          <p>Use AIRA in a modern browser on your laptop, tablet or phone. The workspace is designed to adapt to smaller screens, so your tools stay close when you move between devices.</p>
-          <div class="mobile-points">
-            <div><span>✓</span><p><b>Responsive workspace</b><small>Layouts adapt for phone, tablet and desktop.</small></p></div>
-            <div><span>✓</span><p><b>Browser-based access</b><small>Open your workspace without a separate app download.</small></p></div>
-            <div><span>✓</span><p><b>Install where supported</b><small>Add AIRA to your home screen or apps list using your browser's install option.</small></p></div>
-          </div>
-          <a class="button" href="/chat">Open AIRA on your device <span>↗</span></a>
-        </div>
-        <div class="mobile-visual" aria-label="Illustrative mobile AIRA chat preview">
-          <div class="phone-frame">
-            <div class="phone-island"></div>
-            <div class="phone-screen">
-              <div class="phone-status"><span>9:41</span><span>●●● ▮</span></div>
-              <div class="phone-head"><span class="phone-logo">A</span><b>AIRA</b><span>•••</span></div>
-              <div class="phone-welcome"><small>YOUR AI WORKSPACE</small><b>What would you like to work on?</b></div>
-              <div class="phone-prompt">Explain this concept in simple words.</div>
-              <div class="phone-answer"><b><span>A</span> AIRA</b><p>Absolutely. Let's break it into small, clear steps with an example.</p><div class="phone-answer-line"></div><div class="phone-answer-line short"></div></div>
-              <div class="phone-chips"><span>Study</span><span>Research</span><span>Create</span></div>
-              <div class="phone-input">Message AIRA… <b>↑</b></div>
-              <small class="phone-disclaimer">Illustrative workspace preview</small>
-            </div>
-          </div>
-          <div class="mobile-visual-caption"><span>✦</span> AIRA, sized for your day</div>
-        </div>
-      </div>
-    </section>
-
-    <section id="pricing" class="section-block pricing-section">
-      <div class="page-container">
-        <div class="section-heading centered-heading">
-          <span class="eyebrow">ACCESS &amp; USAGE</span>
-          <h2>Know what you have.<br><span>Choose what comes next.</span></h2>
-          <p>Plan availability and usage limits can change as AIRA evolves. Your workspace shows the current details for your account.</p>
-        </div>
-        <div class="access-card">
-          <div class="access-card-copy">
-            <span class="access-kicker">YOUR AIRA WORKSPACE</span>
-            <h3>Start exploring AIRA.</h3>
-            <p>Open your workspace to review the plan, available features and usage information currently attached to your account.</p>
-            <a class="button" href="/pro">View plans &amp; limits <span>↗</span></a>
-          </div>
-          <div class="access-card-side">
-            <div><span class="access-check">✓</span><p><b>Clear account details</b><small>Check access in your workspace.</small></p></div>
-            <div><span class="access-check">✓</span><p><b>One place to manage it</b><small>Review current usage and preferences.</small></p></div>
-            <div><span class="access-check">✓</span><p><b>No made-up price promises</b><small>See current information before you decide.</small></p></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="reviews" class="section-block feedback-section">
-      <div class="page-container feedback-layout">
-        <div class="section-heading">
-          <span class="eyebrow">BUILT TO KEEP IMPROVING</span>
-          <h2>Your ideas help<br><span>shape AIRA.</span></h2>
-          <p>AIRA is an evolving workspace. Tell us what feels useful, what feels confusing and what would make your next session better.</p>
-          <a class="text-link" href="/help">Share feedback with AIRA <span>↗</span></a>
-        </div>
-        <div class="feedback-panel">
-          <div class="feedback-panel-mark">A</div>
-          <span class="feedback-panel-label">A NOTE FROM THE WORKSPACE</span>
-          <h3>Useful tools.<br>Clear experiences.<br>Room to grow.</h3>
-          <p>Every improvement should make AIRA easier to understand, more reliable to use and more helpful for real work.</p>
-          <div class="feedback-panel-footer"><span>✦</span><small>Made for curious minds and builders.</small></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="faq" class="section-block faq-section">
-      <div class="page-container faq-layout">
-        <div class="section-heading">
-          <span class="eyebrow">GOOD TO KNOW</span>
-          <h2>Questions,<br><span>answered.</span></h2>
-          <p>A few details to help you get started with AIRA.</p>
-        </div>
-        <div class="faq-list">
-          <details><summary>What is AIRA? <span>+</span></summary><p>AIRA is a personal AI workspace that brings chat, research, writing, learning, creative tools and project organisation into one place.</p></details>
-          <details><summary>What can I do with AIRA? <span>+</span></summary><p>You can ask questions in Chat, explore research, work on writing and visuals, use document tools, plan study sessions and organise projects, tasks and saved knowledge.</p></details>
-          <details><summary>Can I use AIRA on my phone? <span>+</span></summary><p>Yes. Open AIRA in your phone's browser. The workspace is responsive, and supported browsers may offer an option to install or add it to your home screen. AIRA is presented here as a web workspace, not as a native app download.</p></details>
-          <details><summary>Does AIRA have a separate desktop or mobile download? <span>+</span></summary><p>The current public experience is browser-based. On supported browsers, you may be able to install AIRA as an app-like shortcut. Open the workspace to see the options available on your device.</p></details>
-          <details><summary>Can I work with PDFs and other files? <span>+</span></summary><p>AIRA includes document and file tools for supported formats. File types, size limits and availability are shown inside the relevant workspace tool.</p></details>
-          <details><summary>Do I need an account? <span>+</span></summary><p>You can open the workspace to explore what is available. Sign in when a feature asks for an account or when you want account-based features such as saved work.</p></details>
-          <details><summary>Where can I check my plan and usage? <span>+</span></summary><p>Open Plan &amp; Limits inside AIRA to review current account access and usage information.</p></details>
-          <details><summary>How do I manage my data or ask for help? <span>+</span></summary><p>Use Settings and the Help &amp; Support area in your workspace. You can also read the <a href="/privacy">Privacy information</a>.</p></details>
-        </div>
-      </div>
-    </section>
-
-    <section id="download" class="section-block download-section">
-      <div class="page-container download-panel">
-        <div class="download-orb" aria-hidden="true"><span>A</span></div>
-        <div class="download-copy">
-          <span class="eyebrow">YOUR NEXT IDEA STARTS HERE</span>
-          <h2>Open AIRA.<br><span>Pick up where ideas begin.</span></h2>
-          <p>Use AIRA in your browser, or install it from the browser when your device supports that option.</p>
-          <div class="download-actions">
-            <a class="button" href="/chat">Open AIRA workspace <span>↗</span></a>
-            <button id="installAira" class="button button-secondary" type="button" hidden>Install AIRA <span>↓</span></button>
-          </div>
-          <p id="installHelp" class="install-help" role="status">On supported browsers, use the browser menu and choose “Install app” or “Add to Home Screen”.</p>
-        </div>
-      </div>
-    </section>
-
 </main>  <button class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
   <footer class="site-footer">
     <div class="page-container footer-main">
@@ -316,6 +83,6 @@
       <p>Your personal AI workspace for thinking, creating, learning and getting things done.</p>
       <div class="footer-links"><a href="/chat">Workspace</a><a href="/login">Sign in</a><a href="/privacy">Privacy</a><a href="/help">Help &amp; Support</a></div>
     </div>
-    <div class="page-container footer-bottom"><span>© 2026 AIRA. Built to help ideas move forward.</span><a href="#hero">Back to top ↑</a></div>
+    <div class="page-container footer-bottom"><span>© 2026 AIRA. Built to help ideas move forward.</span><a href="#main">Back to top ↑</a></div>
   </footer>
 </body></html>

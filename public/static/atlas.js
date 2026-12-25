@@ -1,5 +1,7 @@
 (()=>{
-const $=id=>document.getElementById(id), hero=$('hero'), canvas=$('cosmos'), ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id), hero=$('hero'), canvas=$('cosmos');
+if(!hero || !canvas) return;
+const ctx=canvas.getContext('2d');
 const scenes=[
 ['PERSONAL AI WORKSPACE','Meet AIRA.','Ask a question, explore a new subject or build your next project with AI.','Start chatting','chat','#80dfff'],
 ['RESEARCH','Go deeper.','Explore a topic, compare ideas and turn your questions into research notes.','Start researching','research','#ffc287'],
@@ -51,7 +53,18 @@ function tick(now){
  if(now-last>=32){time+=Math.min(60,now-last)/1000;last=now;draw()}
  frame=requestAnimationFrame(tick);
 }
+let timer;
+function schedule(){
+ clearInterval(timer);
+ hero.querySelector('.story').setAttribute('aria-live',paused?'polite':'off');
+ if(!paused && inView && !document.hidden){
+   timer=setInterval(()=>{
+     if(!hero.querySelector('.story:hover, .story:focus-within, .controls:focus-visible, .controls button:focus-visible')) change(1);
+   },7000);
+ }
+}
 function sync(){
+ schedule();
  cancelAnimationFrame(frame);
  $('motion').textContent=paused?'Play motion':'Pause motion';
  if(inView&&!document.hidden){draw();if(!paused&&ctx)frame=requestAnimationFrame(tick)}
@@ -62,6 +75,7 @@ function resize(){
  sync();
 }
 function change(step){
+ schedule();
  scene=(scene+step+4)%4;
  const [tag,title,copy,label,url,color]=scenes[scene];
  $('category').textContent=tag;hero.querySelector('h1').textContent=title;$('intro').textContent=copy;

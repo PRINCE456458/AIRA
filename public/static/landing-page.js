@@ -1,6 +1,13 @@
 (() => {
   "use strict";
 
+  const previousSections = {"#features":"/features","#how":"/how-it-works","#mobile":"/mobile","#pricing":"/pricing","#reviews":"/feedback","#faq":"/faq","#download":"/download"};
+  const updateOldLink = () => {
+    if (document.getElementById('hero') && previousSections[location.hash]) location.replace(previousSections[location.hash]);
+  };
+  updateOldLink();
+  window.addEventListener("hashchange", updateOldLink);
+
   const installButton = document.getElementById("installAira");
   const installHelp = document.getElementById("installHelp");
   let installPrompt = null;
@@ -52,7 +59,7 @@
 
   const mobileMenu = document.querySelector(".mobile-nav");
   if (mobileMenu) {
-    mobileMenu.querySelectorAll("a[href^='#']").forEach(link => {
+    mobileMenu.querySelectorAll("a[href]").forEach(link => {
       link.addEventListener("click", () => { mobileMenu.open = false; });
     });
   }

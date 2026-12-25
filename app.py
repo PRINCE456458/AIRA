@@ -3276,10 +3276,38 @@ def public_config():
                              "imageGen": features.image_configured(), "pdf": features.pdf_library()})
 
 
+PUBLIC_PAGES = {
+    "features": "Features",
+    "how-it-works": "How it works",
+    "mobile": "Mobile",
+    "pricing": "Pricing",
+    "feedback": "Feedback",
+    "faq": "FAQ",
+    "download": "Download",
+}
+
+
+def _public_page(slug=""):
+    """Use the homepage navigation and footer around exactly one public page."""
+    with open(os.path.join(STATIC_DIR, "landing3d.html"), encoding="utf-8") as source:
+        page = source.read()
+    if slug:
+        title = PUBLIC_PAGES[slug]
+        with open(os.path.join(PAGES_DIR, "public", slug + ".html"), encoding="utf-8") as source:
+            content = source.read()
+        start = page.index('<main id="main">')
+        end = page.index('</main>', start)
+        page = (page[:start] + '<main id="main" class="public-page">' + content + page[end:])
+        page = page.replace("AIRA — Your personal AI workspace", title + " — AIRA")
+        page = page.replace('href="/' + slug + '"', 'aria-current="page" href="/' + slug + '"')
+        page = page.replace('content="__ORIGIN__/"', 'content="__ORIGIN__/' + slug + '"')
+    return Response(page.replace("__ORIGIN__", html_escape(request.url_root.rstrip("/"))), mimetype="text/html")
+
+
 @app.get("/")
 def index():
     """The original AIRA 3D creative-studio website is the public first page."""
-    return send_from_directory(STATIC_DIR, "landing3d.html")
+    return _public_page()
 
 
 def _dashboard_response(initial_view="home", project_id=""):
@@ -3311,6 +3339,8 @@ TOOL_ROUTES = {
 def tool_page(tool_path):
     """Serve the existing AIRA workspace on a clean, dedicated URL for each tool."""
     parts = [part for part in tool_path.strip("/").split("/") if part]
+    if len(parts) == 1 and parts[0] in PUBLIC_PAGES:
+        return _public_page(parts[0])
     if not parts or parts[0] not in TOOL_ROUTES:
         return Response("Page not found", status=404, mimetype="text/plain")
     if parts[0] == "projects" and len(parts) > 1:
@@ -3324,7 +3354,7 @@ def tool_page(tool_path):
 @app.get("/welcome")
 def welcome_page():
     """Backward-compatible alias for the original AIRA landing page."""
-    return send_from_directory(STATIC_DIR, "landing3d.html")
+    return _public_page()
 
 
 @app.get("/login")
