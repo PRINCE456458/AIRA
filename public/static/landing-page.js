@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const previousSections = {"#features":"/features","#how":"/how-it-works","#mobile":"/mobile","#pricing":"/pricing","#reviews":"/feedback","#faq":"/faq","#download":"/download"};
+  const previousSections = {"#home":"/tracker","#features":"/features","#how":"/how-it-works","#mobile":"/mobile","#pricing":"/pricing","#reviews":"/feedback","#faq":"/faq","#download":"/download"};
   const updateOldLink = () => {
     if (document.getElementById('hero') && previousSections[location.hash]) location.replace(previousSections[location.hash]);
   };

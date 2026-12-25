@@ -185,6 +185,25 @@
 
   passwordForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const email = $("passwordEmail");
+    if (!email.value.trim() || !email.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+      if (!email.hasAttribute("aria-invalid")) {
+        const error = document.createElement("small");
+        error.id = "passwordEmailError";
+        error.setAttribute("role", "alert");
+        error.textContent = "Enter a valid email address, like name@example.com.";
+        email.after(error);
+        email.setAttribute("aria-invalid","true");
+        email.setAttribute("aria-describedby",error.id);
+        email.addEventListener("input", () => {
+          error.remove();
+          email.removeAttribute("aria-invalid");
+          email.removeAttribute("aria-describedby");
+        }, {once:true});
+      }
+      email.focus();
+      return;
+    }
     const button = passwordForm.querySelector("button[type=submit]");
     busy(button, true, "Logging in…");
     say($("passwordMessage"), "Checking your account…", false);

@@ -106,6 +106,12 @@
       }
       function renderTasks(tasks) {
         columns.replaceChildren();
+        if (!tasks.length) {
+          const first = button("Create First Task", "primary");
+          first.onclick = () => taskTitle.focus();
+          columns.append(empty("No tasks yet. Start with one small step."), first);
+          return;
+        }
         const statuses = ["Backlog", "In progress", "Completed"];
         statuses.forEach(value => {
           const col = el("section", "team-column");

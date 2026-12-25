@@ -2197,8 +2197,11 @@ def register(A):
         with _db() as conn:
             if data.get("feedback_learning") is False:
                 conn.execute("DELETE FROM message_feedback WHERE user_id = ?", (user[0],))
-            conn.execute("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data",
-                         (user[0], json.dumps(current)))
+            writes = [("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data",
+                       (user[0], json.dumps(current)))]
+            if "name" in data:
+                writes.append(("UPDATE users SET name=?, custom_name=1 WHERE id=?", (current["name"],user[0])))
+            A.batch(conn, writes)
         return jsonify(settings=current)
 
     # ---- private AI activity traces (metadata only; no prompts or answers)

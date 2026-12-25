@@ -18,6 +18,8 @@ import team_workspace
 import site_publisher
 import site_workspace
 import page_access
+import workspace
+import billing
 import tracker
 import json
 import os
@@ -332,7 +334,7 @@ BASE_SQL = [
     "CREATE INDEX IF NOT EXISTS autoheal_created ON autoheal_incidents (created)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
 ]
-USER_COLUMNS = {"role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
+USER_COLUMNS = {"custom_name":"INTEGER NOT NULL DEFAULT 0", "role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
@@ -340,7 +342,7 @@ CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 def schema_version():
     """Changes whenever a table, index or column changes in the core schema, features.SCHEMA, or site_workspace.SCHEMA."""
     text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, site_workspace.SCHEMA,
-                       page_access.SCHEMA, page_access.AFTER_COLUMNS, tracker.PROJECT_COLUMNS,
+                       workspace.SCHEMA, billing.SCHEMA, page_access.CONTENT_COLUMNS, page_access.WORKFLOW, page_access.SCHEMA, page_access.AFTER_COLUMNS, tracker.PROJECT_COLUMNS,
                        tracker.TASK_COLUMNS, tracker.SCHEMA], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
@@ -374,6 +376,12 @@ def migrate(conn):
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users (phone)")
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_user ON feedback (user_id)")
     batch(conn, [(sql, ()) for sql in features.SCHEMA + site_workspace.SCHEMA])   # Feature and website workspace tables
+    add_columns(conn, "content_pages", page_access.CONTENT_COLUMNS)
+    batch(conn, [(sql, ()) for sql in page_access.WORKFLOW + workspace.SCHEMA + billing.SCHEMA])
+    conn.execute("""UPDATE users SET custom_name=1, name=(
+        SELECT substr(trim(json_extract(data,'$.name')),1,40) FROM settings WHERE user_id=users.id)
+        WHERE custom_name=0 AND id IN (SELECT user_id FROM settings
+        WHERE CASE WHEN json_valid(data) THEN length(trim(json_extract(data,'$.name')))>0 ELSE 0 END)""")
 
 
 def init_db():
@@ -2167,6 +2175,8 @@ def token_hash(token):
 def current_user():
     """Returns (id, email) of the logged-in person, or None."""
     token = request.cookies.get("aira_session", "")
+    if request.headers.get("Authorization","").startswith("Bearer "):
+        token = request.headers["Authorization"][7:]
     if not token or len(token) > 100:
         return None
     with db() as conn:
@@ -2255,6 +2265,7 @@ def start_session(response, user_id):
         if previous_token and len(previous_token) <= 100:
             conn.execute("DELETE FROM sessions WHERE token = ?", (token_hash(previous_token),))
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (token_hash(token), user_id, time.time() + SESSION_DAYS * 86400))
+    billing.session_mail(sys.modules[__name__], user_id)
     response.set_cookie("aira_session", token, max_age=SESSION_DAYS * 86400, httponly=True,
                         samesite="Lax", secure=(CFG.trust_proxy or request.is_secure), path="/")
     response.headers["Cache-Control"] = "no-store"
@@ -2321,7 +2332,6 @@ def signup():
             user_id = cursor.lastrowid
     except sqlite3.IntegrityError:
         return jsonify(error="That email already has an account. Please log in."), 400
-    send_login_notice(email)
     return start_session(jsonify(ok=True, email=email), user_id)
 
 
@@ -2351,44 +2361,7 @@ def login():
         return jsonify(error="Wrong email or password."), 400
     clear_login_failures(failure_key)
     response = jsonify(ok=True, email=email)
-    send_login_notice(email)
     return start_session(response, row[0])
-
-
-def send_login_notice(email):
-    """Send a best-effort login alert. Authentication must never fail if email is unavailable."""
-    api_key = os.environ.get("RESEND_API_KEY", "").strip()
-    sender = os.environ.get("AIRA_EMAIL_FROM", "").strip()
-    if (
-        not api_key or not sender or not email
-        or str(email).strip().lower().endswith(".invalid")
-        or not EMAIL_RE.match(email)
-    ):
-        return False
-    payload = {
-        "from": sender,
-        "to": [email],
-        "subject": "Thanks for logging in to AIRA AI",
-        "html": (
-            "<div style='font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#211a2d'>"
-            "<h2 style='color:#7545c5'>Welcome back to AIRA AI</h2>"
-            "<p>Thanks for logging in to AIRA AI.</p>"
-            "<p>Your AIRA account was just used to sign in. If this was you, no action is needed.</p>"
-            "<p>If you do not recognise this activity, secure your account and contact AIRA support.</p>"
-            "<p style='color:#766d82;font-size:12px'>AIRA AI · Your Personal AI Workspace</p></div>"
-        )
-    }
-    try:
-        reply = requests.post("https://api.resend.com/emails",
-            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
-            json=payload, timeout=(5, 12))
-        if reply.status_code not in (200, 201):
-            print("[mail] login notice was not accepted (HTTP %s)" % reply.status_code, flush=True)
-            return False
-        return True
-    except requests.exceptions.RequestException as error:
-        print("[mail] login notice request failed: %s" % type(error).__name__, flush=True)
-        return False
 
 
 @app.post("/api/phone/send")
@@ -2479,7 +2452,6 @@ def phone_verify():
                 user_id, account_email = cursor.lastrowid, email
             except sqlite3.IntegrityError:
                 return jsonify(error="This phone number is already linked to an account. Please log in again."), 409
-    send_login_notice(account_email)
     return start_session(jsonify(ok=True, email=account_email), user_id)
 
 
@@ -2519,7 +2491,7 @@ def me():
     with db() as conn:
         row = conn.execute("SELECT name, picture, google_sub, pw FROM users WHERE id = ?", (user[0],)).fetchone()
         role = page_access.role_for(conn, user[0], auth_google.admin_email())
-    return jsonify(role=role, pagePermissions=sorted(page_access.permissions(role)), email=user[1], name=(row[0] if row else "") or "", picture=(row[1] if row else "") or "",
+    return jsonify(id=user[0],role=role, pagePermissions=sorted(page_access.permissions(role)), email=user[1], name=(row[0] if row else "") or "", picture=(row[1] if row else "") or "",
                    google=bool(row and row[2]), hasPassword=bool(row and row[3]), admin=auth_google.is_admin(user[0]))
 
 
@@ -3426,8 +3398,7 @@ def _dashboard_response(initial_view="home", project_id=""):
 @app.get("/workspace")
 @app.get("/app")
 def workspace_page():
-    """The legacy dashboard entry is retired; send visitors to the public AIRA experience."""
-    return redirect("/", code=302)
+    return redirect("/tracker", code=302)
 
 
 TOOL_ROUTES = {
@@ -3596,6 +3567,13 @@ def safety_headers(response):
         "frame-ancestors 'none'; "
         "form-action 'self'"
     ))
+    if request.path == "/tracker":
+        # The script-free, opaque-origin email preview inherits this document's policy.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' https: data:; frame-src 'self'; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        )
     # Turnstile is loaded only on the login page; other app routes keep a self-only CSP.
     if request.path == "/login":
         response.headers["Content-Security-Policy"] = (
@@ -3651,6 +3629,8 @@ def safety_headers(response):
 
 
 
+workspace.register(sys.modules[__name__])
+billing.register(sys.modules[__name__])
 page_access.register(sys.modules[__name__])
 features.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
@@ -3698,6 +3678,15 @@ def prepare():
 
     if request.path not in ("/", "/privacy", "/health", "/status") and not request.path.startswith("/static/"):
         ensure_db()
+    if (request.method in ("POST","PUT","PATCH","DELETE")
+            and (request.path == "/api/projects" or request.path.startswith(("/api/projects/","/api/team/")))):
+        user, error = login_needed()
+        if error:
+            return error
+        with db() as conn:
+            role = page_access.role_for(conn,user[0],auth_google.admin_email())
+        if "edit" not in page_access.permissions(role):
+            return jsonify(error="An editor or admin account is required."),403
 
 
 team_workspace.register(app, db, login_needed, too_many, PROJECT_ID_RE)

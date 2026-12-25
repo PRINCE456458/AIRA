@@ -1706,6 +1706,12 @@
   if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
+    updateDisplayName(email, name) {
+      if (user && email === user) {
+        me.name = name;
+        notify();
+      }
+    },
     get state() {
       return {
         temporary, busy, user, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,

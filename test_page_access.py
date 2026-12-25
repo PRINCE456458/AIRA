@@ -14,7 +14,10 @@ class PageAccessTests(unittest.TestCase):
         cols = self.conn.execute("PRAGMA table_info(users)").fetchall()
         if "role_id" not in [col[1] for col in cols]:
             self.conn.execute("ALTER TABLE users ADD COLUMN role_id " + access.ROLE_COLUMN)
-        for sql in access.AFTER_COLUMNS:
+        for col, spec in access.CONTENT_COLUMNS.items():
+            if col not in {r[1] for r in self.conn.execute("PRAGMA table_info(content_pages)")}:
+                self.conn.execute(f"ALTER TABLE content_pages ADD COLUMN {col} {spec}")
+        for sql in access.AFTER_COLUMNS + access.WORKFLOW:
             self.conn.execute(sql)
 
     def setUp(self):
@@ -73,7 +76,8 @@ class PageAccessTests(unittest.TestCase):
         self.assertEqual((status,updated["page"]["body"]),(200,"Text"))
         self.assertEqual(self.call(2,"delete",page_id=pid)[1],403)
         self.assertEqual(self.call(2,"put",{"role":"admin"},user_id=2)[1],403)
-        self.assertEqual(self.call(3,"get",page_id=pid)[0]["page"]["title"],"Edited")
+        self.assertEqual(self.call(3,"get",page_id=pid)[1],404)
+        self.assertEqual(self.call(2,"get",page_id=pid)[0]["page"]["title"],"Edited")
 
     def test_viewer_and_guest(self):
         self.assertEqual(self.call(3,"get")[1],200)

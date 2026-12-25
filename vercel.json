@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [{"path":"/api/cron/renewals","schedule":"0 8 * * *"}],
   "functions": {
     "app.py": {
       "maxDuration": 60,

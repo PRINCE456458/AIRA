@@ -107,12 +107,22 @@
   // Alerts for due reminders while the site is open (a website cannot ring when it is closed).
   const alerted = new Set();
   window.AiraReminders = {
-    refresh(tasks) {
-      tasks.filter((t) => t.kind === "reminder" && !t.done && t.due && t.due <= nowLocal() && !alerted.has(t.id)).forEach((t) => {
-        alerted.add(t.id);
-        toast("Reminder: " + t.title);
-        try { if (Notification.permission === "granted") new Notification("Aira reminder", { body: t.title }); } catch (e) { /* ignore */ }
-      });
+    async refresh(tasks) {
+      const user = K.user();
+      const key = t => JSON.stringify([user,t.id,t.due]);
+      const due = tasks.filter(t => t.kind === "reminder" && !t.done && t.due && t.due <= nowLocal() && !alerted.has(key(t)));
+      if (!user || !due.length) return;
+      const result = await call("/api/alerts/claim","POST",{event:"reminder"});
+      if (!result.ok || !result.data.show || K.user() !== user) return;
+      due.forEach(t => alerted.add(key(t)));
+      const message = due.length === 1 ? due[0].title : due.length + " reminders due";
+      try {
+        if (Notification.permission === "granted") {
+          new Notification("Aira reminder", {body: message});
+          return;
+        }
+      } catch (_) {}
+      toast("Reminder: " + message);
     },
   };
   setInterval(async () => { if (K.user() && !document.hidden) { const r = await call("/api/tasks"); if (r.ok) window.AiraReminders.refresh(r.data.tasks); } }, 60000);
@@ -438,7 +448,7 @@
       const profileSection = section("aira-settings-profile", "Profile", "Your AIRA account identity and display name.");
       const profileCard = cardBox("Account profile", "Your sign-in email is used to identify your account.");
       const profileRow = el("div", "settings-profile");
-      const avatar = el("div", "settings-avatar", (profile.name || profile.email || K.user() || "A").trim().charAt(0).toUpperCase());
+      const avatar = el("div", "settings-avatar", Array.from((profile.name || profile.email || K.user() || "A").trim())[0]?.toUpperCase() || "A");
       if (profile.picture && /^https:\/\//i.test(profile.picture)) {
         const img = el("img", "settings-avatar");
         img.src = profile.picture; img.alt = "Profile photo"; img.referrerPolicy = "no-referrer";
@@ -456,6 +466,17 @@
       const profileStatus = status();
       profileCard.append(profileRow, field("Display name", name), field("Sign-in email", email),
         el("p", "muted small", "Your sign-in email cannot be changed from this screen."), profileStatus);
+      const saveName = button("Save profile","primary");
+      saveName.onclick = () => busy(saveName,"Saving...",async () => {
+        const r = await call("/api/settings","PUT",{name:name.value});
+        if (!r.ok) return say(profileStatus,r.data.error || "Could not save your name.",true);
+        K.app().updateDisplayName?.(profile.email,r.data.settings.name);
+        const saved = r.data.settings.name || profile.email || "AIRA user";
+        identity.querySelector("b").textContent = saved;
+        if (!avatar.querySelector("img")) avatar.textContent = Array.from(saved)[0].toUpperCase();
+        say(profileStatus,"Profile saved.");
+      });
+      profileCard.append(saveName);
       profileSection.appendChild(profileCard);
 
       const personalSection = section("aira-settings-personalization", "Personalization", "Choose how AIRA remembers context and formats its replies.");
@@ -477,6 +498,7 @@
           explanation_style: explanation.value, response_format: format.value
         });
         if (!result.ok) { say(prefStatus, result.data.error || "Could not save preferences.", true); return; }
+        K.app().updateDisplayName?.(profile.email,result.data.settings.name);
         K.app().setMode(mode.value);
         say(prefStatus, "Your preferences have been saved.");
         say(profileStatus, "Your profile name has been updated.");

@@ -237,10 +237,10 @@ def save_google_user(conn, claims):
     row = conn.execute("SELECT id FROM users WHERE google_sub = ?", (sub,)).fetchone()
     if row:
         try:
-            conn.execute("UPDATE users SET email = ?, name = ?, picture = ?, last_login = ?, email_verified = 1 WHERE id = ?",
+            conn.execute("UPDATE users SET email = ?, name = CASE WHEN custom_name=1 THEN name ELSE ? END, picture = ?, last_login = ?, email_verified = 1 WHERE id = ?",
                          (email, name, picture, stamp, row[0]))
         except _A.sqlite3.IntegrityError:      # the new address belongs to another row: keep the old one
-            conn.execute("UPDATE users SET name = ?, picture = ?, last_login = ?, email_verified = 1 WHERE id = ?",
+            conn.execute("UPDATE users SET name = CASE WHEN custom_name=1 THEN name ELSE ? END, picture = ?, last_login = ?, email_verified = 1 WHERE id = ?",
                          (name, picture, stamp, row[0]))
         return row[0]
 
@@ -272,7 +272,7 @@ def save_google_user(conn, claims):
             # and revoke existing sessions before completing the identity link.
             conn.execute(
                 """UPDATE users
-                   SET google_sub = ?, name = ?, picture = ?, last_login = ?,
+                   SET google_sub = ?, name = CASE WHEN custom_name=1 THEN name ELSE ? END, picture = ?, last_login = ?,
                        email_verified = 1, pw = '', phone = NULL, phone_verified = 0
                    WHERE id = ?""",
                 (sub, name, picture, stamp, old[0]),
@@ -280,7 +280,7 @@ def save_google_user(conn, claims):
         else:
             conn.execute(
                 """UPDATE users
-                   SET google_sub = ?, name = ?, picture = ?, last_login = ?,
+                   SET google_sub = ?, name = CASE WHEN custom_name=1 THEN name ELSE ? END, picture = ?, last_login = ?,
                        email_verified = 1, pw = ''
                    WHERE id = ?""",
                 (sub, name, picture, stamp, old[0]),
@@ -365,7 +365,6 @@ def register(A):
             claims = verify_id_token(id_token, saved["n"])
             with A.db() as conn:
                 user_id = save_google_user(conn, claims)
-            A.send_login_notice(claims["email"])
         except AuthError as error:
             print("[google] sign-in refused: %s %s" % (error.code, error.detail), flush=True)
             return _fail(error.code if error.code in ERROR_TEXT else "token")
