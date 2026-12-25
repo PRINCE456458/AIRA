@@ -72,3 +72,16 @@
     });
   });
 })();
+// Warm the workspace document on intent, without sending chat data.
+(() => {
+  let requested = false;
+  function warm(event) {
+    if (requested || navigator.connection?.saveData || !event.target.closest?.('a[href="/chat"]')) return;
+    const hint = document.createElement("link");
+    hint.rel = "prefetch";
+    hint.href = "/chat";
+    document.head.appendChild(hint);
+    requested = true;
+  }
+  for (const type of ["focusin","pointerover","pointerdown"]) document.addEventListener(type, warm);
+})();

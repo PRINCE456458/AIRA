@@ -583,23 +583,10 @@
     mount() {},
     async show(root) {
       root.replaceChildren();
-      pageHead(root, "Pro / Subscription", "Aira is free to use. A paid plan is not on sale yet.");
-      let cfg = {};
-      try { cfg = await (await fetch("/api/config")).json(); } catch (e) { /* show without numbers */ }
-      const free = card("Your plan: Free");
-      const ul = el("ul", "caps");
-      [["Messages per day, guests", cfg.perDay], ["Messages per day, logged in", cfg.userPerDay], ["Projects per account", cfg.maxProjects]].forEach(([l, v]) => {
-        const li = el("li", "on"); li.appendChild(el("span", "dot")); li.appendChild(el("span", "", l)); li.appendChild(el("em", "", v === undefined ? "-" : String(v))); ul.appendChild(li);
-      });
-      free.appendChild(ul);
-      const note = card("About Pro", "Higher daily limits are planned for a future paid plan. No payment system is connected, so nothing can be bought or charged on this website right now. If you want Pro when it launches, leave your contact below and the owner can reach out.");
-      const contact = input("text", { maxlength: "100", placeholder: "Your email or phone number" }), why = textarea(2, { maxlength: "300", placeholder: "What would you use Pro for? (optional)" }), msg = status(), go = button("Tell me when Pro is ready", "primary");
-      go.addEventListener("click", () => busy(go, "Sending...", async () => {
-        const r = await call("/api/pro-interest", "POST", { contact: contact.value, note: why.value });
-        say(msg, r.ok ? "Thank you! The owner has your request." : (r.data.error || "Could not send."), !r.ok); if (r.ok) { contact.value = ""; why.value = ""; }
-      }));
-      note.append(field("Contact", contact), field("Note", why), go, msg);
-      root.append(free, note);
+      pageHead(root, "Subscriptions", "View plans, payments and invoice history in your workspace.");
+      const open = el("a", "primary", K.user() ? "Manage subscriptions" : "Log in to continue");
+      open.href = K.user() ? "/tracker#settings" : "/login";
+      root.append(open);
     },
   };
 })();

@@ -6,11 +6,11 @@ dialog.deviceDock{position:fixed;inset:0;margin:auto;box-sizing:border-box;width
 .deviceDock [hidden]{display:none!important}
 .deviceDock :is(header,form,.deviceConfirm){display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;background:none!important}
 .deviceDock :is(h2,h3,p,small,footer,b,pre){background:none!important;color:inherit!important;text-align:left;overflow-wrap:anywhere}
-.deviceDock h2{font:600 24px/1.2 Inter,sans-serif;letter-spacing:-.04em;margin:4px 0}
-.deviceDock small,.deviceDock h3{font:600 11px/1.4 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8ae8da!important}
+.deviceDock h2{font:var(--subheading) 24px/1.2 Inter,sans-serif;letter-spacing:-.04em;margin:4px 0}
+.deviceDock small,.deviceDock h3{font:var(--subheading) 11px/1.4 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8ae8da!important}
 .deviceActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .deviceDock h3{grid-column:1/-1;margin:12px 0 2px}
-.deviceDock :is(input,button){margin:0!important;padding:10px 12px!important;border:1px solid #36465e!important;border-radius:12px!important;min-height:44px;min-width:0;background:#172539!important;color:#f0f7ff!important;font:500 14px/1.35 Inter,sans-serif;box-shadow:none!important}
+.deviceDock :is(input,button){margin:0!important;padding:10px 12px!important;border:1px solid #36465e!important;border-radius:12px!important;min-height:44px;min-width:0;background:#172539!important;color:#f0f7ff!important;font:var(--subheading) 14px/1.35 Inter,sans-serif;box-shadow:none!important}
 .deviceDock input{flex:1;font-size:16px!important}
 .deviceDock button{cursor:pointer;white-space:normal}
 .deviceDock button:hover,.deviceDock form button,.deviceDock .deviceConfirm button{background:#95f0df!important;color:#062731!important}

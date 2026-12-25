@@ -12,9 +12,9 @@
 .aira-hand-overlay{pointer-events:none}
 .aira-hand-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#e5d9c5;font-size:11px}
 .aira-hand-actions{display:flex;gap:7px}
-.aira-hand-actions button{min-height:34px;padding:7px 10px;border:1px solid rgba(155,116,57,.28);border-radius:9px;background:rgba(191,151,88,.14);color:#493720;font:600 11px var(--font-sans,system-ui);cursor:pointer}
+.aira-hand-actions button{min-height:34px;padding:7px 10px;border:1px solid rgba(155,116,57,.28);border-radius:9px;background:rgba(191,151,88,.14);color:#493720;font:var(--subheading) 11px var(--font-sans,system-ui);cursor:pointer}
 .aira-hand-actions button:disabled{opacity:.5;cursor:not-allowed}
 .aira-hand-stop{background:rgba(80,65,45,.06)!important}
-.aira-hand-gesture{margin:0;color:#57432a;font-size:11px;font-weight:650}
+.aira-hand-gesture{margin:0;color:#57432a;font-size:11px;font-weight:var(--subheading)}
 .aira-hand-hint{margin:0}
 @media(max-width:760px){.aira-hand-panel{right:8px;bottom:8px;width:min(230px,calc(100% - 16px));padding:9px}.aira-hand-preview{height:88px}.aira-hand-hint{font-size:9px}}

@@ -6,7 +6,7 @@ body.aira-hologram-active #shell .topbar,.aira-holo-page :is(.aira-holo-name,.ai
 .aira-holo-canvas:not([hidden]){display:block!important;position:absolute!important;inset:0!important;height:100%!important;width:100%!important;filter:none!important;touch-action:none!important;cursor:grab!important}
 .aira-holo-canvas[hidden],.aira-holo-fallback[hidden]{display:none!important}
 .projection-tools{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:8;pointer-events:none}
-.projection-tools button{border:1px solid #77edff4a!important;color:#c5f7ff!important;font:500 12px system-ui!important;letter-spacing:.02em!important;background:#031522bc!important;border-radius:22px!important;padding:9px 14px!important;pointer-events:auto;cursor:pointer!important}
+.projection-tools button{border:1px solid #77edff4a!important;color:#c5f7ff!important;font:var(--subheading) 12px system-ui!important;letter-spacing:.02em!important;background:#031522bc!important;border-radius:22px!important;padding:9px 14px!important;pointer-events:auto;cursor:pointer!important}
 .projection-tools button:hover{background:#103b49!important}
 .aira-holo-page.projection-expanded .aira-holo-main{position:absolute!important;inset:0!important;max-width:none!important;width:100%!important;height:100%!important;display:block!important;z-index:10!important}
 .projection-expanded :is(.aira-holo-top,.aira-holo-panel){display:none!important}

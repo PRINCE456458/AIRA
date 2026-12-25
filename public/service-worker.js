@@ -1,7 +1,9 @@
 "use strict";
 
-const CACHE = "aira-shell-v32";
+const CACHE = "aira-shell-v32-mobile1";
 const CORE_URLS = [
+  "/static/type.css",
+  "/static/atlas.css?v=mobile4",
   "/",
   "/chat",
   "/static/landing3d.css?v=aira-jarvis-public-site-20261220",

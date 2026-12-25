@@ -435,7 +435,7 @@ function connectors(){
    button("Attach to next message",()=>{tool="";readme=snippet.value.slice(0,16000);sync();close();$("input").focus()});
  });
  info("Gmail and Drive · import an exported document or select a synced file using your device picker. Google sign-in alone does not grant mailbox or Drive access.");
- button("Choose document",()=>{account();close();$("docFileInput").click()});
+ button("Upload & save document",()=>{normal();account();close();$("docFileInput").click()});
  info("Vercel · use Publish live on a generated website after reviewing the files. Requires a configured server token.");
 }
 
@@ -569,7 +569,7 @@ function menu(){
  },a);
  const b=group("Attach & edit");
  button("Add photo",()=>{if(!s.features.image)throw Error("Photo input unavailable.");close();$("fileInput").click()},b);
- button("Upload document",()=>{normal();account();close();$("docFileInput").click()},b);
+ button("Upload & save document",()=>{normal();account();close();$("docFileInput").click()},b);
  button("Edit photo",edit,b);button("Share screen frame",screen,b);
  button("Apps & imports",connectors,b);button("Run JavaScript",()=>runJS('console.log("Hello AIRA")'),b);
  const c=group("Create from your next prompt");

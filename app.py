@@ -3263,9 +3263,9 @@ def admin_gate(as_json):
         if as_json:
             return jsonify(error="Please log in first."), 401
         link = '<p><a href="/auth/google">Continue with Google</a></p>' if auth_google.enabled() else ""
-        return Response("<!doctype html><meta charset=utf-8><title>Aira admin</title><p>Please log in first.</p>" + link, 401, mimetype="text/html")
+        return Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><link rel=stylesheet href=/static/type.css><link rel=stylesheet href=/static/admin.css><title>Aira admin</title><p>Please log in first.</p>" + link, 401, mimetype="text/html")
     if not auth_google.is_admin(user[0]):
-        return (jsonify(error="Not allowed."), 403) if as_json else Response("<!doctype html><meta charset=utf-8><title>Aira admin</title><p>Not allowed.</p>", 403, mimetype="text/html")
+        return (jsonify(error="Not allowed."), 403) if as_json else Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><link rel=stylesheet href=/static/type.css><link rel=stylesheet href=/static/admin.css><title>Aira admin</title><p>Not allowed.</p>", 403, mimetype="text/html")
     return None
 
 
@@ -3297,11 +3297,11 @@ def admin():
         votes = dict(conn.execute("SELECT rating, COUNT(*) FROM message_feedback GROUP BY rating").fetchall())
         recent = conn.execute("SELECT created, rating FROM message_feedback ORDER BY id DESC LIMIT 200").fetchall()
     average = f"{stats[1]:.1f}/5" if stats[1] is not None else "Not rated yet"
-    vote_rows = "".join(f"<tr><td>{escape(date or '')}</td><td>{'Helpful' if rating == 1 else 'Not helpful'}</td></tr>" for date, rating in recent)
+    vote_rows = "".join(f"<tr><td data-label='When'>{escape(date or '')}</td><td data-label='Rating'>{'Helpful' if rating == 1 else 'Not helpful'}</td></tr>" for date, rating in recent)
     options = "".join(f"<option value='{k}'{' selected' if k == kind else ''}>{k or 'All types'}</option>"
                       for k in [""] + FEEDBACK_TYPES + ["pro"])
     rows = "".join(
-        "<tr><td>{when}</td><td>{who}</td><td>{mail}</td><td>{wa}</td><td>{kind} {stars}</td><td>{text}</td></tr>".format(
+        "<tr><td data-label='When'>{when}</td><td data-label='Name'>{who}</td><td data-label='Verified Gmail'>{mail}</td><td data-label='WhatsApp'>{wa}</td><td data-label='Type'>{kind} {stars}</td><td data-label='Message'>{text}</td></tr>".format(
             when=escape(c or ""), who=escape(nm or "Guest"), mail=escape(em or ct or "-"),
             wa=(f"<a href='https://wa.me/{escape(w.lstrip('+'))}'>{escape(w)}</a>" if w else "-"),
             kind=escape(k or ""), stars="&#9733;" * (r or 0), text=escape(t or ""))
@@ -3309,10 +3309,8 @@ def admin():
     )
     page = (
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-        "<title>Aira feedback</title><style>body{font:15px system-ui;margin:20px;background:#0d0716;color:#eee}"
-        "table{border-collapse:collapse;width:100%}td,th{border:1px solid #3a2a55;padding:6px 8px;text-align:left;vertical-align:top}"
-        "th{background:#241638}a{color:#c9a0ff}input,select,button{font:inherit;padding:6px 8px;margin-right:6px}"
-        ".wide{overflow-x:auto}</style>"
+        "<title>Aira feedback</title><link rel=stylesheet href=/static/type.css>"
+        "<link rel=stylesheet href=/static/admin.css>"
         f"<h2>Feedback ({len(found)} shown) &middot; accounts: {count_users()}</h2>"
         f"<p>Total feedback: {stats[0]} &middot; Average rating: {average}</p>"
         "<form method=get action=/admin>"
@@ -3327,7 +3325,7 @@ def admin():
         f"{vote_rows}</table></div>"
     )
     return Response(page, mimetype="text/html", headers={
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'",
+        "Content-Security-Policy": "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'",
         "Cache-Control": "no-store"})
 
 
@@ -3534,7 +3532,7 @@ def status_page():
     test = request.args.get("test") == "1"
     rows = run_status(test)
     body = ["<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>",
-            "<title>Aira status</title><link rel='stylesheet' href='/static/style.css'></head><body><div class='page'>",
+            "<link rel=stylesheet href=/static/type.css><title>Aira status</title><link rel='stylesheet' href='/static/style.css'></head><body><div class='page'>",
             "<p><a href='/'>&larr; Back to Aira</a></p><h1>Aira status</h1>",
             "<p class='muted'>This page shows what is set up and what is missing. It never shows your keys.</p>"]
     for name, state, detail in rows:
