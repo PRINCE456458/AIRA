@@ -1,9 +1,33 @@
 (()=>{
 const $=id=>document.getElementById(id), hero=$('hero'), canvas=$('cosmos');
+window.drawAira=function(ctx,scene,time,px,py,compact){
+ const {sin,cos,PI}=Math, turns=2*PI,t=.36*time+px*.75,tilt=.74+.23*sin(time*.68)+py*.6;
+ const N=compact?66:106,M=compact?135:212;
+ const colors=[['#ff4c20','#ff9356','#ffdeac'],['#9675ff','#e489ff','#ffe5fc'],['#259dae','#59efe5','#d8fff1'],['#ff446b','#ff878b','#ffe8cb']][scene];
+ ctx.globalCompositeOperation='lighter';ctx.lineWidth=compact?.005:.0036;
+ for(let j=0;j<N;j++){
+  const v=j/N*turns,ratio=j/N;
+  ctx.beginPath();
+  for(let i=0;i<=M;i++){
+   const u=i/M*turns,angle=(scene===0?3:scene+1)*u+time*.74;
+   const ripple=.22*cos(angle)+.03*sin(6*u+time);
+   const tube= .38+.13*sin(2*u+time);
+   const radius= .9+ripple+tube*cos(v+angle);
+   let x=radius*cos(u),y=radius*sin(u),z=tube*sin(v+angle)+.46*sin(angle);
+   if(scene===1){x=1.27*cos(u)*cos(v);y=1.27*cos(u)*sin(v);z=1.27*sin(u)+ripple}
+   if(scene===2){x=1.26*sin(u);y=.72*sin(2*u+time*.25)+.35*cos(v);z=.63*cos(u)+.43*sin(v)}
+   const X=x*cos(t)-z*sin(t),Z=x*sin(t)+z*cos(t),Y=y*cos(tilt)-Z*sin(tilt),k=5/(5-y*sin(tilt)-Z*cos(tilt));
+   ctx.lineTo(k*(X*.91+Y*.414),k*(Y*.91-X*.414))
+  }
+  ctx.globalAlpha=.23+.46*(.5+.5*cos(3*v+time));
+  ctx.strokeStyle=colors[ratio<.51?0:ratio<.87?1:2];ctx.stroke()
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+};
 if(!hero || !canvas) return;
 const ctx=canvas.getContext('2d');
 const scenes=[
-['PERSONAL AI WORKSPACE','Meet AIRA.','Ask a question, explore a new subject or build your next project with AI.','Start chatting','chat','#80dfff'],
+['PERSONAL AI WORKSPACE','Meet AIRA.','From your first question to a working website. Research, write and build in one conversation.','Open workspace','chat','#ff8042'],
 ['RESEARCH','Go deeper.','Explore a topic, compare ideas and turn your questions into research notes.','Start researching','research','#ffc287'],
 ['APP BUILDER','Make it.','Describe the website you have in mind and preview it in App Builder.','Open builder','builder','#b9a2ff'],
 ['INTERACTIVE AVATAR','In orbit.','Meet the interactive AIRA avatar and explore it in three dimensions.','View avatar','hologram','#86ffe0']
@@ -13,10 +37,10 @@ let scene=0,w,h,frame,time=0,last=0,px=0,py=0,inView=true,paused=false;
 const gentle=matchMedia('(prefers-reduced-motion: reduce)');
 let seed=321;
 const random=()=> (seed=seed*16807%2147483647)/2147483647;
-const stars=Array.from({length:420},()=>[random(),random(),random()]);
+const stars=Array.from({length:105},()=>[random(),random(),random()]);
 function draw(){
  if(!ctx)return;
- const mobile=w<760, cx=w*(mobile?.5:.72),cy=h*(mobile?.222:.49),scale=Math.min(w*(mobile?.296:.18),h*(mobile?.127:.295));
+ const mobile=w<760, cx=w*(mobile?.5:.745),cy=h*(mobile?.222:.49),scale=Math.min(w*(mobile?.285:.142),h*(mobile?.118:.24));
  ctx.clearRect(0,0,w,h);
  const tint=scenes[scene][5], glow=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*1.55);
  glow.addColorStop(0,tint+'30');glow.addColorStop(.58,tint+'15');glow.addColorStop(1,tint+'00');
@@ -24,31 +48,7 @@ function draw(){
  ctx.fillStyle='#fff';
  for(const [x,y,s] of stars){ctx.globalAlpha=.55*s;ctx.fillRect(x*w,y*h,s*1.6,s*1.6)}
  ctx.globalAlpha=1;
- const a=.55+time*.21+px*.7,b=.45+py*.55+.17*sin(time*.4),ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);
- const count=mobile?6200:13500;
- ctx.globalCompositeOperation='lighter';
- for(let layer=0;layer<2;layer++){
- ctx.fillStyle=layer?'#fff':tint;
- for(let i=layer;i<count;i+=2){
- const u=tau*i/count,v=tau*((i*0.61803399)%1),r=.24+.09*cos(9*u+time);
- let x,y,z;
- if(scene===0){
- const d=.81+.32*cos(3*u)+r*cos(v);
- x=d*cos(2*u);y=d*sin(2*u);z=.46*sin(3*u)+r*sin(v);
- }else if(scene===1){
- const d=Math.sqrt(i/count)*1.32,angle=d*6+i%5*tau/5+sin(v)*.21;
- x=d*cos(angle);y=.15*cos(v);z=d*sin(angle);
- }else if(scene===2){
- x=(u/PI-1)*1.28;y=.62*sin(u*1.6+time)+.42*cos(v);z=.53*sin(v+u);
- }else{
- y=u/PI-1;const d=Math.sqrt(1-y*y)*(.97+.08*sin(7*v+time+6*y));x=d*cos(v);z=d*sin(v);
- }
- const X=x*ca-z*sa,Z=z*ca+x*sa,Y=y*cb-Z*sb,depth=y*sb+Z*cb,k=4/(4-depth);
- const size=k*(i%53===0?2.2:mobile?1:1.55);
- ctx.globalAlpha=Math.min(1,.72*k*k*(.72+.28*cos(v*4+time)));
- ctx.fillRect(cx+scale*k*X,cy+scale*k*Y,size,size);
- }}
- ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);window.drawAira(ctx,scene,time,px,py,mobile);ctx.restore();
 }
 function tick(now){
  if(now-last>=32){time+=Math.min(60,now-last)*(gentle.matches?.00022:.001);last=now;draw()}

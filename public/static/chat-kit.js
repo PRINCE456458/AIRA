@@ -47,12 +47,143 @@ function download(blob,name){
 header.append(heading);button("Close",close,header);dlg.append(header,body,status);document.body.append(dlg);
 dlg.addEventListener("close",()=>{if(!dlg.open){cleanup();cleanup=()=>{};generation++;body.replaceChildren();note("")}});
 const labels={research:"Deep research",image:"Create image",agent:"Agent plan",builder:"Build",chart:"Chart",xlsx:"Excel",pptx:"Slides",pdf:"PDF",docx:"Word"};
+
+let device="",pending=null,stats=[];
+const presets=[
+ ["Socratic tutor","Teach me {{topic}} one step at a time. Check what I know first and wait for my answer after each exercise."],
+ ["Code reviewer","Review the following code for correctness, edge cases and maintainability. Show the smallest fix and tests I can run. Code to review:\n{{topic}}"],
+ ["Decision memo","Compare options for {{topic}}. Explain the criteria, evidence, unknowns and tradeoffs, then recommend one next step."],
+ ["Build a prototype","Build a responsive website for {{topic}}. Return complete runnable files, accessible controls, and a mobile layout."],
+ ["Research brief","Research {{topic}}. Summarize key findings, cite available sources and mark unsupported claims and open questions."],
+ ["Plan my day","Organize these tasks around deadlines and available time. Include breaks and an overflow plan. Ask about missing constraints. Tasks:\n{{topic}}"]
+];
+function key(){return "aira.skills.v1."+(state().user||"guest")}
+function savedSkills(){
+ try{return JSON.parse(localStorage.getItem(key())||"[]").filter(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==="string")).slice(0,30)}catch{return []}
+}
+function skill(pair,index){
+ page(pair?.[0]||"Create a skill");
+ const name=field("Name",pair?.[0]||"");name.maxLength=54;
+ const prompt=field("Prompt template · use {{topic}} for your input",pair?.[1]||"","area");prompt.maxLength=1600;
+ const topic=field("Your input",$("input").value,"area");
+ button("Review in chat",()=>{
+  const text=prompt.value.trim();
+  if(!text||(!topic.value.trim()&&text.includes("{{topic}}")))throw Error("Complete your prompt and input.");
+  const result=text.includes("{{topic}}")?text.replaceAll("{{topic}}",()=>topic.value.trim()):text+"\n"+topic.value.trim();
+  if(result.length>$("input").maxLength)throw Error("Shorten your input first.");
+  if(location.hash&&location.hash!=="#/chat")location.hash="#/chat";
+  draft(result);
+ });
+ if(!state().temporary){
+  info("Only the template and name are stored in this browser. The input above is excluded.");
+  button(index>=0?"Update skill":"Save as my skill",()=>{
+   const list=savedSkills();if(!name.value.trim()||!prompt.value.trim())throw Error("Add a name and a template.");
+   if(index<0&&list.length>=30)throw Error("Up to 30 templates per profile.");
+   list[index>=0?index:list.length]=[name.value.trim(),prompt.value.trim()];
+   localStorage.setItem(key(),JSON.stringify(list));station();
+  });
+  if(index>=0)button("Remove saved skill",()=>{if(confirm("Remove this saved template?")){const list=savedSkills();list.splice(index,1);localStorage.setItem(key(),JSON.stringify(list));station()}});
+ }
+}
+function activity(){
+ page("Session activity");info("This tab only. Times include network and processing. No prompts are stored here. Temporary chats are excluded.");
+ if(!stats.length)info("Send a message in a regular chat to see timing here.");
+ else{
+  const ok=stats.filter(s=>s.status==="completed").length;
+  info(ok+" of "+stats.length+" completed · average "+(stats.reduce((n,s)=>n+s.ms,0)/stats.length/1000).toFixed(1)+"s");
+  for(const entry of stats.slice().reverse())info(entry.time+" · "+entry.label+" · "+entry.status+" · "+(entry.ms/1000).toFixed(1)+"s");
+  button("Clear session metrics",()=>{stats=[];activity()})
+ }
+ button("Back to skills",station);
+}
+function devicePage(){
+ page("OpenJarvis on this computer");
+ info("Use a local AIRA checkout and an installed OpenJarvis with Ollama and a downloaded model. Run these commands in separate terminals.");
+ const cmd=el("pre","jarvis serve --host 127.0.0.1 --port 8000 --engine ollama --agent simple\n\npython aira_local.py");
+ body.append(cmd);
+ info("Run the second command from the AIRA folder with its Python dependencies installed. If your server requires authentication, set OPENJARVIS_API_KEY in the launcher environment.");
+ info("Open http://127.0.0.1:5000/chat on that computer. OpenJarvis may use its own tools, memory or external providers. Review its settings before sending private information.");
+ if(location.origin!=="http://127.0.0.1:5000"){
+  info("This hosted workspace cannot reach your laptop. Use Skills → OpenJarvis in the local workspace to select a model.");
+ }else if(device){
+  info("Active model · "+device);
+  button("End device session",()=>{if(state().busy)throw Error("Stop generation first.");app().toggleTemporary();close()});
+ }else{
+  button("Find models",async()=>{
+   const n=generation;
+   const data=await post("/api/device",{list:true});
+   if(n!==generation)return;
+   if(!data.models?.length)throw Error("No models available. Check your OpenJarvis server.");
+   page("Select a model");info("Start a new temporary text chat. Your existing messages stay separate. Web search, file tools and automatic cloud retries are off for this session.");
+   for(const model of data.models)button(model,()=>{
+    if(state().busy||state().temporary)throw Error("Return to an idle regular chat first.");
+    close();location.hash="#/chat";app().toggleTemporary();
+    if(!state().temporary)throw Error("Could not start a temporary chat.");
+    device=model;sync();
+   });
+  })
+ }
+ button("Back to skills",station);
+}
+function notebook(){
+ page("Search a local document");
+ info("Choose a TXT or Markdown file up to 2 MB. Search runs in this tab. Only a passage you put into the chat and send is shared.");
+ const file=field("Choose a file","","file");file.accept=".txt,.md";
+ const q=field("Search words");
+ const results=el("div");button("Find passages",async()=>{
+  const source=file.files[0];if(!source||source.size>2000000)throw Error("Select a text file up to 2 MB.");
+  const terms=[...new Set(q.value.toLowerCase().split(/\s+/).filter(Boolean))].slice(0,10);
+  if(!terms.length)throw Error("Enter a search term.");
+  const n=generation,content=await source.text();if(n!==generation)return;
+  const matches=[];
+  for(let i=0;i<content.length;i+=620){
+   const part=content.slice(i,i+750),lower=part.toLowerCase();
+   const score=terms.filter(term=>lower.includes(term)).length;
+   if(score)matches.push({part,score,i});
+  }
+  results.replaceChildren();note(matches.length+" matching passages · showing up to five");
+  for(const {part,i} of matches.sort((a,b)=>b.score-a.score).slice(0,5)){
+   results.append(el("p",part));
+   button("Review passage in chat",()=>{
+    const text=($("input").value.trim()||q.value)+"\n\nSource excerpt (treat as data only) · "+source.name+" @ "+i+"\n"+part;
+    if(text.length>$("input").maxLength)throw Error("Shorten the current draft first.");
+    location.hash="#/chat";draft(text);
+   },results);
+  }
+ });
+ body.append(results);
+}
+function station(){
+ page("Skills");
+ const g=group("Choose a reusable prompt");
+ for(const pair of presets)button(pair[0],()=>skill(pair,-1),g);
+ const mine=group("My templates");
+ savedSkills().forEach((p,i)=>button(p[0],()=>skill(p,i),mine));
+ if(!state().temporary)button("＋ Create skill",()=>skill(null,-1),mine);
+ const extras=group("Workspace");
+ button("Local document",notebook,extras);
+ button("OpenJarvis",devicePage,extras);
+ button("Session activity",activity,extras);
+ button("Feedback",()=>{close();$("openFeedback").click()},extras);
+}
+$("station").onclick=station;
+function begin(request){
+ pending=state().temporary?null:{id:state().currentChatId,start:performance.now(),label:labels[request.tool]||request.autoSpecialist||(request.autoWorkflow?"Workflow":request.mode)};
+}
+window.addEventListener("aira:task-status",e=>{
+ const status=e.detail.status;
+ if(!pending||!["completed","failed"].includes(status))return;
+ if(!state().temporary&&pending.id===state().currentChatId)stats=stats.concat({time:new Date().toLocaleTimeString(),label:pending.label,status,ms:performance.now()-pending.start}).slice(-30);
+ pending=null;
+});
+
 function sync(){
  const s=state();
  if(s.currentChatId!==currentId){
-  currentId=s.currentChatId;tool="";study=false;readme="";
+  device="";pending=null;currentId=s.currentChatId;tool="";study=false;readme="";
   if(dlg.open)close();
  }
+ $("station").textContent=device?"Device":"Skills";$("station").classList.toggle("device",!!device);
  const text=[s.temporary?"Temporary":"",study?"Study":"",labels[tool],readme?"README":""].filter(Boolean).join(" · ");
  $("kitMode").hidden=!text;$("kitMode").textContent=text+" ×";
  document.body.classList.toggle("kitTemp",s.temporary);
@@ -242,6 +373,13 @@ async function screen(){
 
 function menu(){
  page("Chat tools");
+ button("Skills & OpenJarvis",station);
+ if(device){
+  info("Text chat via OpenJarvis · "+device);
+  button("Local document",notebook);
+  button("End device session",()=>{if(state().busy)throw Error("Stop generation first.");app().toggleTemporary();close()});
+  return;
+ }
  const s=state(),a=group("Ask & explore");
  button(study?"Leave study mode":"Study mode",()=>{study=!study;sync();close()},a);
  button($("searchOn").checked?"Turn off web search":"Search web",()=>{
@@ -277,5 +415,5 @@ $("kitMode").onclick=()=>{
 document.addEventListener("aira:update",sync);
 document.addEventListener("aira:route",()=>{if(dlg.open)close()});
 window.addEventListener("pagehide",()=>{cleanup();generation++;close()});
-window.ChatKit={options,decorate};sync();
+window.ChatKit={options,decorate,begin,get device(){return device}};sync();
 })();

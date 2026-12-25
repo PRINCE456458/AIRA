@@ -16,7 +16,7 @@
     return [Math.sin(t) + 2*Math.sin(2*t), Math.cos(t) - 2*Math.cos(2*t), -1.08*Math.sin(3*t)];
   });
   const palette = [
-    ['#fcffef','#b2e0c8','#518e75','#194c42','#83b49a'],
+    ['#fff6dd','#ffbd7a','#f3652d','#8d2113','#ff9560'],
     ['#fffde7','#f4daa4','#c99959','#774a23','#dfa66c'],
     ['#ffffff','#d9efe7','#8fbfbb','#355e65','#c0e2da']
   ];

@@ -1,0 +1,84 @@
+@layer ember {
+:root,body,#shell,#sidebar,.auth-layout,.kit{
+ --paper:#faf9f6!important;--card:#fff!important;--ink:#231f1c!important;--sub:#716963!important;--tint:#ffede2!important;--edge:#e6e1da!important;--blue:#aa3d16!important;--soft:#f3f1ec!important;--hot:#f76530!important;
+ --bg:var(--paper)!important;--panel:var(--card)!important;--surface:var(--card)!important;--text:var(--ink)!important;--muted:var(--sub)!important;--line:var(--edge)!important;--primary:var(--blue)!important;--accent:var(--blue)!important;--accent2:var(--blue)!important;
+ --rail-bg:var(--soft)!important;--rail-panel:var(--card)!important;--rail-ink:var(--ink)!important;--rail-hover:var(--edge)!important;--rail-muted:var(--sub)!important;--rail-line:var(--edge)!important;
+ font-family:Inter,Arial,sans-serif!important;color:var(--ink)!important;background:var(--paper)!important;
+}
+html[data-theme=dark],html[data-theme=dark] :is(body,#shell,#sidebar,.auth-layout,.kit){
+ color-scheme:dark!important;--paper:#191818!important;--soft:#131212!important;--card:#242222!important;--edge:#3e3a38!important;--ink:#fff8f2!important;--sub:#bcb4ad!important;--tint:#432a20!important;--blue:#ff996b!important}
+#shell .main{background:radial-gradient(ellipse at 55% 20%,#ff8f5210,transparent 58%),var(--paper)!important}
+#sidebar{background:var(--soft)!important;border-right:1px solid var(--edge)!important;box-shadow:none!important}
+.emberBrand{display:flex!important;align-items:center!important;gap:10px!important;margin:6px 10px 22px!important;font:bold 19px Arial!important;letter-spacing:.13em!important;text-decoration:none!important;color:var(--ink)!important}
+.emberBrand img{width:34px!important;height:34px!important}
+.railScroll{padding:16px 13px!important}
+#sidebar #newChat,#accountBtn,.auth-layout .auth-primary,#form :is(#send,#stop){background:var(--ink)!important;color:var(--paper)!important;border:none!important;box-shadow:none!important}
+#sidebar #newChat{border-radius:13px!important;padding:13px!important;margin-bottom:14px!important;height:auto!important}
+#sidebar .railHeading{font-size:12px!important;letter-spacing:.035em!important}
+#shell .topbar{box-shadow:none!important;border-bottom:1px solid var(--edge)!important;background:transparent!important;padding-inline:clamp(12px,3vw,48px)!important;min-height:64px!important}
+#shell .topbar #viewTitle{font:600 17px Arial,sans-serif!important;color:var(--ink)!important}
+#accountBtn{padding:9px 16px!important;border-radius:30px!important}
+#station{display:flex!important;align-items:center!important;gap:7px!important;border:1px solid var(--edge)!important;background:var(--card)!important;color:var(--ink)!important;border-radius:24px!important;padding:8px 12px!important;cursor:pointer!important;font:500 14px Arial!important;white-space:nowrap!important}
+#station:before{content:""!important;width:9px!important;height:9px!important;background:var(--hot)!important;border-radius:50%!important}
+#station.device:before{background:#36ac7c!important}
+#shell #airaKnot{width:clamp(86px,16vh,150px)!important;background:radial-gradient(ellipse,#ff763121,transparent 70%)!important}
+#shell #airaKnot canvas{filter:none!important}
+#shell #chatGreeting,.auth-layout h1,.privacy-hero h1,.view.page-wrap h2{font:400 clamp(36px,4.6vw,68px)/1.07 Georgia,serif!important;letter-spacing:-.055em!important;color:var(--ink)!important;overflow-wrap:anywhere!important}
+#shell #chatGreetingSub{font-size:16px!important;line-height:1.5!important;color:var(--sub)!important}
+#chips .chip,.kitGrid button,.kitGrid select{border:1px solid var(--edge)!important;background:var(--card)!important;border-radius:14px!important;color:var(--ink)!important}
+#chips .chip:hover,.kit button:hover,#station:hover{background:var(--tint)!important;border-color:var(--blue)!important}
+#shell .chat-composer-shell{max-width:850px!important;margin:auto!important;border:1px solid var(--edge)!important;background:var(--card)!important;box-shadow:0 10px 34px #3421120c!important;border-radius:26px!important;padding:12px 16px!important}
+#shell .chat-composer-shell:focus-within{border-color:var(--blue)!important;box-shadow:0 0 0 3px var(--tint)!important}
+.chat-composer-shell .controls{order:2!important;flex-wrap:wrap!important;gap:6px!important}
+.chat-composer-shell .controls :is(select,summary,#kitMode){background:var(--soft)!important;color:var(--ink)!important;border-radius:18px!important;border:0!important;font-size:13px!important}
+#form #input{font-size:16px!important;color:var(--ink)!important}
+#shell #form #send svg{stroke:currentColor!important}
+#shell .msg.user>.bubble{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--edge)!important}
+#shell .msg.bot>.bubble{line-height:1.75!important;color:var(--ink)!important}
+#shell .kitActions{margin-block:8px!important;color:var(--sub)!important}
+#shell .view:not(#view-chat,#view-hologram){background:var(--paper)!important;color:var(--ink)!important}
+#shell .view:not(#view-chat,#view-hologram) :is(.panel,.card,.tool-card,.settings-card,.project-card,.surface,.tool-panel,.hub-card,.page-card),.privacy-card,.privacy-hero,.auth-layout .auth-card{
+ background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:22px!important;box-shadow:0 10px 32px #34211206!important}
+#shell .page-wrap :is(h1,h2,h3,label,legend),.auth-layout :is(label,h1,.auth-brand){color:var(--ink)!important}
+#shell .page-wrap :is(input:not([type=checkbox],[type=radio]),select,textarea),.auth-layout input,.kit :is(input,textarea,select){background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:12px!important}
+#shell .page-wrap :is(.primary,.btn-primary),.auth-layout .auth-tab.active{background:var(--ink)!important;color:var(--paper)!important;border-radius:14px!important}
+dialog.kit{color-scheme:light!important;background:var(--paper)!important;color:var(--ink)!important}
+html[data-theme=dark] dialog.kit{color-scheme:dark!important}
+.kit :is(header,.kitStatus){background:var(--paper)!important;border-color:var(--edge)!important}
+.kit h2{font:400 28px Georgia!important;letter-spacing:-.04em!important}
+.kit h3{color:var(--blue)!important}
+.kitGrid button{min-height:48px!important}
+.kitBody p{color:var(--sub)!important;overflow-wrap:anywhere!important}
+.auth-layout h1{font-size:42px!important}
+.auth-layout .auth-card{padding:clamp(22px,3vw,40px)!important}
+.auth-layout .auth-brand img{filter:none!important}.auth-layout .auth-eyebrow,.auth-layout a{color:var(--blue)!important}
+#loom{display:none}
+.privacy-wrap{max-width:850px!important;margin:auto!important;padding:40px 18px!important;line-height:1.75!important}
+.privacy-wrap :is(h2,h3,p){color:var(--ink)!important}.privacy-wrap a{color:var(--blue)!important}
+@media(min-width:1000px){.auth-layout{padding-left:48vw!important}#loom{display:block!important;position:fixed!important;left:0!important;top:0!important;width:45vw!important;height:100dvh!important;object-fit:contain!important;background:radial-gradient(circle,#411b10,#130f0d 66%)!important}}
+@media(max-width:760px){#shell .topbar{min-height:52px!important;gap:6px!important}#shell .actions{gap:5px!important}#openCommand span,#openCommand kbd{display:none!important}#station{font-size:12px!important;padding:7px 9px!important}#shell .chat-composer-shell{border-radius:20px!important;padding:7px 10px!important}#shell #chatGreeting{font-size:36px!important}#shell #chatGreetingSub{font-size:14px!important}#shell #chips{gap:6px!important}#shell .controls select{max-width:122px!important}#shell #viewTitle{max-width:23vw!important;text-overflow:ellipsis!important;overflow:hidden!important}}
+@media(max-width:530px){#shell:has(#view-chat:not([hidden])) #viewTitle{display:none!important}.topbar #openFeedback{display:none!important}}
+@media(max-height:650px){#shell #airaKnot{width:78px!important}#shell #chatGreeting{font-size:30px!important}}
+}@layer ember{
+.kitBody pre{background:var(--soft)!important;color:var(--ink)!important;padding:15px!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;border-radius:12px!important}
+.kitGrid button{overflow-wrap:anywhere!important}
+body:has(#station.device) #view-chat :is(#voiceInput,#mode,#searchWrap,#reasoningMode,#attachBtn,#docAttachBtn){display:none!important}
+}
+@layer ember{
+#shell .page-wrap :is(.cc-topline,.cc-start-here,.cc-panel,.cc-card,.cc-widget,.cc-tool-card,.cc-action-card,.cc-workspace,.cc-summary,.toolbox-card,.home-card,.page-head,.settings-section,.panel-card,.tool-shell,.project-tile,.project-item,.tool-form,.settings-group,.help-card,.empty-state,.agent-card,.workspace-card,.module-card){
+ background:var(--card)!important;border:1px solid var(--edge)!important;box-shadow:none!important;color:var(--ink)!important;border-radius:20px!important}
+#shell #view-home .cc-topline{padding:22px!important}
+#shell #view-home .cc-hero{background:radial-gradient(ellipse at 80% 50%,#6c301e,#251710 45%,#161313)!important;border:0!important;border-radius:24px!important;color:#fff5eb!important}
+#shell #view-home .cc-hero :is(h3,p,small,span){color:#fff5eb!important}
+#shell #view-home .cc-hero em{color:#ffaf7b!important;font:italic 1em Georgia!important}
+#shell #view-home :is(.cc-hero-foot,.cc-live){display:none!important}
+#shell #view-home .cc-primary{background:#ff9763!important;color:#27170d!important;border-radius:25px!important}
+#shell #view-home .cc-core-art{background:url(/static/ember.svg) no-repeat center/62%!important}
+#shell #view-home .cc-core-art>*{visibility:hidden!important}
+#shell :is(.drawer,.modal,.sheet,.dialog,.settings-dialog){background:var(--card)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+#shell .page-wrap :is(.muted,.page-sub,.subhead,.small,.note){color:var(--sub)!important}
+#shell .page-wrap :is(.cc-eyebrow,.eyebrow){color:var(--blue)!important;letter-spacing:.13em!important;font-size:11px!important}
+.privacy-toc,.privacy-content section{background:var(--card)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+#shell #view-chat #welcome .chip{min-height:42px!important}
+@media(max-width:370px){#shell .topbar #openCommand{display:none!important}#shell .topbar .actions{margin-left:auto!important}}
+}

@@ -13,3 +13,14 @@
         </div>
       </div>
     </section>
+
+<section class="page-container section-block">
+ <span class="eyebrow">FOR DEVELOPERS</span><h2>Bring your own model.</h2>
+ <p>Run AIRA on your computer with an OpenJarvis server. Choose a model for a temporary text conversation from Skills in the chat header.</p>
+ <details><summary>Local setup <span>＋</span></summary>
+ <p>Install OpenJarvis and Ollama, then download a model. With Python and AIRA’s dependencies installed, use one terminal for each command. Start the second command in the AIRA repository.</p>
+ <pre>jarvis serve --host 127.0.0.1 --port 8000 --engine ollama --agent simple</pre>
+ <pre>python aira_local.py</pre>
+ <p>Open http://127.0.0.1:5000/chat and select Skills → OpenJarvis → Find models. If required, configure OPENJARVIS_API_KEY in your local environment. Check the server’s memory and provider settings before sharing private content.</p>
+ </details>
+</section>

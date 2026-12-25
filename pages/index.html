@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
+<link rel="stylesheet" href="/static/ember.css?v=1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AIRA — Your Personal AI Workspace</title>
@@ -19,7 +20,7 @@
 <meta name="twitter:image" content="__ORIGIN__/static/og.png">
 <meta name="theme-color" content="#F7F4EE">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="icon" type="image/svg+xml" href="/static/ember.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,7 +53,7 @@
   <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1">
 <link rel="stylesheet" href="/static/aira-antigravity-redesign.css?v=aira-atelier-20261225-1">
 <link rel="stylesheet" href="/static/aira-knot.css?v=1">
-<script defer src="/static/aira-knot.js?v=2"></script>
+<script defer src="/static/aira-knot.js?v=ember"></script>
 <link rel="stylesheet" href="/static/chat-studio.css?v=2">
 <link rel="stylesheet" href="/static/avatar-devices.css?v=1">
 </head>
@@ -95,6 +96,7 @@
   <div id="sideScrim" class="scrim" hidden></div>
   <aside id="sidebar" class="sidebar" aria-label="Main menu">
     <div class="railScroll">
+      <a class="emberBrand" href="/"><img src="/static/ember.svg" alt="">AIRA</a>
       <button id="newChat" class="railRow" title="New chat" type="button" data-testid="new-chat-button-top"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>New chat</span></button>
       <div id="railMain"></div>
       <button id="railMore" class="railRow" title="More" type="button" aria-expanded="false" aria-controls="railPopup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3.6"/><circle cx="6" cy="18" r="3.6"/><circle cx="18" cy="6" r="3.6"/><circle cx="18" cy="18" r="3.6"/></svg><span>More</span></button>
@@ -127,6 +129,7 @@
       <button id="sideBtn" class="ghost icon sidebtn" type="button" aria-label="Open menu"><svg class="ic"><use href="#i-menu"/></svg></button>
       <h1 id="viewTitle" class="view-title">Home</h1>
       <div class="actions">
+        <button type="button" id="station" aria-label="Skills and local models">Skills</button>
         <button id="openCommand" class="ghost command-open" type="button" aria-label="Open AIRA Command" title="Search all tools (Ctrl+K)">⌕ <span>Command</span> <kbd>Ctrl K</kbd></button>
         <button id="openFeedback" class="ghost" type="button" data-testid="feedback-open-button">Feedback</button>
         <button id="themeToggle" class="ghost icon" type="button" aria-label="Switch to dark theme" title="Switch theme" data-testid="theme-toggle-button">☾</button>
@@ -868,8 +871,8 @@
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
 <script defer src="/static/project-examples.js?v=1"></script>
 <script defer src="/static/live-project.js?v=1"></script>
-<script defer src="/static/app.js?v=chatkit1"></script>
-<script defer src="/static/chat-kit.js?v=1"></script>
+<script defer src="/static/app.js?v=ember"></script>
+<script defer src="/static/chat-kit.js?v=ember"></script>
 <script defer src="/static/tool-intelligence.js?v=chatkit1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>

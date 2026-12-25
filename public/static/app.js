@@ -1005,6 +1005,10 @@
         (request.thinking !== "auto" || request.answerSize !== "auto" || request.search || modeSel.value !== "aira")) {
       request.autoSpecialist = null;
     }
+    const device = window.ChatKit?.device;
+    if(device && (!temporary || photo || documentFile)){alert("OpenJarvis sessions support text only.");return;}
+    if(retryRequest?.device && retryRequest.device!==device){alert("Start a new session with this model first.");return;}
+    request.device=device;
     const options = retryRequest ? {} : window.ChatKit?.options(text) || {};
     if (!retryRequest) {
       request.readme = options.context;
@@ -1030,6 +1034,7 @@
     }
     if(!temporary && ["tasks","calendar","studyplan"].includes(request.autoSpecialist) &&
        !confirm("Allow AIRA to run the "+request.autoSpecialist+" tool for this request?")) return;
+    window.ChatKit?.begin(request);
     const historyLength = messages.length;
     lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (documentFile ? "(document: " + documentFile.name + ") " : "") + (text || "Describe this photo.");
@@ -1128,14 +1133,14 @@
         answer = workflowAnswer;
         bubble.innerHTML = format(answer);
       } else {
-      const res = await fetch("/api/chat", {
+      const res = await fetch(request.device ? "/api/device" : "/api/chat", {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
         signal: requestController.signal,
         body: JSON.stringify({
-          messages: sendList, mode: request.mode, search: request.search,
+          model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
           temporary, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
           preview_source: request.previewSource || undefined,
           thinking: request.thinking, answer_size: request.answerSize,
@@ -1232,7 +1237,7 @@
         } else {
           if (isCurrentChat()) messages.push({ role: "assistant", content: answer });
           taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
-          if(taskSucceeded && isCurrentChat()){window.ChatKit?.decorate(botRow,answer,request.output);speakReply(answer);}
+          if(taskSucceeded && isCurrentChat()){window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
           if (answer.includes("\n\n⚠ The answer was cut off:")) {
             botRow.classList.add("error");
             offerRetry();
