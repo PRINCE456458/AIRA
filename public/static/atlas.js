@@ -16,7 +16,7 @@ const random=()=> (seed=seed*16807%2147483647)/2147483647;
 const stars=Array.from({length:420},()=>[random(),random(),random()]);
 function draw(){
  if(!ctx)return;
- const mobile=w<760, cx=w*(mobile?.5:.72),cy=h*(mobile?.27:.49),scale=Math.min(w*(mobile?.296:.18),h*(mobile?.14:.295));
+ const mobile=w<760, cx=w*(mobile?.5:.72),cy=h*(mobile?.222:.49),scale=Math.min(w*(mobile?.296:.18),h*(mobile?.127:.295));
  ctx.clearRect(0,0,w,h);
  const tint=scenes[scene][5], glow=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*1.55);
  glow.addColorStop(0,tint+'30');glow.addColorStop(.58,tint+'15');glow.addColorStop(1,tint+'00');

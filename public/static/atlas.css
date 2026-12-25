@@ -13,12 +13,12 @@ a:hover,button:hover,summary:hover,.eyebrow,#category,.capability-index,.access-
 .scroll-progress span{display:block;background:var(--ice);height:2px;transform-origin:left;width:0}
 .site-nav{position:fixed;inset:0 0 auto;z-index:20;background:#05090fcd;backdrop-filter:blur(18px)}
 .nav-inner,.page-container,.rail{margin:auto;width:min(88%,1380px)}
-.nav-inner,.logo,.desktop-links,.nav-actions,.rail,.controls,.button,.footer-links,.footer-bottom,.tool-filters,.download-actions,.phone-status,.phone-head,.phone-input,.phone-chips,.tool-card,summary{display:flex;align-items:center;gap:20px}
+.nav-inner,.logo,.page-links,.nav-actions,.rail,.controls,.button,.footer-links,.footer-bottom,.tool-filters,.download-actions,.phone-status,.phone-head,.phone-input,.phone-chips,.tool-card,summary{display:flex;align-items:center;gap:20px}
 .nav-inner,.rail,.footer-bottom,summary,.phone-status,.phone-head,.phone-input{justify-content:space-between}
 .nav-inner{height:76px;border-bottom:1px solid #ffffff14;font-size:14px}
 .logo{font:bold 23px 'Space Grotesk',sans-serif;letter-spacing:.12em;gap:10px}
 .logo-mark,.phone-logo{display:grid;place-items:center;border:1px solid var(--ice);border-radius:50%;width:34px;height:34px;color:var(--ice);font-size:18px;letter-spacing:0}
-.mobile-nav,.capability-decoration,.step-line{display:none}
+.capability-decoration,.step-line{display:none}
 .button{display:inline-flex;background:#effaff;color:#05111b;border-radius:60px;padding:15px 25px;font-weight:700;justify-content:center;transition:background .2s}
 .button:hover{background:var(--ice);color:#03101b}
 .button-small{padding:10px 18px}
@@ -29,7 +29,7 @@ a:hover,button:hover,summary:hover,.eyebrow,#category,.capability-index,.access-
 #category:before,.eyebrow:before{content:'';display:inline-block;width:34px;height:1px;background:currentColor;vertical-align:middle;margin-right:12px}
 h1,h2,h3{font:500 clamp(38px,5vw,80px)/1.04 'Space Grotesk',sans-serif;letter-spacing:-.055em;margin:20px 0;text-wrap:balance}
 h1{font-size:min(8.35vw,150px);line-height:1;white-space:nowrap;letter-spacing:-.075em}
-p,small,.desktop-links,.footer-links,.footer-bottom{color:#a9bacb}
+p,small,.page-links,.footer-links,.footer-bottom{color:#a9bacb}
 #intro,.section-heading p,.mobile-copy>p,.feedback-layout>div>p{font-size:clamp(17px,1.4vw,22px);max-width:43ch}
 #intro{max-width:35ch;margin-bottom:32px}
 .rail{position:absolute;bottom:4%;inset-inline:0;font-size:14px}
@@ -86,17 +86,27 @@ summary::-webkit-details-marker{display:none}
 .back-to-top{position:fixed;bottom:22px;right:22px;display:none;background:#101c28}
 .back-to-top.visible{display:block}
 @media(max-width:1100px){
-.desktop-links{display:none}.nav-actions{margin-left:auto}.mobile-nav{display:block}
-.mobile-nav summary{display:grid;gap:5px;padding:12px}
-.mobile-nav summary span{height:1px;background:white;width:24px}
-.mobile-nav-panel{position:absolute;inset:100% 0 auto;background:#09121f;padding:16px 6%;display:grid;max-height:75svh;overflow:auto}
-.mobile-nav-panel a{padding:11px;border-bottom:1px solid var(--line)}
+/* One navigation for every screen. Keep all destinations visible. */
+:root{--nav-height:110px;scroll-padding-top:var(--nav-height)}
+.site-nav{position:sticky;background:#060c16f5}
+.nav-inner{height:auto;width:94%;flex-wrap:wrap;gap:0;padding-top:10px}
+.nav-actions{margin-left:auto;gap:14px}
+.page-links{display:flex;order:3;flex:0 0 100%;justify-content:space-evenly;gap:0;margin-top:10px;border-top:1px solid #ffffff16;color:#d2dfec}
+.page-links a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;line-height:1.25;padding:4px 2px;border-radius:10px}
+.page-links a:active,.page-links a[aria-current="page"]{background:#80dfff14}
+#hero{height:calc(100svh - var(--nav-height))}
+main.public-page{padding-top:0}
 .tool-card-grid{grid-template-columns:1fr 1fr}
 }
 @media(max-width:759px){
-.nav-inner{height:64px;gap:6px}.logo{font-size:18px;gap:6px}.button-small{padding:9px 13px}.sign-in-link,.tool-search-hint{display:none}
-#hero{min-height:700px;align-items:start;background:radial-gradient(ellipse at 50% 26%,#0c1926,transparent 54%)}
-.story{position:absolute;top:49%;width:88%;text-align:center;margin:0 6%}
+:root{--nav-height:148px}
+.page-links{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:clamp(12px,3.5vw,14px)}
+.page-links a{grid-column:span 4;min-height:44px}
+.page-links a:nth-child(n+4){grid-column:span 3}
+.nav-actions{font-size:13px}
+.logo{font-size:18px;gap:6px}.button-small{padding:9px 13px}.tool-search-hint{display:none}
+#hero{min-height:574px;align-items:start;background:radial-gradient(ellipse at 50% 26%,#0c1926,transparent 54%)}
+.story{position:absolute;top:45%;width:88%;text-align:center;margin:0 6%}
 h1{font-size:min(16vw,82px);margin:12px 0}
 #intro{font-size:16px;margin:0 auto 20px}
 .rail{font-size:12px;bottom:3%;width:94%}.controls{gap:6px;font-size:11px}.controls button{width:39px;height:39px}
@@ -121,3 +131,10 @@ h1{font-size:min(16vw,82px);margin:12px 0}
  @keyframes arrive{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 }
 @media(max-width:759px){.public-page{padding-top:64px}.public-page h1{font-size:clamp(32px,9vw,48px)}}
+
+@media(max-width:350px){
+ .nav-actions{gap:8px}.page-links{font-size:12px}
+ .page-links a:nth-child(4){grid-column:span 2}
+ .page-links a:nth-child(5){grid-column:span 4}
+}
+@media(max-height:510px) and (max-width:1100px){.site-nav{position:relative}}
