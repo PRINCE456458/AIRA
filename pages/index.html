@@ -49,8 +49,8 @@
   <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=aira-avatar-bronze-pass-20261224-1">
 <link rel="stylesheet" href="/static/aira-antigravity-redesign.css?v=aira-atelier-20261225-1">
 <link rel="stylesheet" href="/static/aira-knot.css?v=1">
-<script defer src="/static/aira-knot.js?v=1"></script>
-<link rel="stylesheet" href="/static/chat-studio.css?v=1">
+<script defer src="/static/aira-knot.js?v=2"></script>
+<link rel="stylesheet" href="/static/chat-studio.css?v=2">
 </head>
 <body>
 <div id="nofile" class="nofile">This page must be opened through the server. In your terminal run: python app.py and then open http://127.0.0.1:5000</div>
@@ -724,11 +724,15 @@
               <div class="aira-tools-menu">
                 <button type="button" id="toolPhoto">▧ Add image</button>
                 <button type="button" id="toolFile">▤ Add file</button>
-                <button type="button" id="toolWeb">◎ Web search</button>
+                <label for="answerSize">Reply length</label>
+                <select id="answerSize" aria-label="Reply length"><option value="auto">Automatic</option><option value="short">Concise</option><option value="detailed">Detailed</option></select>
               </div>
             </details>
-            <button type="button" id="thinkHarder" class="ghost" aria-pressed="false">✧ Think harder</button>
-            <span id="thinkStatus" class="note" role="status" hidden>Deep reasoning requested</span>
+            <select id="reasoningMode" aria-label="Thinking level" title="Choose how carefully AIRA works through your request">
+              <option value="auto">Auto</option>
+              <option value="quick">Quick</option>
+              <option value="deep">Think deeper</option>
+            </select>
             <label id="searchWrap" class="toggle" hidden><input type="checkbox" id="searchOn"> Search web</label>
             <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
             <input id="fileInput" type="file" accept="image/*" hidden>
@@ -866,7 +870,7 @@
 <script defer src="/static/aira-theme.js?v=aira-atelier-theme-20261225-1"></script>
 <script defer src="/static/route-entry.js?v=aira-activity-route-fix-20261220"></script>
 <script defer src="/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1"></script>
-<script defer src="/static/app.js?v=aira-atelier-chat-20261225-1"></script>
+<script defer src="/static/app.js?v=reasoning-2"></script>
 <script defer src="/static/tool-intelligence.js?v=studio1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
@@ -929,7 +933,7 @@
 <script src="/static/cosmic-motion.js" defer></script>
 <script type="module" src="/static/aira-three-hero.js?v=aira-three-hero-20261222-1"></script>
 
-<script defer src="/static/chat-composer-tools.js?v=1"></script>
+<script defer src="/static/chat-composer-tools.js?v=2"></script>
 <script defer src="/static/aira-motion-engine.js?v=aira-motion-engine-20261224-2"></script>
 <script defer src="/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2"></script>
 <script defer src="/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1"></script>

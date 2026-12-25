@@ -870,6 +870,21 @@ def ai_task_temperature(messages):
             "writing": 0.8, "general": 0.6}.get(route, 0.6)
 
 
+def chat_preferences(data, messages):
+    """Translate allowlisted UI choices into a provider budget and response style."""
+    mode = data.get("thinking")
+    effort = "high" if mode == "deep" else "low" if mode == "quick" else adaptive_reasoning_effort(messages)
+    size = data.get("answer_size")
+    style = ""
+    if size == "short":
+        style = "Keep the reply concise. Include essential caveats and all requested deliverables."
+    elif size == "detailed":
+        style = "Explain the key steps with a worked example or practical verification where helpful."
+    if style:
+        style = "\n\nReply length preference unless the current user asks otherwise: " + style
+    return effort, style
+
+
 def adaptive_reasoning_effort(messages):
     """Select a bounded reasoning budget from observable task complexity, without another model call."""
     if not messages:
@@ -881,6 +896,11 @@ def adaptive_reasoning_effort(messages):
     if not text:
         return "medium"
 
+    # Solve/check signals take priority over a short "what is" opening.
+    if re.search(r"\b(prove|derive|debug|traceback|root cause|step[- ]by[- ]step|think carefully|soch samajh|galti dhundo|verify my solution|integration by parts|test for convergence)\b", text):
+        return "high"
+    if re.search(r"\b(solve|evaluate|calculate|integrate|differentiate|find|nikalo|hal karo)\b", text) and re.search(r"[=^∫∑√∞]|[a-z]\d*[/+*-]\d|\b(limit|integral|series|equation|derivative|matrix)\b", text):
+        return "high"
     # Explicitly simple requests should stay fast and inexpensive.
     simple = (
         r"^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|bye|good morning|good night)[.!? ]*$",
@@ -919,25 +939,25 @@ def adaptive_reasoning_effort(messages):
     return "medium"
 
 
-def adaptive_response_token_budget(messages, base_tokens, ceiling_tokens):
+def adaptive_response_token_budget(messages, base_tokens, ceiling_tokens, effort=None):
     """Expand output room for genuinely complex tasks, bounded by the configured ceiling."""
     try:
         base = max(1, int(base_tokens))
         ceiling = max(base, int(ceiling_tokens))
     except (TypeError, ValueError, OverflowError):
         return base_tokens
-    if adaptive_reasoning_effort(messages) != "high":
+    if (effort or adaptive_reasoning_effort(messages)) != "high":
         return base
     # A modest expansion helps multi-part/code/reasoning answers without changing simple-task budgets.
     return min(ceiling, max(base, int(base * 1.5)))
 
 
-def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
+def adaptive_reasoning_guidance(messages, question, mode_id="aira", effort=None):
     """Give every provider a compact, task-sized solve-and-check protocol."""
     text = str(question or "").strip()
     if not text:
         return ""
-    effort = adaptive_reasoning_effort(messages)
+    effort = effort or adaptive_reasoning_effort(messages)
     if effort == "high":
         protocol = (
             "Use a deliberate solve-and-check process: decompose the request into its essential subproblems; "
@@ -964,7 +984,7 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira"):
     )
 
 
-def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None):
+def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None, effort=None):
     """Stream from the preferred provider and optionally collect privacy-safe trace metadata."""
     trace_context = trace_context if isinstance(trace_context, dict) else None
 
@@ -1043,7 +1063,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         if provider_model.startswith("openai/gpt-oss-"):
             payload["max_completion_tokens"] = max_tokens or CFG.max_tokens
             configured_effort = CFG.reasoning_effort if CFG.reasoning_effort in ("low", "medium", "high") else "medium"
-            adaptive_effort = adaptive_reasoning_effort(messages)
+            adaptive_effort = effort if effort in ("low", "medium", "high") else adaptive_reasoning_effort(messages)
             # An explicit high setting remains a user-configured floor; otherwise adapt per request.
             payload["reasoning_effort"] = "high" if configured_effort == "high" else adaptive_effort
             payload["include_reasoning"] = False
@@ -1680,13 +1700,13 @@ def answer_quality_review_guidance(messages, question, mode_id="aira", use_searc
 
 
 
-def self_correction_guidance(messages, question, mode_id="aira", use_search=False):
+def self_correction_guidance(messages, question, mode_id="aira", use_search=False, effort=None):
     """Apply a risk-aware final consistency pass without another model call."""
     text = str(question or "").strip()
     if not text:
         return ""
     lower = text.lower()
-    effort = adaptive_reasoning_effort(messages)
+    effort = effort or adaptive_reasoning_effort(messages)
     checks = []
     if effort == "high" or len(text) > 500 or len(messages or []) >= 10:
         checks.append(
@@ -1810,7 +1830,8 @@ def chat():
     system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
     if search_requested and not use_search:
         system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
-    system += adaptive_reasoning_guidance(messages, question, mode_id)
+    effort, reply_style = chat_preferences(data, messages)
+    system += adaptive_reasoning_guidance(messages, question, mode_id, effort=effort)
     system += smart_intent_guidance(question)
     if isinstance(data, dict) and data.get("auto_image"):
         system += "\n\nAIRA IMAGE ACTION: The chat client selected the real image-generation capability and will run it after this answer. Do not merely provide an image prompt or claim an image already exists. Give at most one short sentence introducing the generation; the client will attach the actual generated image or report a real service error."
@@ -1818,7 +1839,8 @@ def chat():
     system += advanced_intent_guidance(messages, question, mode_id)
     system += output_quality_guidance(question, mode_id)
     system += answer_quality_review_guidance(messages, question, mode_id, use_search=use_search)
-    system += self_correction_guidance(messages, question, mode_id, use_search=use_search)
+    system += self_correction_guidance(messages, question, mode_id, use_search=use_search, effort=effort)
+    system += reply_style
     if re.search(r"\b(website|web site|landing page|portfolio site|business site|web app|website builder|site builder)\b|\b(website banao|site banao|webpage banao)\b", question, re.I):
         system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: For a request to create or substantially modify a website, produce a complete static website as separate files, not one giant HTML file. Give a short summary first, then output every file using this exact format:\n### File: index.html\n```html\n...\n```\n### File: styles.css\n```css\n...\n```\n### File: script.js\n```javascript\n...\n```\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
     system += abbreviation_clarification_guidance(messages, question)
@@ -1853,7 +1875,7 @@ def chat():
             {"type": "text", "text": question}, {"type": "image_url", "image_url": {"url": image}}]}
     tokens = CFG.builder_tokens if mode["long"] else CFG.max_tokens
     if not image:
-        tokens = adaptive_response_token_budget(messages, tokens, CFG.builder_tokens)
+        tokens = adaptive_response_token_budget(messages, tokens, CFG.builder_tokens, effort=effort)
 
     trace_context = {
         "trace_id": secrets.token_hex(8),
@@ -1910,7 +1932,7 @@ def chat():
 
             for piece in stream_ai(
                 messages, system_full, model, tokens,
-                allow_fallback=not bool(image), trace_context=trace_context
+                allow_fallback=not bool(image), trace_context=trace_context, effort=effort
             ):
                 if not isinstance(piece, str) or not piece:
                     continue

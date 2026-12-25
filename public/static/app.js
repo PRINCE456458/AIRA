@@ -583,6 +583,28 @@
         ask(userMessage, request);
       });
       actions.appendChild(regenerate);
+      const refine = document.createElement("select");
+      refine.className = "refine-answer";
+      refine.setAttribute("aria-label", "Draft a follow-up to this answer");
+      for (const [label, instruction] of [
+        ["Follow up…", ""],
+        ["Simplify", "Explain the last answer in simpler language."],
+        ["Give an example", "Show a practical worked example of the last answer."],
+        ["Check answer", "Recheck the previous answer against my original question. Verify the key claims or calculations and correct any mistakes."],
+        ["Summarize", "Summarize the last answer in three short points."]
+      ]) refine.add(new Option(label, instruction));
+      refine.addEventListener("change", () => {
+        const prompt = refine.value;
+        refine.selectedIndex = 0;
+        if (!prompt || busy) return;
+        const draft = input.value.trimEnd();
+        const next = draft ? draft + "\n" + prompt : prompt;
+        if (next.length > input.maxLength) { input.focus(); return; }
+        input.value = next;
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+        input.focus();
+      });
+      actions.appendChild(refine);
 
       const ratingWrap = document.createElement("span");
       ratingWrap.className = "answer-rating";
@@ -977,18 +999,21 @@
     if (!text && documentFile) text = "Summarize this document and list its key points.";
     const detected = retryRequest ? null : inferChatIntent(text, photo);
     const request = retryRequest || {
-      text, photo, mode: detected.mode,
-      search: detected.search,
+      text, photo, mode: modeSel.value && modeSel.value !== "aira" ? modeSel.value : detected.mode,
+      search: !!(features.search && (searchOn.checked || detected.search)),
       projectId: chatProject
     };
-    request.thinkHarder = retryRequest ? !!retryRequest.thinkHarder : document.getElementById("thinkHarder")?.getAttribute("aria-pressed") === "true";
+    request.thinking = request.thinking || document.getElementById("reasoningMode")?.value || "auto";
+    request.answerSize = request.answerSize || document.getElementById("answerSize")?.value || "auto";
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
     request.documentFile = documentFile || null;
     request.autoWorkflow = retryRequest ? !!retryRequest.autoWorkflow : shouldAutoRunWorkflow(text, photo, request.autoImage, documentFile);
     request.autoSpecialist = retryRequest ? (retryRequest.autoSpecialist || null) : inferChatSpecialist(text, photo, request.autoImage, request.autoWorkflow, documentFile);
-    // Keep the selected profile in sync for saved-chat metadata and legacy modules.
-    if ([...modeSel.options].some((option) => option.value === request.mode)) modeSel.value = request.mode;
-    searchOn.checked = !!request.search;
+    // One-off auto routing must not change the user's selected profile.
+    if (["study", "dev", "writing"].includes(request.autoSpecialist) &&
+        (request.thinking !== "auto" || request.answerSize !== "auto" || request.search || modeSel.value !== "aira")) {
+      request.autoSpecialist = null;
+    }
     const historyLength = messages.length;
     lastRequest = { ...request };
     const shown = (photo ? "(photo) " : "") + (documentFile ? "(document: " + documentFile.name + ") " : "") + (text || "Describe this photo.");
@@ -997,8 +1022,7 @@
     markPendingRequest();
     clearDraft();
     const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
-    sendList[sendList.length - 1].content = request.thinkHarder
-      ? "Think carefully and reason in depth. Check assumptions and verify the answer before responding.\n\n" + text : text;
+    sendList[sendList.length - 1].content = text;
     // Preserve both sides of older exchanges so long chats retain decisions and answers,
     // not just a list of earlier questions. Recent 24 messages remain in the main history.
     const olderConversation = messages.slice(0, -24)
@@ -1091,6 +1115,7 @@
         signal: requestController.signal,
         body: JSON.stringify({
           messages: sendList, mode: request.mode, search: request.search,
+          thinking: request.thinking, answer_size: request.answerSize,
           context_summary: contextSummary || undefined,
           image: photo || undefined, project_id: request.projectId || undefined,
           auto_image: request.autoImage || undefined

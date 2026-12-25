@@ -9,7 +9,8 @@ const scenes=[
 ['INTERACTIVE AVATAR','In orbit.','Meet the interactive AIRA avatar and explore it in three dimensions.','View avatar','hologram','#86ffe0']
 ];
 const {sin,cos,PI}=Math, tau=PI*2;
-let scene=0,w,h,frame,time=0,last=0,px=0,py=0,inView=true,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let scene=0,w,h,frame,time=0,last=0,px=0,py=0,inView=true,paused=false;
+const gentle=matchMedia('(prefers-reduced-motion: reduce)');
 let seed=321;
 const random=()=> (seed=seed*16807%2147483647)/2147483647;
 const stars=Array.from({length:420},()=>[random(),random(),random()]);
@@ -50,7 +51,7 @@ function draw(){
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 }
 function tick(now){
- if(now-last>=32){time+=Math.min(60,now-last)/1000;last=now;draw()}
+ if(now-last>=32){time+=Math.min(60,now-last)*(gentle.matches?.00022:.001);last=now;draw()}
  frame=requestAnimationFrame(tick);
 }
 let timer;
@@ -81,13 +82,14 @@ function change(step){
  $('category').textContent=tag;hero.querySelector('h1').textContent=title;$('intro').textContent=copy;
  $('launch').textContent=label+' ↗';$('launch').href='/'+url;$('position').textContent='0'+(scene+1)+' / 04';
  hero.style.setProperty('--ice',color);draw();
- if(!paused)hero.querySelector('.story').animate?.([{opacity:.25,transform:'translateY(10px)'},{opacity:1,transform:'none'}],350);
+ if(!paused&&!gentle.matches)hero.querySelector('.story').animate?.([{opacity:.25,transform:'translateY(10px)'},{opacity:1,transform:'none'}],350);
 }
 $('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
 $('motion').onclick=()=>{paused=!paused;sync()};
-hero.addEventListener('pointermove',e=>{if(!paused){px=e.clientX/w-.5;py=e.clientY/h-.5}});
+hero.addEventListener('pointermove',e=>{if(!paused&&!gentle.matches){px=e.clientX/w-.5;py=e.clientY/h-.5}});
 hero.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')change(-1);if(e.key==='ArrowRight')change(1)});
 addEventListener('resize',resize);document.addEventListener('visibilitychange',sync);
+addEventListener('pageshow',sync);
 resize();
 if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{inView=e.isIntersecting;sync()}).observe(hero);
 })();

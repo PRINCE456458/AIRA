@@ -9,7 +9,7 @@
   const compact = matchMedia('(max-width: 700px)');
   const tau = Math.PI * 2;
   const play = host.querySelector('button');
-  let paused = motion.matches, visible = false, asleep = false, raf = 0;
+  let paused = false, visible = false, asleep = false, raf = 0;
   let last = 0, phase = 0, yaw = 0, tilt = 0, drag = null, size = 0;
   const path = Array.from({length: 640}, (_, i) => {
     const t = tau * i / 640;
@@ -66,7 +66,7 @@
     raf = 0;
     if (!visible || document.hidden || asleep || paused || drag) return;
     if (!last || now-last >= (compact.matches ? 40 : 32)) {
-      if (last) phase += Math.min(80,now-last)/1000;
+      if (last) phase += Math.min(80,now-last)*(motion.matches ? .00022 : .001);
       last = now; render();
     }
     raf = requestAnimationFrame(frame);
@@ -90,7 +90,7 @@
     sync();
   }
   play.addEventListener('click',()=>setPaused(!paused));
-  motion.addEventListener('change',()=>setPaused(motion.matches));
+  motion.addEventListener('change',sync);
   canvas.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
