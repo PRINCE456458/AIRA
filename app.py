@@ -17,6 +17,7 @@ import features
 import team_workspace
 import site_publisher
 import site_workspace
+import page_access
 import json
 import os
 import re
@@ -281,6 +282,7 @@ def db():
         return
     conn = sqlite3.connect(CFG.db_path, timeout=10)
     try:
+        conn.execute("PRAGMA foreign_keys=ON")
         yield conn
         conn.commit()
     finally:
@@ -329,14 +331,15 @@ BASE_SQL = [
     "CREATE INDEX IF NOT EXISTS autoheal_created ON autoheal_incidents (created)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
 ]
-USER_COLUMNS = {"google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
+USER_COLUMNS = {"role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
 
 
 def schema_version():
     """Changes whenever a table, index or column changes in the core schema, features.SCHEMA, or site_workspace.SCHEMA."""
-    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, site_workspace.SCHEMA], sort_keys=True)
+    text = json.dumps([BASE_SQL, USER_COLUMNS, FEEDBACK_COLUMNS, features.SCHEMA, site_workspace.SCHEMA,
+                       page_access.SCHEMA, page_access.AFTER_COLUMNS], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
@@ -359,7 +362,9 @@ def migrate(conn):
     add_columns(conn, "chats", {"project_id": "TEXT", "pinned": "INTEGER NOT NULL DEFAULT 0"})
     conn.execute("CREATE INDEX IF NOT EXISTS chats_project ON chats (user_id, project_id)")
     # Google sign-in: new columns on old databases. Existing users and feedback are kept as they are.
+    batch(conn, [(sql, ()) for sql in page_access.SCHEMA])
     add_columns(conn, "users", USER_COLUMNS)
+    batch(conn, [(sql, ()) for sql in page_access.AFTER_COLUMNS])
     add_columns(conn, "feedback", FEEDBACK_COLUMNS)
     add_columns(conn, "message_feedback", {"task_type": "TEXT"})
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)")
@@ -2510,7 +2515,8 @@ def me():
         return jsonify(email=None)
     with db() as conn:
         row = conn.execute("SELECT name, picture, google_sub, pw FROM users WHERE id = ?", (user[0],)).fetchone()
-    return jsonify(email=user[1], name=(row[0] if row else "") or "", picture=(row[1] if row else "") or "",
+        role = page_access.role_for(conn, user[0], auth_google.admin_email())
+    return jsonify(role=role, pagePermissions=sorted(page_access.permissions(role)), email=user[1], name=(row[0] if row else "") or "", picture=(row[1] if row else "") or "",
                    google=bool(row and row[2]), hasPassword=bool(row and row[3]), admin=auth_google.is_admin(user[0]))
 
 
@@ -3630,6 +3636,7 @@ def safety_headers(response):
 
 
 
+page_access.register(sys.modules[__name__])
 features.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
 site_publisher.register(sys.modules[__name__])
