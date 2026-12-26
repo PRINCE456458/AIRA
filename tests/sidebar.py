@@ -59,7 +59,11 @@ def run(folder):
                     box=t.locator("#railPopup").bounding_box()
                     assert box["x"]>=0 and box["x"]+box["width"]<=width
                     assert t.locator("#railExtra a").all_text_contents()==["Images","Sites","Scheduled","Maps","Agents","Deep research","Codex"]
-                t.click(f'#sidebar a[href="#/{view}"]')
+                if view=="team":
+                    assert t.locator('#railMain a[href="/spaces"]').count()==1
+                    t.evaluate("location.hash='#/team'")
+                else:
+                    t.click(f'#sidebar a[href="#/{view}"]')
                 t.wait_for_selector("#view-"+view)
                 assert not t.locator(".aira-module-error:visible").count(),view
                 if view=="codelab":

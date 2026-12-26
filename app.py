@@ -15,6 +15,7 @@ import auth_google
 import diag
 import features
 import team_workspace
+import spaces
 import site_publisher
 import site_workspace
 import page_access
@@ -401,6 +402,7 @@ BASE_SQL = [
     "CREATE INDEX IF NOT EXISTS autoheal_created ON autoheal_incidents (created)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
 ]
+BASE_SQL += spaces.SCHEMA
 USER_COLUMNS = {"custom_name":"INTEGER NOT NULL DEFAULT 0", "role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
@@ -1118,7 +1120,7 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira", effort=None)
     )
 
 
-def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None, effort=None):
+def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None, effort=None, space_provider=None):
     """Stream from the preferred provider and optionally collect privacy-safe trace metadata."""
     trace_context = trace_context if isinstance(trace_context, dict) else None
 
@@ -1127,6 +1129,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
             trace_context.update(values)
 
     providers = ai_provider_candidates(model, allow_fallback=allow_fallback)
+    if space_provider:
+        providers = [p for p in providers if p["name"] == space_provider]
     trace_update(task_route=(trace_context or {}).get("task_route") or ai_task_route(messages))
     if CFG.routing_enabled and len(providers) > 1 and model in (None, CFG.model):
         route = ai_task_route(messages)
@@ -3762,6 +3766,8 @@ def safety_headers(response):
     ))
     if request.path == "/chat":
         response.headers["Content-Security-Policy"] += "; media-src 'self' blob:"
+    if request.path == "/spaces":
+        response.headers["Content-Security-Policy"] = "default-src 'self'; font-src 'self' data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     if request.path == "/tracker":
         # The script-free, opaque-origin email preview inherits this document's policy.
         response.headers["Content-Security-Policy"] = (
@@ -3884,6 +3890,7 @@ def prepare():
             return jsonify(error="An editor or admin account is required."),403
 
 
+spaces.register(sys.modules[__name__])
 team_workspace.register(app, db, login_needed, too_many, PROJECT_ID_RE)
 
 

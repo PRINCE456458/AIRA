@@ -41,7 +41,7 @@
     $("railMain").replaceChildren(); $("railExtra").replaceChildren();
     for(const [id,label,symbol] of tools) {
       const a = element("a",null,"railRow");
-      a.href = id==="business" ? "/tracker" : "#/"+id;
+      a.href = id==="team" ? "/spaces" : id==="business" ? "/tracker" : "#/"+id;
       a.title=label; a.append(icon(symbol),element("span",label));
       $(chosen.includes(id)?"railMain":"railExtra").append(a);
     }
