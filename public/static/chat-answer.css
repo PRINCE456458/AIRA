@@ -1,0 +1,58 @@
+/* Reserve the entire first row for the answer. Only the controls wrap. */
+#shell #view-chat #chat .msg.bot {
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px 8px !important;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#shell #view-chat #chat .msg.bot > .bubble {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#shell #view-chat #chat .bot > :is(.message-actions,.kitActions,.copyall) {
+  flex: 0 1 auto !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  align-self: center !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+#shell #view-chat #chat .bot > .copyall,
+#shell #view-chat #chat .bot > :is(.message-actions,.kitActions) button {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  min-height: 34px;
+}
+#shell #view-chat #chat .bot .md-table-wrap {
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  border-radius: 10px;
+  max-width: 100%;
+  margin-block: 12px;
+}
+#shell #view-chat #chat .bot .md-table {
+  width: 100%;
+  table-layout: auto !important;
+  font-size: .94em;
+  line-height: 1.5;
+}
+#shell #view-chat #chat .bot .md-table :is(th,td) {
+  min-width: 7.5rem;
+  padding: 10px 12px;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  white-space: normal !important;
+  vertical-align: top;
+}
+#shell #view-chat #chat .bot .md-table :is(th,td):first-child { min-width: 4rem; }
+#shell #view-chat #chat .bot .md-table th { font-weight: 600; }

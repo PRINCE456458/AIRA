@@ -207,7 +207,7 @@
           .split("|").map((cell) => cell.trim());
         const rows = tableRows.map(cells);
         const hasHeader = rows.length > 1 && rows[1].every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
-        out += '<div class="md-table-wrap"><table class="md-table">';
+        out += '<div class="md-table-wrap" tabindex="0" role="region" aria-label="Answer table, scroll horizontally for more columns"><table class="md-table">';
         rows.forEach((row, index) => {
           if (hasHeader && index === 1) return;
           const tag = hasHeader && index === 0 ? "th" : "td";

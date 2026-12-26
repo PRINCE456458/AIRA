@@ -117,6 +117,64 @@ AIRA_REPLY_STYLE = (
 )
 
 
+def study_time_guidance(messages):
+    """Compute explicit study constraints, inheriting only relevant follow-up details."""
+    turns = [" ".join(m["content"].lower().split()) for m in messages
+             if m.get("role") == "user" and isinstance(m.get("content"), str)][-4:]
+    if not turns:
+        return ""
+    text = turns[-1]
+    subject = r"\b(?:revision|study|studying|exam[s]?|padhai|focused|focus time)\b"
+    followup = re.search(r"\b(?:day \d+|breaks?|same|focused|allocate|allocated|fit)\b", text)
+    if not re.search(subject, text) and not (followup and any(re.search(subject,t) for t in turns[:-1])):
+        return ""
+    if not re.search(r"\b(?:schedule|plan|timetable|hours?|hrs?|minutes?|mins?|ghante|breaks?|focused|allocate)\b", text):
+        return ""
+    context = turns if followup else [text]
+    focus = pause = None
+    start = end = None
+    for t in context:
+        duration = re.search(r"\b(\d{1,3}(?:\.\d+)?) (?:focused |focus )(hours?|hrs?|minutes?|mins?|ghante)\b", t)
+        if duration:
+            minutes = float(duration[1]) * (1 if duration[2].startswith("min") else 60)
+            focus = int(minutes) if 0 < minutes <= 1440 and minutes.is_integer() else None
+        breaks = re.search(r"\b(\d{1,2}|one|two|three|ek|do|teen) (\d{1,3})[- ](?:minutes?|mins?) breaks?\b", t)
+        if breaks:
+            count = {"one":1,"two":2,"three":3,"ek":1,"do":2,"teen":3}.get(breaks[1],breaks[1])
+            pause = int(count)*int(breaks[2])
+        elif re.search(r"\b(?:no breaks?|without breaks?|bina break)\b", t):
+            pause = 0
+        elif "break" in t and not re.search(r"\b(?:same|unchanged|as before)\b", t):
+            pause = None
+        for clock in re.finditer(r"\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*(?:am|pm))", t):
+            value = int(clock[1])*60 + int(clock[2])
+            if re.match(r"\s*(?:se )?start\b", t[clock.end():]) or re.search(r"\b(?:from|start(?:ing)?(?: at)?)\s*$", t[:clock.start()]):
+                start = value
+            elif re.match(r"\s*tak\b", t[clock.end():]) or re.search(r"\b(?:by|until|to)\s*$", t[:clock.start()]):
+                end = value
+
+    rules = ["Study planning: answer each question, including any audit of your previous allocation, before correcting it.",
+             "Preserve the user's subject labels exactly. Do not guess what an abbreviation means.",
+             "Count only study minutes toward focus. List breaks separately. Check every day including the last.",
+             "For multi-day plans use a compact table with one row per day and explicit minutes per activity. Omit empty columns."]
+    if focus is not None:
+        rules.append(f"Requested focus: {focus} minutes. Each full study day must sum to this amount unless the constraints conflict.")
+        days = re.search(r"\b(\d{1,3})[- ]days?\b", text)
+        if days and re.search(r"\b(?:daily|each day|per day|every day)\b", text):
+            rules.append(f"Full plan: {int(days[1])*focus} focused minutes.")
+    if pause is not None:
+        rules.append(f"Breaks: {pause} minutes outside focused time.")
+        if start is not None and focus is not None:
+            finish = start + focus + pause
+            rules.append(f"Required finish: {finish//60%24:02}:{finish%60:02}" + (" next day." if finish >= 1440 else "."))
+        if start is not None and end is not None and end >= start:
+            available = end - start - pause
+            rules.append(f"Available focus: {max(0, available)} minutes.")
+            if focus is not None and available < focus:
+                rules.append(f"Infeasible. Shortfall: {focus-available} minutes.")
+    return "\n" + " ".join(rules)
+
+
 def reply_guidance(messages, question, size):
     """Style only. Keep short follow-ups in the conversation's language."""
     normalized = " ".join(question.casefold().split()).strip(" .!?।")
@@ -1932,6 +1990,12 @@ def chat():
             r"\b(?:compare|pros and cons|tradeoffs|which is better|konsa better|kaunsa behtar|reason batao|soch kar|soch ke|logic samjhao)\b", question, re.I):
         effort = "high"
         system += "\nApply the user's constraints. Explain the key reason with a concrete check or example. For comparisons, explain which option fits and why, including the main tradeoff."
+    if mode_id in ("aira", "study") and not image:
+        study_constraints = study_time_guidance(messages)
+        if study_constraints:
+            reply_style += study_constraints
+            if data.get("thinking") != "quick":
+                effort = "high"
     # Avoid stacking multiple competing response templates on everyday questions.
     if mode_id in ("builder", "repair") or effort == "high" or image or use_search:
         system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
