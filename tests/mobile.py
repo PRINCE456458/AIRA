@@ -15,7 +15,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}'
 errors=[]
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox'])
+ browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or os.getenv('CHROMIUM_PATH'),args=['--no-sandbox'])
  for width in [375,390]:
   page=browser.new_page(viewport=dict(width=width,height=812))
   page.route("https://**", lambda route: route.abort())
@@ -60,3 +60,4 @@ with sync_playwright() as pw:
 server.shutdown()
 print(errors[:15])
 assert not errors
+

@@ -46,7 +46,7 @@
  #conversationDialog button{min-height:42px!important}
 }
 @media(prefers-reduced-motion:no-preference){
- #welcome:not([hidden]),#conversationDialog[open],#chat .msg:last-child{animation:talkIn .23s ease-out}
+ #conversationDialog[open],#chat .msg:last-child{animation:talkIn .23s ease-out}
  @keyframes talkIn{from{opacity:0;transform:translateY(7px)}}
 }
 }
@@ -79,4 +79,9 @@
 .hljs-comment{color:#acb6c5;font-style:italic}
 .hljs-number,.hljs-type,.hljs-params{color:#ffcb89}
 #chat math[display=block]{overflow-x:auto;max-width:100%;padding-block:12px}
+}
+@layer conversation {
+#conversationDialog .reviewTurn{align-items:flex-start;border-top:1px solid var(--edge);margin:8px auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#conversationDialog .reviewTurn input{flex:none}
+#conversationDialog .reviewTurn span{max-height:14rem;overflow:auto}
 }

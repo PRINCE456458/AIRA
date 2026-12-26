@@ -123,8 +123,16 @@ def register(A):
                     return jsonify(error='Restore this chat first.'),400
                 token = secrets.token_urlsafe(32)
                 turns = [[x['role'],x['content']] for x in json.loads(row[1])]
+                if 'review' in data:
+                    if data['review'] != turns or data.get("title") != row[0]:
+                        return jsonify(error="This conversation changed. Open a new preview before sharing."),409
+                    indices = data.get("include")
+                    if (not isinstance(indices,list) or not indices or len(indices)>len(turns)
+                            or any(type(i) is not int or not 0<=i<len(turns) for i in indices)):
+                        return jsonify(error="Choose messages to share."),400
+                    turns = [turns[i] for i in sorted(set(indices))]
                 db.execute('INSERT OR REPLACE INTO chat_links VALUES(?,?,?,?,?)',
-                           (*keys,hashlib.sha256(token.encode()).hexdigest(),int(time.time())+604800,json.dumps([row[0],turns])))
+                           (*keys,hashlib.sha256(token.encode()).hexdigest(),int(time.time())+604800,json.dumps(['Shared conversation',turns])))
                 return jsonify(path='/shared/'+token)
             else:
                 return jsonify(error='Unknown action.'),400

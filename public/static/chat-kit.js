@@ -417,13 +417,13 @@ function project(){
 function share(){
  normal();const transcript=app().transcript();
  if(!transcript.length)throw Error("Start a conversation first.");
- page("Share a text snapshot");info("Anyone with this link can read this copy. It cannot be revoked. Review or remove private information before copying. No files or images are included.");
- const text=field("Text to share",transcript.map(m=>(m.role==="user"?"You":"AIRA")+"\n"+m.content).join("\n\n"),"area");
- button("Copy snapshot link",async()=>{
-  const url=location.origin+"/static/chat-copy.html#"+encodeURIComponent(text.value);
-  if(url.length>28000)throw Error("Shorten the selection or download the transcript.");
-  await navigator.clipboard.writeText(url);note("Link copied.");
+ page("Share conversation");
+ info("Download an editable text copy. Sign in to create a revocable link from a saved chat.");
+ if(state().user)button("Review saved messages to share",async()=>{
+   const id=state().currentChatId;
+   close();await window.Conversations.share(id);
  });
+ const text=field("Text to download",transcript.map(m=>(m.role==="user"?"You":"AIRA")+"\n"+m.content).join("\n\n"),"area");
  button("Download transcript",()=>download(new Blob([text.value],{type:"text/plain"}),"aira-chat.txt"));
 }
 function connectors(){

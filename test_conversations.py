@@ -48,6 +48,16 @@ class Chats(unittest.TestCase):
             db.execute('UPDATE chat_links SET expires=0')
         self.assertEqual(self.c.get(url).status_code,404)
 
+    def test_review(self):
+        review=[[m['role'],m['content']] for m in self.messages]
+        opts=dict(title="New chat",review=review,action="share")
+        self.call(self.path,"POST",include=[],status=400,**opts)
+        url=self.call(self.path,"POST",include=[1],**opts)['path']
+        self.assertNotIn(b'orchard',self.c.get(url).data)
+        self.assertNotIn(b"New chat",self.c.get(url).data)
+        self.call(self.chat,'PUT',messages=self.messages[:1])
+        self.call(self.path,"POST",include=[1],status=409,**opts)
+
     def test_shelves(self):
         self.assertEqual(self.call(self.chat)['messages'],self.messages)
         self.call(self.path,'POST',action='favorite')

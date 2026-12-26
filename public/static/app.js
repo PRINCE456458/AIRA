@@ -257,7 +257,8 @@
       const body = (m ? part.slice(m[0].length) : part).replace(/\n$/, "");
       const isHtml = lang === "html" || lang === "htm" || /^\s*<!doctype html|^\s*<html/i.test(body);
       html += '<div class="codeblock"><div class="cbtn"><button class="copy" type="button">Copy</button>' +
-        (isHtml ? '<button class="prev" type="button">Preview</button><button class="dl" type="button">Download</button>' : "") +
+        (isHtml ? '<button class="prev" type="button">Preview</button>' : "") +
+        '<button class="dl" type="button">Download</button>' +
         "</div><pre><code data-language='"+lang+"'>" + escapeHtml(body) + "</code></pre></div>";
     });
     return html;
@@ -277,18 +278,21 @@
     rows.forEach((row,i)=>{
       if(messages[i].sent)row.querySelector(".bubble").title=new Date(messages[i].sent).toLocaleString();
       if(messages[i].role==="assistant")window.AiraRich?.(row.querySelector(".bubble"));
-      row.querySelector(".turnVersions")?.remove();
+      row.querySelectorAll(".turnVersions").forEach(v=>v.remove());
       const m=messages[i];
       if(!m.versions?.length)return;
-      const button=document.createElement("button");
-      button.type="button";button.className="turnVersions";
-      button.textContent="↶ Previous answer · "+(m.versions.length+1)+" versions";
-      button.onclick=()=>{
-        if(busy)return;
-        m.versions.unshift(m.content);m.content=m.versions.pop();
-        showAll();saveLocal();saveRemote();chat.querySelectorAll(".msg")[i].scrollIntoView({block:"nearest"});
-      };
-      (row.querySelector(".kitActions")||row).append(button);
+      for(const forward of [false,true]){
+        const button=document.createElement("button");
+        button.type="button";button.className="turnVersions";
+        button.textContent=forward?"Next answer →":"← Previous answer · "+(m.versions.length+1)+" versions";
+        button.onclick=()=>{
+          if(busy)return;
+          if(forward){m.versions.push(m.content);m.content=m.versions.shift()}
+          else{m.versions.unshift(m.content);m.content=m.versions.pop()}
+          showAll();saveLocal();saveRemote();chat.querySelectorAll(".msg")[i].scrollIntoView({block:"nearest"});
+        };
+        (row.querySelector(".kitActions")||row).append(button);
+      }
     });
     const lastIndex = messages.length - 1;
     if (messages[lastIndex].role !== "assistant" || lastIndex < 1) return;
@@ -604,6 +608,8 @@
       refine.setAttribute("aria-label", "Draft a follow-up to this answer");
       for (const [label, instruction] of [
         ["Follow up…", ""],
+        ["Continue", "Continue exactly from where your previous answer ended, without repeating it."],
+        ["Rewrite", "Rewrite your last answer more clearly while preserving the key facts."],
         ["Simplify", "Explain the last answer in simpler language."],
         ["Give an example", "Show a practical worked example of the last answer."],
         ["Check answer", "Recheck the previous answer against my original question. Verify the key claims or calculations and correct any mistakes."],
@@ -693,12 +699,16 @@
     if (!button) return;
     const code = button.closest(".codeblock").querySelector("code").textContent;
     if (button.classList.contains("copy")) {
-      const done = () => { button.textContent = "Copied"; setTimeout(() => { button.textContent = "Copy"; }, 1500); };
-      if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => {}); else done();
+      try{await navigator.clipboard.writeText(code);button.textContent="Copied"}
+      catch{button.textContent="Copy unavailable"}
+      setTimeout(()=>button.textContent="Copy",1500);
     } else if (button.classList.contains("dl")) {
-      const url = URL.createObjectURL(new Blob([code], { type: "text/html" }));
+      const language=button.closest(".codeblock").querySelector("code").dataset.language;
+      const ext=new Map(Object.entries({javascript:"js",typescript:"ts",python:"py",c:"c",cpp:"cpp",html:"html",htm:"html",
+        java:"java",json:"json",css:"css",sql:"sql",bash:"sh",js:"js",ts:"ts",py:"py",xml:"xml"})).get(language)||"txt";
+      const url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
       const a = document.createElement("a");
-      a.href = url; a.download = "aira-website.html";
+      a.href = url; a.download = "aira-code."+ext;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } else if (button.classList.contains("prev")) {
@@ -1109,11 +1119,11 @@
        !confirm("Allow AIRA to run the "+request.autoSpecialist+" tool for this request?")) return;
     const optionsForChat=window.Conversations?.options()||{};
     request.provider = device ? "" : optionsForChat.provider;
-    if(!retryRequest && request.provider && (photo||request.tool==="research"||request.autoImage)){
-      alert("Choose Auto to use vision, image generation or deep research.");return;
+    if(!retryRequest && request.provider && (photo||request.tool==="research"||request.autoImage||request.tool==="agent")){
+      alert("Choose Auto to use vision, image generation, agent or deep research.");return;
     }
     const previousDocs = temporary || !user ? [] : messages.slice().reverse().find(m=>m.docIds?.length)?.docIds || [];
-    if(request.provider || documentFile?.length>1 || (!documentFile && previousDocs.length && !request.tool && !photo && !request.autoImage)){
+    if(request.provider || (optionsForChat.numeric && !request.tool) || documentFile?.length>1 || (!documentFile && previousDocs.length && !request.tool && !photo && !request.autoImage)){
       request.autoWorkflow=false;request.autoSpecialist=null;
     }
     if(documentFile)request.autoImage=false;
@@ -1174,7 +1184,8 @@
     let answer = "", frame = 0;
     const elapsed=document.createElement("small"),startTime=performance.now();
     elapsed.className="talkElapsed";botRow.append(elapsed);
-    const tick=()=>{elapsed.textContent=(answer?"Receiving":"Working")+" · "+Math.floor((performance.now()-startTime)/1000)+"s"};
+    let activity="Working";
+    const tick=()=>{elapsed.textContent=(answer?"Receiving":activity)+" · "+Math.floor((performance.now()-startTime)/1000)+"s"};
     tick();const clock=setInterval(tick,1000);
     let taskSucceeded = false;
     let requestTimer = null;
@@ -1188,6 +1199,7 @@
       timeoutSeconds = Math.round(timeoutMs / 1000);
       let workflowAnswer = null;
       if(request.tool==="research"&&!request.documentFile&&!photo){
+        activity="Research request";tick();
         const research=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text.slice(0,4000)}),signal:requestController.signal});
         const report=await research.json();
         workflowAnswer=research.ok ? report.answer+citedLinks(report.answer, report.sources) : "⚠ "+(report.error||"Research unavailable");
@@ -1195,6 +1207,7 @@
       let uploadedDocumentId = null;
       if (request.documentFile) {
         if (!user) throw new Error("Log in before attaching a document to AIRA chat.");
+        activity="Preparing documents";tick();
         const docIds=[];
         for(const file of request.documentFile){
           const uploadData=await prepareDocument(file);
@@ -1207,6 +1220,7 @@
         messages[historyLength].docIds=docIds;
       }
       if (request.autoWorkflow) {
+        activity="Running workflow";tick();
         workflowAnswer = await executeChatWorkflow(text, requestController.signal, (statusText) => {
           if (!isCurrentChat()) return;
           bubble.textContent = statusText;
@@ -1214,6 +1228,7 @@
         });
       }
       if (workflowAnswer === null && request.autoSpecialist) {
+        activity="Running "+request.autoSpecialist;tick();
         workflowAnswer = await executeChatSpecialist(request.autoSpecialist, text, requestController.signal, (statusText) => {
           if (!isCurrentChat()) return;
           bubble.textContent = statusText;
@@ -1224,6 +1239,7 @@
         answer = workflowAnswer;
         bubble.innerHTML = format(answer);
       } else {
+      activity=request.search?"Web search requested":"Waiting for model";tick();
       const res = await fetch(request.device ? "/api/device" : "/api/chat", {
         method: "POST",
         cache: "no-store",
@@ -1368,7 +1384,7 @@
         if (answer.trim()) {
           const partial = answer + "\n\n⚠ Connection interrupted. This is a partial response; retry to get a complete answer.";
           bubble.innerHTML = format(partial);
-          messages.push({ role: "assistant", content: partial });
+          messages.push({ role: "assistant", content: partial, sent:Date.now(), versions:request.versions });
         } else {
           bubble.textContent = !navigator.onLine
             ? "You appear to be offline. Your message is saved; reconnect and choose Try again."
@@ -1394,11 +1410,15 @@
         alert("No new answer received. Previous answer restored.");
       }
       if (isCurrentChat()) {
-        saveLocal();saveRemote();refreshMessageActions();input.focus();notify();
+        saveLocal();const synced=saveRemote();refreshMessageActions();input.focus();notify();
         if(queued?.id===chatId){
           const next=queued.text;
           queueClear();
-          if(taskSucceeded && !input.value && !attached && !attachedDoc){input.value=next;form.requestSubmit()}
+          if(taskSucceeded && !input.value && !attached && !attachedDoc){
+            input.value=next;autosize();saveDraft();
+            await synced;
+            if(isCurrentChat() && !busy && input.value===next && !attached && !attachedDoc)form.requestSubmit();
+          }
           else {input.value=[next,input.value].filter(Boolean).join("\n");autosize();saveDraft()}
         }
       }

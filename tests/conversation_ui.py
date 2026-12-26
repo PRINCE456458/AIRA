@@ -19,12 +19,15 @@ def run(folder):
     import app as A
     assert not A.CFG.turso_url and A.CFG.db_path == folder+"/chat.db"
     logging.getLogger("werkzeug").disabled = True
+    release=threading.Event()
     captured = []
     errors = []
 
     def provider(messages, system, *args, **kwargs):
         captured.append((messages, system))
         yield "Answer "+str(len(captured))+" ready."
+        if messages[-1]["content"]=="wait for queue":
+            release.wait(4)
         yield " More text. $x^2$\n\n```python\nprint(42)\n```"
     with patch.object(A, "ai_provider_candidates", return_value=[{"name":"primary","model":"local"}]), \
          patch.object(A, "stream_ai", side_effect=provider), \
@@ -60,7 +63,10 @@ def run(folder):
         t.locator(".msg.bot math").first.wait_for(state="attached")
         t.locator(".msg.bot .hljs-number").first.wait_for()
         t.click(".regenerate-message:visible")
-        t.click(".turnVersions")
+        t.locator(".turnVersions").first.click()
+        t.locator(".turnVersions").last.click()
+        assert "Answer 3" in t.locator(".msg.bot .bubble").last.inner_text()
+        t.locator(".turnVersions").first.click()
         assert 'Answer 2' in t.locator('.msg.bot .bubble').last.inner_text()
         t.click('#talkMenu')
         t.get_by_text('Chat library',exact=True).last.click()
@@ -76,8 +82,11 @@ def run(folder):
         d.get_by_text("Active",exact=True).click()
         t.on("dialog",lambda x:x.accept())
         d.get_by_text("Share",exact=True).click()
+        d.locator(".reviewTurn input").first.uncheck()
+        d.get_by_text("Create 7-day link").click()
         share_url=t.locator("#conversationDialog input[readonly]").input_value()
-        assert "Answer 2" in t.request.get(share_url).text()
+        public=t.request.get(share_url).text()
+        assert "Answer 2" in public and "mangoes.txt" not in public
         d.get_by_text("Revoke link",exact=True).click()
         t.wait_for_selector("#conversationDialog",state="hidden")
         assert t.request.get(share_url).status==404
@@ -88,6 +97,30 @@ def run(folder):
             d.get_by_text("Brainstorm",exact=True).click()
             assert "Brainstorm" in t.input_value("#input")
             t.fill("#input","")
+        t.press("#input","@")
+        d.get_by_text("mangoes.txt",exact=True).click()
+        t.wait_for_selector("#docAttachLabel")
+        t.fill("#input","wait for queue")
+        t.press("#input","Enter")
+        t.wait_for_selector(".talkElapsed")
+        t.fill("#input","next question")
+        t.press("#input","Enter")
+        t.wait_for_selector("#queuedTurn",timeout=2500)
+        release.set()
+        t.locator(".msg.bot .bubble").get_by_text("Answer 5",exact=False).first.wait_for()
+        assert captured[-1][0][-1]["content"]=="next question"
+        assert "mangoes" in captured[-1][1] and "cherries" not in captured[-1][1]
+        t.wait_for_selector("#queuedTurn",state="hidden")
+        t.wait_for_selector(".talkElapsed",state="hidden")
+        with t.expect_download() as event:
+            t.locator(".msg.bot .dl").last.click()
+        assert event.value.suggested_filename=="aira-code.py"
+        t.click("#talkMenu")
+        d.get_by_text("Stop referencing files").click()
+        t.fill("#input","a draft saved locally")
+        t.reload()
+        t.wait_for_selector("#input")
+        assert t.input_value("#input")=="a draft saved locally"
         assert not errors,errors
         print("Conversation UI passed")
         b.close()

@@ -37,7 +37,7 @@
     }
   };
   let numeric=false, memory=true, history=false, owner, chat, revision=0;
-  window.Conversations={options:()=>({numeric,memory,history,provider:provider.value})};
+  window.Conversations={share,options:()=>({numeric,memory,history,provider:provider.value})};
   const node=(parent,tag,text)=>{
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -92,13 +92,29 @@
   sync();
   const action=(id,action)=>api("/api/library/chats/"+id,"POST",{action});
   async function share(id){
-    if(!confirm("Anyone with the link can read a snapshot of the saved title and messages, including pasted text and file names, for 7 days. This replaces any previous link. Continue?"))return;
-    const result=await action(id,"share");
-    if(!dialog.open)return;
-    const box=page("Share conversation"), field=node(box,"input");
-    field.readOnly=true;field.value=location.origin+result.path;field.select();
-    button(box,"Copy link",async()=>{await navigator.clipboard.writeText(field.value);field.select();node(box,"p","Copied")});
-    button(box,"Revoke link",async()=>{await action(id,"revoke");close()});
+    const preview=page("Review shared messages");
+    const status=node(preview,"p","Loading saved version…");
+    let saved;
+    try{saved=await api("/api/chats/"+id)}catch(e){status.textContent=e.message;return}
+    if(!preview.isConnected)return;
+    status.textContent="Anyone with the link can read the selected messages for 7 days. Remove private details by unchecking messages. A new link replaces the previous one.";
+    node(preview,"strong","Your original chat title stays private.");
+    const review=saved.messages.map(m=>[m.role,m.content]);
+    const checks=review.map(([role,content])=>{
+      const row=node(preview,"label");row.className="reviewTurn";
+      const check=node(row,"input");check.type="checkbox";check.checked=true;
+      node(row,"span",(role==="user"?"You":"AIRA")+" · "+content);
+      return check;
+    });
+    button(preview,"Create 7-day link",async()=>{
+      const include=checks.flatMap((el,i)=>el.checked?[i]:[]);
+      const result=await api("/api/library/chats/"+id,"POST",{action:"share",title:saved.title,review,include});
+      if(!preview.isConnected || !dialog.open)return;
+      const box=page("Share conversation"), field=node(box,"input");
+      field.readOnly=true;field.value=location.origin+result.path;field.select();
+      button(box,"Copy link",async()=>{await navigator.clipboard.writeText(field.value);field.select();node(box,"p","Copied")});
+      button(box,"Revoke link",async()=>{await action(id,"revoke");close()});
+    });
   }
   function library(){
     const box=page("Chat library"), filter=node(box,"input");
