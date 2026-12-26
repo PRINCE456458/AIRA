@@ -797,6 +797,10 @@
 
   // ---------- automatic intent routing ----------
   // The chat chooses a suitable response style and search behaviour from the user's request.
+  function asksForExplanation(text) {
+    return /^\s*(?:what (?:is|are|does)|how (?:do|can|does|to)|teach me how|why|explain|define|difference between|compare|matlab|kya hot[ai])\b|\b(?:kya (?:hai|hain|hota|hoti)|kaise (?:banau|banaye|banta|banate|kare|karu|karte)|samjhao|samjha do|meaning of|explain only|code mat|sirf batao)\b/i.test(text);
+  }
+
   function inferChatIntent(text, photo) {
     const value = String(text || "").toLowerCase();
     if (photo && !value.trim()) return { mode: "aira", search: false };
@@ -807,12 +811,13 @@
     else if (has(/\b(code|coding|program|programming|script|function|loop|variable|algorithm|api|javascript|python|html|css|sql)\b/)) mode = "coder";
     else if (has(/\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|solve this question)\b|samjhao|samjha do|exam ke liye|asaan shabdo/)) mode = "study";
     const search = has(/\b(research|investigate|find sources|citations?|latest|current|today|recent|news|price|weather|schedule|availability|compare options|look up|search the web)\b/);
+    if (asksForExplanation(value) || /\b(?:fix|correct|rewrite) (?:this |my )?(?:grammar|sentence|email|paragraph|spelling)\b/i.test(value)) mode="aira";
     return { mode, search: search && features.search };
   }
 
   // Select image generation from natural-language intent; users never choose a separate tool.
   function shouldAutoGenerateImage(text, photo) {
-    if (photo) return false;
+    if (photo || asksForExplanation(text)) return false;
     const value = String(text || "").toLowerCase();
     if (/\b(write|draft|improve|rewrite|translate)\b.{0,35}\b(prompt|description)\b/.test(value)) return false;
     const wantsVisual = /\b(generate|create|make|draw|render|design|illustrate|produce)\b|(?:banao|bana do|tasveer banao|image banao)/i.test(value);
@@ -822,7 +827,7 @@
 
   // Route compound requests through the existing workflow engine, but keep every step in this chat.
   function shouldAutoRunWorkflow(text, photo, autoImage, documentFile) {
-    if (photo || autoImage || documentFile) return false;
+    if (photo || autoImage || documentFile || asksForExplanation(text)) return false;
     const value = String(text || "").toLowerCase();
     const sequence = /\b(and then|then|also|plus|along with|as well as)\b|(?:aur|phir)\s+/i.test(value);
     if (!sequence) return false;
@@ -929,14 +934,12 @@
         "**AIRA paused this workflow:** " + (error.message || "A step could not be completed.") +
         "\n\nCompleted steps are retained. No unfinished step has been marked complete.";
     }
-    return "## AIRA completed your multi-step request\n\n" +
-      completed.map((item, i) => {
+    return completed.map((item, i) => {
         const refs = item.sources.length ? "\n\nSources:\n" + item.sources.map((source, n) =>
           "[" + (n + 1) + "] [" + String(source.title || "Source").replace(/[\[\]]/g, "") + "](" + source.url + ")"
         ).join("\n") : "";
         return "### " + (i + 1) + ". " + item.name + "\n\n" + item.output + refs;
-      }).join("\n\n---\n\n") +
-      "\n\n*Each step passed AIRA's AI quality review. This is not a substitute for running code tests or independently verifying external actions.*";
+      }).join("\n\n---\n\n");
   }
 
   // Pick a specialist for clear single-capability requests; ambiguous requests stay with the main chat model.
@@ -944,14 +947,11 @@
     if (photo || autoImage || autoWorkflow) return null;
     if (documentFile) return "document";
     const value = String(text || "").toLowerCase();
+    if (/\b(my saved notes|my saved documents|search my files|search my library|what is in my notes|from my uploaded files|knowledge vault)\b/.test(value)) return "knowledge";
+    if (asksForExplanation(text)) return null;
     if (/\b(add|create|make|remind me|reminder|task)\b.{0,60}\b(task|reminder|to do|to-do)\b|\b(remind me to|add to my task list)\b/.test(value)) return "tasks";
     if (/\b(add|create|schedule|put)\b.{0,60}\b(calendar|event|appointment|meeting)\b|\b(schedule|book)\b.{0,50}\b(meeting|appointment)\b/.test(value)) return "calendar";
-    if (/\b(my saved notes|my saved documents|search my files|search my library|what is in my notes|from my uploaded files|knowledge vault)\b/.test(value)) return "knowledge";
     if (/\b(create|make|prepare|generate|build)\b.{0,35}\b(study plan|revision timetable|exam schedule)\b|\b(study plan for|plan my studies)\b/.test(value)) return "studyplan";
-    if (/\b(teach me|quiz me|make me a quiz|viva preparation|viva prep|exam revision|revise for|study plan|practice questions)\b/.test(value)) return "study";
-    if (/\b(debug this|debug my|fix this code|review this code|code review|refactor this|review my architecture)\b/.test(value)) return "dev";
-    if (/\b(inventory process|business process|sales operations|business operations|operations workflow)\b/.test(value)) return "business";
-    if (/\b(write an email|draft an email|write a report|draft a report|write a proposal|rewrite this|polish this text|compose a message)\b/.test(value)) return "writing";
     return null;
   }
 
@@ -987,7 +987,7 @@
       return "## " + tool.charAt(0).toUpperCase() + tool.slice(1) + " result\n\n" +
         result.data.output + "\n\n**AIRA quality review:** This result needs another pass before it can be marked complete." + issues;
     }
-    return result.data.output + "\n\n*Saved to your AIRA workspace. AIRA's AI quality review passed; this does not claim external actions or code execution.*";
+    return result.data.output;
   }
 
   // ---------- sending ----------
@@ -1008,10 +1008,10 @@
     if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
     if (!text && documentFile) text = "Summarize this document and list its key points.";
     const detected = retryRequest ? null : inferChatIntent(text, photo);
-    const isBuild = /\b(website|web site|web app|webpage|landing page|browser project|game|gaming app|canvas game|html5|portfolio site)\b/i.test(text)
+    const isBuild = !asksForExplanation(text) && /\b(website|web site|web app|webpage|landing page|browser project|game|gaming app|canvas game|html5|portfolio site)\b/i.test(text)
       && /\b(build|create|develop|make|design|code|generate|fix|update|change|banao|bana|banado|kardo|banaao|preview|improve)\b/i.test(text);
     const continued = /\b(fix|update|add|remove|change|replace|edit|improve|modify|redesign|color|layout|button|isme|isko|karo|kardo|badlo|hatao|daalo)\b/i.test(text);
-    const previewSource = !retryRequest && !photo && !documentFile && (continued||modeSel.value==="builder") ? window.AiraLive.source() : "";
+    const previewSource = !retryRequest && !photo && !documentFile && ((continued && !asksForExplanation(text))||modeSel.value==="builder") ? window.AiraLive.source() : "";
     const request = retryRequest || {
       text, photo, mode: modeSel.value && modeSel.value !== "aira" ? modeSel.value : detected.mode,
       search: !!(features.search && (searchOn.checked || detected.search)),
@@ -1029,11 +1029,6 @@
     if (request.mode==="builder" && !documentFile && !photo) {
       request.autoImage=false;request.autoWorkflow=false;request.autoSpecialist=null;
       if(request.thinking==="auto")request.thinking="deep";
-    }
-    // One-off auto routing must not change the user's selected profile.
-    if (["study", "dev", "writing"].includes(request.autoSpecialist) &&
-        (request.thinking !== "auto" || request.answerSize !== "auto" || request.search || modeSel.value !== "aira")) {
-      request.autoSpecialist = null;
     }
     const device = window.ChatKit?.device;
     if(device && (!temporary || photo || documentFile)){alert("OpenJarvis sessions support text only.");return;}
@@ -1741,6 +1736,7 @@
   if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
+    asksForExplanation,
     updateDisplayName(email, name) {
       if (user && email === user) {
         me.name = name;

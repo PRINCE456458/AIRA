@@ -379,6 +379,7 @@ function options(text){
  if(!s.temporary)try{preferences=localStorage.getItem("aira.instructions."+(s.user||"guest"))||""}catch{}
  const kind=tool;tool="";
  const output=["xlsx","pptx","pdf","docx","chart"].includes(kind)?kind:
+  app().asksForExplanation(text)?undefined:
   /\b(excel|xlsx|spreadsheet)\b/i.test(text)?"xlsx":/\b(pptx?|powerpoint|slides)\b/i.test(text)?"pptx":
   /\b(chart|graph)\b/i.test(text)?"chart":/\b(pdf|docx)\b/i.exec(text)?.[0].toLowerCase();
  const context=readme;readme="";sync();
