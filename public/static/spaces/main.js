@@ -85,7 +85,7 @@ for(const side of ['left','right']){
 function scheduleSave(value){
  if(!canEdit())return;
  const x=files[current];
- pending={id:x.id,body:value,rev:pending?.rev??x.rev};
+ pending={id:x.id,body:value,rev:pending?.rev??x.rev,merge:true};
  const status=$('#saveStatus');if(status)status.textContent='Unsaved';
  clearTimeout(saveTimer);saveTimer=setTimeout(()=>flush().catch(error),850)
 }
@@ -96,8 +96,12 @@ async function flush(){
  const p=pending;
  saving=(async()=>{
    try{
-    await change('save',p);
-    if(pending===p)pending=null;else if(pending?.id===p.id)pending.rev=files[p.id].rev;
+    const result=await change('save',p);
+    if(result.merged){
+     if(pending!==p)throw Object.assign(Error('Edit continued during merge. Save a conflict copy.'),{status:409});
+     pending=null;showMain();toast('Merged your changes with another editor’s changes.')
+    }
+    if(pending===p)pending=null;else if(pending?.id===p.id)pending.rev=result.space.items[p.id].rev;
     if($('#saveStatus'))$('#saveStatus').textContent=pending?'Unsaved':'Saved';
    }catch(e){
     if($('#saveStatus'))$('#saveStatus').textContent='Save failed';
@@ -117,7 +121,7 @@ async function presence(save=false){
  online=r.online;for(const a of document.querySelectorAll('.avatar'))a.classList.toggle('online',online.includes(+a.dataset.id));
  if(r.rev>s.rev&&!pending&&!saving&&!dialog.open&&!aiRequest){
   const v=await request(path());if(id!==s?.id||pending||saving||v.space.rev<=s.rev)return;
-  const changed=files[current]?.rev!==v.space.items[current]?.rev||s.role!==v.space.role||s.archived!==v.space.archived;
+  const changed=files[current]?.rev!==v.space.items[current]?.rev||files[current]?.name!==v.space.items[current]?.name||s.role!==v.space.role||s.archived!==v.space.archived;
   assign(v.space);if(current&&(!files[current]||files[current].trash))current='';
   if(chat&&files[chat]?.trash){chat='';draft=[]}
   if(changed||!current)render();else{navigation();if(!aside.contains(document.activeElement))assistant()}
@@ -125,7 +129,14 @@ async function presence(save=false){
  }
  }catch(e){if(e.status===403||e.status===401||e.status===404){aiRequest?.abort();pending=null;location.replace('/spaces')}else throw e}
 }
-setInterval(()=>{if(!document.hidden)presence().catch(()=>{})},5000);
+let checking=false;
+async function sync(){
+ if(!checking&&!document.hidden&&s){
+  checking=true;try{await presence()}catch{}finally{checking=false}
+ }
+ setTimeout(sync,current&&s&&Object.keys(s.members).length?1600:5000)
+}
+setTimeout(sync,2000);
 function setPref(key,value){prefs[key]=value;return presence(true)}
 function route(id='',file=''){history.replaceState(null,'','/spaces?space='+encodeURIComponent(id)+(file?'&item='+encodeURIComponent(file):''))}
 let switching=0;
@@ -342,9 +353,17 @@ function newMenu(e){
 }
 function drive(){
  const id=input('Google Drive file URL');
- modal('Import from Google Drive',[small('Import a public file you have permission to use. Private files can be downloaded from Drive and uploaded here.'),field('Shared file link',id),B('Upload from computer',()=>{dialog.close();$('#uploads').click()},'Upload')],async()=>{
+ const auth=B('Import private file with Google',async()=>{
+  if(!user.privateDrive)throw Error('Set SPACE_DRIVE_REDIRECT_URI, Google login credentials and SESSION_SECRET on the server.');
+  if(!id.value.trim())throw Error('Paste a Google file link first.');
+  if(!confirm('Google requests read access to your Drive. AIRA will copy only this linked file into '+s.name+' where all members can read it. Continue?'))return;
+  await flush();
+  const r=await request(path()+'/drive/connect',{url:id.value,parent:folder});
+  location.assign(r.url)
+ },'Globe','border');
+ modal('Import from Google Drive',[small('Paste a file link. For private files, sign in with Google. The import is a one-time copy.'),field('Shared file link',id),auth,B('Upload from computer',()=>{dialog.close();$('#uploads').click()},'Upload')],async()=>{
  const r=await request(path()+'/drive',{url:id.value,parent:folder});assign(r.space);await openItem(r.id)
- },'Import file')
+ },'Import public file')
 }
 function create(kind,body='',name=''){
  const title=input('Name',name||'Untitled '+kind.toLowerCase()),url=input('https://','','url');
@@ -449,6 +468,40 @@ function schedules(root){
 const mentions=new Set();
 let options={web:false,deep:false,model:'',out:''},voice,question='',proposal;
 function side(view){tab=view;toggle('Right',true);assistant()}
+async function recordVoice(mic,area){
+ const sid=s.id;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Audio recording needs HTTPS and a supported browser.');
+ if(!confirm('Record up to 30 seconds and send the audio to ElevenLabs for transcription? Press the microphone again to finish. Review the text before sending.'))return;
+ let recorder,stream,timer;
+ const chunks=[],controller=new AbortController();
+ const reset=()=>{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());mic.classList.remove('active');mic.title='Voice input';if(voice===session)voice=null};
+ const session={abort(){controller.abort();if(recorder?.state==='recording')recorder.stop();reset()},finish(){if(recorder?.state==='recording')recorder.stop();else session.abort()}};
+ voice=session;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(controller.signal.aborted||sid!==s.id){reset();return}
+  recorder=new MediaRecorder(stream,{audioBitsPerSecond:64000});
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onerror=()=>{session.abort();toast('Recording failed. Check microphone access.')};
+  recorder.onstop=async()=>{
+   clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());
+   if(controller.signal.aborted||sid!==s.id)return;
+   try{
+    const form=new FormData();form.append('audio',new Blob(chunks,{type:recorder.mimeType.split(';')[0]}),'voice');
+    toast('Transcribing…');
+    const r=await request(path()+'/dictate',form,controller.signal);
+    if(!controller.signal.aborted&&s?.id===sid){
+     question=(question+' '+r.text).trim();
+     for(const box of document.querySelectorAll('.composer textarea'))box.value=question;
+     area.focus();toast('Review before sending.')
+    }
+   }catch(e){error(e)}finally{reset()}
+  };
+  recorder.start();timer=setTimeout(()=>session.finish(),30000);
+  mic.classList.add('active');mic.title='Finish recording';toast('Recording · tap the mic to finish')
+ }catch(e){reset();throw Error('Could not start recording. Check microphone permission.')}
+}
+window.addEventListener('pagehide',()=>voice?.abort());
 function composer(large){
  const box=E('form','composer'),area=E('textarea'),tools=E('div','tools');
  area.rows=2;area.placeholder=large?'Ask anything about this space...':'Ask AI...';area.setAttribute('aria-label',area.placeholder);
@@ -465,10 +518,12 @@ function composer(large){
  [options.web?'Disable web search':'Enable web search',()=>{if(!user.search)return toast('Enable web search on the AIRA server.');options.web=!options.web;refresh()},'Globe'],
  [options.deep?'Standard mode':'Research mode',()=>{options.deep=!options.deep;refresh()},'Compass'],
  canEdit()&&['Organize space home',()=>runAI('Suggest folders for unfiled items in this space.','Folder'),'Folder'],
+ user.dictation&&[prefs.browserMic?'Use ElevenLabs dictation':'Use browser dictation',()=>{setPref('browserMic',!prefs.browserMic);toast(prefs.browserMic?'Browser dictation':'ElevenLabs dictation')},'Mic'],
  ['Model & output',()=>{const model=select([['','Automatic'],...user.models],options.model),out=select([['','Answer'],...['Page','Document','Sheet','Slides','Canvas']],options.out);modal('AI tools',[field('Configured provider',model),field('Create as',out)],()=>{options.model=model.value;options.out=out.value;refresh()})},'SlidersHorizontal']
  ]),'SlidersHorizontal','icon'));
  const mic=I('Mic','Voice input',()=>{
-  if(voice){voice.abort();voice=null;return}
+  if(voice){if(voice.finish)voice.finish();else{voice.abort();voice=null}return}
+  if(user.dictation&&!prefs.browserMic)return recordVoice(mic,area);
   const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec)return toast('Voice input requires a compatible browser and HTTPS.');
   voice=new Rec();voice.lang=navigator.language;voice.onresult=e=>{area.value+=' '+e.results[0][0].transcript;question=area.value};voice.onend=()=>{voice=null;mic.classList.remove('active')};voice.onerror=()=>toast('Check microphone permissions.');voice.start();mic.classList.add('active')
  });
@@ -585,6 +640,7 @@ async function init(){
   if(!user.spaces.length&&!sid)await request(api,{name:'My Workspace',privacy:'Private',memory:true});
   if(!user.spaces.length)user=await request(api);
   await openSpace(sid||user.spaces.find(x=>!x.trash&&!x.archived)?.id||user.spaces[0].id,query.get('item')||'')
+  if(query.has('drive'))toast(({imported:'Drive file imported',cancelled:'Import cancelled',failed:'Import failed. Check permissions, file size and whether the space changed.'})[query.get('drive')]||'Check Drive status')
  }catch(e){
   const login=e.status===401;
   const panel=empty(login?'Sign in to open Spaces':'Could not open space',e.message,'Folder');

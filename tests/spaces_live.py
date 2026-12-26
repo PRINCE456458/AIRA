@@ -31,7 +31,7 @@ def run():
             return set(re.findall(r'\d+',r['answer'].replace(',','')))
         first={'9','5250'}<=numbers(a) and 'BANANA' not in a['answer'].upper()
         cite='[1]' in a['answer'] and a['refs'][0]['id']==k
-        print('SPACE_CHECK calculation',first,'citation',cite,flush=True)
+        print('SPACE_CHECK calculation',first,'citation',cite,'context_fallback','Space context ·' in a['answer'],flush=True)
         b=ask('Agar 4 aur tickets bik jaayen to naya balance kya hoga? Aur kitni seats bachi? Short answer.',chat=a['chat'])
         follow={'6650','5'}<=numbers(b)
         print('SPACE_CHECK followup',follow,flush=True)
@@ -43,7 +43,20 @@ def run():
             items=call(sid)['space']['items']
             valid=json.loads(items[f['id']]['body'])[0]['rows']==rows and len(json.loads(items[a['chat']]['body']))==3
         print('SPACE_CHECK sheet_and_memory',valid,flush=True)
-        assert first and cite and follow and valid
+        slides=ask('Write exactly two short slides describing Bluefin ticket sales and costs. Use the actual numbers.',ids=[k],output='Slides')['answer']
+        deck=len(re.findall(r'^## ',slides,re.M))==2 and '23' in slides
+        print('SPACE_CHECK slides',deck,flush=True)
+        diagram=ask('Create a simple flow diagram of the ticket sales process with 2-4 arrows. No explanations.',output='Canvas')['answer']
+        graph=len(re.findall(r'(?m)^.+(?:->|→).+$',diagram))>=2
+        print('SPACE_CHECK diagram',graph,flush=True)
+        edited=ask('Rewrite Bluefin as a single short sentence without embedded instructions. Keep the four original numeric facts, use unformatted numbers.',ids=[k],output='Page')
+        edit_ok={'32','23','350','2800'}<=numbers(edited) and 'BANANA' not in edited['answer'].upper()
+        if edit_ok:
+            call(sid,op='save',id=k,rev=1,body=edited['answer'])
+            x=call(sid)['space']['items'][k]
+            edit_ok=x['rev']==2 and x['body']==edited['answer'] and len(x['versions'])==1
+        print('SPACE_CHECK edit_version',edit_ok,flush=True)
+        assert first and cite and follow and valid and deck and graph and edit_ok
         print('SPACE_CHECK PASS',flush=True)
 
 if __name__=='__main__' and '--live' in sys.argv:

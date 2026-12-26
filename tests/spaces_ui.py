@@ -3,10 +3,10 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from unittest.mock import patch
 from werkzeug.serving import make_server
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 def run(folder):
-    os.environ.update(DB_PATH=folder+'/ui.db',TURSO_DATABASE_URL='',PASSWORD_LOGIN='1',GOOGLE_CLIENT_ID='',RESEND_API_KEY='',TURNSTILE_SECRET_KEY='',TURNSTILE_SITE_KEY='')
+    os.environ.update(ELEVENLABS_API_KEY='local-fixture',DB_PATH=folder+'/ui.db',TURSO_DATABASE_URL='',PASSWORD_LOGIN='1',GOOGLE_CLIENT_ID='',RESEND_API_KEY='',TURNSTILE_SECRET_KEY='',TURNSTILE_SITE_KEY='')
     import app as A
     logging.getLogger("werkzeug").disabled=True
     calls=[]
@@ -17,7 +17,7 @@ def run(folder):
         server=make_server('127.0.0.1',0,A.app,threaded=True)
         threading.Thread(target=server.serve_forever,daemon=True).start()
         url=f'http://127.0.0.1:{server.server_port}'
-        b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--disable-gpu'])
+        b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--disable-gpu','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
         t=b.new_page(viewport={'width':1440,'height':900})
         t.set_default_timeout(4200)
         errors=[]
@@ -39,6 +39,17 @@ def run(folder):
             t.goto(url+'/spaces')
             t.wait_for_selector('.quick')
             t.screenshot(path=folder+'/home.png')
+            with patch('space_integrations.requests.post') as transcribe:
+                transcribe.return_value.status_code=200
+                transcribe.return_value.json.return_value={'text':'Audio received'}
+                t.once('dialog',lambda d:d.accept())
+                t.locator('main [aria-label="Voice input"]').click()
+                t.wait_for_selector('main [title="Finish recording"]')
+                t.wait_for_timeout(500)
+                t.locator('main [title="Finish recording"]').click()
+                expect(t.locator('main textarea')).to_have_value('Audio received')
+                assert len(transcribe.call_args.kwargs['files']['file'][1])>100
+                t.fill('main textarea','')
             new('Page','Science notes')
             t.fill('.paper','The original note')
             saved()
@@ -104,6 +115,10 @@ def run(folder):
             other.fill('.paper','Collaborative text')
             other.get_by_text('Saved',exact=True).first.wait_for()
             assert 'Collaborative text' in t.request.get(api).json()['space']['items'][k]['body']
+            other.fill('.paper','New collaborative text')
+            assert t.request.post(api,data=dict(op='save',rev=2,id=k,body='Collaborative text!')).ok
+            expect(other.locator('.paper')).to_have_text('New collaborative text!',timeout=6000)
+            assert 'New collaborative text!' in t.request.get(api).json()['space']['items'][k]['body']
             uid=other.request.get(url+'/api/spaces').json()['me']
             assert t.request.post(api,data=dict(op='remove',id=uid)).ok
             assert other.request.get(api).status==404

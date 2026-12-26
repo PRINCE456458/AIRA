@@ -107,6 +107,60 @@ class SpaceTests(unittest.TestCase):
         files=self.req(op='organize',rev=s['rev'],plan=plan)['space']['items']
         self.assertEqual(files[files[k]['parent']]['name'],'Classes')
 
+    def test_concurrent_text(self):
+        self.req(op='member',email='test+2@example.org',role='Editor')
+        k=self.req(op='create',kind='Page',name='Joint',body='<p>red blue</p>')['id']
+        self.req(op='save',id=k,rev=1,body='<p>green blue</p>')
+        r=self.req(2,op='save',id=k,rev=1,merge=True,body='<p>red gold</p>')
+        self.assertTrue(r['merged'])
+        self.assertEqual(r['space']['items'][k]['body'],'<p>green gold</p>')
+        self.req(2,op='save',id=k,rev=1,merge=True,body='<p>pink blue</p>',code=409)
+        self.req(op='save',id=k,rev=3,body='<p>green gold!</p>')
+        r=self.req(2,op='save',id=k,rev=3,merge=True,body='<p>green gold?</p>')
+        self.assertEqual(r['space']['items'][k]['body'],'<p>green gold!?</p>')
+
+    def test_dictation(self):
+        def record(user=1):
+            return self.c.post(self.path+'/dictate',headers={'Authorization':'Bearer '+str(user)},
+                               data={'audio':(io.BytesIO(b'test recording'),'voice.webm','audio/webm')})
+        with patch.dict(os.environ,ELEVENLABS_API_KEY='test'),patch('space_integrations.requests.post') as post:
+            self.assertEqual(record(2).status_code,404)
+            post.assert_not_called()
+            post.return_value.status_code=200
+            post.return_value.json.return_value={'text':'  What is the balance? '}
+            self.assertEqual(record().json,{'text':'What is the balance?'})
+            post.return_value.status_code=403
+            self.assertEqual(record().status_code,502)
+
+    def test_drive_import(self):
+        from urllib.parse import urlsplit,parse_qs
+        from unittest.mock import MagicMock
+        url='https://localhost/auth/spaces/drive/callback'
+        self.c.set_cookie('aira_session','1',secure=True)
+        with patch.dict(os.environ,SPACE_DRIVE_REDIRECT_URI=url,GOOGLE_CLIENT_ID='test',
+                        GOOGLE_CLIENT_SECRET='secret',SESSION_SECRET='a'*32),patch('space_integrations.requests.post') as post,patch('space_integrations.requests.get') as get:
+            def start():
+                r=self.c.post('https://localhost'+self.path+'/drive/connect',json={'url':'https://docs.google.com/document/d/abc123/edit'})
+                self.assertEqual(r.status_code,200)
+                return parse_qs(urlsplit(r.json['url']).query)['state'][0]
+            state=start()
+            self.assertEqual(self.c.get(url+'?state=bad&code=test').status_code,403)
+            post.assert_not_called()
+            post.return_value.status_code=200
+            post.return_value.json.return_value={'access_token':'temporary'}
+            meta=MagicMock(status_code=200)
+            meta.json.return_value={'capabilities':{'canDownload':True},'name':'A test','mimeType':'application/vnd.google-apps.document'}
+            download=MagicMock()
+            download.__enter__.return_value.status_code=200
+            download.__enter__.return_value.iter_content.return_value=[b'Private note']
+            get.side_effect=[meta,download]
+            r=self.c.get(url+'?state='+state+'&code=test')
+            self.assertIn('drive=imported',r.location)
+            data=self.req()['space']
+            self.assertEqual(next(iter(data['items'].values()))['body'],'Private note')
+            self.assertNotIn('temporary',str(data))
+            self.assertEqual(self.c.get(url+'?state='+state+'&code=test').status_code,403)
+
     def test_job(self):
         self.req(op='job',mode='Reminder',prompt='Report due',due=1,repeat='Once')
         with patch.dict(os.environ,CRON_SECRET='local'):
