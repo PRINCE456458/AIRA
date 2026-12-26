@@ -2050,6 +2050,12 @@ def chat():
     if len(messages) > 1:
         system += contextual_understanding_guidance(messages, question)
     system += reply_style + reply_guidance(messages, question, data.get("answer_size"))
+    if data.get("dot_voice") is True and temporary and mode_id == "aira" and not image:
+        language = "spoken Hindi in Devanagari" if data.get("voice_language") == "hi-IN" else "natural conversational English or Roman Hinglish matching the speaker"
+        system += ("\nYou are Dot, AIRA's voice assistant. Respond in " + language +
+                   ". Speak directly in one to three short sentences unless asked for detail. "
+                   "No Markdown or tables. This call is temporary. No device, reminder, messaging, "
+                   "telephone or calendar action is available from this call. Never claim to have performed one.")
     model = CFG.model
     if image:
         system += " " + IMAGE_PROMPT

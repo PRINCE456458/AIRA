@@ -1,0 +1,88 @@
+"""Exercise actual chat UI, router and streamed responses with a local provider double."""
+import logging
+import os
+from pathlib import Path
+import sys
+import tempfile
+import threading
+from unittest.mock import patch
+
+from playwright.sync_api import sync_playwright
+from werkzeug.serving import make_server
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+
+def run(folder):
+    os.environ.update(DB_PATH=folder+"/chat.db", TURSO_DATABASE_URL="", RESEND_API_KEY="",
+                      PASSWORD_LOGIN="1", PER_MINUTE="30", GOOGLE_CLIENT_ID="", TURNSTILE_SITE_KEY="", TURNSTILE_SECRET_KEY="")
+    import app as A
+    assert not A.CFG.turso_url and A.CFG.db_path == folder+"/chat.db"
+    logging.getLogger("werkzeug").disabled = True
+    captured = []
+    errors = []
+
+    def provider(messages, system, *args, **kwargs):
+        captured.append((messages, system))
+        yield "Reply "
+        yield str(len(captured))
+
+    with patch.object(A, "ai_provider_candidates", return_value=[{"name":"primary"}]), \
+         patch.object(A, "stream_ai", side_effect=provider), \
+         patch.object(A, "search_available", return_value=True), patch.object(A, "web_search", return_value=[]) as search, \
+         sync_playwright() as pw:
+        server = make_server("127.0.0.1", 0, A.app, threaded=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}"
+        b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=["--disable-gpu"])
+        t = b.new_page(viewport={"width":390, "height":820})
+        t.set_default_timeout(6000)
+        t.on("pageerror", lambda e: errors.append(str(e)))
+        t.on("response",lambda r: print(r.url,r.status) if r.status>=400 else None)
+        t.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
+        t.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url+"/") else r.fulfill(status=200,body=""))
+        t.add_init_script("""window.SpeechRecognition=class {
+           start(){window.listening=this}
+           abort(){window.listening=null}
+        };
+        Object.defineProperty(window,'speechSynthesis',{value:{
+            speak(u){window.spoken=u},cancel(){window.spoken=null}
+        }});
+        window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+        """)
+        t.goto(url+"/chat#/dot")
+        def press(name):
+            t.click('#view-dot [data-do="'+name+'"]')
+        press("start")
+        assert t.evaluate("!!window.listening")
+        t.evaluate("window.listening.onresult({results:[[{transcript:'How is it going?'}]]})")
+        t.get_by_text("Dot is speaking…",exact=True).wait_for()
+        assert t.evaluate("!window.listening && !!window.spoken")
+        assert "AIRA's voice assistant" in captured[0][1]
+        press("skip")
+        assert t.evaluate("!!window.listening && !window.spoken")
+        press("mic")
+        assert not t.evaluate("!!window.listening")
+        press("sound")
+        t.fill(".dotVoice input","Next question")
+        t.press(".dotVoice input","Enter")
+        t.locator(".dotLog").get_by_text("Reply 2").wait_for()
+        assert captured[1][0][0]['content']=='How is it going?'
+        assert t.evaluate("document.querySelector('.dotVoice').scrollWidth<=document.querySelector('.dotVoice').clientWidth")
+        press("end")
+        assert t.locator(".dotLog").inner_text()==""
+        press("start")
+        t.evaluate("window.listening.onerror({error:'not-allowed'})")
+        t.get_by_text("Microphone blocked.",exact=False).wait_for()
+        press("mic")
+        t.evaluate("location.hash='#/chat'")
+        t.wait_for_selector("#view-dot",state="hidden")
+        assert not t.evaluate("!!window.listening")
+        assert not errors, errors
+        print("Dot call passed")
+        server.shutdown()
+        b.close()
+
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        run(folder)

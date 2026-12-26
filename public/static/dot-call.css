@@ -1,0 +1,22 @@
+#view-dot .dotVoice{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px;margin:16px 0 24px;padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(118deg,#5ccaba20,#8571c510)}
+#view-dot .dotVoice [hidden]{display:none!important}
+#view-dot .dotFace{position:relative;width:92px;aspect-ratio:1;border-radius:48% 54% 52% 46%;background:radial-gradient(circle at 29% 22%,#a6fff7,#36bfb0 42%,#066e75 85%);box-shadow:inset 0 -6px 16px #0d555937,0 6px 20px #2db5a429}
+.dotFace:before,.dotFace:after{content:"";position:absolute;top:40%;left:32%;width:8%;height:13%;background:#092f36;border-radius:100%}
+.dotFace:after{left:61%}
+.dotFace i{position:absolute;top:55%;left:43%;width:15%;height:9%;border-radius:0 0 18px 18px;border-bottom:3px solid #092f36}
+.dotVoice.active .dotFace{animation:dotBreathe 1.4s ease-in-out alternate infinite}
+@keyframes dotBreathe{to{transform:scale(.93) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.dotVoice.active .dotFace{animation:none}}
+#view-dot .dotVoice h3{margin:0;font-size:23px}
+#view-dot .dotVoice p{margin:7px 0 15px;line-height:1.55;font-size:14px;overflow-wrap:anywhere}
+#view-dot .dotRoom{grid-column:1/-1;min-width:0}
+#view-dot .dotButtons,#view-dot .dotVoice form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#view-dot .dotVoice :is(button,select,input){border:1px solid var(--line);border-radius:14px;min-height:44px;width:auto;max-width:100%;font-size:14px;padding:9px 14px}
+#view-dot .dotVoice input{flex:1;min-width:100px;font-size:16px}
+#view-dot .dotVoice [data-do=start],#view-dot .dotVoice form button{background:#126e65!important;color:white!important}
+#view-dot .dotVoice [data-do=end]{background:#ab3341!important;color:white!important}
+#view-dot .dotVoice button:disabled{opacity:.5}
+.dotStatus{font-weight:600;overflow-wrap:anywhere}
+.dotLog{max-height:32vh;overflow:auto}
+.dotLog b{display:block;font-size:12px;opacity:.76}
+@media(max-width:600px){#view-dot .dotVoice{display:block}#view-dot .dotFace{width:64px;margin:0 0 12px}#view-dot .dotButtons>*{flex:1 1 44%}}

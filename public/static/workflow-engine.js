@@ -367,12 +367,17 @@
       $id("awMission").value=data.goal;draw();note("Saved workflow restored. Review its progress and continue.");
     } catch (_) { note("Could not load the saved workflow."); }
   }
+  let historyOwner;
   async function loadRemoteHistory() {
+    const owner = window.AiraApp?.state.user;
+    if (owner === historyOwner) return;
+    historyOwner = owner;
+    if (!owner) return;
     try {
       const response=await fetch("/api/workflows",{credentials:"same-origin"});
       if(!response.ok)return;
       const data=await response.json();
-      if(!Array.isArray(data.workflows))return;
+      if(window.AiraApp?.state.user !== owner || !Array.isArray(data.workflows))return;
       const remoteItems = data.workflows.map(x => ({id:x.id,title:x.title,status:x.status,stages:0}));
       const remoteIds = new Set(remoteItems.map(x => x.id));
       const localOnly = history.filter(x => !remoteIds.has(x.id) && Array.isArray(x.stages));
@@ -383,5 +388,6 @@
     } catch (_) {}
   }
   renderHistory();
+  document.addEventListener("aira:update",loadRemoteHistory);
   loadRemoteHistory();
 })();

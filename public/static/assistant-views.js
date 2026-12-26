@@ -17,8 +17,12 @@
     async show(root) {
       root.replaceChildren();
       pageHead(root,"Dot","Your personal assistant for plans, reminders and follow-ups.");
+      window.mountDotCall(root);
       const owner = user();
-      if(!owner) return needLogin(root,"Sign in to see your plans in Dot");
+      if(!owner) {
+        const plans = el("div"); root.append(plans);
+        return needLogin(plans,"Sign in to see your plans in Dot");
+      }
       const panel = group(root,"Up next","Loading your schedule…",link("Scheduled","reminders"),link("Memory","memory"));
       const row = panel.lastElementChild;
       const response = await call("/api/tasks");
