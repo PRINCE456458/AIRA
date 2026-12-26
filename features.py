@@ -438,6 +438,25 @@ def extract_text(name, raw):
                 raise ValueError("This website's PDF reader is not fully installed yet, so it cannot read this PDF. The owner must add 'pypdf' to requirements.txt.")
             raise ValueError("No readable text was found. Scanned PDFs (pictures of pages) are not supported.")
         return text, count
+    if lower.endswith(".pptx"):
+        from defusedxml import ElementTree
+        from defusedxml.common import DefusedXmlException
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                slides = sorted((int(m[1]), name) for name in z.namelist()
+                                if (m := re.fullmatch(r"ppt/slides/slide(\d{1,5})\.xml", name)))
+                if not 1 <= len(slides) <= 200 or sum(z.getinfo(n).file_size for _,n in slides)>DOCX_XML_MAX_BYTES:
+                    raise ValueError("Select a deck of up to 200 slides and 5 MB of slide XML.")
+                pages = []
+                for index,name in slides:
+                    tree = ElementTree.fromstring(z.read(name))
+                    pages.append(" ".join(t.text or "" for t in tree.iter()
+                                         if t.tag.endswith("}t")).strip())
+        except (zipfile.BadZipFile,RuntimeError,ElementTree.ParseError,DefusedXmlException):
+            raise ValueError("Unable to read this PowerPoint deck.")
+        if not any(pages):
+            raise ValueError("This presentation has no readable slide text.")
+        return "\n".join(f"Slide {i}: {text}" for i,text in enumerate(pages,1)),len(pages)
     if lower.endswith(".docx"):
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -456,7 +475,7 @@ def extract_text(name, raw):
         if len(text) < 5:
             raise ValueError("That document has no text.")
         return text, 1
-    if lower.endswith((".txt", ".md", ".csv")):
+    if lower.endswith((".txt", ".md", ".csv", ".json", ".py", ".ts", ".js", ".css", ".sql", ".cpp", ".java")):
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -465,7 +484,7 @@ def extract_text(name, raw):
         if len(text) < 5:
             raise ValueError("That file is empty.")
         return text, 1
-    raise ValueError("Only PDF, DOCX, TXT and MD files are supported.")
+    raise ValueError("Choose a PDF, DOCX, PPTX, XLSX, CSV, Markdown, JSON or plain text/code file.")
 
 
 def pick_context(text, question, budget=9000):
@@ -2288,7 +2307,7 @@ def register(A):
             return jsonify(chats=[])
         like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         with _db() as conn:
-            rows = conn.execute("SELECT id, title, mode, project_id FROM chats WHERE user_id = ? AND (title LIKE ? ESCAPE '\\' OR messages LIKE ? ESCAPE '\\') "
+            rows = conn.execute("SELECT id, title, mode, project_id FROM chats WHERE user_id = ? AND NOT EXISTS(SELECT 1 FROM chat_shelves s WHERE s.chat_id=chats.id AND s.owner=chats.user_id AND s.shelf!='active') AND (title LIKE ? ESCAPE '\\' OR messages LIKE ? ESCAPE '\\') "
                                 "ORDER BY updated DESC LIMIT 20", (user[0], like, like)).fetchall()
         return jsonify(chats=[{"id": r[0], "title": r[1], "mode": r[2], "project_id": r[3]} for r in rows])
 

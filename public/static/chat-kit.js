@@ -589,5 +589,5 @@ $("kitMode").onclick=()=>{
 document.addEventListener("aira:update",sync);
 document.addEventListener("aira:route",()=>{if(dlg.open)close()});
 window.addEventListener("pagehide",()=>{cleanup();generation++;close()});
-window.ChatKit={controlsPage,devicePage,deepResearch:()=>analysisPage("research"),options,decorate,begin,askDevice,get device(){return device}};sync();
+window.ChatKit={select,controlsPage,devicePage,deepResearch:()=>analysisPage("research"),options,decorate,begin,askDevice,get device(){return device}};sync();
 })();

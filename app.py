@@ -402,7 +402,9 @@ BASE_SQL = [
     "CREATE INDEX IF NOT EXISTS autoheal_created ON autoheal_incidents (created)",
     "CREATE INDEX IF NOT EXISTS hits_key ON hits (key, ts)",
 ]
-BASE_SQL += spaces.SCHEMA
+import conversations
+import chat_tools
+BASE_SQL += spaces.SCHEMA + conversations.SCHEMA
 USER_COLUMNS = {"custom_name":"INTEGER NOT NULL DEFAULT 0", "role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
@@ -2004,6 +2006,15 @@ def chat():
                                    (project_id, user[0])).fetchone()
         if not project:
             return jsonify(error="That project no longer exists. Start a normal chat or pick another project."), 404
+    provider = data.get("provider")
+    if provider and (image or provider not in [p["name"] for p in ai_provider_candidates()]):
+        return jsonify(error="Selected model unavailable for this request. Choose Auto."), 400
+    try:
+        references = conversations.context(sys.modules[__name__], user, data, question, project_id)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    numeric = data.get("numeric_tools") is True and not image
+    memory_on = data.get("use_memory") is not False
     who = f"u{user[0]}" if user else who_is()
     allowed, reason, left = reserve(who, CFG.user_per_day if user else CFG.per_day)
     if not allowed:
@@ -2014,7 +2025,7 @@ def chat():
             refund(who)
             return jsonify(error=f"You can send {CFG.images_per_day} pictures per day. Try again tomorrow."), 429
 
-    memory_saved = features.capture_explicit_memory(user[0], question) if user and not temporary else False
+    memory_saved = features.capture_explicit_memory(user[0], question) if user and not temporary and memory_on else False
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += ("\n\nAIRA CHAT-FIRST CAPABILITY POLICY: Treat the conversation as the single user-facing workspace. Infer which available capability can complete the request and use it when a real integration is wired; do not send the user to a separate studio or toolbox merely to perform a supported task. Never claim a capability ran unless the corresponding backend action returned a verified result. Ask before irreversible, external, publishing, sending, or account-changing actions. If a capability is unavailable, explain the exact limitation and still help with the parts that can be completed in chat.")
     system += untrusted_content_guidance()
@@ -2067,7 +2078,8 @@ def chat():
         system += "\nWrite a presentation as Markdown. Each slide begins with ## and a short title, then 3-4 concise bullet points. The client provides an export action."
     if data.get("output_kind")=="xlsx":
         system += "\nUse a single complete Markdown table with header row, one record per line and plain numeric values. The client provides spreadsheet export."
-    if user and not temporary:
+    system += references
+    if user and not temporary and memory_on:
         system += features.memory_prompt(user[0], question)
     if memory_saved:
         system += "\n\nThe user's explicit request to remember this note was saved to their private AIRA Memory. Briefly confirm that it was saved."
@@ -2156,9 +2168,25 @@ def chat():
             else:
                 system_full = system
 
+            if numeric:
+                try:
+                    plan = "".join(stream_ai([{"role":"user","content":question}], chat_tools.PLANNER,
+                        model, 450, **({"space_provider": provider} if provider else {})))
+                    results = chat_tools.execute(plan,diag.log)
+                    if results:
+                        system_full += ("\nVerified arithmetic calls. Check inputs match the question. "
+                                        "Show the calculation in your answer. " + json.dumps(results))
+                        yield "**Tools used** · " + " · ".join(r["tool"] for r in results) + "\n\n"
+                        started = True
+                except (ArithmeticError, SyntaxError, ValueError, TimeoutError, RecursionError, AIError):
+                    system_full += "\nNumeric tools unavailable. Do not claim a tool ran."
+                    yield "Numeric verification unavailable.\n\n"
+                    started = True
+
             def completion(extra=""):
                 return stream_ai(messages, system_full + extra, model, tokens,
-                                 allow_fallback=not bool(image), trace_context=trace_context, effort=effort)
+                                 allow_fallback=not bool(image), trace_context=trace_context, effort=effort,
+                                 **({"space_provider": provider} if provider else {}))
 
             if sources:
                 answer = reviewed_search_answer(lambda extra: "".join(completion(extra)), sources, question)
@@ -2956,7 +2984,7 @@ def list_chats():
     if bad:
         return bad
     with db() as conn:
-        rows = conn.execute("SELECT id, title, mode, updated, project_id, pinned FROM chats WHERE user_id = ? ORDER BY pinned DESC, updated DESC LIMIT 100",
+        rows = conn.execute("SELECT id, title, mode, updated, project_id, pinned FROM chats WHERE user_id = ? AND " + conversations.ACTIVE + " ORDER BY pinned DESC, updated DESC LIMIT 100",
                             (user[0],)).fetchall()
     return jsonify(chats=[{"id": r[0], "title": r[1], "mode": r[2], "updated": r[3], "project_id": r[4], "pinned": bool(r[5])} for r in rows])
 
@@ -2986,7 +3014,7 @@ def save_chat(chat_id):
         if (not isinstance(item, dict) or item.get("role") not in ("user", "assistant")
                 or not isinstance(item.get("content"), str)):
             return jsonify(error="Could not save this chat."), 400
-        messages.append({"role": item["role"], "content": item["content"][:20000]})
+        messages.append({"role": item["role"], "content": item["content"][:20000], **conversations.metadata(item)})
     if not messages:
         return jsonify(error="Nothing to save."), 400
     blob = json.dumps(messages, ensure_ascii=False)
@@ -3010,7 +3038,7 @@ def save_chat(chat_id):
         conn.execute(
             "INSERT INTO chats (id, user_id, title, mode, updated, messages, project_id) VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(id) DO UPDATE SET title = excluded.title, mode = excluded.mode, "
-            "updated = excluded.updated, messages = excluded.messages",
+            "updated = excluded.updated, messages = excluded.messages WHERE chats.user_id=excluded.user_id",
             (chat_id, user[0], title, mode, time.time(), blob, project_id),
         )
     return jsonify(ok=True)
@@ -3074,6 +3102,8 @@ def delete_chat(chat_id):
     if bad:
         return bad
     with db() as conn:
+        conn.execute("DELETE FROM chat_links WHERE chat_id=? AND owner=?", (chat_id,user[0]))
+        conn.execute("DELETE FROM chat_shelves WHERE chat_id=? AND owner=?", (chat_id,user[0]))
         conn.execute("DELETE FROM chats WHERE id = ? AND user_id = ?", (chat_id, user[0]))
     return jsonify(ok=True)
 
@@ -3891,6 +3921,7 @@ def prepare():
 
 
 spaces.register(sys.modules[__name__])
+conversations.register(sys.modules[__name__])
 team_workspace.register(app, db, login_needed, too_many, PROJECT_ID_RE)
 
 

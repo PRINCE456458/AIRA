@@ -1,0 +1,82 @@
+@layer conversation {
+#talkOptions{display:none;align-items:center;gap:4px;min-width:0}
+#shell:has(#view-chat:not([hidden])) #talkOptions{display:flex!important}
+#talkOptions :is(select,button),#conversationDialog button,.turnVersions{
+  font:500 14px/1.4 system-ui!important;color:var(--ink)!important;background:var(--soft)!important;
+  cursor:pointer;border:none!important;border-radius:12px!important;padding:9px 13px!important;min-height:36px!important;
+  max-width:100%;overflow-wrap:anywhere
+}
+#talkOptions #chatProvider{max-width:17vw!important;text-overflow:ellipsis}
+#conversationDialog{
+  width:min(92vw,570px)!important;max-height:85dvh!important;padding:0!important;
+  border-radius:22px!important;color:var(--ink)!important;background:var(--card)!important;
+  border:1px solid var(--edge)!important;box-shadow:0 24px 94px #0002!important;margin:auto!important;
+  font:15px/1.55 system-ui!important;overflow-y:auto!important
+}
+#conversationDialog::backdrop{background:#12131850;backdrop-filter:blur(5px)}
+#conversationDialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:var(--card);border-bottom:1px solid var(--edge)}
+#conversationDialog h2{font:600 20px system-ui!important;letter-spacing:-.6px;margin:0}
+#conversationDialog section{padding:18px}
+#conversationDialog article{padding:12px 0;border-bottom:1px solid var(--edge)}
+#conversationDialog button{margin:3px!important}
+#conversationDialog :is(button:hover,button[aria-pressed=true]){color:var(--card)!important;background:var(--ink)!important}
+#conversationDialog :is(strong,.talkTitle){display:block;text-align:left;font-weight:650!important;background:none!important;overflow-wrap:anywhere}
+#conversationDialog input:not([type=checkbox]){display:block;width:100%!important;box-sizing:border-box;background:transparent!important;color:inherit!important;border:1px solid var(--edge)!important;border-radius:12px!important;padding:12px!important;margin:12px 0!important;font-size:16px!important}
+#conversationDialog label{display:flex;align-items:center;gap:8px;padding:8px 0}
+#conversationDialog input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+#conversationDialog small,.talkDate{display:block;color:var(--sub);margin:12px 6px;font:500 12px/1.5 system-ui}
+#chatLibrary{color:var(--sub)!important;font-size:14px!important}
+#chatLibrary[hidden],#docAttachLabel[hidden],#chatProvider[hidden]{display:none!important}
+#docAttachLabel{max-width:100%!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shell:has(#view-chat:not([hidden])){--paper:#fff!important;--soft:#f5f5f6!important;--ink:#202124!important;--edge:#e7e7e9!important;--sub:#686970!important}
+[data-theme=dark] #shell:has(#view-chat:not([hidden])){--paper:#19191b!important;--soft:#303033!important;--ink:#fafafa!important;--edge:#3e3e43!important;--sub:#bbbcc2!important}
+#shell #view-chat,#shell #chat,#shell #welcome,#shell #view-chat .bottom{background:var(--paper)!important}
+#shell #chatGreeting{font:550 clamp(29px,3.2vw,46px)/1.14 system-ui!important;letter-spacing:-.045em!important}
+#shell #chatGreetingSub{margin-top:12px!important}
+#shell #view-chat .chat-composer-shell{max-width:800px!important;border-radius:26px!important;border:1px solid var(--edge)!important;box-shadow:0 6px 30px #1014260c,0 2px 4px #10142605!important}
+#shell #view-chat .chat-composer-shell:focus-within{border-color:var(--sub)!important}
+#shell #view-chat #input{min-height:52px!important;max-height:min(250px,32dvh)!important}
+#shell #chat .msg{max-width:min(800px,100%)!important}
+#shell #view-chat .chip{font:500 14px/1.35 system-ui!important;border-radius:16px!important;transition:transform .2s}
+#shell #view-chat .chip:hover{transform:translateY(-2px)}
+@media(max-width:760px){
+ #talkOptions #chatProvider{max-width:23vw!important}
+ #talkOptions :is(button,select){padding:6px!important;font-size:12px!important}
+ #shell:has(#view-chat:not([hidden])) #openCommand{display:none!important}
+ #conversationDialog button{min-height:42px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ #welcome:not([hidden]),#conversationDialog[open],#chat .msg:last-child{animation:talkIn .23s ease-out}
+ @keyframes talkIn{from{opacity:0;transform:translateY(7px)}}
+}
+}
+.snapshot{max-width:740px;margin:6vh auto;padding:0 5vw;font:16px/1.65 system-ui;color:#222;overflow-wrap:anywhere}
+.snapshot article{border-top:1px solid #ddd;padding:1.2rem 0}
+.snapshot article p{white-space:pre-wrap}
+@layer conversation{
+#shell #chat[data-size="16"] .bubble{font-size:16px!important}
+#shell #chat[data-size="18"] .bubble{font-size:18px!important}
+#shell #chat[data-size="20"] .bubble{font-size:20px!important}
+#queuedTurn[hidden]{display:none!important}
+#queuedTurn,.talkElapsed{font:500 13px/1.55 system-ui!important;color:var(--sub)!important;overflow-wrap:anywhere}
+#queuedTurn{border:0!important;background:var(--soft)!important;padding:8px;border-radius:12px}
+#shell #chat .msg.bot:has(.talkElapsed) .bubble:not(:has(.dots))::after{content:"";width:6px;height:15px;background:currentColor;display:inline-block}
+@media(min-height:860px) and (min-width:768px){
+ #shell #view-chat:has(#welcome:not([hidden])) .bottom{padding-bottom:clamp(48px,12vh,190px)!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ #shell #view-chat .bottom{transition:padding-bottom .32s ease-out}
+ #shell #chat .msg.bot .bubble::after{animation:cursorBlink 1.2s ease-in-out infinite}
+ @keyframes cursorBlink{50%{opacity:.12}}
+}
+}
+@layer conversation{
+#chat .codeblock pre{background:#17191e!important;color:#f6f6fa!important}
+#chat .codeblock code{color:inherit!important;background:none!important}
+.hljs-keyword,.hljs-selector-tag,.hljs-literal{color:#c7a7ff}
+.hljs-string,.hljs-attr,.hljs-template-variable{color:#a2e5b5}
+.hljs-title,.hljs-function,.hljs-built_in,.hljs-name{color:#87d8fe}
+.hljs-comment{color:#acb6c5;font-style:italic}
+.hljs-number,.hljs-type,.hljs-params{color:#ffcb89}
+#chat math[display=block]{overflow-x:auto;max-width:100%;padding-block:12px}
+}

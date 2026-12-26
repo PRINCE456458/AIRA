@@ -119,13 +119,20 @@
   $("railFilter").oninput=historyList;
   function historyList(){
     const s=app.state, list=$("railHistory"), q=$("railFilter").value.trim().toLowerCase();
-    const chats=s.user ? s.savedChats : s.hasMessages ? [{id:s.currentChatId,title:s.currentChatTitle}] : [];
+    const chats=s.user ? s.savedChats : !s.temporary && s.hasMessages ? [{id:s.currentChatId,title:s.currentChatTitle}] : [];
     list.replaceChildren();
+    let group="";
+    const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
     for(const c of chats){
       const title=c.title||"New chat";
       if(!title.toLowerCase().includes(q))continue;
       const b=element("button",null,"railRow");
       b.type="button";b.title=title;
+      if(c.updated){
+        const days=day(new Date())-day(new Date(c.updated*1000));
+        const label=c.pinned?"Pinned":days<=0?"Today":days===1?"Yesterday":days<7?"Previous 7 days":days<30?"Previous 30 days":"Older";
+        if(group!==label)list.append(element("p",group=label,"talkDate"));
+      }
       if(c.pinned)b.append(icon("star"));
       b.append(element("span",title));
       if(c.id===s.currentChatId && (!location.hash||location.hash==="#/chat"))b.setAttribute("aria-current","page");
