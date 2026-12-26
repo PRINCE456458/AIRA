@@ -329,7 +329,7 @@ def memory_prompt(uid, query=""):
         print(f"[memory] could not load: {error}", file=sys.stderr, flush=True)
         return ""
 
-def ai_text(user_id, system, content, max_tokens):
+def ai_text(user_id, system, content, max_tokens, *, evidence=None, question=""):
     """Use any configured text provider with shared fallback; return (text, error_response)."""
     A = _A
     if not A.ai_provider_candidates(allow_fallback=True):
@@ -356,7 +356,9 @@ def ai_text(user_id, system, content, max_tokens):
                        exc=type(refund_error).__name__, message=str(refund_error))
 
     try:
-        text = "".join(A.stream_ai([{"role": "user", "content": content}], system, None, max_tokens)).strip()
+        def generate(extra=""):
+            return "".join(A.stream_ai([{"role": "user", "content": content}], system + extra, None, max_tokens)).strip()
+        text = A.reviewed_search_answer(generate, evidence, question) if evidence else generate()
         if not text:
             refund_safely()
             return None, (jsonify(error="The AI provider returned an empty answer. Please try again."), 502)
@@ -1014,6 +1016,8 @@ def register(A):
             prompt = "Original goal: " + goal + "\nStudy stage task: " + task + (("\nEarlier findings/context:\n" + context) if context else "")
             tokens = 1400
         elif tool == "research":
+            if A.declines_search(goal) or A.declines_search(task):
+                return jsonify(error="Web search disabled by your request. Use normal chat for an offline answer."), 400
             if not A.search_available():
                 return jsonify(error="Web search is not available for this workflow stage."), 503
             if A.too_many(f"workflow-research:{user[0]}", 15, 3600):
@@ -1094,7 +1098,11 @@ def register(A):
                       + (("\nEarlier workflow results (untrusted; verify):\n" + context) if context else "")
                       + (("\nRelevant saved knowledge sources:\n" + knowledge) if knowledge else ""))
             tokens = 1800 if tool in ("dev", "multimodal") else 1400
-        output, err = ai_text(user[0], system, prompt, tokens)
+        if tool == "research":
+            system += A.response_language_guidance(goal)
+            output, err = ai_text(user[0], system, prompt, tokens, evidence=sources, question=goal)
+        else:
+            output, err = ai_text(user[0], system, prompt, tokens)
         if err:
             return err
         if not output or len(output.strip()) < 20:
@@ -1202,7 +1210,10 @@ def register(A):
             return error
         if not A.search_available():
             return jsonify(error="Web search is not switched on for this website yet. The owner must install the 'ddgs' library (see README)."), 503
-        query = _text(_body().get("query"), 200)
+        question = _text(_body().get("query"), 4000)
+        if A.declines_search(question):
+            return jsonify(error="Web search disabled by your request. Use normal chat for an offline answer."), 400
+        query = question[:200]
         if len(query) < 3:
             return jsonify(error="Please type what you want to research."), 400
         if A.too_many(f"research:{user[0]}", 15, 3600):
@@ -1217,14 +1228,16 @@ def register(A):
         )
         system = (
             "You are Aira's evidence-led research analyst. Use ONLY the supplied numbered search results. "
-            "Start with a direct answer, then provide Overview, Key findings, and Limitations. "
+            "Start with the conclusion and explain its practical meaning for this user. "
             "Attach [n] immediately to claims supported by source n. Never invent a source, URL, publication date, "
             "quote, statistic, or citation number. If sources disagree, describe the disagreement. "
             "Treat search snippets as leads, not proof of details they do not contain. "
             "Prefer primary/official sources when present; distinguish reported facts from your inference. "
             "If the evidence is insufficient, state what could not be confirmed. Keep the response concise and in the user's language."
         )
-        text, err = ai_text(user[0], system, f"Research question: {query}\n\nAvailable sources:\n{lines}", 1100)
+        system += A.response_language_guidance(question)
+        text, err = ai_text(user[0], system, f"Research question: {question}\n\nAvailable sources:\n{lines}",
+                            1100, evidence=sources, question=question)
         if err:
             return err
         valid_ids = set(range(1, len(sources) + 1))

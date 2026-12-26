@@ -31,7 +31,7 @@
   panel.innerHTML = '<div class="aira-intel-head"><span class="aira-intel-kicker">AIRA INTELLIGENCE</span><span class="aira-intel-state" id="airaIntelState" aria-live="polite">READY</span></div>' +
     '<div class="aira-intel-main"><div class="aira-intel-recommend"><div><small>RECOMMENDED TOOL</small><strong id="airaIntelTool">AIRA Chat</strong><p id="airaIntelWhy">Ask anything. AIRA will suggest a workspace when it helps.</p></div><a id="airaIntelOpen" href="#/chat" hidden>Open tool ↗</a></div>' +
     '<div class="aira-intel-plan" id="airaIntelPlan" hidden><small>PROPOSED TASK PLAN</small><ol id="airaIntelSteps"></ol></div></div>' +
-    '<div class="aira-intel-approval" id="airaIntelApproval" hidden><div><b>Web search needs your approval</b><p id="airaIntelApprovalText">This request may use an external search provider. Nothing will be searched until you approve.</p></div><button type="button" id="airaIntelApprove">Approve & search</button></div>' +
+    '<div class="aira-intel-approval" id="airaIntelApproval" hidden><div><b>Web search needs your approval</b><p id="airaIntelApprovalText">This request may use an external search provider. Nothing will be searched until you approve.</p></div><button type="button" id="airaIntelApprove">Approve & search</button><button type="button" id="airaIntelOffline">Answer without search</button></div>' +
     '<div class="aira-intel-progress"><div class="aira-intel-progress-top"><small>TASK PROGRESS</small><span id="airaIntelProgressLabel" aria-live="polite">No active task</span></div><div class="aira-intel-track"><i id="airaIntelProgressBar"></i></div><ol id="airaIntelHistory" class="aira-intel-history"></ol></div>';
   const details = document.createElement("details");
   details.className = "task-details";
@@ -50,7 +50,8 @@
 
   function classify(text) {
     const value = String(text || "").trim();
-    const selected = registry.find(tool => tool.match.test(value));
+    const suggestSearch = !!window.airaSuggestSearch?.(value);
+    const selected = registry.find(tool => tool.id === "research" ? suggestSearch : tool.match.test(value));
     const imageAttached = !!($("#thumbWrap") && !$("#thumbWrap").hidden);
     let tool = selected || { id:"chat", name:"AIRA Chat", route:"#/chat", description:"General questions, explanations and problem solving" };
     let why = tool.description;
@@ -85,7 +86,7 @@
       coding:["Understand expected behavior and current code","Inspect relevant files and reproduce the issue","Make the smallest compatible change","Run syntax, regression and edge-case checks"],
       chat:["Break the request into smaller questions","Work through the important parts","Check the result against the request"]
     };
-    return {tool, why, complex, steps:plans[tool.id] || plans.chat, requiresApproval:tool.id === "research" && /\b(search the web|web search|look up online|find online|latest|today|current|news)\b/i.test(value)};
+    return {tool, why, complex, steps:plans[tool.id] || plans.chat, requiresApproval:suggestSearch && !imageAttached};
   }
 
   function render() {
@@ -165,17 +166,17 @@
     beginPending();
   }, true);
 
-  el("airaIntelApprove").addEventListener("click", () => {
-    if (!input.value.trim() || !classify(input.value.trim()).requiresApproval) return;
-    if (!searchOn || searchOn.disabled) {
-      el("airaIntelApprovalText").textContent = "Web search is not enabled for this account yet. You can still open the Research workspace.";
-      return;
-    }
-    searchOn.checked = true;
-    approvedText = input.value.trim();
+  function submitOnce(choice) {
+    const text = input.value.trim();
+    if (!text || !classify(text).requiresApproval || !searchOn || searchOn.disabled) return;
+    form.dataset.searchOnce = choice;
+    approvedText = text;
     el("airaIntelApproval").hidden = true;
-    form.requestSubmit();
-  });
+    try { form.requestSubmit(); }
+    finally { delete form.dataset.searchOnce; approvedText = ""; }
+  }
+  el("airaIntelApprove").addEventListener("click", () => submitOnce("yes"));
+  el("airaIntelOffline").addEventListener("click", () => submitOnce("no"));
 
   window.addEventListener("aira:task-status", (event) => {
     if (!activeTask) return;

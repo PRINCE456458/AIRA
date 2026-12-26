@@ -801,6 +801,12 @@
     return /^\s*(?:what (?:is|are|does)|how (?:do|can|does|to)|teach me how|why|explain|define|difference between|compare|matlab|kya hot[ai])\b|\b(?:kya (?:hai|hain|hota|hoti)|kaise (?:banau|banaye|banta|banate|kare|karu|karte)|samjhao|samjha do|meaning of|explain only|code mat|sirf batao)\b/i.test(text);
   }
 
+  function citedLinks(answer, sources) {
+    const links = sources.flatMap((source, i) =>
+      answer.includes("[" + (i+1) + "]") ? ["[" + (i+1) + "] " + source.url] : []);
+    return links.length ? "\n\nSources:\n" + links.join("\n") : "";
+  }
+
   function inferChatIntent(text, photo) {
     const value = String(text || "").toLowerCase();
     if (photo && !value.trim()) return { mode: "aira", search: false };
@@ -810,9 +816,8 @@
     else if (has(/\b(debug|fix|repair|traceback|stack trace|not working|crash|broken|syntax error)\b/)) mode = "repair";
     else if (has(/\b(code|coding|program|programming|script|function|loop|variable|algorithm|api|javascript|python|html|css|sql)\b/)) mode = "coder";
     else if (has(/\b(explain|teach|study|learn|notes|exam|assignment|viva|syllabus|definition|solve this question)\b|samjhao|samjha do|exam ke liye|asaan shabdo/)) mode = "study";
-    const search = has(/\b(research|investigate|find sources|citations?|latest|current|today|recent|news|price|weather|schedule|availability|compare options|look up|search the web)\b/);
     if (asksForExplanation(value) || /\b(?:fix|correct|rewrite) (?:this |my )?(?:grammar|sentence|email|paragraph|spelling)\b/i.test(value)) mode="aira";
-    return { mode, search: search && features.search };
+    return { mode };
   }
 
   // Select image generation from natural-language intent; users never choose a separate tool.
@@ -831,8 +836,8 @@
     const value = String(text || "").toLowerCase();
     const sequence = /\b(and then|then|also|plus|along with|as well as)\b|(?:aur|phir)\s+/i.test(value);
     if (!sequence) return false;
+    if (/\b(?:research|investigate|find sources|with citations)\b/.test(value)) return false;
     const capabilities = [
-      /\b(research|investigate|find sources|with citations|market research)\b/,
       /\b(write|draft|prepare|compose|summari[sz]e|report|proposal|email)\b/,
       /\b(build|develop|code|prototype|website|web app|landing page)\b/,
       /\b(study|teach|learn|lesson|quiz|practice)\b/,
@@ -935,9 +940,7 @@
         "\n\nCompleted steps are retained. No unfinished step has been marked complete.";
     }
     return completed.map((item, i) => {
-        const refs = item.sources.length ? "\n\nSources:\n" + item.sources.map((source, n) =>
-          "[" + (n + 1) + "] [" + String(source.title || "Source").replace(/[\[\]]/g, "") + "](" + source.url + ")"
-        ).join("\n") : "";
+        const refs = citedLinks(item.output, item.sources);
         return "### " + (i + 1) + ". " + item.name + "\n\n" + item.output + refs;
       }).join("\n\n---\n\n");
   }
@@ -1000,7 +1003,6 @@
     const documentFile = retryRequest ? retryRequest.documentFile : attachedDoc;
     if (retryRequest) {
       modeSel.value = retryRequest.mode;
-      searchOn.checked = !!retryRequest.search;
       chatProject = retryRequest.projectId || null;
       updatePlaceholder();
     }
@@ -1014,7 +1016,7 @@
     const previewSource = !retryRequest && !photo && !documentFile && ((continued && !asksForExplanation(text))||modeSel.value==="builder") ? window.AiraLive.source() : "";
     const request = retryRequest || {
       text, photo, mode: modeSel.value && modeSel.value !== "aira" ? modeSel.value : detected.mode,
-      search: !!(features.search && (searchOn.checked || detected.search)),
+      search: !!(features.search && (searchOn.checked || form.dataset.searchOnce === "yes")),
       projectId: chatProject
     };
     if(!retryRequest && !photo && !documentFile && (previewSource || (isBuild && ["aira","builder"].includes(modeSel.value)))){
@@ -1038,10 +1040,12 @@
     if (!retryRequest) {
       request.readme = options.context;
       request.tool = options.context ? "readme" : options.tool;
+      if (form.dataset.searchOnce === "no" && request.tool === "research") request.tool = null;
       request.output = options.output;
       request.study = options.study;
       request.preferences = options.preferences;
     }
+    if (form.dataset.searchOnce) request.autoWorkflow = false;
     if (temporary && documentFile) { alert("Temporary chat does not store documents. Use a normal chat for document uploads."); return; }
     if (!photo && !documentFile && request.tool) {
       request.autoWorkflow=request.tool==="agent";
@@ -1126,9 +1130,9 @@
       timeoutSeconds = Math.round(timeoutMs / 1000);
       let workflowAnswer = null;
       if(request.tool==="research"&&!request.documentFile&&!photo){
-        const research=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text.slice(0,200)}),signal:requestController.signal});
+        const research=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text.slice(0,4000)}),signal:requestController.signal});
         const report=await research.json();
-        workflowAnswer=research.ok ? report.answer+"\n\nSources\n"+report.sources.map((s,i)=>(i+1)+". "+s.url).join("\n") : "⚠ "+(report.error||"Research unavailable");
+        workflowAnswer=research.ok ? report.answer+citedLinks(report.answer, report.sources) : "⚠ "+(report.error||"Research unavailable");
       }
       let uploadedDocumentId = null;
       if (request.documentFile) {
@@ -1705,6 +1709,16 @@
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
+      const rules = (features.searchRules || []).map(([decision, pattern, guard, negate]) =>
+        [decision, new RegExp(pattern), guard && new RegExp(guard), negate]);
+      window.airaSuggestSearch = value => {
+        if (!features.search) return false;
+        const text = value.trim().toLowerCase().replace(/\s+/g, " ");
+        for (const [decision, pattern, guard, negate] of rules) {
+          if (pattern.test(text) && (!guard || guard.test(text) !== negate)) return decision;
+        }
+        return false;
+      };
       (cfg.modes || []).forEach((m) => { const o = document.createElement("option"); o.value = m.id; o.textContent = m.label; modeSel.appendChild(o); });
       loginOptions = { google: !!cfg.googleEnabled, password: cfg.passwordLogin !== false };
       applyLoginOptions();

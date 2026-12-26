@@ -590,20 +590,69 @@ def search_available():
     return CFG.search_on and importlib.util.find_spec("ddgs") is not None
 
 
+# Keep the browser approval prompt and server lookup decision on the same rules.
+NO_SEARCH = (
+        r"\b(?:without (?:using )?(?:the )?(?:web|search\w*|internet|browsing)|no (?:web )?search|"
+        r"(?:do not|don['’]?t|never) (?:use (?:the )?)?(?:search|browse|web|internet|google)|"
+        r"(?:search|google|web|internet|srch) (?:use )?(?:mat|nahi|nahin|nhin)|bina (?:web )?search)\b"
+)
+CURRENCY = r"(?:usd|inr|eur|gbp|jpy|cad|aud|chf|cny|aed|sar|npr|pkr|bdt|sgd|hkd|btc|eth)"
+SEARCH_RULES = (
+    (False, NO_SEARCH),
+    (True, r"\b(?:research (?:on|about|this|and|karo|kar|karke)|investigate|find sources|source-based|with citations|cite sources|search (?:the )?web|look up online|search (?:karo|karke|kar ke)|google karo|online dhundo)\b"),
+    (False, r"^(?:translate|rewrite|rephrase|proofread|fix grammar|summari[sz]e this)\b|\b(?:my|mera|meri|study|revision|workout|daily) (?:study )?(?:plan|schedule|routine|timetable)\b"),
+    (False, r"\b(?:what (?:is|does)|define|meaning of|matlab|meaning|kya (?:hai|hota)|kaise kaam)\b", r"\b(?:electric(?:al)? current|alternating current|direct current|current density|current account|research methodology|weathering|news literacy)\b", False),
+    (True, r"^(?:research|look up|search for|find online)\s+", r"research (?:paper|methods?|methodology|proposal|kya)\b", True),
+    (True, r"\b(?:weather|news|forecast)\b", r"\b(?:meaning|matlab|explain|define|app|website|article|write|kya hota|what is)\b", True),
+    (True, r"\b(?:today|tonight|yesterday|tomorrow|this week|this month|currently|right now)\b", r"\b(?:who|when|happened|playing|won|open|released|sports|market|matches|results)\b", False),
+    (True, rf"\b{CURRENCY} (?:to|in) {CURRENCY}\b"),
+    (True, r"\b(?:latest|recent news|breaking news|up[- ]to[- ]date|live score|scorecard|standings|fixtures|election results|exchange rate|currency rate|stock price|share price|market price|gold rate|petrol price|release date)\b"),
+    (True, r"\b(?:current|today'?s?|tomorrow'?s?|kal ka|aaj ka|aaj ki|abhi ka) (?:\w+ ){0,2}(?:price|rate|news|khabar|bhav|mausam|score|version|president|pm|prime minister|ceo|captain|weather|time|date|events?)\b"),
+    (True, r"\b(?:weather|forecast|mausam|news|price|pricing|availability|schedule|version)\b.{0,48}\b(?:today|tomorrow|now|abhi|aaj|this week|this month|202[5-9]|203[0-9])\b"),
+    (True, r"\b(?:weather in|weather for|ka mausam|train schedule|flight schedule|match schedule|news about|news on)\b"),
+    (True, r"\b(?:who is|what is)\b.{0,35}\b(?:president|prime minister|ceo|chief executive|head coach|captain)\b"),
+
+)
+
+
+def declines_search(question):
+    return bool(re.search(NO_SEARCH, " ".join(str(question).lower().split())))
+
+
 def should_auto_search(question):
-    """Use web search automatically for requests whose answers depend on changing facts."""
-    text = str(question or "").strip().lower()
-    if not text:
-        return False
-    patterns = (
-        r"\b(research|investigate|find sources|source-based|with citations|cite sources|search the web|look up online)\b",
-        r"\b(latest|current|currently|today|tonight|yesterday|tomorrow|this week|this month|recent|up[- ]to[- ]date|breaking)\b",
-        r"\b(news|weather|forecast|live score|scorecard|standings|fixtures|schedule|election results)\b",
-        r"\b(exchange rate|currency rate|[a-z]{3} to [a-z]{3}|stock price|share price|market price|gold rate|petrol price)\b",
-        r"\b(price|pricing|cost|availability|release date|version)\b.{0,45}\b(now|today|current|latest|202[5-9]|203[0-9])\b",
-        r"\b(who is|what is)\b.{0,35}\b(president|prime minister|ceo|chief executive|head coach|captain)\b",
-    )
-    return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+    text = " ".join(str(question or "").lower().split())
+    for decision, pattern, *condition in SEARCH_RULES:
+        if re.search(pattern, text):
+            if condition and bool(re.search(condition[0], text)) == condition[1]:
+                continue
+            return decision
+    return False
+
+
+def reviewed_search_answer(generate, sources, question):
+    """Hold search drafts until checked. Never stream a copied draft to the user."""
+    guidance = ("\nAnswer the actual question in your own words and in the user's language. "
+                "Use facts from the excerpts to draw a conclusion tailored to the user's constraints. "
+                "Explain why it follows or give a concrete implication where helpful. "
+                "Do not paste excerpts, headlines or URLs. Use [n] inline, omit the bibliography. "
+                "If evidence is insufficient, say what is missing instead of guessing.")
+    def windows(text):
+        words = re.findall(r"\w+", text.casefold())
+        return {tuple(words[i:i+12]) for i in range(len(words)-11)}
+    excerpts = set()
+    for source in sources:
+        excerpts.update(windows(source.get("body") or ""))
+    for attempt in range(2):
+        answer = generate(guidance).strip()
+        refs = re.findall(r"(?<!\w)\[([0-9]{1,4})\](?!\()", answer)
+        invalid = any(not 1 <= int(n) <= len(sources) for n in refs)
+        if answer and not invalid and not excerpts.intersection(windows(answer)):
+            return answer
+        guidance += ("\nRewrite from scratch. Explain the takeaway using original phrasing, "
+                     "keep only relevant facts and check that every reference number exists.")
+    if "Roman Hindi" in response_language_guidance(question):
+        raise AIError("Search results se bharosemand jawab nahi bana payi. Sawaal thoda specific karke dekho.")
+    raise AIError("I couldn't produce a reliable summary of these results. Try a narrower question.")
 
 
 def web_search(query, max_results=5):
@@ -616,6 +665,7 @@ def web_search(query, max_results=5):
         print(f"[search] failed: {error}", file=sys.stderr, flush=True)
         return []
     results = []
+    seen = set()
     for item in found:
         if not isinstance(item, dict):
             continue
@@ -626,6 +676,10 @@ def web_search(query, max_results=5):
                 "url": url[:300],
                 "body": " ".join(str(item.get("body", "")).split())[:420],
             }
+            key = result["body"].casefold()
+            if not key or key in seen or result["url"] in seen:
+                continue
+            seen.update((key, result["url"]))
             published = item.get("date") or item.get("published") or item.get("publishedDate")
             if published:
                 result["date"] = " ".join(str(published).split())[:40]
@@ -1841,7 +1895,7 @@ def chat():
     temporary = data.get("temporary") is True
     mode = MODES[mode_id]
     question = messages[-1]["content"] or "Describe this picture."
-    search_requested = bool(data.get("search")) or should_auto_search(question)
+    search_requested = data.get("search") is True and not declines_search(question)
     use_search = search_requested and search_available()
 
     user = current_user()
@@ -1869,9 +1923,15 @@ def chat():
     system = SYSTEM_PROMPT + (" " + mode["extra"] if mode["extra"] else "")
     system += ("\n\nAIRA CHAT-FIRST CAPABILITY POLICY: Treat the conversation as the single user-facing workspace. Infer which available capability can complete the request and use it when a real integration is wired; do not send the user to a separate studio or toolbox merely to perform a supported task. Never claim a capability ran unless the corresponding backend action returned a verified result. Ask before irreversible, external, publishing, sending, or account-changing actions. If a capability is unavailable, explain the exact limitation and still help with the parts that can be completed in chat.")
     system += untrusted_content_guidance()
+    if not search_requested and (declines_search(question) or should_auto_search(question)):
+        system += "\nNo web search was authorized. Answer from stable knowledge where possible. Do not claim live verification or guess changing facts."
     if search_requested and not use_search:
         system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
     effort, reply_style = chat_preferences(data, messages)
+    if data.get("thinking") not in ("quick", "deep") and re.search(
+            r"\b(?:compare|pros and cons|tradeoffs|which is better|konsa better|kaunsa behtar|reason batao|soch kar|soch ke|logic samjhao)\b", question, re.I):
+        effort = "high"
+        system += "\nApply the user's constraints. Explain the key reason with a concrete check or example. For comparisons, explain which option fits and why, including the main tradeoff."
     # Avoid stacking multiple competing response templates on everyday questions.
     if mode_id in ("builder", "repair") or effort == "high" or image or use_search:
         system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
@@ -1989,10 +2049,16 @@ def chat():
             else:
                 system_full = system
 
-            for piece in stream_ai(
-                messages, system_full, model, tokens,
-                allow_fallback=not bool(image), trace_context=trace_context, effort=effort
-            ):
+            def completion(extra=""):
+                return stream_ai(messages, system_full + extra, model, tokens,
+                                 allow_fallback=not bool(image), trace_context=trace_context, effort=effort)
+
+            if sources:
+                answer = reviewed_search_answer(lambda extra: "".join(completion(extra)), sources, question)
+                pieces = (answer,)
+            else:
+                pieces = completion()
+            for piece in pieces:
                 if not isinstance(piece, str) or not piece:
                     continue
                 started = True
@@ -2000,9 +2066,10 @@ def chat():
                 yield piece
 
             if sources:
-                yield "\n\nSources:\n" + "\n".join(
-                    f"[{i}] {r['title']} - {r['url']}" for i, r in enumerate(sources, 1)
-                )
+                cited = [f"[{i}] {r['title']} - {r['url']}" for i, r in enumerate(sources, 1)
+                         if f"[{i}]" in answer]
+                if cited:
+                    yield "\n\nSources:\n" + "\n".join(cited)
             trace_context["outcome"] = "completed"
         except AIError as error:
             if trace_context.get("outcome") not in ("length_limited", "incomplete"):
@@ -3374,7 +3441,7 @@ def public_config():
     return jsonify(name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
-                   features={"search": search_available(), "image": bool(CFG.vision_model),
+                   features={"search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
                              "imageGen": features.image_configured(), "pdf": features.pdf_library()})
 
 
