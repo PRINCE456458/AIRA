@@ -40,6 +40,7 @@ class Chats(unittest.TestCase):
         self.assertIn(b'&lt;script&gt;',r.data)
         self.assertNotIn(b'hidden',r.data)
         self.assertIn('no-store',r.headers['Cache-Control'])
+        self.assertEqual(r.headers["Referrer-Policy"],"no-referrer")
         self.call(self.path,'POST',action='revoke')
         self.assertEqual(self.c.get(url).status_code,404)
         url = self.call(self.path,'POST',action='share')['path']

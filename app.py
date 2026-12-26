@@ -2363,7 +2363,7 @@ def unexpected(error):
     ref = getattr(g, "rid", None) or secrets.token_hex(4)
     category = diag.classify(error)
     # One JSON line in Vercel > Logs: what failed, where, and the traceback (secrets removed).
-    diag.log("error", "request_failed", ref=ref, method=request.method, path=request.path, category=category,
+    diag.log("error", "request_failed", ref=ref, method=request.method, path=("/shared/[redacted]" if request.path.startswith("/shared/") else request.path), category=category,
              exc=type(error).__name__, message=str(error), status=getattr(error, "status", None),
              seconds=round(time.time() - getattr(g, "t0", time.time()), 2), trace=traceback.format_exc())
     if category != "code":
@@ -3842,7 +3842,7 @@ def safety_headers(response):
     response.headers["Cache-Control"] = "no-store" if request.path.startswith("/api/") or request.path.startswith("/auth/") or request.path in ("/admin", "/status") else response.headers.get("Cache-Control", "public, max-age=0, must-revalidate")
     if getattr(g, "rid", None):
         response.headers["X-Request-Id"] = g.rid
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers["Permissions-Policy"] = "geolocation=(), payment=(), usb=()"
     response.headers["X-DNS-Prefetch-Control"] = "off"
     response.headers["Origin-Agent-Cluster"] = "?1"

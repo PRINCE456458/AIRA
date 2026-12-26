@@ -1,5 +1,5 @@
 """Opt-in test. Calls the configured language model with synthetic data only."""
-import csv, io, json, os, re, secrets, sys, tempfile, time
+import io, os, re, secrets, sys, tempfile, time
 from pathlib import Path
 
 def run():
@@ -19,7 +19,7 @@ def run():
         ids=[]
         for fruit,quantity in [('mango',37),('apple',46)]:
             r=c.post('/api/docs',headers=auth,data={'file':(io.BytesIO(f'In stock: {quantity} units'.encode()),fruit+'.txt')})
-            assert r.status_code==200
+            assert r.status_code==201, 'Expected HTTP 201 for document creation'
             ids.append(r.json['doc']['id'])
         models=c.get('/api/chat-models').json['models']
         assert models, 'No configured chat model'
