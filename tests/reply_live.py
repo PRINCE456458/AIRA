@@ -23,6 +23,9 @@ def run():
             value=response.get_data(as_text=True).strip()
             passed=response.status_code==200 and value and "⚠" not in value and check(value.casefold())
             print("REPLY_CHECK",name,"pass" if passed else "fail",len(value),flush=True)
+            if name=="hinglish":
+                print("REPLY_CHECK script", "mixed" if re.search(r"[\u0900-\u097f]",value) else "Latin",
+                      "correct_number", "24" in value, flush=True)
             if not passed:
                 failed.append(name)
             return value

@@ -208,6 +208,10 @@ def reply_guidance(messages, question, size):
         style += ("\nWrite explanations in Latin letters only, including words like hai and rahegi. "
                   "Keep even a very short follow-up conversational in Hinglish. Avoid English-only jargon lists. "
                   "Preserve code, quoted material and requested translations.")
+        if re.search(r"\b(?:samjhao|samjha|samjhaao|explain|kyu|kyun|kaise|kese)\b", normalized):
+            style += ("\nUse a complete spoken Roman Hindi sentence for the explanation. "
+                      "For arithmetic, put the calculation inside that sentence and explain what its "
+                      "result means in the example. A bare equation or English label alone is insufficient.")
     limit = re.search(r"\b([1-9][0-9]{0,3}) (words?|lines?|shabd|sentences?)\b", normalized)
     if limit:
         count, unit = limit.groups()
@@ -220,7 +224,7 @@ def reply_guidance(messages, question, size):
     elif re.search(r"\b(?:code only|only code|sirf code|sirf .{0,30}wali line|explanation (?:nahi|nahin|nhin)|no explanation)\b", normalized) and re.search(r"\b(?:code|for|loop|function|syntax|sql|regex)\b", normalized):
         style += ("\nReturn only the requested code fragment in a fenced code block. Omit placeholder bodies, comments "
                   "and prose unless requested. Check syntax and delimiters. This replaces earlier hint-only requests.")
-    elif re.search(r"\b(?:sirf (?:answer|jawab|ans)|bas (?:answer|jawab)|just (?:the )?answer|answer only|one line|ek line|short mein|short me)\b", normalized):
+    elif re.search(r"\b(?:sirf (?:answer|jawab|ans|number)|bas (?:answer|jawab|number)|just (?:the )?(?:answer|number)|(?:answer|number) only|one line|ek line|short mein|short me)\b", normalized):
         style += "\nGive just the requested answer. Omit background and optional examples."
     elif re.search(r"\b(?:step by step|detail mein|detail me|detail se|samajh nahi|samjh nahi|samajh nhin|samjh nhin)\b", normalized):
         style += "\nWalk through the difficult part in small steps. Use the user's own example when available."

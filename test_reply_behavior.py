@@ -39,6 +39,14 @@ class ReplyStyle(unittest.TestCase):
         self.assertNotIn("independently", A.contextual_understanding_guidance(messages, "Loop ruk nahi raha"))
         self.assertNotIn("A loop repeats", A.contextual_understanding_guidance(messages, "next"))
 
+    def test_explanation_vs_bare_answer(self):
+        question="2 x 5 Hinglish mein samjhao"
+        self.assertIn("complete spoken Roman Hindi sentence",A.reply_guidance(turns(question),question,None))
+        next_turn="sirf number batao"
+        style=A.reply_guidance(turns(question,"10",next_turn),next_turn,None)
+        self.assertIn("just the requested answer",style)
+        self.assertNotIn("complete spoken Roman Hindi sentence",style)
+
     def test_abbreviation(self):
         self.assertFalse(A.abbreviation_clarification_guidance([], "USB 3 kya hai?"))
         self.assertTrue(A.abbreviation_clarification_guidance([], "EM 1 samjhao"))
