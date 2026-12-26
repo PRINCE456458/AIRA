@@ -128,10 +128,24 @@ def reply_guidance(messages, question, size):
                 style = response_language_guidance(previous) or style
                 break
         style += "\nContinue the last relevant point in the established language. Avoid restarting the topic."
-    if re.search(r"\b(?:sirf (?:answer|jawab|ans)|bas (?:answer|jawab)|just (?:the )?answer|answer only|one line|ek line|short mein|short me)\b", normalized):
+    if "natural Roman Hindi" in style:
+        style += ("\nWrite explanations in Latin letters only, including words like hai and rahegi. "
+                  "Keep even a very short follow-up conversational in Hinglish. Avoid English-only jargon lists. "
+                  "Preserve code, quoted material and requested translations.")
+    limit = re.search(r"\b([1-9][0-9]{0,3}) (words?|lines?|shabd|sentences?)\b", normalized)
+    if limit:
+        count, unit = limit.groups()
+        style += f"\nRespect the requested limit of {count} {unit}. Count before sending. Use short sentences and no preamble."
+        if unit.startswith("line"):
+            style += " Use one brief sentence per line with a Markdown hard break between lines."
+    if re.search(r"\b(?:hint only|only a hint|just a hint|sirf (?:ek )?hint|hint do|answer mat|solution mat|khud karunga)\b", normalized):
+        style += ("\nGive one useful hint only. Ask one guiding question about the next observation they can make. "
+                  "Do not reveal the diagnosis, result, correction or completed code.")
+    elif re.search(r"\b(?:code only|only code|sirf code|sirf .{0,30}wali line|explanation (?:nahi|nahin|nhin)|no explanation)\b", normalized) and re.search(r"\b(?:code|for|loop|function|syntax|sql|regex)\b", normalized):
+        style += ("\nReturn only the requested code fragment in a fenced code block. Omit placeholder bodies, comments "
+                  "and prose unless requested. Check syntax and delimiters. This replaces earlier hint-only requests.")
+    elif re.search(r"\b(?:sirf (?:answer|jawab|ans)|bas (?:answer|jawab)|just (?:the )?answer|answer only|one line|ek line|short mein|short me)\b", normalized):
         style += "\nGive just the requested answer. Omit background and optional examples."
-    elif re.search(r"\b(?:hint only|just a hint|sirf hint|hint do|answer mat|solution mat|khud karunga)\b", normalized):
-        style += "\nGive one useful hint only. Do not disclose the final answer or completed code."
     elif re.search(r"\b(?:step by step|detail mein|detail me|detail se|samajh nahi|samjh nahi|samajh nhin|samjh nhin)\b", normalized):
         style += "\nWalk through the difficult part in small steps. Use the user's own example when available."
     elif size != "detailed" and re.fullmatch(r"(?:hi|hey|hello|hii+|thanks|thank you|shukriya|good night|bye|namaste)", normalized):
@@ -168,7 +182,7 @@ def response_language_guidance(question):
         "acha", "achha", "accha", "theek", "thik", "ka", "ki", "ke", "ko",
         "se", "mein", "me", "aur", "phir", "fir", "fhir", "ye", "yeh", "wo",
         "woh", "iska", "iski", "uska", "uski", "raha", "rahi", "hoga", "hogaya",
-        "bana", "banao", "kitna", "kab", "kahan", "kyunki", "matlab", "kardo", "jawab", "tarikha", "samjh", "btao", "mtlb", "sahi", "samajh"
+        "bana", "banao", "kitna", "kab", "kahan", "kyunki", "matlab", "kardo", "jawab", "tarikha", "isko", "andar", "ekdum", "sirf", "samjh", "btao", "mtlb", "sahi", "samajh"
     }
     matched = len(set(tokens).intersection(hindi_tokens) - {"me"})
     strong_hinglish_markers = {"hai", "hain", "ho", "ha", "haan", "han", "kya", "kaise",
@@ -1028,7 +1042,19 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
     connect_timeout = 5
     read_timeout = max(20, min(50, 80 // max(1, len(providers))))
     last_error = None
+    busy = False
+    retry_at = None
+    deadline = time.monotonic() + 12
+    providers = list(providers)
     for provider_index, provider in enumerate(providers):
+        # Prefer a healthy fallback immediately. Retry one throttled service only
+        # after all alternatives fail and before any text has been streamed.
+        retrying = retry_at is not None and provider_index == len(providers) - 1
+        if retrying:
+            if time.monotonic() > deadline:
+                raise AIError(friendly_error(429))
+            time.sleep(max(0, retry_at - time.monotonic()))
+            trace_update(rate_limit_retry=True)
         provider_name = str(provider.get("name") or "provider")[:32]
         base_url = str(provider.get("base_url") or "").strip().rstrip("/")
         provider_model = provider.get("model")
@@ -1098,7 +1124,16 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 diag.log("warning", "ai_provider_http_error", provider=provider_name,
                          status=int(reply.status_code),
                          elapsed_ms=round((time.perf_counter() - request_started) * 1000))
-                last_error = AIError(friendly_error(reply.status_code))
+                if reply.status_code == 429:
+                    busy = True
+                    delay = str(reply.headers.get("Retry-After", "3")).strip()
+                    if retry_at is None and re.fullmatch(r"[0-8]", delay):
+                        retry_at = time.monotonic() + max(1, int(delay))
+                        if retry_at <= deadline:
+                            providers.append(provider)
+                        else:
+                            retry_at = None
+                last_error = AIError(friendly_error(429 if busy else reply.status_code))
                 if provider_index + 1 < len(providers):
                     continue
                 raise last_error

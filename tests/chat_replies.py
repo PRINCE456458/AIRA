@@ -66,6 +66,10 @@ def run(folder):
         ask("English me batao ki loop kya hai", "natural English")
         ask("rewrite this", "usable draft")
         ask("fix this code", "minimal correction")
+        ask("C me for loop kaise kaam karta hai? Hinglish me 2 line me samjhao.", "limit of 2 line")
+        ask("ab isko 10 words ke andar ekdum simple batao", "Latin letters only")
+        ask("Mera loop for(int i=1;i<=5;i--) ruk kyu nahi raha? Sirf ek hint do, solution mat dena.", "one guiding question")
+        ask("ab sahi code do sirf for wali line, explanation nahi", "only the requested code fragment")
         ask("website bana do", "AIRA MULTI-FILE WEBSITE", "one friendly line")
         assert not errors, errors
         b.close()
