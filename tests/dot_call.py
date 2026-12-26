@@ -34,7 +34,7 @@ def run(folder):
         server = make_server("127.0.0.1", 0, A.app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}"
-        b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=["--disable-gpu"])
+        b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=["--disable-gpu","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
         t = b.new_page(viewport={"width":390, "height":820})
         t.set_default_timeout(6000)
         t.on("pageerror", lambda e: errors.append(str(e)))
@@ -53,8 +53,14 @@ def run(folder):
         t.goto(url+"/chat#/dot")
         def press(name):
             t.click('#view-dot [data-do="'+name+'"]')
+        press("test")
+        t.wait_for_selector("audio.dotSample:visible",timeout=9000)
+        duration=t.eval_on_selector("audio.dotSample","async a=>{await a.play();a.pause();return a.src}")
+        assert duration.startswith("blob:")
         press("start")
         assert t.evaluate("!!window.listening")
+        t.evaluate("window.listening.onresult({results:[Object.assign([{transcript:'How is'}],{isFinal:false})]})")
+        assert "How is" in t.inner_text(".dotStatus") and not captured
         t.evaluate("window.listening.onresult({results:[[{transcript:'How is it going?'}]]})")
         t.get_by_text("Dot is speaking…",exact=True).wait_for()
         assert t.evaluate("!window.listening && !!window.spoken")
@@ -69,6 +75,9 @@ def run(folder):
         t.locator(".dotLog").get_by_text("Reply 2").wait_for()
         assert captured[1][0][0]['content']=='How is it going?'
         assert t.evaluate("document.querySelector('.dotVoice').scrollWidth<=document.querySelector('.dotVoice').clientWidth")
+        with t.expect_download() as download:
+            press("save")
+        assert "Reply 2" in Path(download.value.path()).read_text()
         press("end")
         assert t.locator(".dotLog").inner_text()==""
         press("start")
@@ -79,6 +88,23 @@ def run(folder):
         t.wait_for_selector("#view-dot",state="hidden")
         assert not t.evaluate("!!window.listening")
         assert not errors, errors
+        assert t.request.post(url+"/api/signup",data={"email":"dotvoice@example.org","password":"Browser123!"}).ok
+        with patch.object(A,"dot_voice_config",return_value=("test","ExampleVoice")):
+            t.route("**/api/dot/speak",lambda r:r.fulfill(status=200,content_type="audio/mpeg",body="not an audio clip"))
+            t.goto(url+"/chat")
+            t.reload()
+            t.evaluate("location.hash='#/dot'")
+            t.wait_for_selector(".dotProvider:visible")
+            t.select_option(".dotProvider","cloud")
+            press("start")
+            t.evaluate("window.listening.onresult({results:[[{transcript:'Hello again'}]]})")
+            t.get_by_text("ElevenLabs unavailable.",exact=False).wait_for()
+            assert t.evaluate("!!window.spoken && !window.listening")
+            t.evaluate("window.spoken.onend()")
+            assert t.evaluate("!!window.listening")
+            press("end")
+            assert not t.evaluate("!!window.listening")
+            assert not errors, errors
         print("Dot call passed")
         server.shutdown()
         b.close()

@@ -1,0 +1,37 @@
+import unittest
+from unittest.mock import patch, Mock
+import app as A
+
+
+class DotVoice(unittest.TestCase):
+    def setUp(self):
+        self.client = A.app.test_client()
+
+    def speak(self, text="Namaste"):
+        return self.client.post("/api/dot/speak", json={"text":text})
+
+    def test_guest(self):
+        with patch.object(A,"current_user",return_value=None):
+            self.assertEqual(self.speak().status_code,401)
+
+    def test_provider(self):
+        with patch.object(A,"current_user",return_value=(1,)), patch.object(A,"too_many",return_value=False) as limit, \
+             patch.dict(A.os.environ,{"ELEVENLABS_API_KEY":"mock-secret","ELEVENLABS_VOICE_ID":"Voice123"}), \
+             patch.object(A.requests,"post") as send:
+            self.assertEqual(self.speak("a"*701).status_code,400)
+            send.assert_not_called()
+            send.return_value=Mock(status_code=200,headers={"Content-Type":"audio/mpeg"},content=b"audio")
+            result=self.speak()
+            self.assertEqual(result.data,b"audio")
+            self.assertIn("no-store",result.headers["Cache-Control"])
+            self.assertEqual(send.call_args.kwargs["headers"]["xi-api-key"],"mock-secret")
+            self.assertEqual(send.call_args.kwargs["json"]["text"],"Namaste")
+            self.assertNotIn(b"mock-secret",self.client.get("/api/config").data)
+            send.return_value=Mock(status_code=403)
+            self.assertEqual(self.speak().status_code,502)
+            limit.return_value=True
+            self.assertEqual(self.speak().status_code,429)
+
+    def test_unconfigured(self):
+        with patch.object(A,"current_user",return_value=(1,)),patch.dict(A.os.environ,{"ELEVENLABS_API_KEY":""}):
+            self.assertEqual(self.speak().status_code,503)

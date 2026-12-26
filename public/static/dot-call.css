@@ -20,3 +20,8 @@
 .dotLog{max-height:32vh;overflow:auto}
 .dotLog b{display:block;font-size:12px;opacity:.76}
 @media(max-width:600px){#view-dot .dotVoice{display:block}#view-dot .dotFace{width:64px;margin:0 0 12px}#view-dot .dotButtons>*{flex:1 1 44%}}
+
+#view-dot .dotBody{min-width:0}
+#view-dot .dotVoice audio{display:block;max-width:100%;margin-top:8px}
+#view-dot .dotVoice time{align-self:center;font-variant-numeric:tabular-nums;font-weight:650;padding:0 8px}
+#view-dot .dotVoice small{display:block;line-height:1.5}

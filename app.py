@@ -1936,6 +1936,39 @@ def aira_intelligence_guidance(messages, question, mode_id, has_image=False, use
     return "\n\nAIRA task execution contract: " + " ".join(rules)
 
 
+def dot_voice_config():
+    key = os.getenv("ELEVENLABS_API_KEY", "").strip()
+    voice = os.getenv("ELEVENLABS_VOICE_ID", "").strip()
+    return (key, voice) if key and re.fullmatch(r"[A-Za-z0-9_-]{6,64}", voice) else None
+
+
+@app.post("/api/dot/speak")
+def dot_speak():
+    owner = current_user()
+    if not owner:
+        return jsonify(error="Sign in to use ElevenLabs."), 401
+    config = dot_voice_config()
+    if not config:
+        return jsonify(error="ElevenLabs is not configured."), 503
+    data = request.get_json(silent=True)
+    text = data.get("text") if isinstance(data, dict) else None
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 700:
+        return jsonify(error="Use 1 to 700 characters."), 400
+    if too_many(f"dot-tts:{owner[0]}", 15, 3600) or too_many("dot-tts-global", 100, 86400):
+        return jsonify(error="Voice limit reached."), 429
+    key, voice = config
+    try:
+        r = requests.post("https://api.elevenlabs.io/v1/text-to-speech/" + voice,
+                          headers={"xi-api-key": key, "Accept": "audio/mpeg"},
+                          json={"text": text, "model_id": "eleven_multilingual_v2"},
+                          timeout=(4, 20), allow_redirects=False)
+        if r.status_code == 200 and r.headers.get("Content-Type", "").startswith("audio/mpeg") and r.content:
+            return Response(r.content, mimetype="audio/mpeg", headers={"Cache-Control":"private, no-store"})
+    except requests.RequestException:
+        pass
+    return jsonify(error="Voice provider unavailable."), 502
+
+
 @app.post("/api/chat")
 def chat():
     if not ai_provider_candidates(allow_fallback=True):
@@ -3511,7 +3544,7 @@ def public_config():
     return jsonify(name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
-                   features={"search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
+                   features={"dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
                              "imageGen": features.image_configured(), "pdf": features.pdf_library()})
 
 
@@ -3727,6 +3760,8 @@ def safety_headers(response):
         "frame-ancestors 'none'; "
         "form-action 'self'"
     ))
+    if request.path == "/chat":
+        response.headers["Content-Security-Policy"] += "; media-src 'self' blob:"
     if request.path == "/tracker":
         # The script-free, opaque-origin email preview inherits this document's policy.
         response.headers["Content-Security-Policy"] = (
