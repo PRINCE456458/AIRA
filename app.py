@@ -3767,7 +3767,7 @@ def safety_headers(response):
     if request.path == "/chat":
         response.headers["Content-Security-Policy"] += "; media-src 'self' blob:"
     if request.path == "/spaces":
-        response.headers["Content-Security-Policy"] = "default-src 'self'; font-src 'self' data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     if request.path == "/tracker":
         # The script-free, opaque-origin email preview inherits this document's policy.
         response.headers["Content-Security-Policy"] = (

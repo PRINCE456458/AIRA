@@ -42,6 +42,18 @@ def run(folder):
             with patch('space_integrations.requests.post') as transcribe:
                 transcribe.return_value.status_code=200
                 transcribe.return_value.json.return_value={'text':'Audio received'}
+                click('Check connections')
+                click('Record test')
+                t.wait_for_selector('dialog [title="Finish recording"]')
+                t.wait_for_timeout(700)
+                click('Stop recording')
+                t.wait_for_selector('dialog audio:visible')
+                t.locator('dialog audio').evaluate('(a)=>a.play()')
+                transcribe.assert_not_called()
+                click('Transcribe with ElevenLabs')
+                t.get_by_text('ElevenLabs heard “Audio received”').wait_for()
+                click('Close')
+                assert not t.input_value('main textarea')
                 t.once('dialog',lambda d:d.accept())
                 t.locator('main [aria-label="Voice input"]').click()
                 t.wait_for_selector('main [title="Finish recording"]')

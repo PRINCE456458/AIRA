@@ -197,7 +197,7 @@ function navigation(){
  append(tree,'',0);
  const history=details('Conversations');for(const x of Object.values(files).filter(x=>x.kind==='Chat'&&!x.trash)){const b=B('',()=>openItem(x.id),'MessageCircle','wide');b.append(cut(x.name));history.append(b)}
  const tasks=A('Team tasks','/chat#/team','Check');tasks.className='wide';
- nav.append(tree,history,E('hr'),tasks,B('Settings',()=>spaceForm(s),'Settings','wide'),B('Switch theme',toggleTheme,'Moon','wide'))
+ nav.append(tree,history,E('hr'),tasks,B('Check connections',checkConnections,'Mic','wide'),B('Settings',()=>spaceForm(s),'Settings','wide'),B('Switch theme',toggleTheme,'Moon','wide'))
 }
 async function goLibrary(name){await flush();current=folder=filter='';library=name;user=await request(api);closeSides();render()}
 async function browse(where='',kind=''){await flush();current=library='';folder=where;filter=kind;route(s.id,where);closeSides();render()}
@@ -351,10 +351,50 @@ function newMenu(e){
  ['Upload files',()=>$('#uploads').click(),'Upload'],['Upload folder',()=>$('#directory').click(),'FolderPlus'],['Add website link',()=>create('Link'),'Link'],
  ['Import CSV or XLSX',()=>$('#importSheet').click(),'Table2'],['Google Drive',drive,'Globe'],['Create with AI',()=>side('AI'),'Sparkles']])
 }
+function checkConnections(){
+ if(voice)return toast('Finish your current recording first.');
+ const sid=s.id,player=E('audio'),summary=E('p','muted','Say “Blue sky, seven stars”, then stop and listen. Your recording stays in this tab until you choose Transcribe.');
+ const transcript=E('p','reply'),instructions=E('p','muted',user.privateDrive?'Google connection configured. Import a harmless test document and check its contents.':'Google Drive needs a Google web client, session secret and matching redirect URL on this host.');
+ const controller=new AbortController();
+ let blob,url;
+ player.controls=true;player.hidden=true;player.style.width='100%';summary.setAttribute('role','status');
+ const record=B('Record test',async()=>{
+  if(voice){voice.finish?.();return}
+  summary.textContent='Allow microphone access. Tap again to stop.';
+  blob=null;send.disabled=true;transcript.textContent='';player.pause();player.hidden=true;
+  if(url)URL.revokeObjectURL(url);
+  await recordVoice(record,null,clip=>{
+   if(controller.signal.aborted)return;
+   blob=clip;url=URL.createObjectURL(clip);player.src=url;player.hidden=false;
+   send.disabled=!user.dictation;summary.textContent='Play the clip to check your microphone. Listen for your own words.';
+  },summary)
+ },'Mic','border');
+ const send=B('Transcribe with ElevenLabs',async()=>{
+  if(!blob||!user.dictation||sid!==s.id)return;
+  const data=new FormData();data.append('audio',blob,'voice');
+  record.disabled=send.disabled=true;transcript.textContent='Transcribing…';
+  try{
+   const r=await request(path()+'/dictate',data,controller.signal);
+   transcript.textContent='ElevenLabs heard “'+r.text+'”';
+   summary.textContent='Check that the transcript matches what you said. This test is not added to your chat.'
+  }catch(e){transcript.textContent=e.name==='AbortError'?'':e.message}
+  finally{send.disabled=record.disabled=false}
+ },'Sparkles','primary');
+ send.disabled=true;
+ const parts=[h('Microphone'),summary,record,player,small(user.dictation?'Transcribe sends the recording to ElevenLabs and may use credits.':'ELEVENLABS_API_KEY is missing on this deployment. Playback only.'),send,transcript,E('hr'),h('Google Drive'),instructions];
+ if(canEdit()&&user.privateDrive)parts.push(B('Import test document',()=>{cleanup();drive()},'Globe','border'));
+ function cleanup(){
+  if(controller.signal.aborted)return;
+  controller.abort();if(voice?.test)voice.abort();
+  player.pause();player.removeAttribute('src');if(url)URL.revokeObjectURL(url);blob=null
+ }
+ modal('Check connections',parts);
+ dialog.addEventListener('close',cleanup,{once:true})
+}
 function drive(){
  const id=input('Google Drive file URL');
  const auth=B('Import private file with Google',async()=>{
-  if(!user.privateDrive)throw Error('Set SPACE_DRIVE_REDIRECT_URI, Google login credentials and SESSION_SECRET on the server.');
+  if(!user.privateDrive)throw Error('Check Google credentials, SESSION_SECRET and the Google callback for this host.');
   if(!id.value.trim())throw Error('Paste a Google file link first.');
   if(!confirm('Google requests read access to your Drive. AIRA will copy only this linked file into '+s.name+' where all members can read it. Continue?'))return;
   await flush();
@@ -468,14 +508,14 @@ function schedules(root){
 const mentions=new Set();
 let options={web:false,deep:false,model:'',out:''},voice,question='',proposal;
 function side(view){tab=view;toggle('Right',true);assistant()}
-async function recordVoice(mic,area){
+async function recordVoice(mic,area,testClip=null,summary=null){
  const sid=s.id;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Audio recording needs HTTPS and a supported browser.');
- if(!confirm('Record up to 30 seconds and send the audio to ElevenLabs for transcription? Press the microphone again to finish. Review the text before sending.'))return;
+ if(!testClip&&!confirm('Record up to 30 seconds and send the audio to ElevenLabs for transcription? Press the microphone again to finish. Review the text before sending.'))return;
  let recorder,stream,timer;
  const chunks=[],controller=new AbortController();
- const reset=()=>{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());mic.classList.remove('active');mic.title='Voice input';if(voice===session)voice=null};
- const session={abort(){controller.abort();if(recorder?.state==='recording')recorder.stop();reset()},finish(){if(recorder?.state==='recording')recorder.stop();else session.abort()}};
+ const reset=()=>{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());mic.classList.remove('active');mic.title='Voice input';if(testClip)mic.textContent='Record again';if(voice===session)voice=null};
+ const session={test:!!testClip,abort(){controller.abort();if(recorder?.state==='recording')recorder.stop();reset()},finish(){if(recorder?.state==='recording')recorder.stop();else session.abort()}};
  voice=session;
  try{
   stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -487,7 +527,10 @@ async function recordVoice(mic,area){
    clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());
    if(controller.signal.aborted||sid!==s.id)return;
    try{
-    const form=new FormData();form.append('audio',new Blob(chunks,{type:recorder.mimeType.split(';')[0]}),'voice');
+    const clip=new Blob(chunks,{type:(recorder.mimeType||chunks[0]?.type||'audio/webm').split(';')[0]});
+    if(!clip.size)throw Error('Empty recording. Record for a few seconds and retry.');
+    if(testClip){testClip(clip);return}
+    const form=new FormData();form.append('audio',clip,'voice');
     toast('Transcribing…');
     const r=await request(path()+'/dictate',form,controller.signal);
     if(!controller.signal.aborted&&s?.id===sid){
@@ -497,7 +540,8 @@ async function recordVoice(mic,area){
     }
    }catch(e){error(e)}finally{reset()}
   };
-  recorder.start();timer=setTimeout(()=>session.finish(),30000);
+  recorder.start();timer=setTimeout(()=>session.finish(),testClip?12000:30000);
+  if(testClip){mic.textContent='Stop recording';summary.textContent='Recording for up to 12 seconds. Say “Blue sky, seven stars”.'}
   mic.classList.add('active');mic.title='Finish recording';toast('Recording · tap the mic to finish')
  }catch(e){reset();throw Error('Could not start recording. Check microphone permission.')}
 }
@@ -640,7 +684,8 @@ async function init(){
   if(!user.spaces.length&&!sid)await request(api,{name:'My Workspace',privacy:'Private',memory:true});
   if(!user.spaces.length)user=await request(api);
   await openSpace(sid||user.spaces.find(x=>!x.trash&&!x.archived)?.id||user.spaces[0].id,query.get('item')||'')
-  if(query.has('drive'))toast(({imported:'Drive file imported',cancelled:'Import cancelled',failed:'Import failed. Check permissions, file size and whether the space changed.'})[query.get('drive')]||'Check Drive status')
+  if(query.get('check')==='connections')checkConnections();
+  if(query.has('drive'))toast(({imported:'Drive file imported',cancelled:'Import cancelled',failed:'Drive import failed. Check your account and retry.',large:'Choose a file up to 2.5 MB.',changed:'This space changed. Review the destination and try again.',permission:'Enable the Drive API and allow file downloads.',unavailable:'File unavailable. Check the link and Google account.'})[query.get('drive')]||'Check Drive status')
  }catch(e){
   const login=e.status===401;
   const panel=empty(login?'Sign in to open Spaces':'Could not open space',e.message,'Folder');

@@ -132,19 +132,29 @@ class SpaceTests(unittest.TestCase):
             post.return_value.status_code=403
             self.assertEqual(record().status_code,502)
 
+    def test_drive_shared_callback(self):
+        self.drive_flow(True)
+
     def test_drive_import(self):
+        self.drive_flow(False)
+
+    def drive_flow(self,shared):
         from urllib.parse import urlsplit,parse_qs
         from unittest.mock import MagicMock
-        url='https://localhost/auth/spaces/drive/callback'
+        url='https://localhost/auth/google/callback' if shared else 'https://localhost/auth/spaces/drive/callback'
         self.c.set_cookie('aira_session','1',secure=True)
-        with patch.dict(os.environ,SPACE_DRIVE_REDIRECT_URI=url,GOOGLE_CLIENT_ID='test',
+        with patch.dict(os.environ,SPACE_DRIVE_REDIRECT_URI='' if shared else url,GOOGLE_REDIRECT_URI='https://localhost/auth/google/callback',GOOGLE_CLIENT_ID='test',
                         GOOGLE_CLIENT_SECRET='secret',SESSION_SECRET='a'*32),patch('space_integrations.requests.post') as post,patch('space_integrations.requests.get') as get:
             def start():
                 r=self.c.post('https://localhost'+self.path+'/drive/connect',json={'url':'https://docs.google.com/document/d/abc123/edit'})
                 self.assertEqual(r.status_code,200)
                 return parse_qs(urlsplit(r.json['url']).query)['state'][0]
             state=start()
-            self.assertEqual(self.c.get(url+'?state=bad&code=test').status_code,403)
+            if shared:
+                login=self.c.get(url+'?state=bad&code=test')
+                self.assertIn('auth_error=state',login.location)
+            self.assertEqual(self.c.get(url+'?state=space-drive.bad&code=test').status_code,403)
+            self.assertEqual(self.c.get('https://another.example/api/spaces',headers={'Authorization':'Bearer 1'}).json['privateDrive'],False)
             post.assert_not_called()
             post.return_value.status_code=200
             post.return_value.json.return_value={'access_token':'temporary'}
