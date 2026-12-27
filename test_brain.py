@@ -43,7 +43,7 @@ class Brain(unittest.TestCase):
 
     def test_fallback(self):
         with patch.object(A,'stream_ai',side_effect=[['draft'],A.AIError('timeout')]):
-            self.assertEqual(self.ask('Check my proof',thinking='deep'),'draft')
+            self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'draft')
         for value in ('<think>notes</think>','FIX\n','FIX\n<think>abc</think>','raw result'):
             self.assertEqual(brain.adjudicate('draft',value)[0],'draft')
 

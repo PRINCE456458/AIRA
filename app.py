@@ -2241,18 +2241,20 @@ def chat():
                     draft = "".join(buffered)
                     if not draft.strip():
                         raise AIError("Empty answer. Please retry.")
-                    reviewer = brain.review_route(
-                        [p["name"] for p in ai_provider_candidates()],provider,
-                        trace_context.get("provider"),os.getenv("AI_REVIEW_PROVIDER",""))
-                    answer,status = draft,"unavailable"
+                    answer, status = draft, "unavailable"
                     try:
-                        check = "".join(stream_ai(brain.review_prompt(messages,draft),
-                            system_full + brain.REVIEW,model,min(tokens,3000),
-                            trace_context={"request_kind":"brain-review"},effort="high",
-                            space_provider=reviewer))
-                        answer,status = brain.adjudicate(draft,check)
-                    except AIError:
-                        pass  # A failed secondary call must not discard the original response.
+                        available = [p.get("name") for p in ai_provider_candidates() if p.get("name")]
+                        reviewer = brain.review_route(available, provider,
+                            trace_context.get("provider"), os.getenv("AI_REVIEW_PROVIDER", ""))
+                        if reviewer in available:
+                            check = "".join(stream_ai(brain.review_prompt(messages, draft),
+                                system_full + brain.REVIEW, model, min(tokens, 3000),
+                                trace_context={"request_kind":"brain-review"}, effort="high",
+                                space_provider=reviewer))
+                            answer, status = brain.adjudicate(draft, check)
+                    except Exception as exc:
+                        # A failed secondary call must not discard the original response.
+                        diag.log("warning", "brain_review_unavailable", kind=type(exc).__name__)
                     diag.log("info","brain_review",status=status,route=route)
                     pieces = (answer,)
             else:
