@@ -9,6 +9,15 @@ import time
 
 
 def verify():
+    if os.environ.get('TURSO_DATABASE_URL'):
+        import dbx
+        remote = dbx.Turso(os.environ['TURSO_DATABASE_URL'],os.environ['TURSO_AUTH_TOKEN'])
+        try:
+            if remote.execute('SELECT 1').fetchone()[0]!=1:
+                raise RuntimeError()
+        except Exception:
+            raise RuntimeError('Read-only database check failed') from None
+        print('DOT_CHECK database connectivity PASS',flush=True)
     with tempfile.TemporaryDirectory() as folder:
         path = folder + '/check.db'
         os.environ.update(DB_PATH=path, TURSO_DATABASE_URL='', TURSO_AUTH_TOKEN='',
@@ -31,6 +40,22 @@ def verify():
             'goal':goal,'due':int(time.time()),'period':0})
         if result.status_code != 201:
             raise RuntimeError('Schedule failed '+str(result.status_code))
+        import io
+        code=secrets.token_hex(4)
+        pdf=A.features.make_pdf('Packing slip','Reference code is '+code+'.')
+        doc=client.post('/api/docs',data=dict(file=(io.BytesIO(pdf),'packing.pdf')),headers=headers)
+        if doc.status_code!=201:
+            raise RuntimeError('PDF upload failed')
+        d=dict(A.dot_agents.TEMPLATES['t9'])
+        d.update(docs=[doc.json['doc']['id']],tools=['Knowledge','Generate'],steps=[
+            dict(tool='Knowledge',instruction='Find the reference code.'),
+            dict(tool='Generate',instruction='Give the reference code verbatim and cite packing.pdf.')])
+        agent=client.post('/api/agents',json=d,headers=headers)
+        if agent.status_code!=201:
+            raise RuntimeError('Create failed')
+        result=client.post('/api/agents/'+agent.json['id']+'/start',json=dict(rev=1,goal='Give the reference code and cite packing.pdf.'),headers=headers)
+        if result.status_code!=201:
+            raise RuntimeError('Knowledge run failed')
         print('DOT_CHECK scheduled',flush=True)
         worker = subprocess.Popen([sys.executable,'agent_worker.py'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
@@ -38,7 +63,10 @@ def verify():
                 if worker.poll() is not None:
                     raise RuntimeError('Worker exited early')
                 with A.db() as c:
-                    row = c.execute('SELECT status,outputs,events FROM da_runs').fetchone()
+                    row = c.execute("SELECT status,outputs,events FROM da_runs WHERE agent='t2'").fetchone()
+                    knowledge = c.execute("SELECT status,outputs FROM da_runs WHERE agent!='t2'").fetchone()
+                if knowledge[0]=='failed':
+                    raise RuntimeError('Knowledge worker failed')
                 if row and row[0]=='failed':
                     error = json.loads(row[2])[-1]['message'].lower()
                     reason=next((k for k in ('quota','rate limit','429','401','403','404','timeout','key','model','provider','connection','limit') if k in error),'step')
@@ -47,6 +75,13 @@ def verify():
                     outputs=json.loads(row[1])
                     if len(outputs)!=2 or not all(str(number*7-9) in x for x in outputs):
                         raise RuntimeError('Unexpected model output')
+                    if knowledge[0]!='completed':
+                        time.sleep(.5)
+                        continue
+                    answer=json.loads(knowledge[1])[-1].lower()
+                    if code not in answer or 'packing.pdf' not in answer:
+                        raise RuntimeError('PDF evidence check failed')
+                    print('DOT_CHECK PASS real PDF extraction, generation and citation',flush=True)
                     print('DOT_CHECK PASS scheduled worker Generate Review verified',flush=True)
                     return
                 time.sleep(0.5)

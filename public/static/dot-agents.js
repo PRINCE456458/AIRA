@@ -81,7 +81,8 @@
       done.length&&note('Average elapsed time including pauses · '+Math.round(done.reduce((v,r)=>v+r.updated-r.created,0)/done.length)+' s'));
   }
   function workerNote(){
-    return note(cache.worker?'Last server worker check · '+when(cache.worker):'No server worker detected yet. Scheduled tasks need an active worker.');
+    return note((cache.worker?'Worker last seen · '+when(cache.worker):'No continuous worker detected.')+
+      (cache.daily?' Daily check · '+when(cache.daily):' Daily check pending.')+' The daily sweep is approximate. For hourly or time-sensitive runs, keep the continuous worker online.');
   }
   function browse(box,p){
     const {agents,runs,jobs}=cache;
@@ -134,6 +135,11 @@
     search.oninput=category.onchange=sort.onchange=()=>{page=0;paint()};
     box.append(group('daFilters',search,category,sort),results);paint();
   }
+  function spacePicker(){
+    const picker=el('select');picker.add(new Option('No Space selected',''));
+    for(const [sid,name] of Object.entries(cache.spaces))picker.add(new Option(name,sid));
+    return picker;
+  }
   function editor(box,a,section){
     box.replaceChildren();
     const editorOwner=owner,slot='aira:agentDraft:'+owner+':'+(a.id||'new'),saved=note('Drafts stay in this tab.');
@@ -166,17 +172,35 @@
         const [label,b]=check(f.name,docs.has(f.id));b.onchange=()=>b.checked?docs.add(f.id):docs.delete(f.id);files.append(label);
       }
     }
-    upload.onchange=async()=>{
-      if(!upload.files.length)return;
+    const photo=el('input'),transcript=input('','Review extracted text before saving',true);
+    photo.type='file';photo.accept='image/jpeg,image/png,image/webp';
+    const scan=el('details');
+    scan.append(el('summary','','Read text from an image'),note('Uses your AI quota and a vision-capable model. Verify text before attaching.'),photo,
+      button('Transcribe',async()=>{
+        const file=photo.files[0];
+        if(!file||file.size>5*1024*1024)throw Error('Choose an image up to 5 MB.');
+        const bitmap=await createImageBitmap(file),canvas=el('canvas');
+        const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+        canvas.width=bitmap.width*scale;canvas.height=bitmap.height*scale;
+        const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+        transcript.value=(await api('/ocr',{image:canvas.toDataURL('image/jpeg',0.86)})).text;
+      }),transcript,button('Attach reviewed text',async()=>{
+        if(!transcript.value.trim())throw Error('Review the text first.');
+        await attach(new File([transcript.value],'transcription.txt',{type:'text/plain'}));
+      }));
+    upload.onchange=()=>attach(upload.files[0]);
+    async function attach(file){
+      if(!file)return;
       upload.disabled=true;
       try{
-        const data=new FormData();data.append('file',upload.files[0]);
+        const data=new FormData();data.append('file',file);
         const r=await fetch('/api/docs',{method:'POST',body:data}),j=await r.json();
         if(!r.ok)throw Error(j.error||'Upload failed');
-        cache.docs.push(j.doc);docs.add(j.doc.id);fileList();toast(j.truncated?'Document truncated at the account limit.':'File attached');
+        cache.docs.push(j.doc);docs.add(j.doc.id);fileList();autosave();toast(j.truncated?'Document truncated at the account limit.':'File attached');
       }catch(e){toast(e.message,true)}finally{upload.disabled=false}
     };
-    const knowledge=panel(heading('Knowledge'),note('Private AIRA documents · up to 3 MB each. Selected documents are read in a Knowledge step.'),files,upload);
+    const knowledge=panel(heading('Knowledge'),note('Private AIRA documents · up to 3 MB each. Selected documents are read in a Knowledge step.'),files,upload,scan);
     fileList();
     const flow=group('daStack');
     function draw(){
@@ -215,8 +239,9 @@
     form.oninput=autosave;
     form.addEventListener('change',autosave);
     form.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(autosave,0)},true);
-    const preview=panel(heading('Test your agent'),note('Uses your AI quota. Test runs appear in Activity.'),test,button('Run test',async()=>{
-      const result=await api('/preview/start',{...value(),goal:test.value});watch(output,result.id,serial,true);
+    const testSpace=spacePicker();
+    const preview=panel(heading('Test your agent'),note('Uses your AI quota. Test runs appear in Activity.'),test,field('Space for Space search',testSpace),button('Run test',async()=>{
+      const result=await api('/preview/start',{...value(),goal:test.value,sourceSpace:testSpace.value});watch(output,result.id,serial,true);
     }),output);
     const save=primary('Save agent',async()=>{const result=await api(editing?'/'+a.id+'/save':'',value());try{sessionStorage.removeItem(slot)}catch{}draft=null;go(result.id)});
     box.append(group('daSplit',form,group('daStack',row(save,link('Cancel',a.id||'discover')),saved,preview)));
@@ -268,8 +293,10 @@
       }
       if(!cache.docs.length)attachments.append(button('Upload in Files',()=>location.assign('/docs')))
     }
+    const source=spacePicker();
+    if(a.steps.some(s=>s.tool==='Space search'))attachments.append(field('Search this Space for the current task',source),note('Relevant text will be sent to your configured AI model.'));
     const score=select(['Rate agent','1','2','3','4','5'],String(a.stars));
-    box.append(panel(heading('New task'),goal,attachments,primary('Run agent',async()=>go('runs/'+(await api('/'+id+'/start',{rev:a.rev,goal:goal.value,docs:[...selected]})).id))),
+    box.append(panel(heading('New task'),goal,attachments,primary('Run agent',async()=>go('runs/'+(await api('/'+id+'/start',{rev:a.rev,goal:goal.value,docs:[...selected],sourceSpace:source.value})).id))),
       panel(heading('How it works'),text(a.instructions),...a.steps.map((s,i)=>note((i+1)+' · '+s.tool+' — '+s.instruction)),
         row(score,button('Save rating',()=>refresh('/'+id+'/personal',{stars:score.selectedIndex})),button('Export configuration',()=>{
           const {name,category,tone,language,instructions,description,tools,steps}=a;
@@ -300,8 +327,20 @@
       if(s==='completed'){
         const answer=r.outputs.at(-1),title=short(r.goal);
         box.append(panel(heading('Result'),text(answer),row(button('Copy',()=>K.copy(answer)),button('PDF',()=>K.makeFile('pdf',title,answer)),
+          button('Excel',()=>K.makeFile('xlsx',title,answer)),button('Slides',()=>K.makeFile('pptx',title,answer)),
+          button('CSV',()=>location.assign('/api/agents'+path+'/download/csv')),
+          button('ZIP',()=>location.assign('/api/agents'+path+'/download/zip')),
           button('Word',()=>K.makeFile('docx',title,answer)),button('Markdown',()=>K.download('result.md',answer,'text/markdown')),
           button('Save to library',async()=>{await api(path+'/library',{});toast('Saved to library')}))));
+        const art=el('details'),prompt=input(answer.slice(0,500),'Describe your illustration',true),image=el('img');
+        image.alt='Generated illustration';image.hidden=true;
+        art.append(el('summary','','Create an illustration'),note('Review the prompt before sending it to your image provider. Uses image quota.'),prompt,
+          button('Generate image',async()=>{
+            const res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt.value})});
+            const data=await res.json();if(!res.ok)throw Error(data.error||'Image generation failed.');
+            image.src=data.image||'/api/items/'+data.id+'/image';image.hidden=false;
+          }),image);
+        box.append(art);
         if(!r.body.test&&cache.agents.some(a=>a.id===r.agent)){
           const follow=input('','Ask a follow-up…',true);
           box.append(panel(follow,primary('Continue',async()=>go('runs/'+(await api('/'+r.agent+'/start',{rev:r.rev,prior:id,goal:follow.value})).id))));

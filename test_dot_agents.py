@@ -168,3 +168,42 @@ class Agents(unittest.TestCase):
             self.assertIn('Coding Agent',ai.call_args.args[1])
             self.api(path+'/advance',{})
             self.assertIn('specialist feedback',ai.call_args.args[2])
+
+    def test_daily_and_exports(self):
+        import zipfile,io
+        self.api('/t3/schedule',dict(goal='report',due=int(time.time()),period=0))
+        with patch.dict('os.environ',CRON_SECRET='testonly'),patch.object(A.features,'ai_text',return_value=('title,total\n=test,22',None)):
+            self.api('/worker/daily',status=403)
+            result=self.c.get('/api/agents/worker/daily',headers={'Authorization':'Bearer testonly'})
+            self.assertEqual(result.json['processed'],1)
+        path='/api/agents/runs/'+self.api()['runs'][0]['id']+'/download/'
+        self.assertEqual(self.c.get(path+'zip',headers={'Authorization':'Bearer 2'}).status_code,404)
+        with zipfile.ZipFile(io.BytesIO(self.c.get(path+'zip',headers=self.auth).data)) as f:
+            self.assertIn('result.md',f.namelist())
+        self.assertIn(b"'=test",self.c.get(path+'csv',headers=self.auth).data)
+        for fmt in ['pptx','xlsx']:
+            res=self.c.post('/api/make-file',headers=self.auth,json=dict(format=fmt,title='Report',content='title,total\nFees,22'))
+            self.assertTrue(res.data.startswith(b'PK'),res.data[:100])
+
+    def test_space_search_revocation(self):
+        a,d=self.create(3)
+        d['tools'].append('Space search')
+        d['steps'].insert(0,dict(tool='Space search',instruction='read'))
+        self.api('/'+a+'/save',d)
+        with A.db() as c:
+            sid=A.spaces.new_space(c,(2,'test+2@example.org'),dict(name='Test',privacy='Invite only',invite='test+1@example.org'))
+            item=dict(id='x',name='Report',body='Quarter results',trash=False,kind='Page',updated=1)
+            c.execute("UPDATE spaces SET body=json_set(body,'$.items.x',json(?)) WHERE id=?",(A.json.dumps(item),sid))
+        path='/runs/'+self.api('/'+a+'/start',dict(rev=2,goal='Quarter',sourceSpace=sid))['id']
+        self.api(path+'/advance',{})
+        self.assertIn('Quarter results',self.api(path)['outputs'][0])
+        with A.db() as c:c.execute('DELETE FROM spaces WHERE id=?',(sid,))
+        with patch.object(A.features,'ai_text') as ai:
+            self.api(path+'/advance',{})
+            ai.assert_not_called()
+            self.assertEqual(self.api(path)['status'],'failed')
+
+    def test_image_validation(self):
+        self.api('/ocr',dict(image='fake'),status=400)
+        with patch.object(A,'stream_ai',return_value=iter(['Read text'])):
+            self.assertEqual(self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'))['text'],'Read text')
