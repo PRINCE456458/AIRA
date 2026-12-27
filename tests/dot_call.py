@@ -37,7 +37,12 @@ def run(folder):
         server = make_server("127.0.0.1", 0, A.app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}"
-        b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=["--disable-gpu","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
+        import wave,math,struct
+        wav_path=folder+"/test-mic.wav"
+        with wave.open(wav_path,"wb") as w:
+            w.setparams((1,2,44100,0,"NONE","NONE"))
+            w.writeframes(b"".join(struct.pack("<h",int(12500*math.sin(i*0.05)) if i<44100 else 0) for i in range(132300)))
+        b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=["--use-file-for-fake-audio-capture="+wav_path,"--disable-gpu","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
         t = b.new_page(viewport={"width":390, "height":820})
         t.set_default_timeout(6000)
         t.on("pageerror", lambda e: errors.append(str(e)))
@@ -68,7 +73,7 @@ def run(folder):
         t.wait_for_selector("audio.dotSample:visible",timeout=9000)
         duration=t.eval_on_selector("audio.dotSample","async a=>{await a.play();a.pause();return a.src}")
         assert duration.startswith("blob:")
-        press("start")
+        press("dictate")
         assert t.evaluate("!!window.listening")
         t.evaluate("window.listening.onresult({results:[Object.assign([{transcript:'How is'}],{isFinal:false})]})")
         assert "How is" in t.inner_text(".dotStatus") and not captured
@@ -245,9 +250,41 @@ def run(folder):
             t.locator(".dotLog").evaluate("el=>el.scrollTop=0")
             t.click("[data-do=jump]")
             assert t.locator(".dotLog").evaluate("el=>el.scrollHeight-el.clientHeight-el.scrollTop<3")
-            t.click("[data-do=dictate]")
+            t.click("[data-do=more]")
+            t.click("[data-do=draft]")
             t.evaluate("window.listening.onresult({results:[[{transcript:'Check it'}]]})")
             assert t.input_value(".dotVoice input[type=text]")=="Check it"
+            assert not errors,errors
+        # Even a browser that only supplies an interim result must not require Send.
+        t.fill(".dotVoice input[type=text]","")
+        press("dictate")
+        with t.expect_request("**/api/chat") as turn:
+            t.evaluate("window.listening.onresult({results:[Object.assign([{transcript:'Bina type kiye'}],{isFinal:false})]})")
+        assert turn.value.post_data_json["dot_voice"] is True
+        assert turn.value.post_data_json["messages"][-1]["content"]=="Bina type kiye"
+        t.get_by_text("Dot is speaking…",exact=True).wait_for()
+        assert t.input_value(".dotVoice input[type=text]")==""
+        t.evaluate("window.spoken.onerror()")
+        press("replay")
+        t.evaluate("window.spoken.onend()")
+        assert t.evaluate("!!window.listening")
+        press("end")
+        # Drive the browser MediaRecorder and silence detector with a simulated audio device.
+        with patch.dict(A.os.environ,ELEVENLABS_API_KEY="local-fixture"):
+            t.reload()
+            t.route("**/api/dot/listen",lambda r:r.fulfill(status=200,json={"text":"Voice test"}))
+            press("dictate")
+            t.evaluate("window.listening.onerror({error:'network'})")
+            t.once("dialog",lambda d:d.accept())
+            with t.expect_request("**/api/dot/listen",timeout=12000) as clip, t.expect_request("**/api/chat",timeout=13000) as turn:
+                press("backup")
+            assert len(clip.value.post_data_buffer)>500
+            assert turn.value.post_data_json["messages"][-1]["content"]=="Voice test"
+            t.get_by_text("Dot is speaking…",exact=True).wait_for()
+            assert not t.input_value(".dotVoice input[type=text]")
+            t.evaluate("window.spoken.onend()")
+            t.get_by_text("Listening…",exact=True).wait_for()
+            press("end")
             assert not errors,errors
         print("Dot call, memory and text mode passed")
         server.shutdown()

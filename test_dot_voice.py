@@ -50,3 +50,27 @@ class DotVoice(unittest.TestCase):
             A.os.environ["ELEVLABS_VOICE_LABS"]=legacy
             A.os.environ["ELEVENLABS_API_KEY"]=legacy
             self.assertIsNone(A.dot_voice_config())
+
+    def test_listen(self):
+        from io import BytesIO
+        def turn(payload=b"sample", mime="audio/webm"):
+            return self.client.post("/api/dot/listen", data={"audio":(BytesIO(payload),"clip.webm",mime)})
+        with patch.object(A,"current_user",return_value=None):
+            self.assertEqual(turn().status_code,401)
+        with patch.object(A,"current_user",return_value=(1,)), patch.object(A,"too_many",return_value=False) as limit, \
+             patch.dict(A.os.environ,ELEVENLABS_API_KEY="mock-key"), patch.object(A.requests,"post") as post:
+            self.assertEqual(turn(mime="text/plain").status_code,400)
+            self.assertEqual(turn(b"").status_code,413)
+            post.assert_not_called()
+            post.return_value=Mock(status_code=200)
+            post.return_value.json.return_value={"text":" Namaste DOT "}
+            result=turn()
+            self.assertEqual(result.json,{"text":"Namaste DOT"})
+            self.assertIn("no-store",result.headers["Cache-Control"])
+            self.assertEqual(post.call_args.kwargs["files"]["file"][1],b"sample")
+            post.return_value.json.return_value={"text":" "}
+            self.assertEqual(turn().status_code,422)
+            post.return_value=Mock(status_code=403)
+            self.assertEqual(turn().status_code,502)
+            limit.return_value=True
+            self.assertEqual(turn().status_code,429)

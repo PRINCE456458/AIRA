@@ -125,3 +125,11 @@ html[data-theme=dark] #shell #view-dot:not([hidden]){--dot-bg:#171719;--dot-fg:#
 #shell #view-dot .dotVoice .dotTurn .codeblock button{color:#fff!important}
 #shell #view-dot .dotVoice .dotTurn .codeblock button:hover{background:#373844!important}
 }
+@layer navigation{
+#shell #view-dot .dotInfo{flex-wrap:wrap;gap:5px;padding:3px}
+#shell #view-dot .dotCloudOption{display:flex;align-items:center;gap:10px;font-size:13px;padding:10px 0}
+#shell #view-dot .dotCloudOption input{flex:none;width:18px;height:18px}
+#shell #view-dot .dotVoice :is([data-do=backup],[data-do=cloudRetry],[data-do=replay]){display:flex!important;margin:4px auto!important;background:var(--dot-blue)!important;color:white!important;font-size:14px!important}
+#shell #view-dot .dotVoice :is([data-do=backup],[data-do=cloudRetry],[data-do=replay])[hidden]{display:none!important}
+#shell #view-dot .dotVoice.calling .dotWelcome div{display:none}
+}

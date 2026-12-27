@@ -39,8 +39,10 @@
           <button data-do="theme">Switch theme</button>
           <button data-do="account">Log in</button>
           <button data-do="sound">Voice off</button>
+          <button data-do="draft">Dictate a draft</button>
           <details class="dotSettings"><summary>Voice settings &amp; mic test</summary>
             <select aria-label="Voice language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी</option><option value="en-US">English · US</option></select>
+            <label class="dotCloudOption" hidden><input type="checkbox" class="dotCloudInput"> Send spoken turns to ElevenLabs for transcription. Uses API credits.</label>
             <select aria-label="Voice provider" class="dotProvider"><option value="browser">Browser voice</option><option value="cloud">ElevenLabs</option></select>
             <select aria-label="Playback speed" class="dotSpeed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select>
             <button data-do="test">Test mic</button>
@@ -54,7 +56,7 @@
       <div class="dotFeed">
         <div class="dotWelcome">
           <h2>Hi, I’m Dot.</h2>
-          <p>Send a message or call me.</p>
+          <p>Send a message or tap the mic to talk.</p>
           <div><button>Plan my day</button><button>Help me study</button><button>Brainstorm ideas</button></div>
         </div>
         <div class="dotLog" role="log" aria-label="DOT conversation"></div>
@@ -63,24 +65,31 @@
         ${tool("jump","Jump to latest","down",true)}
         <div class="dotInfo">
           <time hidden>00:00</time><span class="dotStatus" role="status"></span>
+          <button data-do="speaker" hidden>Voice on</button>
           <button data-do="mic" hidden>Mute mic</button><button data-do="skip" hidden>Interrupt</button>
         </div>
+        <button data-do="backup" hidden>Use ElevenLabs microphone</button>
+        <button data-do="cloudRetry" hidden>Play via ElevenLabs</button>
+        <button data-do="replay" hidden>Play reply</button>
         <small class="dotPlayback" role="status" hidden></small>
         <form>
           <div class="dotDraft" hidden><img hidden alt="Attached photo"><span></span>${tool("remove","Remove attachment or reply","close")}</div>
           ${tool("add","Attach a photo","plus")}
           <input type="text" maxlength="1500" autocomplete="off" placeholder="Send a message" aria-label="Message DOT">
-          ${tool("dictate","Dictate a message","mic")}
+          ${tool("dictate","Start hands-free call","mic")}
           <button type="submit" aria-label="Send" title="Send">${glyph("send")}</button>
         </form>
         <input type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Choose photo">
       </div>`;
     root.append(panel);
     const q=s=>panel.querySelector(s),btn=name=>q('[data-do="'+name+'"]');
-    const status=q(".dotStatus"),log=q(".dotLog"),form=q("form"),input=q("input"),lang=q("select");
+    const status=q(".dotStatus"),log=q(".dotLog"),form=q("form"),input=q("input[type=text]"),lang=q("select");
     let talking=false,open=true,mic=false,sound=false,recognizer,utterance,controller,timer,history=[];
     const owner=window.AiraApp.state.user;
     const current=()=>open && root.contains(panel) && !root.hidden && window.AiraApp.state.user===owner;
+    const cloudInput=q(".dotCloudInput");
+    const canCapture=()=>!!(owner&&window.dotCapture&&AiraApp.state.features.dotListen);
+    let capture,partialTimer,voiceTimer,lastSpeech="",suspended=false,mutedByUser=false;
     const provider=q(".dotProvider"),speed=q(".dotSpeed"),hint=q(".dotHint"),sample=q(".dotSample");
     let clock,started,cloud,player,stream,recorder,recordTimer,recordVersion=0;
     let restartTimer,idle=0;
@@ -158,9 +167,9 @@
     btn("jump").onclick=scrollDown;
     function stopDictation(){
       const r=dictation;dictation=null;if(r)try{r.abort()}catch{}
-      btn("dictate").setAttribute("aria-pressed","false");
+      btn("draft").setAttribute("aria-pressed","false");
     }
-    btn("dictate").onclick=()=>{
+    btn("draft").onclick=()=>{
       if(dictation){stopDictation();paint("");return}
       if(!supported)return paint("Dictation requires a browser with speech recognition.");
       stopAudio();clearTest();
@@ -173,10 +182,12 @@
         };
         r.onerror=()=>{if(dictation===r){stopDictation();paint("Dictation unavailable. Check microphone permission.")}};
         r.onend=()=>{if(dictation===r){stopDictation();paint("")}};
-        r.start();btn("dictate").setAttribute("aria-pressed","true");paint("Listening for your message…");
+        r.start();btn("draft").setAttribute("aria-pressed","true");paint("Listening for your message…");
       }catch{stopDictation();paint("Microphone unavailable.")}
     };
     function updateProvider(){
+      q(".dotCloudOption").hidden=!canCapture();
+      btn("start").disabled=(!supported&&!canCapture())||!!controller;
       provider.hidden=!(owner && window.AiraApp.state.features.dotVoice);
       if(provider.hidden)provider.value="browser";
       btn("sound").disabled=!voice&&provider.value!=="cloud";
@@ -248,17 +259,23 @@
       btn("skip").disabled=!controller&&!utterance&&!cloud&&!player;
       btn("skip").hidden=btn("skip").disabled;
       btn("save").hidden=btn("clear").hidden=!log.childElementCount;
-      btn("start").disabled=!supported||!!controller;
+      btn("start").disabled=(!supported&&!canCapture())||!!controller;
+      btn("speaker").textContent=sound?"Voice on":"Voice off";
+      btn("speaker").setAttribute("aria-pressed",String(sound));
+      btn("draft").disabled=!!controller||talking;
+      btn("backup").hidden=!talking||!canCapture()||cloudInput.checked||mic||!!controller;
       btn("test").disabled=!!controller||!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
       btn("dictate").disabled=!!controller;
       updateDraft();
     }
     function stopMic(){
-      clearTimeout(restartTimer);
+      clearTimeout(restartTimer);clearTimeout(partialTimer);
+      const active=capture;capture=null;active?.abort();
       const r=recognizer;recognizer=null;
       if(r)try{r.abort()}catch{}
     }
     function stopAudio(){
+      clearTimeout(voiceTimer);
       const c=cloud;cloud=null;c?.abort();
       const a=player;player=null;release(a);
       if(utterance){utterance=null;voice.cancel()}
@@ -272,13 +289,19 @@
       btn("start").hidden=active;
       btn("end").hidden=btn("mic").hidden=q(".dotInfo time").hidden=!active;
       btn("workspace").hidden=btn("memory").hidden=btn("account").hidden=btn("test").hidden=active;
-      lang.disabled=provider.disabled=active;
+      lang.disabled=provider.disabled=cloudInput.disabled=active;
+      btn("speaker").hidden=!active;
+      q(".dotWelcome h2").textContent=active?"I’m listening":"Hi, I’m Dot.";
+      q(".dotWelcome p").textContent=active?"Speak, then pause. I’ll answer aloud.":"Send a message or tap the mic to talk." ;
+      if(active)input.blur();
       btn("dictate").hidden=active;
       panel.classList.toggle("calling",active);
     }
     function hangUp(){
       clearInterval(clock);stopTurn();
-      mic=sound=false;callMode(false);
+      suspended=false;mic=sound=false;callMode(false);
+      cloudInput.checked=false;
+      btn("replay").hidden=btn("cloudRetry").hidden=true;
       paint("Call ended. Continue typing below.");
     }
     function end(){
@@ -292,19 +315,50 @@
       paint("Waiting for you…");
       restartTimer=setTimeout(listen,450);
     }
+    function chooseCloud(){
+      if(!canCapture())return false;
+      if(!confirm("Send your spoken turns to ElevenLabs for transcription during this call? This uses API credits."))return false;
+      cloudInput.checked=true;
+      return true;
+    }
+    btn("backup").onclick=()=>{if(chooseCloud()){mic=true;idle=0;listen()}};
+    async function cloudListen(){
+      const turn=capture=new AbortController();
+      const timeout=setTimeout(()=>turn.abort(),60000);
+      try{
+        const text=await window.dotCapture({signal:turn.signal,status:msg=>{if(capture===turn)paint(msg)}});
+        if(capture!==turn||!current()||document.hidden||!mic)return;
+        capture=null;
+        if(text)send(text,true);else resumeAfterSilence();
+      }catch(e){
+        if(capture!==turn)return;
+        capture=null;mic=false;
+        cloudInput.checked=false;
+        paint(e.name==="NotAllowedError"?"Microphone blocked. Allow access in browser settings.":turn.signal.aborted?"Microphone timed out. Enable the mic to retry.":e.message);
+      }finally{clearTimeout(timeout)}
+    }
     function listen(){
-      if(!current()||!talking||document.hidden||controller||utterance||cloud||player||recognizer)return;
+      if(!current()||!talking||document.hidden||controller||utterance||cloud||player||recognizer||capture)return;
       if(!mic)return paint("Mic off · Type a message or enable your microphone.");
+      if(cloudInput.checked&&canCapture())return cloudListen();
+      if(!supported){mic=false;return paint("Enable ElevenLabs microphone to continue.")}
       try{
         const r=new Recognition();recognizer=r;
+        let partial="";
+        function finish(){
+          if(recognizer===r&&current()&&mic&&partial&&!document.hidden)send(partial,true);
+        }
         r.lang=lang.value;r.continuous=false;r.interimResults=true;
         r.onresult=e=>{
           if(!current()||recognizer!==r)return;
-          const text=e.results[e.resultIndex||0]?.[0]?.transcript?.trim();
-          if(e.results[e.resultIndex||0].isFinal===false){
-            status.textContent="Listening… "+(text||"");return;
-          }
-          if(text)send(text,true);
+          clearTimeout(partialTimer);
+          const parts=Array.from(e.results);
+          partial=parts.map(item=>item[0]?.transcript||"").join(" ").trim();
+          if(!partial)return;
+          if(parts.some(item=>item.isFinal===false)){
+            status.textContent="Listening… "+partial;
+            partialTimer=setTimeout(finish,1600);
+          }else finish();
         };
         r.onerror=e=>{
           if(recognizer!==r)return;
@@ -314,6 +368,7 @@
         };
         r.onend=()=>{
           if(recognizer!==r)return;
+          if(partial)return finish();
           recognizer=null;resumeAfterSilence();
         };
         r.start();paint("Listening…");
@@ -328,8 +383,26 @@
       playback.hidden=!label;
       playback.textContent=label;
     }
+    function speechFailed(){
+      clearTimeout(voiceTimer);
+      sound=mic=false;
+      btn("replay").hidden=!lastSpeech;
+      btn("cloudRetry").hidden=!lastSpeech||provider.hidden||provider.value==="cloud";
+      paint("Audio could not start. Tap Play reply to retry.");
+    }
+    btn("cloudRetry").onclick=()=>{
+      if(provider.hidden||!confirm("Send DOT’s reply and subsequent replies in this call to ElevenLabs for speech? API usage applies."))return;
+      provider.value="cloud";updateProvider();btn("replay").click();
+    };
+    btn("replay").onclick=()=>{
+      if(!lastSpeech||controller)return;
+      stopMic();stopAudio();sound=true;mic=talking;mutedByUser=false;
+      say(lastSpeech);
+    };
     async function say(text){
-      if(!sound)return ready();
+      lastSpeech=text;
+      btn("replay").hidden=btn("cloudRetry").hidden=true;
+      if(!sound||document.hidden)return ready();
       if(provider.value!=="cloud")return browserSay(text);
       if(text.length>700){
         hint.textContent="This reply exceeds 700 characters. Using browser voice.";
@@ -358,12 +431,21 @@
     function browserSay(text){
       if(!sound)return ready();
       try{
+        if(!voice)throw Error();
+        voice.resume?.();
         const u=new SpeechSynthesisUtterance(text.replace(/[*#_`]/g,""));
-        utterance=u;u.lang=lang.value;u.rate=Number(speed.value);
-        u.onend=()=>{if(utterance===u){utterance=null;audioStatus("Last reply · Browser voice");ready()}};
-        u.onerror=()=>{if(utterance===u){utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}};
+        utterance=u;u.lang=/[\u0900-\u097f]/.test(text)?"hi-IN":lang.value;u.rate=Number(speed.value);
+        const voices=voice.getVoices?.()||[];
+        const match=voices.find(v=>v.lang===u.lang)||voices.find(v=>v.lang?.split("-")[0]===u.lang.split("-")[0]);
+        if(match)u.voice=match;
+        u.onstart=()=>{if(utterance===u)clearTimeout(voiceTimer)};
+        voiceTimer=setTimeout(()=>{
+          if(utterance===u&&!voice.speaking){stopAudio();speechFailed()}
+        },5000);
+        u.onend=()=>{if(utterance===u){clearTimeout(voiceTimer);utterance=null;audioStatus("Last reply · Browser voice");ready()}};
+        u.onerror=()=>{if(utterance===u){utterance=null;speechFailed()}};
         paint("Dot is speaking…");voice.speak(u);
-      }catch{utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}
+      }catch{utterance=null;speechFailed()}
     }
     function line(name,text,photo){
       if(!log.childElementCount){
@@ -401,7 +483,8 @@
       if(!current()||controller||!text)return;
       stopDictation();audioStatus("");idle=0;stopMic();stopAudio();
       if(!sample.hidden||recorder||btn("test").textContent==="Cancel test"){clearTest();updateProvider()}
-      if(!spoken){input.value="";resetDraft();input.focus({preventScroll:true})}
+      lastSpeech="";btn("replay").hidden=btn("cloudRetry").hidden=true;
+      if(!spoken){input.value="";resetDraft();if(!talking)input.focus({preventScroll:true})}
       if(!photo&&!reference&&window.DotMemory.matches(text)){
         mic=false;paint("Private controls · Microphone paused");
         await window.DotMemory.open(text,history.filter(m=>m.role==="user").at(-1)?.content||"");
@@ -446,13 +529,17 @@
       }catch(e){
         if(controller!==c)return;
         clearTimeout(timer);controller=null;mic=false;
-        if(!input.value)input.value=text;
+        if(!spoken&&!input.value)input.value=text;
         if(!spoken&&!image&&!quote){image=photo;quote=reference}
         paint(c.signal.aborted?"Timed out. Try again.":e.message);
       }
     }
     function start(){
-      if(!current()||talking||controller||!supported)return;
+      if(!current()||talking||controller)return;
+      if(!supported&&!canCapture())return paint("Voice input unavailable. Sign in to check ElevenLabs or use a browser with speech recognition.");
+      if(!supported&&!cloudInput.checked&&!chooseCloud())return;
+      if(!voice&&provider.value!=="cloud")return paint("Enable a voice provider in DOT settings to call.");
+      voice?.resume?.();suspended=mutedByUser=false;
       stopDictation();stopAudio();clearTest();updateProvider();settings.open=false;showMenu(null);
       audioStatus("");idle=0;callMode(true);
       started=Date.now();q(".dotInfo time").textContent="00:00";
@@ -480,14 +567,14 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),2000);
       }
     });
-    btn("start").onclick=start;
+    btn("dictate").onclick=btn("start").onclick=start;
     showMenu(null);
     btn("clear").onclick=()=>{
       if(!confirm("Clear this temporary conversation?"))return;
-      stopDictation();hangUp();audioStatus("");history=[];log.replaceChildren();input.value="";resetDraft();scrollDown();paint("");input.focus();
+      lastSpeech="";btn("replay").hidden=btn("cloudRetry").hidden=true;stopDictation();hangUp();audioStatus("");history=[];log.replaceChildren();input.value="";resetDraft();scrollDown();paint("");input.focus();
     };
-    btn("mic").onclick=()=>{idle=0;mic=!mic;if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
-    btn("sound").onclick=()=>{sound=!sound;if(!sound)stopAudio();paint(controller?status.textContent:"");if(!controller&&!recognizer)ready()};
+    btn("mic").onclick=()=>{idle=0;mic=!mic;if(mic&&suspended){sound=!mutedByUser;suspended=false;voice?.resume?.()}if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
+    btn("speaker").onclick=btn("sound").onclick=()=>{sound=!sound;mutedByUser=!sound;if(!sound)stopAudio();paint(controller?status.textContent:"");if(!controller&&!recognizer)ready()};
     btn("skip").onclick=()=>{stopTurn();ready()};
     btn("end").onclick=hangUp;
     form.onsubmit=e=>{e.preventDefault();send(input.value.trim())};
@@ -497,8 +584,8 @@
       if(!document.hidden)return;
       clearTest();stopDictation();
       if(!open)return;
-      mic=sound=false;stopAudio();stopMic();
-      paint(controller?status.textContent:talking?"Paused while away. Enable mic and voice to resume.":"");
+      suspended=talking;mic=sound=false;stopAudio();stopMic();
+      paint(controller?status.textContent:talking?"Paused while away. Enable mic to resume.":"");
     };
     const resumePage=()=>{if(root.contains(panel)&&!root.hidden&&window.AiraApp.state.user===owner)open=true};
     window.addEventListener("pageshow",resumePage);

@@ -1885,6 +1885,41 @@ def dot_voice_config():
     return (key, voice) if key and re.fullmatch(r"[A-Za-z0-9_-]{6,64}", voice) else None
 
 
+@app.post("/api/dot/listen")
+def dot_listen():
+    """Transcribe one explicitly enabled voice turn without saving its audio."""
+    owner = current_user()
+    if not owner:
+        return jsonify(error="Sign in for ElevenLabs transcription."), 401
+    key = os.getenv("ELEVENLABS_API_KEY", "").strip()
+    if not key:
+        return jsonify(error="ElevenLabs speech recognition is unavailable."), 503
+    audio = request.files.get("audio")
+    formats = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4"}
+    if not audio or audio.mimetype not in formats:
+        return jsonify(error="Unsupported microphone format."), 400
+    data = audio.read(2000001)
+    if not data or len(data) > 2000000:
+        return jsonify(error="Try a shorter recording."), 413
+    if too_many(f"dot-stt:{owner[0]}", 30, 3600) or too_many("dot-stt-global", 200, 86400):
+        return jsonify(error="Speech recognition limit reached. Switch to browser voice."), 429
+    try:
+        result = requests.post(
+            "https://api.elevenlabs.io/v1/speech-to-text",
+            headers={"xi-api-key": key},
+            data={"model_id": "scribe_v2", "tag_audio_events": "false"},
+            files={"file": ("turn."+formats[audio.mimetype], data, audio.mimetype)},
+            timeout=(4, 25), allow_redirects=False)
+        if result.status_code != 200:
+            return jsonify(error="ElevenLabs transcription unavailable. Check speech permissions and quota."), 502
+        text = result.json().get("text")
+        if not isinstance(text, str) or not text.strip():
+            return jsonify(error="No speech detected."), 422
+        return jsonify(text=text.strip()[:1500]), 200, {"Cache-Control": "private, no-store"}
+    except (requests.RequestException, ValueError, AttributeError):
+        return jsonify(error="Could not reach speech recognition."), 502
+
+
 @app.post("/api/dot/speak")
 def dot_speak():
     owner = current_user()
@@ -3532,7 +3567,7 @@ def public_config():
     return jsonify(name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
-                   features={"dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
+                   features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
                              "imageGen": features.image_configured(), "pdf": features.pdf_library()})
 
 
@@ -3748,7 +3783,7 @@ def safety_headers(response):
         "frame-ancestors 'none'; "
         "form-action 'self'"
     ))
-    if request.path == "/chat":
+    if request.path == "/chat" or request.path.strip("/") in TOOL_ROUTES:
         response.headers["Content-Security-Policy"] += "; media-src 'self' blob:"
     if request.path == "/spaces":
         response.headers["Content-Security-Policy"] = "default-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
