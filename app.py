@@ -3777,6 +3777,18 @@ def index():
     return _public_page()
 
 
+@app.get("/coming-soon")
+def coming_soon_page():
+    """AIRA 2.0 is served on this same origin, separate from the working chat."""
+    directory = os.path.join(STATIC_DIR, "coming-soon")
+    if not os.path.isfile(os.path.join(directory, "index.html")):
+        # Local source checkouts can build the teaser independently. Keep the
+        # existing app available rather than redirecting users off-site.
+        return Response("AIRA 2.0 preview is preparing. Please return to the homepage.",
+                        status=503, mimetype="text/plain")
+    return send_from_directory(directory, "index.html", max_age=0)
+
+
 def _dashboard_response(initial_view="home", project_id=""):
     with open(os.path.join(PAGES_DIR, "index.html"), encoding="utf-8") as f:
         page = f.read().replace("__ORIGIN__", request.url_root.rstrip("/"))
