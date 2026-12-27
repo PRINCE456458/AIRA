@@ -157,3 +157,21 @@ body{color:#fff7f0;font-family:'DM Sans',Arial,sans-serif}
 @media(max-width:360px){.nav-inner{width:96%}.nav-actions{gap:8px}.nav-actions .button-small{gap:5px;padding-inline:10px}.rail{gap:5px}.rail #motion{max-width:54px}.controls button{width:35px;height:35px}}
 
 .coming-soon-nav{color:#dbb995!important}.coming-soon-hero{display:inline-flex;align-items:center;gap:7px;margin-top:17px;color:var(--ice);font-size:13px;text-decoration:none;letter-spacing:.015em}.coming-soon-hero:hover{text-decoration:underline;text-underline-offset:4px}.coming-soon-dot{width:7px;height:7px;border-radius:50%;background:#b9d0a6;box-shadow:0 0 10px #b9d0a6}.coming-soon-banner{margin-top:38px;display:flex;align-items:center;justify-content:space-between;gap:30px;padding:35px 42px;border:1px solid #b9d0a633;border-radius:20px;background:radial-gradient(ellipse at 5% 40%,#28332655,transparent 68%),#191918}.coming-soon-banner small{color:#b9d0a6;letter-spacing:.13em;font-size:11px}.coming-soon-banner h2{font-family:Georgia,serif;font-size:clamp(32px,5vw,64px);font-weight:400;letter-spacing:-.06em;line-height:1.1;margin:8px 0}.coming-soon-banner p{color:#c8c4b9;max-width:560px;line-height:1.55;margin:8px 0 0}.coming-soon-banner .button{white-space:nowrap}.coming-soon-banner .button:focus-visible,.coming-soon-hero:focus-visible{outline:2px solid #c9d4b8;outline-offset:5px}@media(max-width:759px){.coming-soon-banner{flex-direction:column;align-items:flex-start;padding:25px;gap:16px;margin-top:23px}.coming-soon-hero{font-size:12px;margin-top:12px}}
+
+/* Independently animated orbital fallback: visible even without canvas/WebGL. */
+.hero-energy{pointer-events:none;position:absolute;left:74.5%;top:49%;width:min(39vw,58vh);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;display:grid;place-items:center;color:var(--ice)}
+.energy-halo{position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle,currentColor 0%,transparent 54%);opacity:.17;animation:energy-breathe 3.8s ease-in-out infinite}
+.energy-orbit{position:absolute;inset:7%;border:1px solid currentColor;border-radius:50%;box-shadow:0 0 13px #ff956331,inset 0 0 8px #ff956322;opacity:.55}
+.energy-orbit:before{content:"";position:absolute;left:50%;top:-3px;width:6px;height:6px;background:#fff4d8;border-radius:50%;box-shadow:0 0 12px 3px currentColor}
+.orbit-a{animation:energy-orbit-a 8s linear infinite}.orbit-b{animation:energy-orbit-b 11s linear infinite}.orbit-c{animation:energy-orbit-c 13s linear infinite}
+.energy-core{position:absolute;inset:26%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#fff3d838 0%,#ff956322 28%,transparent 68%);animation:energy-breathe 4.3s ease-in-out infinite}
+.energy-core span{position:absolute;width:88%;height:55%;border:1px solid currentColor;border-radius:50%;transform:rotate(30deg)}.energy-core span:nth-child(2){transform:rotate(90deg)}.energy-core span:nth-child(3){transform:rotate(150deg)}
+.energy-label{position:absolute;top:100%;font:10px monospace;letter-spacing:.14em;white-space:nowrap;color:#dbc2ae}.energy-label i{display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:6px;box-shadow:0 0 10px currentColor}
+#hero[data-renderer="canvas"] .energy-core{opacity:.15}#hero[data-renderer="canvas"] .energy-orbit{opacity:.25}
+#cosmos{z-index:-1} #hero[data-motion="paused"] .hero-energy *{animation-play-state:paused}
+@keyframes energy-breathe{0%,100%{scale:.89;opacity:.43}50%{scale:1.12;opacity:.72}}
+@keyframes energy-orbit-a{from{transform:rotate(0deg) scaleY(.5)}to{transform:rotate(360deg) scaleY(.5)}}
+@keyframes energy-orbit-b{from{transform:rotate(120deg) scaleY(.72)}to{transform:rotate(480deg) scaleY(.72)}}
+@keyframes energy-orbit-c{from{transform:rotate(230deg) scaleY(.35)}to{transform:rotate(-130deg) scaleY(.35)}}
+@media(max-width:759px){.hero-energy{left:50%;top:22%;width:min(57vw,29vh)}.energy-label{display:none}}
+@media(prefers-reduced-motion:reduce){#hero:not([data-motion=playing]) .hero-energy *{animation:none!important}}

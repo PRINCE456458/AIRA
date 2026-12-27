@@ -1,0 +1,32 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const script = fs.readFileSync('public/static/atlas.js','utf8');
+function simulate({reduced=false,canvasAvailable=true}={}) {
+  let strokes=0,now=100,rafId=0,timerId=0;
+  const frames=new Map(),timers=new Map(),events={};
+  const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}}),stroke(){strokes++}}, {get:(o,k)=>k in o?o[k]:(()=>{})});
+  const obj=()=>({dataset:{},style:{setProperty(){}},setAttribute(k,v){this[k]=v},addEventListener(k,v){events[k]=v},textContent:''});
+  const elements=Object.fromEntries(['hero','cosmos','motion','category','intro','launch','position','prev','next'].map(k=>[k,obj()]));
+  const story=obj(),heading=obj();
+  Object.assign(elements.hero,{clientWidth:1280,clientHeight:800,querySelector(selector){return selector==='.story'?story:selector==='h1'?heading:null}});
+  elements.cosmos.getContext=()=>canvasAvailable?ctx:null;
+  const preference={matches:reduced,addEventListener(){}};
+  const document={hidden:false,getElementById:id=>elements[id],addEventListener(k,v){events[k]=v}};
+  const scope={window:{},document,Math,matchMedia:()=>preference,devicePixelRatio:1,performance:{now:()=>now},addEventListener(){},requestAnimationFrame:fn=>{frames.set(++rafId,fn);return rafId},cancelAnimationFrame:id=>frames.delete(id),setInterval:fn=>{timers.set(++timerId,fn);return timerId},clearInterval:id=>timers.delete(id)};
+  vm.runInNewContext(script,scope);
+  const frame=()=>{now+=50;for(const [id,fn] of [...frames]){frames.delete(id);fn(now)}};
+  return {elements,heading,frame,timers,frames,strokes:()=>strokes,events,document};
+}
+const a=simulate(),h=a.elements.hero;
+assert.equal(h.dataset.renderer,'canvas');
+assert.equal(h.dataset.motion,'playing');
+a.frame();const first=Number(h.dataset.frame);a.frame();assert(Number(h.dataset.frame)>first);assert(a.strokes()>100);
+const timer=[...a.timers.values()][0];timer();assert.equal(a.elements.position.textContent,'02 / 04');
+a.elements.next.onclick();assert.equal(a.elements.position.textContent,'03 / 04');
+a.elements.motion.onclick();assert.equal(h.dataset.motion,'paused');assert.equal(a.frames.size,0);assert.equal(a.timers.size,0);
+a.elements.motion.onclick();assert.equal(h.dataset.motion,'playing');a.frame();
+a.document.hidden=true;a.events.visibilitychange();assert.equal(h.dataset.motion,'paused');assert.equal(a.frames.size,0);
+const b=simulate({canvasAvailable:false});assert.equal(b.elements.hero.dataset.renderer,'css');assert.equal(b.elements.hero.dataset.motion,'playing');b.elements.next.onclick();assert.equal(b.elements.position.textContent,'02 / 04');
+const c=simulate({reduced:true});assert.equal(c.elements.hero.dataset.motion,'paused');assert.equal(c.frames.size,0);c.elements.motion.onclick();assert.equal(c.elements.hero.dataset.motion,'playing');
+console.log('Homepage motion: frames, auto tour, next, pause/resume, hidden tab, CSS fallback, reduced motion passed.');

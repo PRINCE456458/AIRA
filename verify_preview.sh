@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 sh scripts/build_coming_soon.sh
+node scripts/test_home_motion.cjs
 if [ "${VERCEL_ENV:-}" != preview ]; then
     [ "${VERCEL_ENV:-}" = production ] && [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Verify Brain rate limits" ] || exit 0
 fi

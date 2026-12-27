@@ -25,3 +25,14 @@
 .journal{margin:24px 0}.journal article{position:relative;padding:0 0 26px 25px;border-left:1px solid #7fa8a34a}.journal-dot{height:9px;width:9px;border:1px solid #7fa8a3;background:#d0dfb8;box-shadow:0 0 7px #7fa8a3;border-radius:50%;position:absolute;left:-5px;top:3px}.journal article:not(:first-child) .journal-dot{background:#25342a;box-shadow:none}.journal h3{font-size:1.16rem;font-weight:500;line-height:1.25;margin:8px 0 13px}.journal li{display:list-item;margin-left:14px;list-style:disc;font-size:.85rem;padding:6px 0;border-bottom:1px solid #c9d4b817}.page[data-phase=ready] .feature-details button{cursor:pointer}
 @media(max-width:900px){.launch-actions{flex-direction:column;gap:5px}.morph-nav{bottom:120px}.feature-details{bottom:14px}.launch-actions .pill{padding:8px 10px}.secondary-pill,.feature-details button{padding:6px 9px}.feature-details button{font-size:10px}}
 @media(max-width:600px){.launch-actions .pill{font-size:10px;padding:7px 8px}.feature-details button{font-size:10px;padding:6px 8px}.morph-nav{bottom:115px}.demo-picker button{font-size:10px;padding:7px 9px}.try-body{padding:13px}}
+
+/* Visible independent animation while the portrait downloads, and if neither
+   GPU nor canvas can initialize. The feature navigation remains available. */
+.teaser-orbit-fallback{position:absolute;z-index:1;pointer-events:none;left:50%;top:50%;width:min(50vw,52vh);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.35;transition:opacity .7s}
+.teaser-orbit-fallback span{position:absolute;inset:6%;border:1px solid #c9d4b8;border-radius:50%;box-shadow:0 0 22px #c9d4b82b,inset 0 0 20px #c9d4b823;animation:teaser-fallback-orbit 8s linear infinite}
+.teaser-orbit-fallback span:nth-child(2){inset:13%;animation-duration:11s;animation-delay:-2s;opacity:.7}
+.teaser-orbit-fallback span:nth-child(3){inset:22%;animation-duration:6s;animation-delay:-4s;opacity:.9}
+.teaser-orbit-fallback span:before{content:"";position:absolute;top:0;left:50%;width:5px;height:5px;border-radius:50%;background:#e6efce;box-shadow:0 0 12px 3px #c9d4b8}
+.page[data-phase=ready] .teaser-orbit-fallback{opacity:0}.page[data-graphics-error=true] .teaser-orbit-fallback{opacity:.85}
+@keyframes teaser-fallback-orbit{from{transform:rotate(0deg) scaleY(.44)}to{transform:rotate(360deg) scaleY(.44)}}
+@media(prefers-reduced-motion:reduce){.teaser-orbit-fallback span{animation:none!important;transform:rotate(35deg) scaleY(.6)}}

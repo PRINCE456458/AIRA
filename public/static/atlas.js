@@ -1,8 +1,8 @@
 (()=>{
 const $=id=>document.getElementById(id), hero=$('hero'), canvas=$('cosmos');
 window.drawAira=function(ctx,scene,time,px,py,compact){
- const {sin,cos,PI}=Math, turns=2*PI,t=.36*time+px*.75,tilt=.74+.23*sin(time*.68)+py*.6;
- const N=compact?66:106,M=compact?135:212;
+ const {sin,cos,PI}=Math, turns=2*PI,t=.66*time+px*.75,tilt=.74+.30*sin(time*.9)+py*.6;
+ const N=compact?46:84,M=compact?96:168;
  const colors=[['#ff4c20','#ff9356','#ffdeac'],['#9675ff','#e489ff','#ffe5fc'],['#259dae','#59efe5','#d8fff1'],['#ff446b','#ff878b','#ffe8cb']][scene];
  ctx.globalCompositeOperation='lighter';ctx.lineWidth=compact?.005:.0036;
  for(let j=0;j<N;j++){
@@ -25,7 +25,8 @@ window.drawAira=function(ctx,scene,time,px,py,compact){
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 };
 if(!hero || !canvas) return;
-const ctx=canvas.getContext('2d');
+let ctx=null;try{ctx=canvas.getContext('2d')}catch(_){}
+hero.dataset.renderer=ctx?'canvas':'css';
 const scenes=[
 ['PERSONAL AI WORKSPACE','Meet AIRA.','From your first question to a working website. Research, write and build in one conversation.','Open workspace','chat','#ff8042'],
 ['RESEARCH','Go deeper.','Explore a topic, compare ideas and turn your questions into research notes.','Start researching','research','#ffc287'],
@@ -35,6 +36,7 @@ const scenes=[
 const {sin,cos,PI}=Math, tau=PI*2;
 let scene=0,w,h,frame,time=0,last=0,px=0,py=0,inView=true,paused=false;
 const gentle=matchMedia('(prefers-reduced-motion: reduce)');
+paused=gentle.matches;
 let seed=321;
 const random=()=> (seed=seed*16807%2147483647)/2147483647;
 const stars=Array.from({length:105},()=>[random(),random(),random()]);
@@ -51,7 +53,7 @@ function draw(){
  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);window.drawAira(ctx,scene,time,px,py,mobile);ctx.restore();
 }
 function tick(now){
- if(now-last>=32){time+=Math.min(60,now-last)*(gentle.matches?.00022:.001);last=now;draw()}
+ if(now-last>=32){time+=Math.min(60,now-last)*.001;last=now;draw();hero.dataset.frame=String(Math.floor(time*1000))}
  frame=requestAnimationFrame(tick);
 }
 let timer;
@@ -60,7 +62,7 @@ function schedule(){
  hero.querySelector('.story').setAttribute('aria-live',paused?'polite':'off');
  if(!paused && inView && !document.hidden){
    timer=setInterval(()=>{
-     if(!hero.querySelector('.story:hover, .story:focus-within, .controls:focus-visible, .controls button:focus-visible')) change(1);
+     if(!hero.querySelector('.story:focus-within, .controls button:focus-visible')) change(1);
    },7000);
  }
 }
@@ -68,7 +70,9 @@ function sync(){
  schedule();
  cancelAnimationFrame(frame);
  $('motion').textContent=paused?'Play motion':'Pause motion';
- if(inView&&!document.hidden){draw();if(!paused&&ctx)frame=requestAnimationFrame(tick)}
+ $('motion').setAttribute('aria-pressed',String(paused));
+ hero.dataset.motion=paused||!inView||document.hidden?'paused':'playing';
+ if(inView&&!document.hidden){draw();if(!paused&&ctx){last=performance.now();frame=requestAnimationFrame(tick)}}
 }
 function resize(){
  w=hero.clientWidth;h=hero.clientHeight;
@@ -86,8 +90,9 @@ function change(step){
 }
 $('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
 $('motion').onclick=()=>{paused=!paused;sync()};
-hero.addEventListener('pointermove',e=>{if(!paused&&!gentle.matches){px=e.clientX/w-.5;py=e.clientY/h-.5}});
+hero.addEventListener('pointermove',e=>{if(!paused&&!gentle.matches){let bounds=hero.getBoundingClientRect();px=(e.clientX-bounds.left)/w-.5;py=(e.clientY-bounds.top)/h-.5}});
 hero.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')change(-1);if(e.key==='ArrowRight')change(1)});
+gentle.addEventListener?.('change',e=>{paused=e.matches;sync()});
 addEventListener('resize',resize);document.addEventListener('visibilitychange',sync);
 addEventListener('pageshow',sync);
 resize();
