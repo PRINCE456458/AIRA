@@ -9,10 +9,10 @@
     const key = "aira.preference." + id;
     try {
       const stored = localStorage.getItem(key);
-      if ([...control.options].some(option => option.value === stored)) control.value = stored;
+      if (stored!=="cross" && [...control.options].some(option => option.value === stored)) control.value = stored;
     } catch {}
     control.addEventListener("change", () => {
-      try { localStorage.setItem(key, control.value); } catch {}
+      try { if(control.value!=="cross")localStorage.setItem(key, control.value); } catch {}
       menu.open = false;
     });
   }

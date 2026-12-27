@@ -649,10 +649,9 @@
           if (messageIndex < 0) return;
           ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = true; });
           const result = await api("/api/message-feedback", "POST", {
-            chat_id: chatId,
-            message_index: messageIndex,
+            temporary,
             rating: Number(value),
-            task_type: modeSel.value
+            task_type: row.dataset.brainMode || modeSel.value
           });
           if (result.ok) {
             ratingWrap.dataset.submitted = value;
@@ -1131,6 +1130,18 @@
       request.autoWorkflow=false;request.autoSpecialist=null;
     }
     if(documentFile)request.autoImage=false;
+    if(request.thinking==="cross"){
+      if(request.provider || request.search || request.autoImage || request.tool || device || photo || optionsForChat.numeric ||
+         !["aira","study","dot"].includes(request.mode)){
+        alert("Cross-check needs Auto model and a text question. Turn off search and numeric tools, or choose Think deeper.");
+        return;
+      }
+      if(!confirm("Allow a second configured AI provider to check this answer using the same chat context and attached text? If unavailable, AIRA will try a single-model review."))return;
+      request.autoWorkflow=false;
+      request.autoSpecialist=null;
+      const picker=document.getElementById("reasoningMode");
+      if(picker)picker.value="auto";
+    }
     window.ChatKit?.begin(request);
     const historyLength = messages.length;
     lastRequest = { ...request };
@@ -1141,24 +1152,14 @@
     clearDraft();
     const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
     sendList[sendList.length - 1].content = text;
-    // Preserve both sides of older exchanges so long chats retain decisions and answers,
-    // not just a list of earlier questions. Recent 24 messages remain in the main history.
-    const olderConversation = messages.slice(0, -24)
-      .filter((m) => (m.role === "user" || m.role === "assistant") &&
-        typeof m.content === "string" && m.content.trim() &&
-        !m.content.startsWith("(photo) "))
-      .slice(-10)
-      .map((m) => {
-        const limit = m.role === "user" ? 320 : 240;
-        const clean = String(m.content).replace(/\s+/g, " ").trim().slice(0, limit);
-        return (m.role === "user" ? "User: " : "AIRA: ") + clean;
-      });
-    const contextSummary = olderConversation.join("\n").slice(0, 2200);
+    const contextSummary = window.airaOlderContext?.(messages,text) || "";
     const userBubble = addMessage("user", shown, null, photo);
     const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); clearDocument(); pinned = true;
 
+    let checkStatus="";
     const bubble = addMessage("assistant", "");
+    bubble.parentElement.dataset.brainMode=request.assistant==="dot"?"dot":request.mode;
     const botRow = bubble.parentElement;
     bubble.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
     const offerRetry = () => {
@@ -1263,6 +1264,13 @@
           auto_image: request.autoImage || undefined
         }),
       });
+      if(request.thinking==="cross"){
+        const status=res.headers.get("X-Aira-Check-Result");
+        checkStatus=status==="independent" ? "Reviewed by a second provider" :
+          status==="single" ? "Single-model review only" :
+          res.headers.get("X-Aira-Review")==="calculator" ? "Checked with the calculator" :
+          "Second review unavailable";
+      }
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!isCurrentChat()) return;
@@ -1311,6 +1319,12 @@
       } else {
         bubble.innerHTML = format(answer);
         scrollDown(false);
+        if(checkStatus && !answer.includes("⚠")){
+          const badge=document.createElement("small");
+          badge.className="aira-tool-status";
+          badge.textContent=checkStatus;
+          bubble.appendChild(badge);
+        }
         attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
         if (request.autoImage && !answer.startsWith("⚠")) {
           const status = document.createElement("p");

@@ -1,5 +1,7 @@
 """Brain routing, isolation and fail-open reviewer regressions."""
+import json
 import os
+import time
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -54,9 +56,95 @@ class Brain(unittest.TestCase):
             self.assertEqual(model.call_count,2)
 
     def test_long(self):
-        with patch.object(A,'stream_ai',return_value=['a'*6100,'tail']) as model:
-            self.assertEqual(self.ask('Check my proof',thinking='deep'),'a'*6100+'tail')
+        revise=json.dumps([dict(before='tail',after='fixed')])
+        with patch.object(A,'stream_ai',side_effect=[['a'*6100,'tail'],[revise]]) as model:
+            self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'a'*6100+'fixed')
+            self.assertEqual(model.call_count,2)
+            self.assertIn(brain.LONG_REVIEW,model.call_args.args[1])
+        with patch.object(A,'stream_ai',return_value=['a'*32001,'tail']) as model:
+            self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'a'*32001+'tail')
             self.assertEqual(model.call_count,1)
+
+    def test_edits_atomic(self):
+        draft='original text '+('a'*7000)+' tail'
+        valid=dict(before='tail',after='fixed')
+        for invalid in (dict(before='ail',after='abc'),dict(before='aaa',after='xx'),
+                        dict(before='not here',after='hello'),dict(before='text',after='x'*1801),
+                        dict(before='text',after='<think>hidden</think>'),dict(before='text',after='ok',extra=1)):
+            self.assertEqual(brain.adjudicate(draft,json.dumps([valid,invalid])),(draft,'invalid'))
+        self.assertEqual(brain.adjudicate(draft,'FIX\nshort'),(draft,'invalid'))
+
+    def test_review_disclosure(self):
+        for names,selected,outcome,chosen in [(['primary','gemini'],None,'independent','gemini'),
+                                           (['primary'],None,'single','primary'),
+                                           (['primary','gemini'],'primary','single','primary'),
+                                           (['primary'],None,'not-run','primary')]:
+            def model(*args,**kw):
+                if kw['trace_context']['request_kind']=='chat':
+                    kw['trace_context']['provider']='primary'
+                    return ['original']
+                return ['KEEP' if outcome!='not-run' else 'invalid']
+            with patch.object(A,'ai_provider_candidates',return_value=[dict(name=n) for n in names]),patch.object(A,'stream_ai',side_effect=model) as mock:
+                r=self.client.post('/api/chat',json=dict(temporary=True,search=False,provider=selected,
+                    messages=[dict(role='user',content='Check my solution')],thinking='cross'))
+                self.assertEqual(r.get_data(as_text=True),'original')
+                self.assertEqual(mock.call_args.kwargs['space_provider'],chosen)
+                self.assertEqual(r.headers['X-Aira-Check-Result'],outcome)
+
+    def test_requirements(self):
+        prompt='1. Name the city\n2. State the country\n3. Suggest a dish'
+        self.assertEqual(len(brain.requirements(prompt)),3)
+        self.assertEqual(len(brain.requirements('Plan banao phir cost batao fhir time batao')),3)
+        with patch.object(A,'stream_ai',side_effect=[['draft'],['KEEP']]) as mock:
+            self.ask(prompt,provider='primary')
+            self.assertEqual(len(json.loads(mock.call_args.args[0][0]['content'])['deliverables']),3)
+
+    def test_search_evidence(self):
+        sources=[dict(url='https://example.org',body='Price ₹250. Savings 15%',title='Offer')]
+        for suspect in ('Price is ₹999 [1]', 'Save 90% [1]', 'Source [99]', 'Source [1234567890]',
+                        'Try https://unverified.invalid [1]'):
+            with self.subTest(suspect=suspect):
+                attempts=iter([suspect,'Price is ₹250 [1]'])
+                self.assertEqual(A.reviewed_search_answer(lambda _:next(attempts),sources,'Offer?'),'Price is ₹250 [1]')
+                with self.assertRaises(A.AIError):
+                    A.reviewed_search_answer(lambda _:suspect,sources,'Offer?')
+
+    def test_context_selection(self):
+        previous='User: Project Atlas deadline Friday\nUser: Actually, Atlas deadline Sunday'
+        for question in ('When is Atlas due?', 'abb contniue karo'):
+            self.assertIn('Sunday',A.filter_relevant_continuity(previous,question))
+        for question in ('naya topic Atlas','Explain photosynthesis'):
+            self.assertFalse(A.filter_relevant_continuity(previous,question))
+
+    def test_ratings_are_opt_in_and_scoped(self):
+        with A.db() as db:
+            for uid in (1,2):
+                db.execute('INSERT INTO users(id,email) VALUES(?,?)',(uid,f"test+{uid}@example.org"))
+                db.execute('INSERT INTO sessions VALUES(?,?,?)',(A.token_hash(str(uid)),uid,time.time()+120))
+        auth={'Authorization':'Bearer 1'}
+        def vote(temporary=False):
+            r=self.client.post('/api/message-feedback',headers=auth,json=dict(
+                task_type='aira',rating=-1,temporary=temporary,chat_id='private',message_preview='private'))
+            self.assertEqual(r.status_code,200)
+            return r.get_json()['learning_enabled']
+        self.assertFalse(vote())
+        for uid in (1,2):
+            r=self.client.put('/api/settings',headers={'Authorization':f'Bearer {uid}'},json={'feedback_learning':True})
+            self.assertEqual(r.status_code,200)
+        self.assertFalse(vote(True))
+        self.assertTrue(vote())
+        self.assertTrue(vote())
+        marker='Feedback adjustment:'
+        self.assertNotIn(marker,A.features.memory_prompt(1))
+        self.assertTrue(vote())
+        self.assertIn(marker,A.features.memory_prompt(1))
+        self.assertNotIn(marker,A.features.memory_prompt(1,'','dot'))
+        self.assertNotIn(marker,A.features.memory_prompt(2))
+        with A.db() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM message_feedback WHERE chat_id IS NOT NULL OR message_preview!=''").fetchone()[0],0)
+        self.client.put('/api/settings',headers=auth,json={'feedback_learning':False})
+        with A.db() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM message_feedback WHERE user_id=1").fetchone()[0],0)
 
     def test_provider(self):
         self.assertEqual(brain.review_route(['primary','gemini'],'primary','primary','gemini'),'primary')

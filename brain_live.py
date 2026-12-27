@@ -45,8 +45,13 @@ def run():
                 if not ('⚠' in s and A.friendly_error(429) in s) and not (planned and reviews and reviews[-1] in ('cooldown','unavailable')):
                     break
             reviewed=reviews and reviews[-1] in ('accepted','corrected')
-            if name in ('deep','coding','planning','convergence') and not reviewed:
+            if name in ('deep','coding','planning','multi_task','cross','convergence') and not reviewed:
                 failed.append(name+'-review')
+            if name=='cross':
+                status=r.headers.get('X-Aira-Check-Result')
+                print('BRAIN_CROSS',status,flush=True)
+                if status not in ('independent','single'):
+                    failed.append('cross-status')
             if planned and not reviewed:
                 failed.append(name+'-incomplete')
             ok=bool(r.status_code==200 and s and '⚠' not in s and check(s.casefold()))
@@ -73,6 +78,12 @@ def run():
             lambda s:'200' in s and '12:20' in s,thinking='deep')
         ask('revised_context','Actually 4 batches, rest unchanged. Only output the total.',
             lambda s:s.strip(' .*\n')=='156',['Each batch has 3 cartons of 13 pens. Total for 2 batches?','78'])
+        ask('long_context','When is the Atlas deadline? Reply with only the final weekday.',
+            lambda s:s.strip(' .*\n')=='sunday',context_summary='User: Atlas deadline Friday\nUser: Actually, Atlas deadline Sunday')
+        ask('multi_task','1. Double 21.\n2. Add 5 to the first result.\n3. Triple that new total. Give all three numbers in order, digits separated by spaces only.',
+            lambda s:re.findall(r'\d+',s)==['42','47','141'])
+        ask('cross','Check my claim that 19 times 13 is 237. Respond with the correct product only.',
+            lambda s:s.strip(' .*\n')=='247',thinking='cross')
         ask('convergence','Check my claim: since 1/n tends to 0, the sum from n=1 to infinity of 1/n converges. Explain in two short English sentences.',
             lambda s:'diverg' in s and ('harmonic' in s or 'sufficient' in s or 'enough' in s))
         print('BRAIN_PROVIDERS', sorted(providers),flush=True)

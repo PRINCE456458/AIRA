@@ -257,7 +257,7 @@ def _memory_terms(value):
     return {token for token in re.findall(r"[A-Za-z0-9]+|[\u0900-\u097F]+", str(value or "").casefold())
             if token not in stopwords}
 
-def memory_prompt(uid, query=""):
+def memory_prompt(uid, query="", mode="aira"):
     """Load user-controlled preferences and retrieve only notes relevant to the current request."""
     try:
         settings = _settings(uid)
@@ -281,30 +281,22 @@ def memory_prompt(uid, query=""):
             "steps": "When giving instructions, prefer numbered step-by-step guidance.",
         }[settings["response_format"]]
         parts.append("User response preferences: " + " ".join((length_guidance, explanation_guidance, format_guidance)))
-        if settings["feedback_learning"]:
+        if settings["feedback_learning"] and mode in _A.MODES:
+            # Use only this person's last 12 votes for the active mode. Never use rated text.
             with _db() as conn:
-                rows = conn.execute(
-                    "SELECT task_type, COUNT(*), SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END), "
-                    "SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END) "
-                    "FROM message_feedback WHERE user_id = ? AND created >= ? "
-                    "GROUP BY task_type HAVING COUNT(*) >= 3",
-                    (uid, (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d %H:%M")),
+                votes = conn.execute(
+                    "SELECT rating FROM message_feedback WHERE user_id=? AND task_type=? "
+                    "AND created>=? ORDER BY id DESC LIMIT 12",
+                    (uid, mode, (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d %H:%M")),
                 ).fetchall()
-            for task_type, total, positive, negative in rows:
-                if not task_type or task_type == "aira":
-                    continue
-                positive, negative = int(positive or 0), int(negative or 0)
-                if negative >= positive + 2:
-                    parts.append(
-                        f"Optional feedback signal for {task_type} mode, based on {total} recent ratings: "
-                        "be especially careful to clarify the task, check completeness, and make the answer easier to use. "
-                        "This is a weak signal, not a fixed preference; follow the current request."
-                    )
-                elif positive >= negative + 3:
-                    parts.append(
-                        f"Optional feedback signal for {task_type} mode: the recent response style has generally been helpful. "
-                        "Keep the current level of clarity while adapting to the latest request."
-                    )
+            balance = sum(v[0] for v in votes)
+            if len(votes) >= 3 and balance <= -2:
+                parts.append("Feedback adjustment: lead with the concrete answer, check each requested "
+                             "part and give one useful verification when appropriate. Avoid filler. "
+                             "Respect explicit instructions about length, language and format.")
+            elif len(votes) >= 3 and balance >= 3:
+                parts.append("Feedback adjustment: keep the successful response style for this mode "
+                             "where relevant. The user's current instructions still take priority.")
         if settings["memory_on"]:
             with _db() as conn:
                 rows = conn.execute(

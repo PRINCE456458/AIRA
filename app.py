@@ -772,7 +772,8 @@ def reviewed_search_answer(generate, sources, question, *, structured=False):
     for attempt in range(2):
         answer = generate(guidance).strip()
         refs = re.findall(r"(?<!\w)\[([0-9]{1,4})\](?!\()", answer)
-        invalid = not structured and any(not 1 <= int(n) <= len(sources) for n in refs)
+        evidence_error = brain.citation_issue(answer,sources) if not structured else ''
+        invalid = bool(evidence_error)
         # Retry unsupported claims without citations. Allow an honest lack of evidence.
         if answer and not invalid and not excerpts.intersection(windows(answer)) and (
                 structured or refs or not sources or re.search(r"insufficient evidence|cannot verify|couldn.t verify|not enough evidence|confirm nahi|pata nahi|पुष्टि नहीं", answer, re.I)):
@@ -780,6 +781,8 @@ def reviewed_search_answer(generate, sources, question, *, structured=False):
         if structured:
             guidance += "\nRewrite the content in original words, preserving the exact schema."
             continue
+        if evidence_error:
+            guidance += "\n"+evidence_error
         guidance += ("\nRewrite from scratch. Explain the takeaway using original phrasing, "
                      "cite each supported claim with [n] and check that every reference number exists.")
     if "Roman Hindi" in response_language_guidance(question):
@@ -1597,11 +1600,11 @@ def filter_relevant_continuity(continuity, question):
         r"kar do|bana do|batao|samjhao|step|option|next|continue|go on)){0,6})[.!? ]*$",
         latest
     ))
-    if followup:
-        return "\n".join(lines[-4:])[:1200]
+    if followup or (len(latest)<=120 and brain.FOLLOW.match(latest)):
+        return "\n".join(lines[-4:])[-1200:]
 
     query_terms = _context_terms(latest)
-    if len(query_terms) < 2:
+    if not query_terms:
         return "\n".join(lines[-2:])[:600] if len(latest) <= 40 else ""
     ranked = []
     for index, line in enumerate(lines):
@@ -1616,8 +1619,8 @@ def filter_relevant_continuity(continuity, question):
     chosen = set()
     for _score, index in sorted(ranked, reverse=True)[:2]:
         chosen.update(i for i in (index - 1, index, index + 1) if 0 <= i < len(lines))
-    selected = [lines[i] for i in sorted(chosen)][:5]
-    return "\n".join(selected)[:1400]
+    selected = [lines[i] for i in sorted(chosen)][-5:]
+    return "\n".join(selected)[-1400:]
 
 
 def contextual_understanding_guidance(messages, latest_text):
@@ -2087,6 +2090,9 @@ def chat():
         system += "\nNo web search was authorized. Answer from stable knowledge where possible. Do not claim live verification or guess changing facts."
     if search_requested and not use_search:
         system += "\n\nAutomatic live search was requested by the nature of this question, but web search is not configured or available. Do not pretend to have checked current sources; clearly say live verification is unavailable."
+    cross_check = data.get("thinking") == "cross"
+    if cross_check:
+        data=dict(data,thinking="deep")
     effort, reply_style = chat_preferences(data, messages)
     if data.get("thinking") not in ("quick", "deep") and re.search(
             r"\b(?:compare|pros and cons|tradeoffs|which is better|konsa better|kaunsa behtar|reason batao|soch kar|soch ke|logic samjhao)\b", question, re.I):
@@ -2104,13 +2110,17 @@ def chat():
     verified = brain.arithmetic(question) if brain_on and not (numeric or search_requested or data.get("document_ids") or project) else None
     if brain_on:
         route = ai_task_route(messages)
-        system += brain.guidance(route, brain.continuation(messages))
+        tasks = brain.requirements(question)
+        system += brain.guidance(route, brain.continuation(messages)) + brain.task_contract(tasks)
+        if len(tasks)>=3 and data.get("thinking")!="quick":
+            effort="high"
         if verified:
             system += "\nLocal calculator verified the value " + verified[0] + ". Use it exactly."
         if data.get("thinking")!="quick" and brain.DEEP.search(question):
             effort="high"
     review = (brain_on and not verified and not search_requested and not numeric
-              and brain.needs_review(question,route,effort,data.get("thinking"))
+              and (brain.needs_review(question,route,effort,data.get("thinking")) or
+                   (len(tasks)>=3 and effort=="high"))
               and os.getenv("AIRA_REVIEW_ENABLED","1")!="0")
     # Avoid stacking multiple competing response templates on everyday questions.
     if mode_id in ("builder", "repair") or effort == "high" or image or use_search:
@@ -2149,7 +2159,7 @@ def chat():
     if user and not temporary:
         system += more_tools.context(sys.modules[__name__], user[0], data.get("custom_assistant"))
     if user and not temporary and memory_on:
-        system += features.memory_prompt(user[0], question)
+        system += features.memory_prompt(user[0], question, "dot" if is_dot else mode_id)
     if not memory_saved and re.match(r"^(?:remember\b|save to memory|yaad rakh|याद रख|forget (?:my |the |this )?(?:saved |memory|note|preference)|delete (?:my )?memory|bhool ja)",question.strip(),re.I):
         system += ("\nNo memory change was confirmed. Do not claim storage or deletion. "
                    "If requested, explain that saved notes can be managed in AIRA Memory.")
@@ -2201,6 +2211,7 @@ def chat():
         "outcome": "failed",
     }
 
+    review_result = {"status":"not-run"}
     def generate():
         trace_started = time.perf_counter()
         started = False
@@ -2268,7 +2279,8 @@ def chat():
                 pieces = (verified[0],)
                 trace_context.update(provider="local",model="calculator",attempts=0)
             elif review:
-                # Buffer only compact deep answers. Longer outputs resume streaming immediately.
+                # Review the full candidate within the response budget. Longer answers use
+                # exact edit spans instead of regenerating (and possibly truncating) the text.
                 stream = iter(completion())
                 buffered = []
                 count = 0
@@ -2287,10 +2299,11 @@ def chat():
                         continue
                     buffered.append(chunk)
                     count += len(chunk)
-                    if count > 6000 or time.perf_counter()-trace_started > 25:
+                    if count > 32000 or time.perf_counter()-trace_started > 30:
                         break
-                if count > 6000 or time.perf_counter()-trace_started > 25:
+                if count > 32000 or time.perf_counter()-trace_started > 30:
                     from itertools import chain
+                    review_result["status"]="budget"
                     pieces = chain(buffered,stream)
                 else:
                     draft = "".join(buffered)
@@ -2302,6 +2315,9 @@ def chat():
                         candidates = brain.review_candidates(available, provider,
                             trace_context.get("provider"), os.getenv("AI_REVIEW_PROVIDER",""),
                             _review_after, time.monotonic())
+                        actual = trace_context.get("provider")
+                        if cross_check and not provider:
+                            candidates.sort(key=lambda name: name == actual)
                         if not candidates:
                             status = "cooldown"
                         review_start = time.monotonic()
@@ -2310,18 +2326,19 @@ def chat():
                                 break
                             try:
                                 check = "".join(stream_ai(brain.review_prompt(messages, draft),
-                                    system_full + brain.REVIEW, model, min(tokens, 2200),
+                                    system_full + (brain.LONG_REVIEW if count>6000 else brain.REVIEW), model, min(tokens, 2200),
                                     trace_context={"request_kind":"brain-review"}, effort="high",
                                     space_provider=reviewer))
                             except AIError:
                                 continue
                             answer, status = brain.adjudicate(draft, check)
                             if status in ("accepted","corrected"):
+                                review_result["status"]=("independent" if actual and actual!="unknown" and actual!=reviewer else "single")
                                 break
                     except Exception as exc:
                         # A failed secondary call must not discard the original response.
                         diag.log("warning", "brain_review_unavailable", kind=type(exc).__name__)
-                    diag.log("info","brain_review",status=status,route=route)
+                    diag.log("info","brain_review",status=status,route=route,review_type=review_result["status"],long_answer=count>6000)
                     pieces = (answer,)
             else:
                 pieces = completion()
@@ -2368,6 +2385,11 @@ def chat():
     headers = {"X-Messages-Left": str(left), "Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     if brain_on:
         headers["X-Aira-Review"] = "calculator" if verified else "planned" if review else "sources" if use_search else "direct"
+    if cross_check and review:
+        # This mode already buffers the answer. Only report actual completion, never intent.
+        body = "".join(generate())
+        headers["X-Aira-Check-Result"] = review_result["status"]
+        return Response(body, mimetype="text/plain", headers=headers)
     return Response(generate(), mimetype="text/plain", headers=headers)
 
 
@@ -3556,7 +3578,7 @@ def feedback():
 def message_feedback():
     """Store only a rating and task mode; user-level adaptation requires explicit opt-in."""
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or data.get("rating") not in (-1, 1):
+    if not isinstance(data, dict) or type(data.get("rating")) is not int or data["rating"] not in (-1, 1):
         return jsonify(error="Please choose thumbs up or thumbs down."), 400
     task_type = data.get("task_type", "aira")
     if not isinstance(task_type, str) or task_type not in MODES:
@@ -3566,7 +3588,7 @@ def message_feedback():
 
     user = current_user()
     user_id = None
-    if user:
+    if user and data.get("temporary") is not True:
         try:
             prefs = features._settings(user[0])
             if prefs.get("feedback_learning") is True:
