@@ -108,3 +108,11 @@ class Brain(unittest.TestCase):
         with patch.object(A,'ai_provider_candidates',return_value=[dict(name='primary'),dict(name='gemini')]),patch.object(A,'stream_ai',side_effect=model):
             self.assertEqual(self.ask('Debug my code',thinking='deep'),'revised')
             self.assertEqual(self.ask('Debug my code',thinking='deep',provider='primary'),'original')
+
+    def test_quantitative_context(self):
+        from brain_live import acknowledges_missing
+        for question in ('A rectangle has area 48. Find its perimeter.', 'A 60 km trip takes how long? Speed is unknown.'):
+            self.assertEqual(A.ai_task_route([dict(role='user',content=question)]),'reasoning')
+        self.assertTrue(acknowledges_missing('area alone doesn’t fix the dimensions.'))
+        self.assertFalse(acknowledges_missing('the perimeter is 28 and no other side lengths are needed.'))
+        self.assertFalse(acknowledges_missing('unknown'))

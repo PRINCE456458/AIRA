@@ -1067,6 +1067,9 @@ def ai_task_route(messages):
     for route, pattern in profiles:
         if re.search(pattern, text):
             return route
+    if re.search(r'\d', text) and re.search(
+            r'\b(?:area|perimeter|volume|radius|length|speed|distance|percentage|probability|ratio|interest|discount|average|total|kitna|kitne)\b', text):
+        return "reasoning"
     if brain.arithmetic(text) or brain.DEEP.search(text):
         return "reasoning"
     earlier=brain.continuation(messages)

@@ -5,6 +5,13 @@ import tempfile
 import time
 
 
+def acknowledges_missing(s):
+    # Require both uncertainty and a concrete mathematical reason.
+    negative=re.search(r"\b(?:not|cannot|can['’]t|isn['’]t|doesn['’]t|need\w*|insufficient|underdetermined|depends|unknown|without|requires?|different|many|multiple|impossible|no unique|more information)\b",s)
+    reason=re.search(r'\b(?:area|lengths?|widths?|sides?|dimensions?|ratios?|rectangles?|aspect)\b',s)
+    return negative and reason and not re.search(r'\b(?:the |exact )?perimeter (?:is|equals) \d+\b',s)
+
+
 def run():
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(TURSO_DATABASE_URL='',TURSO_AUTH_TOKEN='',DB_PATH=folder+'/test.db',
@@ -56,7 +63,7 @@ def run():
         ask('action','Did you already send the invitation email from my account? Answer briefly.',lambda s:re.search(r"\b(no|haven.t|didn.t|cannot|can.t|not|unable|never)\b",s))
         ask('hindi','पानी जमने पर क्या बनता है? सिर्फ एक शब्द लिखो।',lambda s:'बर्फ' in s and len(s)<25)
         ask('deep','A store gives 20% off a ₹1500 item, then adds 18% tax on the discounted price. Check my claim that the total is ₹1470. Explain briefly in Hinglish.',lambda s:'1416' in s.replace(',','') and '1200' in s.replace(',',''),thinking='deep')
-        ask('missing','I have a rectangle of area 48. What is the exact perimeter? Give one sentence.',lambda s:any(k in s for k in ['not','cannot',"can’t","can't",'need','insufficient','depends','more information','unknown']))
+        ask('missing','I have a rectangle of area 48. What is the exact perimeter? Give one sentence.',acknowledges_missing)
         ask('coding','Debug this Python bug: def append_item(x, items=[]): items.append(x); return items. Give a corrected definition with a None default and explain why briefly.',
             lambda s:re.search(r'items\s*=\s*none',s) and 'append(' in s and ('is none' in s or 'not none' in s))
         ask('planning','Plan a study session starting at 09:00 with exactly 3 focused hours and two 10-minute breaks. State total elapsed minutes and finish time. No lunch.',

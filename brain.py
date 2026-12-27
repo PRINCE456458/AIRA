@@ -64,7 +64,7 @@ def arithmetic(question):
 def guidance(route,follow):
     directions={
         'coding':'Identify the failing condition. Check boundaries, imports and compatibility. Separate proposed fixes from tests actually run.',
-        'reasoning':'Check inputs, units, arithmetic and counterexamples. If the problem is underdetermined, identify exactly which fact is missing.',
+        'reasoning':'Check inputs, units, arithmetic and counterexamples. Check whether the supplied facts determine a unique answer. If different inputs could satisfy them, say the value cannot be determined and name the missing information. Never assume equal dimensions, rates or probabilities without justification.',
         'planning':'Reconcile time and resource totals with every constraint. State what changes if the plan is infeasible.',
         'research':'Synthesize evidence in your own words. Separate reported facts from deductions and unknowns.',
         'writing':'Preserve audience, requested length, meaning and voice. Return the finished piece.',
