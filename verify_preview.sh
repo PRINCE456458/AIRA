@@ -8,7 +8,13 @@ case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
   "Verify DOT Agents release candidate") target=agent_smoke.py ;;
   "Verify AIRA Brain 2.0"|"Verify Brain rate limits"|"Verify AIRA Memory 2.0"|"Verify Connected AIRA 2.0")
     target=brain_live.py
-    case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in "Verify AIRA Memory 2.0"|"Verify Connected AIRA 2.0") target=memory_live.py ;; esac
+    case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
+      "Verify AIRA Memory 2.0") target=memory_live.py ;;
+      # The connected launch changes only the public routes and frontend. The
+      # exact parent Memory 2.0 candidate already passed the real-model checks;
+      # avoid consuming more shared provider quota during this UI-only preview.
+      "Verify Connected AIRA 2.0") target="" ;;
+    esac
     export BRAIN_STRICT=1
     uv run --no-project --with-requirements requirements.txt python -c '
 import os, subprocess, sys, tempfile
@@ -22,4 +28,5 @@ with tempfile.TemporaryDirectory() as folder:
     ;;
   *) exit 0 ;;
 esac
+[ -n "$target" ] || exit 0
 uv run --no-project --with-requirements requirements.txt python "$target"
