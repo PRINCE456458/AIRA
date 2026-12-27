@@ -22,8 +22,11 @@ def run():
         client=A.app.test_client()
         failed=[]
         reviews=[]
+        providers=set()
         log=A.diag.log
         def observe(level,event,**fields):
+            if event=='ai_provider_stream_complete' and fields.get('outcome')=='complete':
+                providers.add(fields.get('provider'))
             if event=='brain_review':
                 reviews.append(fields['status'])
             return log(level,event,**fields)
@@ -72,6 +75,9 @@ def run():
             lambda s:s.strip(' .*\n')=='156',['Each batch has 3 cartons of 13 pens. Total for 2 batches?','78'])
         ask('convergence','Check my claim: since 1/n tends to 0, the sum from n=1 to infinity of 1/n converges. Explain in two short English sentences.',
             lambda s:'diverg' in s and ('harmonic' in s or 'sufficient' in s or 'enough' in s))
+        print('BRAIN_PROVIDERS', sorted(providers),flush=True)
+        if os.getenv('VERCEL_ENV')=='production' and 'gemini' not in providers:
+            failed.append('gemini-recovery')
         print('BRAIN_CHECK failed',','.join(failed) or 'none',flush=True)
         if failed and os.getenv('BRAIN_STRICT')=='1':
             raise AssertionError('Brain regression')

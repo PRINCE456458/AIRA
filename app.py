@@ -1202,6 +1202,22 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira", effort=None)
 
 # No user inputs in this process-local map. Protect primary chat capacity before optional reviews.
 _review_after = {}
+_gemini_replacements = {}
+_GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def _recover_gemini_model(model, key):
+    # Only fetch metadata from the official provider. Do not send user data.
+    try:
+        with requests.get(_GEMINI_API+"/models", params={"pageSize":1000},
+                          headers={"x-goog-api-key":key}, allow_redirects=False,timeout=(2,3)) as response:
+            if response.status_code!=200:
+                return None
+            replacement=brain.gemini_alternative(response.json().get("models",[]),model)
+    except (requests.RequestException,ValueError,TypeError,AttributeError):
+        return None
+    _gemini_replacements[model]=(time.monotonic()+900,replacement)
+    return replacement
 
 
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None, effort=None, space_provider=None):
@@ -1303,6 +1319,16 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         if isinstance(api_key, str) and api_key:
             headers["Authorization"] = "Bearer " + api_key
 
+        official_gemini = (provider_name=="gemini" and base_url==_GEMINI_API+"/openai" and bool(api_key))
+        configured_model=provider_model.strip()
+        if official_gemini:
+            configured_model=configured_model.removeprefix("models/")
+            expiry,alternate=_gemini_replacements.get(configured_model,(0,None))
+            if expiry>time.monotonic() and alternate:
+                provider_model=alternate
+            else:
+                provider_model=configured_model
+            trace_update(model=provider_model)
         payload = {
             "model": provider_model.strip(),
             "stream": True,
@@ -1334,6 +1360,16 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 stream=True,
                 timeout=(connect_timeout, read_timeout),
             )
+            if (reply.status_code==404 and official_gemini and not retrying and
+                    provider_model==configured_model and expiry<=time.monotonic()):
+                reply.close()
+                replacement=_recover_gemini_model(configured_model,api_key)
+                if replacement:
+                    diag.log("info","gemini_model_recovery",model=replacement)
+                    trace_update(model=replacement)
+                    payload["model"]=replacement
+                    reply=requests.post(base_url+"/chat/completions",headers=headers,json=payload,
+                                        stream=True,timeout=(connect_timeout,read_timeout))
             if reply.status_code != 200:
                 # Do not log provider response bodies: some gateways echo request details.
                 diag.log("warning", "ai_provider_http_error", provider=provider_name,

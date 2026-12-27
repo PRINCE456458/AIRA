@@ -155,3 +155,16 @@ def review_candidates(names,selected,actual,configured,cooldowns,now):
         return []
     order=[first] if selected else [first]+[n for n in names if n!=first]
     return [n for n in order if cooldowns.get(n,0)<=now][:2]
+
+
+def gemini_alternative(models, current):
+    """Select only stable Flash Lite text models advertised by the same provider."""
+    options=[]
+    for model in models:
+        if not isinstance(model,dict) or 'generateContent' not in model.get('supportedGenerationMethods',[]):
+            continue
+        name=str(model.get('name','')).removeprefix('models/')
+        match=re.fullmatch(r'gemini-(\d+)(?:\.(\d+))?-flash-lite',name)
+        if match and name!=current:
+            options.append((int(match[1]),int(match[2] or 0),name))
+    return max(options)[2] if options else None
