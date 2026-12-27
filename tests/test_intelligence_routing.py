@@ -85,10 +85,15 @@ class MultilingualMemoryTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         html = (root / "pages/index.html").read_text(encoding="utf-8")
         worker = (root / "public/service-worker.js").read_text(encoding="utf-8")
-        self.assertLess(html.index("app.js?v=aira-voice-avatar-sync"), html.index("tool-intelligence.js?v=aira-intelligence-routing"))
-        self.assertIn("tool-intelligence.css?v=aira-intelligence-blue", html)
-        self.assertIn("tool-intelligence.js?v=aira-intelligence-routing", worker)
-        self.assertIn("tool-intelligence.css?v=aira-intelligence-blue", worker)
+        # Test the current URLs rather than locking the application to an old
+        # asset version. Exact query versions matter to the cache.
+        import re
+        chat_core = re.search(r'/static/app\.js(?:\?[^"]*)?', html).group(0)
+        intelligence = re.search(r'/static/tool-intelligence\.js(?:\?[^"]*)?', html).group(0)
+        css = re.search(r'/static/tool-intelligence\.css(?:\?[^"]*)?', html).group(0)
+        self.assertLess(html.index(chat_core), html.index(intelligence))
+        for url in (chat_core, intelligence, css):
+            self.assertIn('"' + url + '"', worker)
 
     def test_voice_replies_select_a_local_voice_and_sync_avatar_speech(self):
         root = Path(__file__).resolve().parents[1]

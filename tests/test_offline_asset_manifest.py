@@ -28,6 +28,11 @@ class OfflineAssetManifestTests(unittest.TestCase):
             "Update EXPECTED_ASSETS when CORE_URLS changes.",
         )
 
+    def test_precache_covers_all_exact_workspace_assets(self):
+        from scripts.sync_offline_manifest import workspace_assets
+        missing = set(workspace_assets()) - set(read_manifest())
+        self.assertEqual(missing, set(), "Run scripts/sync_offline_manifest.py: " + ", ".join(sorted(missing)))
+
     def test_service_worker_manifest_has_no_duplicate_urls(self):
         urls = read_manifest()
         self.assertEqual(len(urls), len(set(urls)), "CORE_URLS contains duplicate entries")

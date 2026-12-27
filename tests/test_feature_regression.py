@@ -28,7 +28,7 @@ class FeatureHelpersTests(unittest.TestCase):
     def test_empty_and_unsupported_documents_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "empty"):
             features.extract_text("empty.txt", b"  ")
-        with self.assertRaisesRegex(ValueError, "Only PDF"):
+        with self.assertRaisesRegex(ValueError, "Choose a PDF, DOCX, PPTX, XLSX"):
             features.extract_text("image.png", b"\x89PNG")
 
     def test_invalid_pdf_signature_is_rejected(self):

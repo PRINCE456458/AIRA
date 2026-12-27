@@ -5,8 +5,9 @@ if [ "${VERCEL_ENV:-}" != preview ]; then
 fi
 case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
   "Verify DOT Agents release candidate") target=agent_smoke.py ;;
-  "Verify AIRA Brain 2.0"|"Verify Brain rate limits")
+  "Verify AIRA Brain 2.0"|"Verify Brain rate limits"|"Verify AIRA Memory 2.0")
     target=brain_live.py
+    [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" != "Verify AIRA Memory 2.0" ] || target=memory_live.py
     export BRAIN_STRICT=1
     uv run --no-project --with-requirements requirements.txt python -c '
 import os, subprocess, sys, tempfile

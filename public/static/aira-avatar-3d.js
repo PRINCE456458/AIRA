@@ -211,7 +211,7 @@ function frame(c,w,h,t,mode,rotation,tilt,compact){
 window.AiraProjection=(canvas,status)=>{
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error("No canvas");
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- let alive=true,raf=0,mode=0,yaw=0,pitch=0,t=0,last=-100,paused=reduce.matches;
+ let alive=true,raf=0,mode=0,speechActive=false,yaw=0,pitch=0,t=0,last=-100,paused=reduce.matches;
  const button=canvas.parentNode.querySelector('.projection-motion');
  function draw(now){
   raf=0;if(!alive||document.hidden)return;
@@ -223,7 +223,7 @@ window.AiraProjection=(canvas,status)=>{
    }
    ctx.setTransform(d,0,0,d,0,0);
    if(!paused)t+=Math.min(64,now-last)/1000;
-   last=now;frame(ctx,w,h,t,mode,yaw,pitch,compact)
+   last=now;frame(ctx,w,h,t,mode === 3 || speechActive ? 3 : mode,yaw,pitch,compact)
   }
   if(!paused&&w&&h)raf=requestAnimationFrame(draw)
  }
@@ -233,11 +233,14 @@ window.AiraProjection=(canvas,status)=>{
   refresh()
  }
  if(button)button.onclick=()=>{paused=!paused;toggle()};
+ // Synchronize to actual chat utterance events, with cleanup when leaving the projection.
+ function onSpeech(event){speechActive=event.detail?.speaking===true;refresh()}
+ document.addEventListener("aira:avatar-speech",onSpeech);
  document.addEventListener('visibilitychange',refresh);toggle();
  status.textContent='HOLOGRAM ONLINE';
  return {setMode(m){mode=Number(m);if(paused)refresh()},
  setPointer(x,y){yaw=x;pitch=y;if(paused||!raf)refresh()},
- stop(){alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',refresh);if(button)button.onclick=null}};
+ stop(){alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',refresh);document.removeEventListener('aira:avatar-speech',onSpeech);if(button)button.onclick=null}};
 };
 window.AiraProjection.frame=frame;
 })();

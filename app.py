@@ -2159,7 +2159,11 @@ def chat():
     if user and not temporary:
         system += more_tools.context(sys.modules[__name__], user[0], data.get("custom_assistant"))
     if user and not temporary and memory_on:
-        system += features.memory_prompt(user[0], question, "dot" if is_dot else mode_id)
+        # A short continuation such as "next" can resolve against the latest
+        # user-authored topic, never an assistant suggestion or another account.
+        memory_anchor = brain.continuation(messages) if not image else ""
+        system += features.memory_prompt(user[0], question, "dot" if is_dot else mode_id,
+                                         context_query=memory_anchor)
     if not memory_saved and re.match(r"^(?:remember\b|save to memory|yaad rakh|याद रख|forget (?:my |the |this )?(?:saved |memory|note|preference)|delete (?:my )?memory|bhool ja)",question.strip(),re.I):
         system += ("\nNo memory change was confirmed. Do not claim storage or deletion. "
                    "If requested, explain that saved notes can be managed in AIRA Memory.")
