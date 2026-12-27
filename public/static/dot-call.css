@@ -44,3 +44,40 @@ dialog.dotMemory{width:min(92vw,500px);max-height:80dvh;margin:auto;background:v
 .dotGraph+details summary{cursor:pointer;font-size:14px}
 .dotTurn .md-table-wrap{overflow:auto;max-width:100%}
 .dotTurn .codeblock pre{background:#17191e;color:#fafafa;padding:12px;border-radius:12px}
+#view-dot .dotVoice{max-width:900px;margin:12px auto 24px;box-sizing:border-box;background:var(--card);align-items:start;gap:16px}
+#view-dot .dotVoice .dotFace{width:68px;margin-top:4px}
+#view-dot .dotSettings summary{cursor:pointer;font-size:14px;font-weight:550;margin:8px 0}
+#view-dot .dotVoice small{color:var(--muted);font-size:12px}
+#view-dot .dotLog{max-height:42dvh;scrollbar-width:thin;overscroll-behavior:contain}
+#view-dot .dotLog:not(:empty){border-top:1px solid var(--line);padding:14px 0}
+#view-dot .dotUser{width:fit-content;max-width:85%;margin:4px 0 8px auto;padding:10px 16px;border-radius:18px 18px 4px 18px;background:#279c881c}
+#view-dot .dotReply>b{color:#188273;opacity:1;letter-spacing:.06em}
+html[data-theme=dark] #view-dot .dotReply>b{color:#6edccb}
+#view-dot .dotStatus{font-size:14px;line-height:1.5}
+#view-dot .dotVoice form{flex-wrap:nowrap;margin:12px 0}
+#view-dot .dotVoice form input{min-width:0;width:1px}
+#view-dot .dotRoom .dotButtons button{font-size:13px;padding:6px 10px}
+#view-dot .dotVoice [aria-pressed=true]{background:#16837118;border-color:#168371}
+#view-dot .dotVoice [data-do=start],#view-dot .dotVoice [data-do=end],#view-dot .dotVoice form button{-webkit-text-fill-color:white!important}
+@media(max-width:600px){
+#view-dot .dotVoice .dotFace{float:left;width:42px;margin:0 12px 4px 0}
+#view-dot .dotVoice h3{line-height:42px;font-size:19px}
+#view-dot .dotVoice .dotButtons>*{flex:1 1 42%;min-width:0}
+#view-dot .dotRoom .dotButtons{gap:6px}
+#view-dot .dotLog{max-height:33dvh}
+}
+@layer navigation{
+#shell #view-dot .dotVoice{--dot-ink:#202320;--dot-soft:#f3f5f4;--dot-border:#d9dfdb;--dot-sub:#575f5b;color:var(--dot-ink)!important}
+html[data-theme=dark] #shell #view-dot .dotVoice{--dot-ink:#f5f6f5;--dot-soft:#303634;--dot-border:#48524f;--dot-sub:#c6ceca}
+#shell #view-dot .dotVoice :is(button,select,input,summary,time,.dotStatus,.dotTurn){color:var(--dot-ink)!important;-webkit-text-fill-color:currentColor!important}
+#shell #view-dot .dotVoice :is(button,select,input){background:var(--dot-soft)!important;border:1px solid var(--dot-border)!important;cursor:pointer}
+#shell #view-dot .dotVoice input{cursor:text}
+#shell #view-dot .dotVoice small{color:var(--dot-sub)!important;-webkit-text-fill-color:currentColor!important}
+#shell #view-dot .dotVoice :is([data-do=start],form button,[aria-pressed=true]){color:white!important;background:#106b62!important;border-color:transparent!important}
+#shell #view-dot .dotVoice [data-do=end]{color:white!important;background:#a42839!important;border-color:transparent!important}
+#shell #view-dot .dotVoice .dotSettings{border:none!important;background:none!important;padding:0!important;margin:0!important}
+#shell #view-dot .dotVoice button:hover{filter:brightness(.94)}
+}
+@layer navigation{
+#shell:has(#view-dot:not([hidden])) .topbar #viewTitle::after{content:none!important}
+}

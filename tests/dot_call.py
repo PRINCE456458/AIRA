@@ -56,6 +56,9 @@ def run(folder):
         t.goto(url+"/chat#/dot")
         def press(name):
             t.click('#view-dot [data-do="'+name+'"]')
+        t.wait_for_selector(".dotVoice input")
+        assert not t.evaluate("!!window.listening")
+        t.click(".dotSettings summary")
         press("test")
         t.wait_for_selector("audio.dotSample:visible",timeout=9000)
         duration=t.eval_on_selector("audio.dotSample","async a=>{await a.play();a.pause();return a.src}")
@@ -68,6 +71,7 @@ def run(folder):
         t.get_by_text("Dot is speaking…",exact=True).wait_for()
         assert t.evaluate("!window.listening && !!window.spoken")
         assert "AIRA's voice assistant" in captured[0][1]
+        t.screenshot(path="/tmp/dotduring.png")
         press("skip")
         assert t.evaluate("!!window.listening && !window.spoken")
         press("mic")
@@ -82,7 +86,16 @@ def run(folder):
             press("save")
         assert "Reply 2" in Path(download.value.path()).read_text()
         press("end")
-        assert t.locator(".dotLog").inner_text()==""
+        assert "Reply 2" in t.locator(".dotLog").inner_text()
+        assert not t.evaluate("!!window.listening")
+        t.fill(".dotVoice input","Continue in text")
+        t.press(".dotVoice input","Enter")
+        t.locator(".dotLog").get_by_text("Reply 3").wait_for()
+        assert captured[2][0][-2]["content"]=="Reply 2"
+        assert "No Markdown or tables" not in captured[2][1]
+        t.once("dialog",lambda d:d.accept())
+        press("clear")
+        assert not t.locator(".dotLog").inner_text()
         press("start")
         t.evaluate("window.listening.onerror({error:'not-allowed'})")
         t.get_by_text("Microphone blocked.",exact=False).wait_for()
@@ -97,6 +110,7 @@ def run(folder):
             t.goto(url+"/chat")
             t.reload()
             t.evaluate("location.hash='#/dot'")
+            t.click(".dotSettings summary")
             t.wait_for_selector(".dotProvider:visible")
             t.select_option(".dotProvider","cloud")
             press("start")
@@ -109,7 +123,9 @@ def run(folder):
             assert not t.evaluate("!!window.listening")
             assert not errors, errors
         before=len(captured)
-        press("type")
+        assert t.is_visible(".dotVoice input")
+        t.once("dialog",lambda d:d.accept())
+        press("clear")
         def submit(value):
             t.fill(".dotVoice input",value)
             t.press(".dotVoice input","Enter")
@@ -136,7 +152,30 @@ def run(folder):
         t.wait_for_selector("svg.dotDiagram")
         assert t.locator("svg.dotDiagram rect").count()==4
         assert t.evaluate("document.querySelector('.dotVoice').scrollWidth<=document.querySelector('.dotVoice').clientWidth")
+        press("start")
+        t.evaluate("window.listening.onerror({error:'no-speech'})")
+        t.get_by_text("Listening…",exact=True).wait_for()
+        assert t.evaluate("!!window.listening")
+        submit("Read this answer aloud")
+        t.get_by_text("Dot is speaking…",exact=True).wait_for()
+        assert t.evaluate("window.spoken.text.startsWith('Reply')")
+        assert captured[-1][0][-3]["content"]=="Draw a diagram"
+        assert "No Markdown or tables" in captured[-1][1]
+        t.evaluate("window.spoken.onend()")
+        t.get_by_text("Listening…",exact=True).wait_for()
+        assert t.evaluate("!!window.listening")
+        t.evaluate("window.listening.onresult({results:[[{transcript:'One more'}]]})")
+        t.get_by_text("Dot is speaking…",exact=True).wait_for()
+        assert captured[-1][0][-3]["content"]=="Read this answer aloud"
+        assert t.evaluate("window.spoken.text")=="Reply "+str(len(captured))
         press("end")
+        assert not t.evaluate("!!window.listening")
+        press("sound")
+        submit("Spoken text mode")
+        t.get_by_text("Dot is speaking…",exact=True).wait_for()
+        assert t.evaluate("window.spoken.text")=="Reply "+str(len(captured))
+        assert not t.evaluate("!!window.listening")
+        t.evaluate("window.spoken.onend()")
         press("workspace")
         t.wait_for_selector("#input")
         assert t.input_value("#mode")=="dot"

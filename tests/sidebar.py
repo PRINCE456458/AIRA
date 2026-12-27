@@ -35,13 +35,19 @@ def run(folder):
             assert t.request.put(url+"/api/chats/"+str(width).zfill(16),
                data={"title":"Saved notes","messages":[{"role":"user","content":"Review the launch"}]}).ok
             assert t.request.post(url+"/api/projects",data={"name":"Launch"}).ok
+            if width==375:
+                old=dict(pinned=["image","library","apps"],hidden=["team","business","plugins","maps","builder","reminders"],recent=["dot"])
+                assert t.request.put(url+"/api/more/rail",data={"value":old}).ok
             t.goto(url+"/chat")
             def sidebar():
                 if width<900 and not t.locator("#shell.side-open").count():
                     t.click("#sideBtn")
             sidebar()
             t.wait_for_selector("#railHistory button")
-            assert t.locator("#railMain a").all_text_contents()==["Images","Library","Apps"]
+            assert t.locator("#railMain a").all_text_contents()==["DOT","Spaces","Business"]
+            assert t.locator("#railMain a").evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==["#/dot","/spaces","/tracker"]
+            for path in ("/spaces","/tracker"):
+                assert t.request.get(url+path).ok
             t.wait_for_selector("#railProjects a")
             t.click("#railSearch")
             t.fill("#railFilter","missing")
@@ -55,16 +61,16 @@ def run(folder):
             sidebar()
             t.click("#railMore")
             t.keyboard.press("ArrowDown")
-            assert t.evaluate("document.activeElement.hash")=="#/codelab"
+            assert t.evaluate("document.activeElement.hash")=="#/library"
             t.keyboard.press("Escape")
             assert not t.is_visible("#railPopup")
             for view in ["image","library","apps","research","codelab","gpts","tasks","canvas","study","shopping","agents","docs","dot","personalization","settings"]:
                 sidebar()
-                if view not in ("image","library","apps"):
+                if view!="dot":
                     t.click("#railMore")
                     box=t.locator("#railPopup").bounding_box()
                     assert box["x"]>=0 and box["x"]+box["width"]<=width+1
-                    assert t.locator("#railExtra a").all_text_contents()==["Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Agent mode","Files","Voice","Personalization","Settings"]
+                    assert t.locator("#railExtra a").all_text_contents()==["Images","Library","Apps","Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Agent mode","Files","Plugins","Sites","Scheduled","Maps","Personalization","Settings"]
                     if view=="research":
                         t.wait_for_timeout(240)
                         t.screenshot(path=f"/tmp/nav{width}.png")
@@ -72,6 +78,10 @@ def run(folder):
                 t.wait_for_selector("#view-"+view)
                 assert not t.locator(".aira-module-error:visible").count(),view
                 assert not t.is_visible("#railPopup")
+                if view=="dot":
+                    t.wait_for_selector(".dotVoice input")
+                    t.wait_for_timeout(300)
+                    t.screenshot(path=f"/tmp/restored{width}.png")
                 if view=="codelab":
                     t.get_by_text("Preview ready",exact=True).first.wait_for()
                 if view=="personalization":
@@ -116,8 +126,8 @@ def run(folder):
                 t.mouse.click(820,55)
                 assert not t.is_visible("#railPopup")
                 t.click("#collapseBtn")
-                t.drag_and_drop("#railMain a[href='#/apps']","#railMain a[href='#/image']")
-                assert t.locator("#railMain a").first.text_content()=="Apps"
+                t.drag_and_drop("#railMain a[href='/tracker']","#railMain a[href='#/dot']")
+                assert t.locator("#railMain a").first.text_content()=="Business"
             print("errors",errors)
             assert not errors
             t.close()

@@ -17,7 +17,7 @@
   }
   const features=window.AiraFeatures, byId=id=>features.find(f=>f.id===id);
   const ids=placement=>features.filter(f=>f.placement===placement).map(f=>f.id);
-  const defaults=()=>({pinned:ids("pinned"),hidden:ids("hidden"),recent:[]});
+  const defaults=()=>({layout:2,pinned:ids("pinned"),hidden:ids("hidden"),recent:[]});
   let prefs=defaults(), owner, ready=false, queue=Promise.resolve(), drag;
   const guestKey="aira.guest.rail.v3";
   async function sync(){
@@ -32,8 +32,18 @@
       if(!r.ok){window.AiraKit.toast("Sidebar settings unavailable. Reload to retry.",true);return}
       value=r.data.value;
     }else try{value=JSON.parse(localStorage.getItem(guestKey))}catch{}
-    if(value&&Object.keys(prefs).every(k=>Array.isArray(value[k])))
-      for(const k in prefs)prefs[k]=value[k].filter(byId);
+    if(value&&["pinned","hidden","recent"].every(k=>Array.isArray(value[k]))){
+      prefs.recent=value.recent.filter(byId);
+      if(value.layout===2){
+        prefs.pinned=value.pinned.filter(byId);
+        prefs.hidden=value.hidden.filter(byId);
+      }else{
+        // Replace the former defaults once. Keep other deliberate pins and hides.
+        const former=["image","library","apps","dot","team","business"];
+        prefs.pinned.push(...value.pinned.filter(id=>byId(id)&&!former.includes(id)));
+        prefs.hidden=value.hidden.filter(id=>byId(id)&&!["team","business","dot","plugins","builder","reminders","maps"].includes(id));
+      }
+    }
     ready=true;renderTools();
   }
   function save(){

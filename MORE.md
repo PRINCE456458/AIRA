@@ -1,6 +1,6 @@
 # AIRA More checklist
 
-Open /chat on the preview. Use More → Customize sidebar to pin, reorder, hide, restore or revisit tools. Spaces, Business, Plugins, Sites, Scheduled and Maps remain accessible through Apps and customization. Projects stays in its own section by default.
+Open /chat on the preview. Use More → Customize sidebar to pin, reorder, hide, restore or revisit tools. DOT, Spaces and Business are pinned by default. Other tools are under More. Projects stays in its own section by default.
 
 ## Implemented and checked locally
 
@@ -20,7 +20,7 @@ Open /chat on the preview. Use More → Customize sidebar to pin, reorder, hide,
 | Shopping research | Product, brand, location and budget query, source links and private wishlist | Verified saved URL with controlled search results. No live price or inventory guarantees |
 | Agent mode | Existing specialist workflows | Page opened |
 | Files | Existing document manager and links to file creation and Space folders | Page opened, mobile file upload and Spaces UI tests passed |
-| Voice | Existing DOT call, text and memory modes | Local simulated call checks passed. Physical mic and ElevenLabs unverified |
+| DOT | Direct temporary text chat, call and return to text in one conversation, private memory controls | Local simulated call checks passed. Physical mic and ElevenLabs unverified |
 | Personalization | Account profile, language, personality, style and instructions applied to regular model conversations, memory link | Save and reload, isolation, context injection and temporary request exclusion |
 | Settings | Routed settings page with desktop vertical navigation, mobile tabs, profile, privacy, security, memory and subscription links | Page and history tested. Removed blocked inline stylesheet |
 

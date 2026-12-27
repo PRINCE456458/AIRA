@@ -10,45 +10,56 @@
     panel.className="dotVoice";
     panel.innerHTML=`
       <div class="dotFace" aria-hidden="true"><i></i></div>
-      <div class="dotBody"><h3>Talk to DOT</h3>
-      <p>Talk hands-free or type. Your browser may process audio online. AIRA receives the transcript. Calls and quick chats are temporary. Use the workspace for projects and attachments.</p>
-      <div class="dotButtons">
-        <select aria-label="Voice language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी</option><option value="en-US">English · US</option></select>
-        <select aria-label="Voice provider" class="dotProvider"><option value="browser">Browser voice</option><option value="cloud">ElevenLabs</option></select>
-        <button type="button" data-do="test">Test mic</button>
-        <button type="button" data-do="start">Call Dot</button>
-        <button type="button" data-do="type">Text chat</button>
-        <button type="button" data-do="workspace">DOT workspace ↗</button>
-        <button type="button" data-do="memory">Private memory</button>
-      </div><small class="dotHint" role="status">Test mic records four seconds for local playback only.</small>
-      <audio hidden controls class="dotSample"></audio></div>
-      <div class="dotRoom" hidden>
-        <div class="dotButtons"><time>00:00</time>
-          <select aria-label="Playback speed" class="dotSpeed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select>
-          <button type="button" data-do="save">Save transcript</button></div>
-        <div class="dotStatus" role="status"></div>
-        <div class="dotLog" role="log" aria-label="Dot conversation"></div>
-        <form><input maxlength="1500" required placeholder="Message Dot…" aria-label="Message Dot"><button>Send</button></form>
+      <div class="dotBody">
+        <h3>Chat with DOT</h3>
+        <p>Type a message or start a call. DOT replies here and speaks during calls.</p>
         <div class="dotButtons">
-          <button type="button" data-do="mic">Mute mic</button>
-          <button type="button" data-do="sound">Voice on</button>
-          <button type="button" data-do="skip">Interrupt</button>
-          <button type="button" data-do="end">End call</button>
+          <button type="button" data-do="start">Call DOT</button>
+          <button type="button" data-do="end" hidden>End call</button>
+          <time hidden>00:00</time>
+          <button type="button" data-do="sound">Voice off</button>
+          <button type="button" data-do="mic" hidden>Mute mic</button>
         </div>
-        <small>Ending clears this conversation. Try “Remember this”, “Forget this”, “What do you remember about me?” or “Clear my memory”. Saved notes are separate.</small>
+        <details class="dotSettings"><summary>Voice settings &amp; mic test</summary>
+          <div class="dotButtons">
+            <select aria-label="Voice language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी</option><option value="en-US">English · US</option></select>
+            <select aria-label="Voice provider" class="dotProvider"><option value="browser">Browser voice</option><option value="cloud">ElevenLabs</option></select>
+            <select aria-label="Playback speed" class="dotSpeed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select>
+            <button type="button" data-do="test">Test mic</button>
+          </div>
+          <audio hidden controls class="dotSample"></audio>
+        </details>
+        <small class="dotHint" role="status"></small>
+      </div>
+      <div class="dotRoom">
+        <div class="dotLog" role="log" aria-label="Dot conversation"></div>
+        <div class="dotStatus" role="status"></div>
+        <form><input maxlength="1500" required autocomplete="off" placeholder="Message DOT…" aria-label="Message DOT"><button>Send</button></form>
+        <div class="dotButtons">
+          <button type="button" data-do="skip">Interrupt</button>
+          <button type="button" data-do="save">Save transcript</button>
+          <button type="button" data-do="clear">Clear chat</button>
+          <button type="button" data-do="workspace">DOT workspace ↗</button>
+          <button type="button" data-do="memory">Private memory</button>
+        </div>
+        <small>Temporary chat · Leaving DOT clears this conversation. Save a transcript to keep it. Saved memories are separate.</small>
       </div>`;
     root.append(panel);
     const q=s=>panel.querySelector(s),btn=name=>q('[data-do="'+name+'"]');
-    const status=q(".dotStatus"),log=q(".dotLog"),room=q(".dotRoom"),form=q("form"),input=q("input"),lang=q("select");
-    let talking=false,open=false,mic=false,sound=false,recognizer,utterance,controller,timer,history=[];
+    const status=q(".dotStatus"),log=q(".dotLog"),form=q("form"),input=q("input"),lang=q("select");
+    let talking=false,open=true,mic=false,sound=false,recognizer,utterance,controller,timer,history=[];
     const owner=window.AiraApp.state.user;
     const current=()=>open && root.contains(panel) && !root.hidden && window.AiraApp.state.user===owner;
     const provider=q(".dotProvider"),speed=q(".dotSpeed"),hint=q(".dotHint"),sample=q(".dotSample");
     let clock,started,cloud,player,stream,recorder,recordTimer,recordVersion=0;
-    const tip="Test mic records four seconds for local playback only.";
+    let restartTimer,idle=0;
+    const tip="Your browser may process speech online. AIRA receives the transcript.";
+    const settings=q(".dotSettings");
     function updateProvider(){
       provider.hidden=!(owner && window.AiraApp.state.features.dotVoice);
       if(provider.hidden)provider.value="browser";
+      btn("sound").disabled=!voice&&provider.value!=="cloud";
+      if(btn("test").textContent==="Cancel test"||!sample.hidden)return;
       hint.textContent=provider.value==="cloud"?"Dot replies will be sent to ElevenLabs to generate speech. API usage applies.":tip;
     }
     updateProvider();
@@ -68,12 +79,12 @@
       btn("test").textContent="Test mic";
     }
     btn("test").onclick=async()=>{
-      if(open)return;
+      if(talking||controller)return;
       if(btn("test").textContent==="Cancel test"){clearTest();updateProvider();return}
       clearTest();
       const version=recordVersion;
       btn("test").textContent="Cancel test";
-      hint.textContent="Allow microphone access to test your voice.";
+      hint.textContent="Allow microphone access for four seconds of local playback.";
       try{
         const inputStream=await navigator.mediaDevices.getUserMedia({audio:true});
         if(version!==recordVersion){inputStream.getTracks().forEach(track=>track.stop());return}
@@ -105,15 +116,21 @@
     };
     speed.onchange=()=>{if(player)player.playbackRate=Number(speed.value)};
     function paint(text){
-      panel.classList.toggle("active",!!(recognizer||utterance));
+      panel.classList.toggle("active",!!(recognizer||utterance||player));
       status.textContent=text;
       btn("mic").textContent=mic?"Mute mic":"Enable mic";
       btn("sound").textContent=sound?"Voice on":"Voice off";
+      btn("sound").title=sound?"Stop reading replies aloud":"Read each new reply aloud";
       btn("sound").setAttribute("aria-pressed",String(sound));
       btn("skip").disabled=!controller&&!utterance&&!cloud&&!player;
+      btn("skip").hidden=btn("skip").disabled;
+      btn("save").hidden=btn("clear").hidden=!log.childElementCount;
+      btn("start").disabled=!supported||!!controller;
+      btn("test").disabled=!!controller||!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
       form.querySelector("button").disabled=!!controller;
     }
     function stopMic(){
+      clearTimeout(restartTimer);
       const r=recognizer;recognizer=null;
       if(r)try{r.abort()}catch{}
     }
@@ -126,18 +143,34 @@
       clearTimeout(timer);stopMic();stopAudio();
       const c=controller;controller=null;c?.abort();
     }
+    function callMode(active){
+      talking=active;
+      btn("start").hidden=active;
+      btn("end").hidden=btn("mic").hidden=q("time").hidden=!active;
+      btn("workspace").hidden=btn("memory").hidden=btn("test").hidden=active;
+      lang.disabled=provider.disabled=active;
+      if(supported)q(".dotBody p").textContent=active?
+        "Speak or type. Interrupt a reply to take your turn.":"Type a message or start a call. DOT replies here and speaks during calls.";
+      q("h3").textContent=active?"On a call with DOT":"Chat with DOT";
+    }
+    function hangUp(){
+      clearInterval(clock);stopTurn();
+      mic=sound=false;callMode(false);
+      paint("Call ended. Continue typing below.");
+    }
     function end(){
-      btn("workspace").hidden=btn("memory").hidden=false;
-      clearTest();clearInterval(clock);
-      btn("test").hidden=provider.disabled=false;
-      updateProvider();
-      open=mic=sound=false;stopTurn();history=[];
-      room.hidden=true;input.value="";log.replaceChildren();
-      btn("start").hidden=btn("type").hidden=lang.disabled=false;
-      paint("");panel.classList.remove("active");
+      open=false;hangUp();clearTest();history=[];
+      input.value="";log.replaceChildren();paint("");
+    }
+    function resumeAfterSilence(){
+      stopMic();
+      if(!current()||!talking||!mic||document.hidden)return;
+      if(++idle>3){mic=false;paint("Listening paused. Enable the mic to continue.");return}
+      paint("Waiting for you…");
+      restartTimer=setTimeout(listen,450);
     }
     function listen(){
-      if(!current()||controller||utterance||cloud||player||recognizer)return;
+      if(!current()||!talking||document.hidden||controller||utterance||cloud||player||recognizer)return;
       if(!mic)return paint("Mic off · Type a message or enable your microphone.");
       try{
         const r=new Recognition();recognizer=r;
@@ -148,22 +181,27 @@
           if(e.results[e.resultIndex||0].isFinal===false){
             status.textContent="Listening… "+(text||"");return;
           }
-          if(text)send(text);
+          if(text)send(text,true);
         };
         r.onerror=e=>{
           if(recognizer!==r)return;
+          if(e.error==="no-speech")return resumeAfterSilence();
           mic=false;stopMic();
           paint(e.error==="not-allowed"?"Microphone blocked. Allow access in browser settings or type below.":"Could not hear you. Enable the mic to retry or type below.");
         };
         r.onend=()=>{
           if(recognizer!==r)return;
-          recognizer=null;mic=false;paint("Listening paused. Enable the mic to continue.");
+          recognizer=null;resumeAfterSilence();
         };
         r.start();paint("Listening…");
       }catch{mic=false;stopMic();paint("Microphone unavailable. Type below.")}
     }
+    function ready(){
+      if(!current())return;
+      if(talking)listen();else paint("");
+    }
     async function say(text){
-      if(!sound)return listen();
+      if(!sound)return ready();
       if(provider.value!=="cloud"||text.length>700)return browserSay(text);
       const c=new AbortController();cloud=c;paint("Preparing voice…");
       const deadline=setTimeout(()=>c.abort(),28000);
@@ -174,7 +212,7 @@
         const data=await response.blob();
         if(!current()||cloud!==c)return;
         const a=player=new Audio(URL.createObjectURL(data));a.playbackRate=Number(speed.value);
-        a.onended=()=>{if(player===a){stopAudio();listen()}};
+        a.onended=()=>{if(player===a){stopAudio();ready()}};
         a.onerror=()=>{if(player===a){stopAudio();fallback(text)}};
         await a.play();
         if(player===a)paint("Dot is speaking…");
@@ -186,11 +224,11 @@
       browserSay(text);
     }
     function browserSay(text){
-      if(!sound)return listen();
+      if(!sound)return ready();
       try{
         const u=new SpeechSynthesisUtterance(text.replace(/[*#_`]/g,""));
         utterance=u;u.lang=lang.value;u.rate=Number(speed.value);
-        u.onend=()=>{if(utterance===u){utterance=null;listen()}};
+        u.onend=()=>{if(utterance===u){utterance=null;ready()}};
         u.onerror=()=>{if(utterance===u){utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}};
         paint("Dot is speaking…");voice.speak(u);
       }catch{utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}
@@ -198,12 +236,15 @@
     function line(name,text){
       const p=document.createElement("div"),b=document.createElement("b"),body=document.createElement("div");
       b.textContent=name;p.className="dotTurn";p.dataset.text=text;body.textContent=text;
+      p.classList.add(name==="You"?"dotUser":"dotReply");
       p.append(b,body);log.append(p);log.scrollTop=log.scrollHeight;
       return body;
     }
-    async function send(text){
+    async function send(text,spoken=false){
       if(!current()||controller||!text)return;
-      stopMic();stopAudio();input.value="";
+      idle=0;stopMic();stopAudio();
+      if(!sample.hidden||recorder||btn("test").textContent==="Cancel test"){clearTest();updateProvider()}
+      if(!spoken)input.value="";
       if(window.DotMemory.matches(text)){
         mic=false;paint("Private controls · Microphone paused");
         await window.DotMemory.open(text,history.filter(m=>m.role==="user").at(-1)?.content||"");
@@ -241,6 +282,7 @@
         if(!talking || search){
           body.innerHTML=AiraApp.formatReply(reply);body.querySelectorAll(".prev").forEach(b=>b.remove());window.dotDiagrams?.(body);window.AiraRich?.(body);
         }
+        if(log.scrollHeight-log.scrollTop-log.clientHeight<120)log.scrollTop=log.scrollHeight;
         say(reply.split("\n\nSources:")[0]);
       }catch(e){
         if(controller!==c)return;
@@ -249,25 +291,20 @@
         paint(c.signal.aborted?"Timed out. Try again.":e.message);
       }
     }
-    function start(talk){
-      talking=talk;
-      btn("workspace").hidden=btn("memory").hidden=true;
-      clearTest();updateProvider();btn("test").hidden=provider.disabled=true;
+    function start(){
+      if(!current()||talking||controller||!supported)return;
+      stopAudio();clearTest();updateProvider();settings.open=false;
+      idle=0;callMode(true);
       started=Date.now();q("time").textContent="00:00";
       clock=setInterval(()=>{
         const seconds=Math.floor((Date.now()-started)/1000);
         q("time").textContent=[Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,"0")).join(":");
       },1000);
-      open=true;room.hidden=false;
-      btn("start").hidden=btn("type").hidden=lang.disabled=true;
-      sound=!!(talk&&(voice||provider.value==="cloud"));mic=!!(talk&&supported);
-      listen();if(!mic)input.focus();
+      sound=!!(voice||provider.value==="cloud");mic=true;
+      listen();
     }
-    if(!supported){
-      btn("start").disabled=btn("mic").disabled=true;
-      q(".dotBody p").textContent="Voice input needs a compatible browser and HTTPS or localhost. Text chat is available.";
-    }
-    btn("sound").disabled=!voice&&provider.hidden;
+    if(!supported)q(".dotBody p").textContent="Voice input needs a compatible browser and HTTPS or localhost. Text chat is available.";
+    paint("");
     btn("memory").onclick=()=>window.DotMemory.open("Show my memories");
     btn("workspace").onclick=()=>{
       if(AiraApp.state.busy)return alert("Stop the current answer first.");
@@ -283,20 +320,32 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),2000);
       }
     });
-    btn("start").onclick=()=>start(true);
-    btn("type").onclick=()=>start(false);
-    btn("mic").onclick=()=>{mic=!mic;if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
-    btn("sound").onclick=()=>{sound=!sound;if(!sound)stopAudio();paint(status.textContent);listen()};
-    btn("skip").onclick=()=>{stopTurn();listen()};
-    btn("end").onclick=end;
+    btn("start").onclick=start;
+    btn("clear").onclick=()=>{
+      if(!confirm("Clear this temporary conversation?"))return;
+      hangUp();history=[];log.replaceChildren();input.value="";paint("");input.focus();
+    };
+    btn("mic").onclick=()=>{idle=0;mic=!mic;if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
+    btn("sound").onclick=()=>{sound=!sound;if(!sound)stopAudio();paint(controller?status.textContent:"");if(!controller&&!recognizer)ready()};
+    btn("skip").onclick=()=>{stopTurn();ready()};
+    btn("end").onclick=hangUp;
     form.onsubmit=e=>{e.preventDefault();send(input.value.trim())};
     const check=()=>{if(open&&!current())end()};
     const watch=new MutationObserver(check);watch.observe(root,{attributes:true,childList:true});
-    const hide=()=>{if(document.hidden){clearTest()}if(document.hidden&&open){mic=false;stopTurn();paint("Paused while away. Enable the mic to resume.")}};
-    window.addEventListener("hashchange",end);window.addEventListener("pagehide",end);
+    const hide=()=>{
+      if(!document.hidden)return;
+      clearTest();
+      if(!open)return;
+      mic=sound=false;stopAudio();stopMic();
+      paint(controller?status.textContent:talking?"Paused while away. Enable mic and voice to resume.":"");
+    };
+    const resumePage=()=>{if(root.contains(panel)&&!root.hidden&&window.AiraApp.state.user===owner)open=true};
+    window.addEventListener("pageshow",resumePage);
+    window.addEventListener("hashchange",check);window.addEventListener("pagehide",end);
     document.addEventListener("visibilitychange",hide);document.addEventListener("aira:update",check);
     endPrevious=()=>{
-      end();document.removeEventListener("aira:update",updateProvider);watch.disconnect();window.removeEventListener("hashchange",end);window.removeEventListener("pagehide",end);
+      window.removeEventListener("pageshow",resumePage);
+      end();document.removeEventListener("aira:update",updateProvider);watch.disconnect();window.removeEventListener("hashchange",check);window.removeEventListener("pagehide",end);
       document.removeEventListener("visibilitychange",hide);document.removeEventListener("aira:update",check);
     };
   };
