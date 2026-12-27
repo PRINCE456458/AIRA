@@ -1,0 +1,64 @@
+"""Brain routing, isolation and fail-open reviewer regressions."""
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+import app as A
+import brain
+
+
+class Brain(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        cfg=patch.multiple(A.CFG,db_path=tmp.name+'/brain.db',turso_url='',base_url='https://example.invalid',model='fixture')
+        cfg.start()
+        self.addCleanup(cfg.stop)
+        A.init_db()
+        self.client=A.app.test_client()
+
+    def ask(self,q,**kw):
+        r=self.client.post('/api/chat',json=dict(temporary=True,search=False,
+            messages=[dict(role='user',content=q)],**kw))
+        self.assertEqual(r.status_code,200)
+        return r.get_data(as_text=True)
+
+    def test_integer(self):
+        with patch.object(A,'stream_ai') as model:
+            self.assertEqual(self.ask('(123 + 4) × 10 = ? Return only the integer.'),'1270')
+            model.assert_not_called()
+        for q in ['2/0','2**999','2.5+3','write 2+3 in Python','2020-12-31','2**-1','2//3','2+3%','__import__("os")']:
+            self.assertIsNone(brain.arithmetic(q),q)
+
+    def test_followup(self):
+        turns=[dict(role='user',content='Debug my Python function'),dict(role='assistant',content='Try research first')]
+        self.assertEqual(A.ai_task_route(turns+[dict(role='user',content='abb contniue karo')]),'coding')
+        self.assertEqual(A.ai_task_route(turns+[dict(role='user',content='New topic, write a poem')]),'writing')
+
+    def test_second_pass(self):
+        with patch.object(A,'stream_ai',side_effect=[['draft'],['FIX\ncorrected']]) as model:
+            self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'corrected')
+            self.assertEqual(model.call_args.kwargs['space_provider'],'primary')
+            self.assertEqual(model.call_count,2)
+
+    def test_fallback(self):
+        with patch.object(A,'stream_ai',side_effect=[['draft'],A.AIError('timeout')]):
+            self.assertEqual(self.ask('Check my proof',thinking='deep'),'draft')
+        for value in ('<think>notes</think>','FIX\n','FIX\n<think>abc</think>','raw result'):
+            self.assertEqual(brain.adjudicate('draft',value)[0],'draft')
+
+    def test_fast(self):
+        with patch.object(A,'stream_ai',return_value=['first',' second']) as model:
+            self.assertEqual(self.ask('Debug the issue',thinking='quick'),'first second')
+            self.assertEqual(self.ask('Debug the issue',thinking='deep',dot_voice=True,mode='dot'),'first second')
+            self.assertEqual(model.call_count,2)
+
+    def test_long(self):
+        with patch.object(A,'stream_ai',return_value=['a'*6100,'tail']) as model:
+            self.assertEqual(self.ask('Check my proof',thinking='deep'),'a'*6100+'tail')
+            self.assertEqual(model.call_count,1)
+
+    def test_provider(self):
+        self.assertEqual(brain.review_route(['primary','gemini'],'primary','primary','gemini'),'primary')
+        self.assertEqual(brain.review_route(['primary','gemini'],None,'primary','gemini'),'gemini')
+        self.assertEqual(brain.review_route(['primary'],None,'primary','unknown'),'primary')

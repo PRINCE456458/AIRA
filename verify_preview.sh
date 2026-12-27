@@ -3,7 +3,19 @@ set -eu
 [ "${VERCEL_ENV:-}" = preview ] || exit 0
 case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
   "Verify DOT Agents release candidate") target=agent_smoke.py ;;
-  "Baseline AIRA Brain"|"Verify AIRA Brain 2.0") target=brain_live.py ;;
+  "Verify AIRA Brain 2.0")
+    target=brain_live.py
+    export BRAIN_STRICT=1
+    uv run --no-project --with-requirements requirements.txt python -c '
+import os, subprocess, sys, tempfile
+with tempfile.TemporaryDirectory() as folder:
+    env=dict(PATH=os.environ["PATH"], HOME=folder, DB_PATH=folder+"/tests.db", PASSWORD_LOGIN="1")
+    result=subprocess.run([sys.executable,"-m","unittest","discover"],env=env,capture_output=True,text=True)
+    for line in result.stderr.splitlines():
+        if line.startswith(("Ran ","FAIL:","ERROR:","FAILED ","OK","AssertionError:","ModuleNotFoundError:")):
+            print("BRAIN_SUITE",line[:130])
+    sys.exit(result.returncode)'
+    ;;
   *) exit 0 ;;
 esac
 uv run --no-project --with-requirements requirements.txt python "$target"

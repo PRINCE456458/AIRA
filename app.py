@@ -5,6 +5,7 @@ Run it online:            gunicorn app:app --workers 1 --threads 8
 Read feedback:            python app.py feedback      (or open /admin on your website)
 """
 import ast
+import brain
 import base64
 from html import escape as html_escape
 import binascii
@@ -1052,7 +1053,7 @@ def ai_task_route(messages):
     content = messages[-1].get("content", "")
     if not isinstance(content, str):
         return "general"
-    # Route from the latest user turn only; old topics must not hijack a new task.
+    # Prefer the current turn. Resolve a bare continuation from prior user text only.
     text = content.strip()[:3000].lower()
     profiles = (
         ("coding", r"\b(code|coding|program|programming|debug|bug|compiler|syntax|function|class|api|sql|python|javascript|typescript|html|css|github|vercel|code likho|code banao|error fix|bug fix)\b"),
@@ -1066,6 +1067,11 @@ def ai_task_route(messages):
     for route, pattern in profiles:
         if re.search(pattern, text):
             return route
+    if brain.arithmetic(text) or brain.DEEP.search(text):
+        return "reasoning"
+    earlier=brain.continuation(messages)
+    if earlier:
+        return ai_task_route([{"role":"user","content":earlier}])
     return "general"
 
 
@@ -1211,6 +1217,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
             "reasoning": "AI_ROUTE_REASONING_PROVIDER",
             "writing": "AI_ROUTE_WRITING_PROVIDER",
             "general": "AI_ROUTE_GENERAL_PROVIDER",
+            "planning": "AI_ROUTE_PLANNING_PROVIDER",
+            "research": "AI_ROUTE_RESEARCH_PROVIDER",
+            "agent": "AI_ROUTE_AGENT_PROVIDER",
         }.get(route, "AI_ROUTE_GENERAL_PROVIDER")
         preferred = os.environ.get(env_name, "").strip().lower()
         if not preferred:
@@ -1225,9 +1234,12 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
     if not providers:
         raise AIError("Aira has no usable AI provider configured. The owner should check /status.")
 
+    reviewing = bool(trace_context and trace_context.get("request_kind")=="brain-review")
     # Keep the combined fallback window inside the browser's 120-second request ceiling.
     connect_timeout = 5
     read_timeout = max(20, min(50, 80 // max(1, len(providers))))
+    if reviewing:
+        connect_timeout, read_timeout = 3, 10
     last_error = None
     busy = False
     retry_at = None
@@ -1314,7 +1326,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 if reply.status_code == 429:
                     busy = True
                     delay = str(reply.headers.get("Retry-After", "3")).strip()
-                    if retry_at is None and re.fullmatch(r"[0-8]", delay):
+                    if not reviewing and retry_at is None and re.fullmatch(r"[0-8]", delay):
                         retry_at = time.monotonic() + max(1, int(delay))
                         if retry_at <= deadline:
                             providers.append(provider)
@@ -1328,6 +1340,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
             reply.encoding = "utf-8"
             stream_completed = False
             for line in reply.iter_lines(decode_unicode=True):
+                if reviewing and time.monotonic()>deadline:
+                    raise AIError("Review time limit reached.")
                 if not line or not isinstance(line, str) or not line.startswith("data:"):
                     continue
                 chunk = line[5:].strip()
@@ -2029,6 +2043,21 @@ def chat():
             reply_style += study_constraints
             if data.get("thinking") != "quick":
                 effort = "high"
+    brain_on = (mode_id in ("aira","study","dot") and not image and not dot_call
+                and not data.get("auto_image") and not data.get("custom_assistant")
+                and os.getenv("AIRA_BRAIN_V2","1")!="0")
+    verified = brain.arithmetic(question) if brain_on and not (numeric or search_requested or data.get("document_ids") or project) else None
+    if brain_on:
+        route = ai_task_route(messages)
+        system += brain.guidance(route, brain.continuation(messages))
+        if verified:
+            system += "\nLocal calculator verified the value " + verified[0] + ". Use it exactly."
+        if data.get("thinking")!="quick" and brain.DEEP.search(question):
+            effort="high"
+    review = (brain_on and not verified and not search_requested and not numeric
+              and effort=="high" and data.get("thinking")!="quick"
+              and (data.get("thinking")=="deep" or brain.DEEP.search(question))
+              and os.getenv("AIRA_REVIEW_ENABLED","1")!="0")
     # Avoid stacking multiple competing response templates on everyday questions.
     if mode_id in ("builder", "repair") or effort == "high" or image or use_search:
         system += aira_intelligence_guidance(messages, question, mode_id, has_image=bool(image), use_search=use_search)
@@ -2180,6 +2209,40 @@ def chat():
             if sources:
                 answer = reviewed_search_answer(lambda extra: "".join(completion(extra)), sources, question)
                 pieces = (answer,)
+            elif verified and verified[1]:
+                # A strict numeric contract can be fulfilled exactly without a model call.
+                pieces = (verified[0],)
+                trace_context.update(provider="local",model="calculator",attempts=0)
+            elif review:
+                # Buffer only compact deep answers. Longer outputs resume streaming immediately.
+                stream = iter(completion())
+                buffered = []
+                count = 0
+                for chunk in stream:
+                    buffered.append(chunk)
+                    count += len(chunk)
+                    if count > 6000 or time.perf_counter()-trace_started > 25:
+                        from itertools import chain
+                        pieces = chain(buffered,stream)
+                        break
+                else:
+                    draft = "".join(buffered)
+                    if not draft.strip():
+                        raise AIError("Empty answer. Please retry.")
+                    reviewer = brain.review_route(
+                        [p["name"] for p in ai_provider_candidates()],provider,
+                        trace_context.get("provider"),os.getenv("AI_REVIEW_PROVIDER",""))
+                    answer,status = draft,"unavailable"
+                    try:
+                        check = "".join(stream_ai(brain.review_prompt(messages,draft),
+                            system_full + brain.REVIEW,model,min(tokens,3000),
+                            trace_context={"request_kind":"brain-review"},effort="high",
+                            space_provider=reviewer))
+                        answer,status = brain.adjudicate(draft,check)
+                    except AIError:
+                        pass  # A failed secondary call must not discard the original response.
+                    diag.log("info","brain_review",status=status,route=route)
+                    pieces = (answer,)
             else:
                 pieces = completion()
             for piece in pieces:
@@ -2223,6 +2286,8 @@ def chat():
                 features.record_ai_trace(user[0], trace_context)
 
     headers = {"X-Messages-Left": str(left), "Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    if brain_on:
+        headers["X-Aira-Review"] = "calculator" if verified else "planned" if review else "sources" if use_search else "direct"
     return Response(generate(), mimetype="text/plain", headers=headers)
 
 
