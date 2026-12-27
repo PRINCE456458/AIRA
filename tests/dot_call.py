@@ -55,9 +55,14 @@ def run(folder):
         """)
         t.goto(url+"/chat#/dot")
         def press(name):
-            t.click('#view-dot [data-do="'+name+'"]')
-        t.wait_for_selector(".dotVoice input")
+            target=t.locator('#view-dot [data-do="'+name+'"]')
+            if name in ("save","clear","workspace","sound","memory") and not target.is_visible():
+                t.click('[data-do=more]')
+            target.click()
+        t.wait_for_selector(".dotVoice input[type=text]")
+        assert not t.is_visible("[data-do=end]") and not t.is_visible("[data-do=jump]")
         assert not t.evaluate("!!window.listening")
+        t.click("[data-do=more]")
         t.click(".dotSettings summary")
         press("test")
         t.wait_for_selector("audio.dotSample:visible",timeout=9000)
@@ -77,8 +82,8 @@ def run(folder):
         press("mic")
         assert not t.evaluate("!!window.listening")
         press("sound")
-        t.fill(".dotVoice input","Next question")
-        t.press(".dotVoice input","Enter")
+        t.fill(".dotVoice input[type=text]","Next question")
+        t.press(".dotVoice input[type=text]","Enter")
         t.locator(".dotLog").get_by_text("Reply 2").wait_for()
         assert captured[1][0][0]['content']=='How is it going?'
         assert t.evaluate("document.querySelector('.dotVoice').scrollWidth<=document.querySelector('.dotVoice').clientWidth")
@@ -88,8 +93,8 @@ def run(folder):
         press("end")
         assert "Reply 2" in t.locator(".dotLog").inner_text()
         assert not t.evaluate("!!window.listening")
-        t.fill(".dotVoice input","Continue in text")
-        t.press(".dotVoice input","Enter")
+        t.fill(".dotVoice input[type=text]","Continue in text")
+        t.press(".dotVoice input[type=text]","Enter")
         t.locator(".dotLog").get_by_text("Reply 3").wait_for()
         assert captured[2][0][-2]["content"]=="Reply 2"
         assert "No Markdown or tables" not in captured[2][1]
@@ -110,6 +115,7 @@ def run(folder):
             t.goto(url+"/chat")
             t.reload()
             t.evaluate("location.hash='#/dot'")
+            t.click("[data-do=more]")
             t.click(".dotSettings summary")
             t.wait_for_selector(".dotProvider:visible")
             t.select_option(".dotProvider","cloud")
@@ -130,6 +136,7 @@ def run(folder):
                 audio.writeframes(bytes(4000))
             t.unroute("**/api/dot/speak")
             t.route("**/api/dot/speak",lambda r:r.fulfill(status=200,content_type="audio/wav",body=buf.getvalue()))
+            t.click("[data-do=more]")
             t.click(".dotSettings summary")
             t.select_option(".dotProvider","cloud")
             press("start")
@@ -138,16 +145,17 @@ def run(folder):
             assert t.evaluate("!!window.listening")
             press("end")
             assert not errors, errors
+        t.click("[data-do=more]")
         t.click(".dotSettings summary")
         t.select_option(".dotProvider","browser")
         t.click(".dotSettings summary")
         before=len(captured)
-        assert t.is_visible(".dotVoice input")
+        assert t.is_visible(".dotVoice input[type=text]")
         t.once("dialog",lambda d:d.accept())
         press("clear")
         def submit(value):
-            t.fill(".dotVoice input",value)
-            t.press(".dotVoice input","Enter")
+            t.fill(".dotVoice input[type=text]",value)
+            t.press(".dotVoice input[type=text]","Enter")
         def close_memory():
             t.click(".dotMemory>button")
         submit("Remember this: I prefer short tutorials")
@@ -204,6 +212,43 @@ def run(folder):
         t.wait_for_selector("#send:not([hidden])",state="attached")
         assert "Your name is DOT" in captured[-1][1]
         assert not errors,errors
+        # Check the full viewport, reply and reaction controls, scrolling and attachments.
+        with patch.object(A.CFG,"vision_model","test-model"):
+            t.set_viewport_size({"width":1488,"height":963})
+            t.goto(url+"/chat#/dot")
+            t.reload()
+            t.wait_for_selector(".dotVoice form")
+            t.route("**/api/chat",lambda r:r.fulfill(status=200,content_type="text/plain",body="Pehle dekhte hain ki screen kab black hoti hai.\n\n**F9** dabao aur Developer Console mein jo pehli red error line hai, uska screenshot bhejo. Phir hum us line se problem trace karenge."))
+            def chat(question):
+                t.fill(".dotVoice input[type=text]",question)
+                with t.expect_request("**/api/chat") as sent:
+                    t.press(".dotVoice input[type=text]","Enter")
+                t.wait_for_selector(".dotReply:last-child .dotReplyTools")
+                return sent.value.post_data_json
+            chat("Join hone pe black screen ho ja rahi hai")
+            t.click("[data-do=like]")
+            assert t.get_attribute("[data-do=like]","aria-pressed")=="true"
+            t.click("[data-do=reply]")
+            assert "Regarding this earlier reply" in chat("Kaunsi line bheju?")["messages"][-1]["content"]
+            t.locator(".dotVoice input[type=file]").set_input_files(dict(name="dot.png",mimeType="image/png",buffer=t.locator(".dotFace").screenshot()))
+            t.wait_for_selector(".dotDraft img")
+            assert chat("Ye raha screenshot")["image"].startswith("data:image/jpeg;base64,")
+            t.screenshot(path="/tmp/dotwide.png")
+            t.click("[data-do=more]")
+            t.click("[data-do=theme]")
+            t.wait_for_timeout(400)
+            t.screenshot(path="/tmp/dotnight.png")
+            t.set_viewport_size({"width":375,"height":760})
+            t.wait_for_timeout(200)
+            t.screenshot(path="/tmp/dotshort.png")
+            assert t.locator(".dotLog").evaluate("el=>el.scrollHeight>el.clientHeight")
+            t.locator(".dotLog").evaluate("el=>el.scrollTop=0")
+            t.click("[data-do=jump]")
+            assert t.locator(".dotLog").evaluate("el=>el.scrollHeight-el.clientHeight-el.scrollTop<3")
+            t.click("[data-do=dictate]")
+            t.evaluate("window.listening.onresult({results:[[{transcript:'Check it'}]]})")
+            assert t.input_value(".dotVoice input[type=text]")=="Check it"
+            assert not errors,errors
         print("Dot call, memory and text mode passed")
         server.shutdown()
         b.close()

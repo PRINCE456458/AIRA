@@ -79,9 +79,14 @@ def run(folder):
                 assert not t.locator(".aira-module-error:visible").count(),view
                 assert not t.is_visible("#railPopup")
                 if view=="dot":
-                    t.wait_for_selector(".dotVoice input")
+                    t.wait_for_selector(".dotVoice input[type=text]")
                     t.wait_for_timeout(300)
                     t.screenshot(path=f"/tmp/restored{width}.png")
+                    bounds=t.locator("#view-dot").bounding_box()
+                    assert bounds["width"]==width and bounds["height"]==820,bounds
+                    assert t.locator(".dotVoice form").bounding_box()["y"]>700
+                    t.click(".dotBack")
+                    t.wait_for_selector("#view-chat")
                 if view=="codelab":
                     t.get_by_text("Preview ready",exact=True).first.wait_for()
                 if view=="personalization":

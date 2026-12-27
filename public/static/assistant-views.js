@@ -17,6 +17,7 @@
     async show(root) {
       root.replaceChildren();
       window.mountDotCall(root);
+      root=root.querySelector(".dotPlans");
       const owner = user();
       if(!owner) {
         const plans = el("div"); root.append(plans);
