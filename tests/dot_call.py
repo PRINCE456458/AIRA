@@ -119,9 +119,28 @@ def run(folder):
             assert t.evaluate("!!window.spoken && !window.listening")
             t.evaluate("window.spoken.onend()")
             assert t.evaluate("!!window.listening")
+            t.get_by_text("Last reply · Browser voice",exact=True).wait_for()
             press("end")
             assert not t.evaluate("!!window.listening")
+            # Exercise actual Chromium audio decoding and completion with a local WAV fixture.
+            import io, wave
+            buf=io.BytesIO()
+            with wave.open(buf,"wb") as audio:
+                audio.setparams((1,2,8000,0,"NONE","NONE"))
+                audio.writeframes(bytes(4000))
+            t.unroute("**/api/dot/speak")
+            t.route("**/api/dot/speak",lambda r:r.fulfill(status=200,content_type="audio/wav",body=buf.getvalue()))
+            t.click(".dotSettings summary")
+            t.select_option(".dotProvider","cloud")
+            press("start")
+            t.evaluate("window.listening.onresult({results:[[{transcript:'Test playback'}]]})")
+            t.get_by_text("Last reply · ElevenLabs playback complete",exact=True).wait_for()
+            assert t.evaluate("!!window.listening")
+            press("end")
             assert not errors, errors
+        t.click(".dotSettings summary")
+        t.select_option(".dotProvider","browser")
+        t.click(".dotSettings summary")
         before=len(captured)
         assert t.is_visible(".dotVoice input")
         t.once("dialog",lambda d:d.accept())

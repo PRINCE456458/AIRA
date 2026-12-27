@@ -30,6 +30,7 @@
           <audio hidden controls class="dotSample"></audio>
         </details>
         <small class="dotHint" role="status"></small>
+        <small class="dotPlayback" role="status" hidden></small>
       </div>
       <div class="dotRoom">
         <div class="dotLog" role="log" aria-label="Dot conversation"></div>
@@ -200,9 +201,18 @@
       if(!current())return;
       if(talking)listen();else paint("");
     }
+    const playback=q(".dotPlayback");
+    function audioStatus(label){
+      playback.hidden=!label;
+      playback.textContent=label;
+    }
     async function say(text){
       if(!sound)return ready();
-      if(provider.value!=="cloud"||text.length>700)return browserSay(text);
+      if(provider.value!=="cloud")return browserSay(text);
+      if(text.length>700){
+        hint.textContent="This reply exceeds 700 characters. Using browser voice.";
+        return browserSay(text);
+      }
       const c=new AbortController();cloud=c;paint("Preparing voice…");
       const deadline=setTimeout(()=>c.abort(),28000);
       try{
@@ -212,10 +222,10 @@
         const data=await response.blob();
         if(!current()||cloud!==c)return;
         const a=player=new Audio(URL.createObjectURL(data));a.playbackRate=Number(speed.value);
-        a.onended=()=>{if(player===a){stopAudio();ready()}};
+        a.onended=()=>{if(player===a){stopAudio();audioStatus("Last reply · ElevenLabs playback complete");ready()}};
         a.onerror=()=>{if(player===a){stopAudio();fallback(text)}};
         await a.play();
-        if(player===a)paint("Dot is speaking…");
+        if(player===a)paint("Dot is speaking · ElevenLabs");
       }catch{if(current()&&cloud===c){stopAudio();fallback(text)}}
       finally{clearTimeout(deadline)}
     }
@@ -228,7 +238,7 @@
       try{
         const u=new SpeechSynthesisUtterance(text.replace(/[*#_`]/g,""));
         utterance=u;u.lang=lang.value;u.rate=Number(speed.value);
-        u.onend=()=>{if(utterance===u){utterance=null;ready()}};
+        u.onend=()=>{if(utterance===u){utterance=null;audioStatus("Last reply · Browser voice");ready()}};
         u.onerror=()=>{if(utterance===u){utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}};
         paint("Dot is speaking…");voice.speak(u);
       }catch{utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}
@@ -242,7 +252,7 @@
     }
     async function send(text,spoken=false){
       if(!current()||controller||!text)return;
-      idle=0;stopMic();stopAudio();
+      audioStatus("");idle=0;stopMic();stopAudio();
       if(!sample.hidden||recorder||btn("test").textContent==="Cancel test"){clearTest();updateProvider()}
       if(!spoken)input.value="";
       if(window.DotMemory.matches(text)){
@@ -294,7 +304,7 @@
     function start(){
       if(!current()||talking||controller||!supported)return;
       stopAudio();clearTest();updateProvider();settings.open=false;
-      idle=0;callMode(true);
+      audioStatus("");idle=0;callMode(true);
       started=Date.now();q("time").textContent="00:00";
       clock=setInterval(()=>{
         const seconds=Math.floor((Date.now()-started)/1000);
@@ -323,7 +333,7 @@
     btn("start").onclick=start;
     btn("clear").onclick=()=>{
       if(!confirm("Clear this temporary conversation?"))return;
-      hangUp();history=[];log.replaceChildren();input.value="";paint("");input.focus();
+      hangUp();audioStatus("");history=[];log.replaceChildren();input.value="";paint("");input.focus();
     };
     btn("mic").onclick=()=>{idle=0;mic=!mic;if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
     btn("sound").onclick=()=>{sound=!sound;if(!sound)stopAudio();paint(controller?status.textContent:"");if(!controller&&!recognizer)ready()};

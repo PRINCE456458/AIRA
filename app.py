@@ -1875,6 +1875,13 @@ def aira_intelligence_guidance(messages, question, mode_id, has_image=False, use
 def dot_voice_config():
     key = os.getenv("ELEVENLABS_API_KEY", "").strip()
     voice = os.getenv("ELEVENLABS_VOICE_ID", "").strip()
+    if not voice:
+        # Existing Vercel sensitive keys cannot be renamed. Never put an arbitrary secret in a URL.
+        legacy = os.getenv("ELEVLABS_VOICE_LABS", "").strip()
+        if re.fullmatch(r"[A-Za-z0-9]{20}", legacy):
+            voice = legacy
+    if voice == key or voice.startswith("sk_"):
+        return None
     return (key, voice) if key and re.fullmatch(r"[A-Za-z0-9_-]{6,64}", voice) else None
 
 

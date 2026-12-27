@@ -35,3 +35,18 @@ class DotVoice(unittest.TestCase):
     def test_unconfigured(self):
         with patch.object(A,"current_user",return_value=(1,)),patch.dict(A.os.environ,{"ELEVENLABS_API_KEY":""}):
             self.assertEqual(self.speak().status_code,503)
+
+    def test_existing_vercel_voice(self):
+        legacy = "a1"*10
+        with patch.dict(A.os.environ, ELEVENLABS_API_KEY="mock-secret",
+                        ELEVENLABS_VOICE_ID="", ELEVLABS_VOICE_LABS=legacy):
+            self.assertEqual(A.dot_voice_config(), ("mock-secret",legacy))
+            A.os.environ["ELEVENLABS_VOICE_ID"]="Voice123"
+            self.assertEqual(A.dot_voice_config()[1],"Voice123")
+            A.os.environ["ELEVENLABS_VOICE_ID"]=""
+            for bad in ("sk_private_key_value","https://bad.test", "a"*64,""):
+                A.os.environ["ELEVLABS_VOICE_LABS"]=bad
+                self.assertIsNone(A.dot_voice_config())
+            A.os.environ["ELEVLABS_VOICE_LABS"]=legacy
+            A.os.environ["ELEVENLABS_API_KEY"]=legacy
+            self.assertIsNone(A.dot_voice_config())
