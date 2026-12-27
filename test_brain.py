@@ -80,3 +80,8 @@ class Brain(unittest.TestCase):
     def test_planning_review(self):
         self.assertTrue(brain.needs_review('Design my study plan','planning','high','auto'))
         self.assertFalse(brain.needs_review('hello','general','low','auto'))
+
+    def test_review_backoff(self):
+        with patch.dict(A._review_after,primary=float('inf')),patch.object(A,'stream_ai',return_value=['original']) as model:
+            self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'original')
+            self.assertEqual(model.call_count,1)

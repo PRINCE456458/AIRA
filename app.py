@@ -1197,6 +1197,10 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira", effort=None)
     )
 
 
+# No user inputs in this process-local map. Protect primary chat capacity before optional reviews.
+_review_after = {}
+
+
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow_fallback=True, trace_context=None, effort=None, space_provider=None):
     """Stream from the preferred provider and optionally collect privacy-safe trace metadata."""
     trace_context = trace_context if isinstance(trace_context, dict) else None
@@ -1326,6 +1330,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 if reply.status_code == 429:
                     busy = True
                     delay = str(reply.headers.get("Retry-After", "3")).strip()
+                    cooldown = min(300, max(15, int(delay))) if re.fullmatch(r"[0-9]{1,5}", delay) else 60
+                    _review_after[provider_name] = time.monotonic() + cooldown
                     if not reviewing and retry_at is None and re.fullmatch(r"[0-8]", delay):
                         retry_at = time.monotonic() + max(1, int(delay))
                         if retry_at <= deadline:
@@ -2246,7 +2252,9 @@ def chat():
                         available = [p.get("name") for p in ai_provider_candidates() if p.get("name")]
                         reviewer = brain.review_route(available, provider,
                             trace_context.get("provider"), os.getenv("AI_REVIEW_PROVIDER", ""))
-                        if reviewer in available:
+                        if reviewer in available and _review_after.get(reviewer, 0) > time.monotonic():
+                            status = "cooldown"
+                        elif reviewer in available:
                             check = "".join(stream_ai(brain.review_prompt(messages, draft),
                                 system_full + brain.REVIEW, model, min(tokens, 3000),
                                 trace_context={"request_kind":"brain-review"}, effort="high",

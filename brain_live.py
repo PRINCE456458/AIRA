@@ -2,6 +2,7 @@
 import os
 import re
 import tempfile
+import time
 
 
 def run():
@@ -16,8 +17,15 @@ def run():
 
         def ask(name,prompt,check,prior=(),**kw):
             turns=[dict(role='assistant' if i%2 else 'user',content=t) for i,t in enumerate([*prior,prompt])]
-            r=client.post('/api/chat',json=dict(messages=turns,temporary=True,search=False,**kw))
-            s=r.get_data(as_text=True).strip()
+            for attempt in range(2):
+                if attempt:
+                    print('BRAIN_BACKOFF',name,'provider busy, waiting 62s',flush=True)
+                    time.sleep(62)
+                r=client.post('/api/chat',json=dict(messages=turns,temporary=True,search=False,**kw))
+                s=r.get_data(as_text=True).strip()
+                if not ('⚠' in s and A.friendly_error(429) in s):
+                    break
+            time.sleep(4)
             ok=bool(r.status_code==200 and s and '⚠' not in s and check(s.casefold()))
             print('BRAIN_CHECK',name,'PASS' if ok else 'FAIL','http',r.status_code,'chars',len(s),
                   'review',r.headers.get('X-Aira-Review','none'),flush=True)
