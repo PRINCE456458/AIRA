@@ -1261,8 +1261,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                 raise AIError(friendly_error(429))
             time.sleep(max(0, retry_at - time.monotonic()))
             trace_update(rate_limit_retry=True)
-        elif _review_after.get(provider["name"], 0) > time.monotonic():
-            wait_until = _review_after[provider["name"]]
+        elif (wait_until := _review_after.get(provider["name"], 0)) > time.monotonic():
             busy = True
             if retry_at is None and wait_until <= deadline and wait_until-time.monotonic() <= (5 if reviewing else 8):
                 retry_at = wait_until
@@ -1513,6 +1512,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                     diag.log("warning", "ai_provider_close_error", provider=provider_name,
                              exc=type(close_error).__name__)
 
+    if busy:
+        raise AIError(friendly_error(429))
     raise last_error or AIError("All configured AI providers are currently unavailable.")
 
 def _context_terms(value):
