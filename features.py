@@ -2175,6 +2175,38 @@ def register(A):
             ).rowcount
         return (jsonify(id=memory_id, text=text) if changed else (jsonify(error="Memory not found."), 404))
 
+    @app.post("/api/dot/memory/remove")
+    def remove_reviewed_memories():
+        """Delete only the signed-in user's exact reviewed versions, in one statement."""
+        user, error = _user()
+        if error:
+            return error
+        data = _body()
+        notes = data.get("notes")
+        if (data.get("confirmed") is not True or not isinstance(notes, list)
+                or not 1 <= len(notes) <= LIMITS["memories"]):
+            return jsonify(error="Select and confirm the notes to remove."), 400
+        params = [user[0]]
+        seen = set()
+        for note in notes:
+            if not isinstance(note, dict):
+                return jsonify(error="Invalid note."), 400
+            key, text = note.get("id"), note.get("text")
+            if (not isinstance(key, str) or not ID_RE.fullmatch(key) or key in seen
+                    or not isinstance(text, str) or len(text)>200):
+                return jsonify(error="Invalid note."), 400
+            seen.add(key)
+            params.extend([key,text])
+        condition = "user_id=? AND (" + " OR ".join(["(id=? AND text=?)"]*len(notes)) + ")"
+        # Materialize the complete reviewed set before deleting any row.
+        sql = ("DELETE FROM memories WHERE user_id=? AND id IN (SELECT id FROM memories WHERE "
+               + condition + " AND (SELECT count(*) FROM memories WHERE " + condition + ")=?)")
+        with _db() as conn:
+            count = conn.execute(sql, [user[0]]+params+params+[len(notes)]).rowcount
+        if count != len(notes):
+            return jsonify(error="Notes changed. Review them again."),409
+        return jsonify(removed=count)
+
     @app.delete("/api/memories/<memory_id>")
     def delete_memory(memory_id):
         user, error = _user()

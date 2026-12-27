@@ -26,6 +26,9 @@ def run(folder):
         captured.append((messages, system))
         yield "Reply "
         yield str(len(captured))
+        if messages[-1]['content']=='Draw a diagram':
+            yield '\n\n```diagram\nRead -> Think\nThink -> Write\nThink -> Test\n```'
+
 
     with patch.object(A, "ai_provider_candidates", return_value=[{"name":"primary"}]), \
          patch.object(A, "stream_ai", side_effect=provider), \
@@ -105,7 +108,45 @@ def run(folder):
             press("end")
             assert not t.evaluate("!!window.listening")
             assert not errors, errors
-        print("Dot call passed")
+        before=len(captured)
+        press("type")
+        def submit(value):
+            t.fill(".dotVoice input",value)
+            t.press(".dotVoice input","Enter")
+        def close_memory():
+            t.click(".dotMemory>button")
+        submit("Remember this: I prefer short tutorials")
+        t.click(".dotMemory section button")
+        t.get_by_text("Note saved to your account.",exact=True).wait_for()
+        close_memory()
+        submit("What do you remember about me?")
+        t.get_by_text("I prefer short tutorials",exact=True).wait_for()
+        close_memory()
+        submit("Forget this: I prefer short tutorials")
+        t.once("dialog",lambda dialog:dialog.accept())
+        t.click(".dotMemory section button")
+        t.get_by_text("Removed 1 saved note(s).",exact=True).wait_for()
+        close_memory()
+        assert len(captured)==before
+        assert "tutorials" not in t.inner_text(".dotLog")
+        submit("Give me a comparison")
+        t.locator(".dotLog").get_by_text("Reply "+str(before+1)).wait_for()
+        assert "Your name is DOT" in captured[-1][1] and "No Markdown or tables" not in captured[-1][1]
+        submit("Draw a diagram")
+        t.wait_for_selector("svg.dotDiagram")
+        assert t.locator("svg.dotDiagram rect").count()==4
+        assert t.evaluate("document.querySelector('.dotVoice').scrollWidth<=document.querySelector('.dotVoice').clientWidth")
+        press("end")
+        press("workspace")
+        t.wait_for_selector("#input")
+        assert t.input_value("#mode")=="dot"
+        t.fill("#input","Who are you?")
+        t.press("#input","Enter")
+        t.locator("#chat .msg.bot .bubble").last.wait_for()
+        t.wait_for_selector("#send:not([hidden])",state="attached")
+        assert "Your name is DOT" in captured[-1][1]
+        assert not errors,errors
+        print("Dot call, memory and text mode passed")
         server.shutdown()
         b.close()
 

@@ -25,3 +25,22 @@
 #view-dot .dotVoice audio{display:block;max-width:100%;margin-top:8px}
 #view-dot .dotVoice time{align-self:center;font-variant-numeric:tabular-nums;font-weight:650;padding:0 8px}
 #view-dot .dotVoice small{display:block;line-height:1.5}
+.dotTurn{padding:10px 4px;overflow-wrap:anywhere;line-height:1.55}
+.dotTurn>div{white-space:pre-wrap;max-width:100%;overflow:auto}
+.dotTurn :is(pre,.md-table){overflow:auto;white-space:pre;max-width:100%}
+.dotTurn table{border-collapse:collapse;white-space:normal}
+.dotTurn :is(td,th){padding:8px;border:1px solid var(--line);min-width:8em;text-align:left}
+dialog.dotMemory{width:min(92vw,500px);max-height:80dvh;margin:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px;overflow:auto;box-sizing:border-box}
+.dotMemory::backdrop{background:#0b171d66}
+.dotMemory>button{float:right}
+.dotMemory h2{font-size:21px;margin:6px 0 18px}
+.dotMemory p{font-size:14px;line-height:1.55}
+.dotMemory label{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.dotMemory textarea{box-sizing:border-box;width:100%;min-height:110px;padding:12px;border:1px solid var(--line);border-radius:14px;font:16px system-ui;color:inherit;background:transparent}
+.dotMemory button{background:#126e65;color:white;border:0;padding:10px 15px;border-radius:14px;min-height:42px}
+.dotMemory input{width:19px;height:19px;flex:none;accent-color:#126e65}
+.dotGraph{overflow:auto;max-width:100%;margin:.8rem 0;color:var(--ink)}
+.dotGraph svg.dotDiagram{display:block;max-width:none!important;margin:auto}
+.dotGraph+details summary{cursor:pointer;font-size:14px}
+.dotTurn .md-table-wrap{overflow:auto;max-width:100%}
+.dotTurn .codeblock pre{background:#17191e;color:#fafafa;padding:12px;border-radius:12px}

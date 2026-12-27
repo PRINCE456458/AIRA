@@ -277,7 +277,10 @@
     if (busy || !messages.length || rows.length !== messages.length) return;
     rows.forEach((row,i)=>{
       if(messages[i].sent)row.querySelector(".bubble").title=new Date(messages[i].sent).toLocaleString();
-      if(messages[i].role==="assistant")window.AiraRich?.(row.querySelector(".bubble"));
+      if(messages[i].role==="assistant"){
+        const bubble=row.querySelector(".bubble");
+        window.dotDiagrams?.(bubble);window.AiraRich?.(bubble);
+      }
       row.querySelectorAll(".turnVersions").forEach(v=>v.remove());
       const m=messages[i];
       if(!m.versions?.length)return;
@@ -736,7 +739,7 @@
   }
   input.addEventListener("input", () => {
     autosize();
-    saveDraft();
+    if(modeSel.value==="dot" && window.DotMemory?.matches(input.value))clearDraft();else saveDraft();
     document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
   });
   input.addEventListener("keydown", (e) => {
@@ -748,7 +751,7 @@
 
   // ---------- modes, search toggle ----------
   function updatePlaceholder() {
-    input.placeholder = modeSel.value === "builder" ? "Describe the website you want..." : "Message Aira...";
+    input.placeholder = modeSel.value==="dot"?"Message DOT…":modeSel.value === "builder" ? "Describe the website you want..." : "Message Aira...";
   }
   modeSel.addEventListener("change", () => {
     const p = readPrefs(); p.mode = modeSel.value; writePrefs(p);
@@ -1056,7 +1059,7 @@
     const photo = retryRequest ? retryRequest.photo : attached;
     const documentFile = retryRequest ? retryRequest.documentFile : attachedDoc;
     if (retryRequest) {
-      modeSel.value = retryRequest.mode;
+      modeSel.value = retryRequest.assistant==="dot"?"dot":retryRequest.mode;
       chatProject = retryRequest.projectId || null;
       updatePlaceholder();
     }
@@ -1069,11 +1072,12 @@
     const continued = /\b(fix|update|add|remove|change|replace|edit|improve|modify|redesign|color|layout|button|isme|isko|karo|kardo|badlo|hatao|daalo)\b/i.test(text);
     const previewSource = !retryRequest && !photo && !documentFile && ((continued && !asksForExplanation(text))||modeSel.value==="builder") ? window.AiraLive.source() : "";
     const request = retryRequest || {
-      text, photo, mode: modeSel.value && modeSel.value !== "aira" ? modeSel.value : detected.mode,
+      text, photo, assistant:modeSel.value==="dot"?"dot":undefined,
+      mode: modeSel.value && !["aira","dot"].includes(modeSel.value) ? modeSel.value : detected.mode,
       search: !!(features.search && (searchOn.checked || form.dataset.searchOnce === "yes")),
       projectId: chatProject
     };
-    if(!retryRequest && !photo && !documentFile && (previewSource || (isBuild && ["aira","builder"].includes(modeSel.value)))){
+    if(!retryRequest && !photo && !documentFile && (previewSource || (isBuild && ["aira","dot","builder"].includes(modeSel.value)))){
       request.mode="builder"; request.previewSource=previewSource;
     }
     request.thinking = request.thinking || document.getElementById("reasoningMode")?.value || "auto";
@@ -1247,7 +1251,7 @@
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
         signal: requestController.signal,
         body: JSON.stringify({
-          model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
+          assistant:request.assistant, model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
           provider:request.provider||undefined, chat_id:requestChatId,
           numeric_tools:optionsForChat.numeric, use_memory: optionsForChat.memory, use_history: optionsForChat.history,
           document_ids:messages[historyLength]?.docIds || (photo || request.tool || request.autoImage ? [] : previousDocs),
@@ -1445,6 +1449,12 @@
   document.addEventListener("aira:update",()=>{if(queued && queued.id!==chatId)queueClear()});
   form.addEventListener("submit", e=>{
     e.preventDefault();
+    if(!busy && modeSel.value==="dot" && !attached && !attachedDoc && window.DotMemory?.matches(input.value)){
+      const text=input.value.trim();
+      input.value="";autosize();clearDraft();
+      window.DotMemory.open(text,messages.filter(m=>m.role==="user").at(-1)?.content||"");
+      return;
+    }
     if(!busy){ask(input.value);return}
     if(!input.value.trim())return;
     if(queued||attached||attachedDoc){alert("Queue one text message at a time.");return}
@@ -1868,7 +1878,7 @@
   if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
-    asksForExplanation,
+    asksForExplanation, formatReply:format,
     updateDisplayName(email, name) {
       if (user && email === user) {
         me.name = name;

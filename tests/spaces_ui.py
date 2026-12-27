@@ -62,6 +62,18 @@ def run(folder):
                 expect(t.locator('main textarea')).to_have_value('Audio received')
                 assert len(transcribe.call_args.kwargs['files']['file'][1])>100
                 t.fill('main textarea','')
+            def command(text):
+                t.fill('main textarea',text)
+                t.press('main textarea','Enter')
+                t.wait_for_selector('dialog[open]')
+            command('Create a new page named Launch brief')
+            assert t.input_value('dialog input')=='Launch brief'
+            click('Cancel')
+            command('Create a weekly report on expenses')
+            assert t.locator('dialog select').nth(1).input_value()=='Weekly'
+            assert t.locator('dialog select').first.input_value()=='Report'
+            click('Cancel')
+            t.fill('main textarea','')
             new('Page','Science notes')
             t.fill('.paper','The original note')
             saved()

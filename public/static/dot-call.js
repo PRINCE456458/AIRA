@@ -10,14 +10,16 @@
     panel.className="dotVoice";
     panel.innerHTML=`
       <div class="dotFace" aria-hidden="true"><i></i></div>
-      <div class="dotBody"><h3>Talk to Dot</h3>
-      <p>Talk hands-free or type. Your browser may process audio online. AIRA receives the transcript. Each turn uses one chat request.</p>
+      <div class="dotBody"><h3>Talk to DOT</h3>
+      <p>Talk hands-free or type. Your browser may process audio online. AIRA receives the transcript. Calls and quick chats are temporary. Use the workspace for projects and attachments.</p>
       <div class="dotButtons">
         <select aria-label="Voice language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी</option><option value="en-US">English · US</option></select>
         <select aria-label="Voice provider" class="dotProvider"><option value="browser">Browser voice</option><option value="cloud">ElevenLabs</option></select>
         <button type="button" data-do="test">Test mic</button>
         <button type="button" data-do="start">Call Dot</button>
         <button type="button" data-do="type">Text chat</button>
+        <button type="button" data-do="workspace">DOT workspace ↗</button>
+        <button type="button" data-do="memory">Private memory</button>
       </div><small class="dotHint" role="status">Test mic records four seconds for local playback only.</small>
       <audio hidden controls class="dotSample"></audio></div>
       <div class="dotRoom" hidden>
@@ -33,12 +35,12 @@
           <button type="button" data-do="skip">Interrupt</button>
           <button type="button" data-do="end">End call</button>
         </div>
-        <small>Ending clears this conversation. Open Memory or Scheduled separately to manage saved items.</small>
+        <small>Ending clears this conversation. Try “Remember this”, “Forget this”, “What do you remember about me?” or “Clear my memory”. Saved notes are separate.</small>
       </div>`;
     root.append(panel);
     const q=s=>panel.querySelector(s),btn=name=>q('[data-do="'+name+'"]');
     const status=q(".dotStatus"),log=q(".dotLog"),room=q(".dotRoom"),form=q("form"),input=q("input"),lang=q("select");
-    let open=false,mic=false,sound=false,recognizer,utterance,controller,timer,history=[];
+    let talking=false,open=false,mic=false,sound=false,recognizer,utterance,controller,timer,history=[];
     const owner=window.AiraApp.state.user;
     const current=()=>open && root.contains(panel) && !root.hidden && window.AiraApp.state.user===owner;
     const provider=q(".dotProvider"),speed=q(".dotSpeed"),hint=q(".dotHint"),sample=q(".dotSample");
@@ -97,7 +99,7 @@
     btn("test").disabled=!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     btn("save").onclick=()=>{
       const link=document.createElement("a");
-      link.href=URL.createObjectURL(new Blob([[...log.children].map(p=>p.firstChild.textContent+" — "+p.lastChild.textContent).join("\n\n")],{type:"text/plain;charset=utf-8"}));
+      link.href=URL.createObjectURL(new Blob([[...log.children].map(p=>p.firstChild.textContent+" — "+p.dataset.text).join("\n\n")],{type:"text/plain;charset=utf-8"}));
       link.download="Dot-conversation.txt";link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),1000);
     };
@@ -125,6 +127,7 @@
       const c=controller;controller=null;c?.abort();
     }
     function end(){
+      btn("workspace").hidden=btn("memory").hidden=false;
       clearTest();clearInterval(clock);
       btn("test").hidden=provider.disabled=false;
       updateProvider();
@@ -193,35 +196,62 @@
       }catch{utterance=null;sound=mic=false;paint("Voice unavailable. Read the reply below.")}
     }
     function line(name,text){
-      const p=document.createElement("p"),b=document.createElement("b");b.textContent=name;
-      p.append(b,document.createTextNode(text));log.append(p);log.scrollTop=log.scrollHeight;
+      const p=document.createElement("div"),b=document.createElement("b"),body=document.createElement("div");
+      b.textContent=name;p.className="dotTurn";p.dataset.text=text;body.textContent=text;
+      p.append(b,body);log.append(p);log.scrollTop=log.scrollHeight;
+      return body;
     }
     async function send(text){
       if(!current()||controller||!text)return;
       stopMic();stopAudio();input.value="";
+      if(window.DotMemory.matches(text)){
+        mic=false;paint("Private controls · Microphone paused");
+        await window.DotMemory.open(text,history.filter(m=>m.role==="user").at(-1)?.content||"");
+        return;
+      }
+      const search=!!(AiraApp.state.features.search && window.airaSuggestSearch?.(text)
+        && confirm("Send this question to web search? Cancel to answer without live sources."));
       line("You",text);
       const c=new AbortController();controller=c;
       timer=setTimeout(()=>c.abort(),120000);
-      paint("Dot is thinking…");
       const messages=[...history.slice(-16),{role:"user",content:text}];
+      let body,reply="";
       try{
+        paint(search?"Web search requested…":"Dot is thinking…");
         const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
-          signal:c.signal,body:JSON.stringify({messages,temporary:true,mode:"aira",search:false,
-            dot_voice:true,voice_language:lang.value,answer_size:"short"})});
+          signal:c.signal,body:JSON.stringify({messages,temporary:true,mode:"dot",search,
+            dot_voice:talking,voice_language:lang.value,answer_size:talking?"short":"auto"})});
         if(!response.ok)throw Error((await response.json()).error||"Chat unavailable");
-        const reply=(await response.text()).trim();
-        if(!current()||controller!==c)return;
-        if(!reply||reply.includes("⚠"))throw Error(reply||"No reply received.");
+        const reader=response.body.getReader(),decoder=new TextDecoder();
+        while(true){
+          const {value,done}=await reader.read();
+          if(!current()||controller!==c)return;
+          reply+=decoder.decode(value,{stream:!done});
+          if(done)break;
+          if(!body){body=line("DOT","");paint("Receiving reply…")}
+          const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<60;
+          body.textContent=reply;body.parentNode.dataset.text=reply;
+          if(bottom)log.scrollTop=log.scrollHeight;
+        }
+        reply=reply.trim();
+        if(!reply||reply.startsWith("⚠"))throw Error(reply||"No reply received.");
         clearTimeout(timer);controller=null;
         history=[...messages,{role:"assistant",content:reply}];
-        line("Dot",reply);say(reply);
+        body ||= line("DOT",reply);
+        if(!talking || search){
+          body.innerHTML=AiraApp.formatReply(reply);body.querySelectorAll(".prev").forEach(b=>b.remove());window.dotDiagrams?.(body);window.AiraRich?.(body);
+        }
+        say(reply.split("\n\nSources:")[0]);
       }catch(e){
         if(controller!==c)return;
         clearTimeout(timer);controller=null;mic=false;
-        input.value=text;paint(c.signal.aborted?"Timed out. Try again.":e.message);
+        if(!input.value)input.value=text;
+        paint(c.signal.aborted?"Timed out. Try again.":e.message);
       }
     }
     function start(talk){
+      talking=talk;
+      btn("workspace").hidden=btn("memory").hidden=true;
       clearTest();updateProvider();btn("test").hidden=provider.disabled=true;
       started=Date.now();q("time").textContent="00:00";
       clock=setInterval(()=>{
@@ -238,6 +268,21 @@
       q(".dotBody p").textContent="Voice input needs a compatible browser and HTTPS or localhost. Text chat is available.";
     }
     btn("sound").disabled=!voice&&provider.hidden;
+    btn("memory").onclick=()=>window.DotMemory.open("Show my memories");
+    btn("workspace").onclick=()=>{
+      if(AiraApp.state.busy)return alert("Stop the current answer first.");
+      AiraApp.setMode("dot");location.hash="#/chat";AiraApp.showChat();
+    };
+    log.addEventListener("click",async e=>{
+      const button=e.target.closest(".cbtn button");if(!button)return;
+      const code=button.closest(".codeblock").querySelector("code").textContent;
+      if(button.classList.contains("copy")){
+        try{await navigator.clipboard.writeText(code);button.textContent="Copied"}catch{button.textContent="Copy unavailable"}
+      }else if(button.classList.contains("dl")){
+        const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/plain"}));a.download="dot-code.txt";a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      }
+    });
     btn("start").onclick=()=>start(true);
     btn("type").onclick=()=>start(false);
     btn("mic").onclick=()=>{mic=!mic;if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};

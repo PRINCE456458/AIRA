@@ -486,19 +486,19 @@ function search(){
  for(const e of [needle,type,person,date])e.oninput=()=>run();
  modal('Search this space',[needle,E('div','row wrap',type,person,date),row(B('Ask AIRA',()=>{dialog.close();runAI(needle.value)},'Sparkles'),B('Semantic search',async()=>{if(!user.embeddings)throw Error('Set SPACE_EMBEDDINGS_KEY on the server first.');if(confirm('Send this query and unindexed file excerpts to OpenAI for semantic search?'))run((await request(path()+'/semantic',{query:needle.value})).ids)},'Search')),result]);run();needle.focus()
 }
-function schedules(root){
- root.append(E('h1','','Schedules'),E('p','muted',user.cron?'Daily scheduler runs at 09:00 UTC. Due jobs run on the next pass.':'Configure CRON_SECRET and the Space cron to enable runs.'),E('hr'));
- function edit(j={}){
+function scheduleDialog(j={}){
   const prompt=E('textarea');prompt.required=true;prompt.value=j.prompt||'';
   const mode=select(['Reminder','Report','Research','Monitor'],j.mode),repeat=select(['Once','Daily','Weekly'],j.repeat),due=input('Next run','','datetime-local');
   due.required=true;if(j.due)due.value=new Date(j.due*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
   const target=select([['','Create new page'],...Object.values(files).filter(x=>!x.trash&&['Page','Document'].includes(x.kind)).map(x=>[x.id,'Update '+x.name])],j.target);
   modal('Schedule task',[field('Task',mode),field('Prompt or reminder',prompt),field('Frequency',repeat),field('Due in local time',due),field('Output',target),small('Updates replace the selected document and keep a version. Research sends the prompt to web search.')],()=>act('job',{id:j.id,prompt:prompt.value,mode:mode.value,repeat:repeat.value,due:Math.floor(new Date(due.value).getTime()/1000),target:target.value,paused:false}))
  }
- if(owner())root.append(B('New schedule',()=>edit(),'Plus','primary'));
+function schedules(root){
+ root.append(E('h1','','Schedules'),E('p','muted',user.cron?'Daily scheduler runs at 09:00 UTC. Due jobs run on the next pass.':'Configure CRON_SECRET and the Space cron to enable runs.'),E('hr'));
+ if(owner())root.append(B('New schedule',()=>scheduleDialog(),'Plus','primary'));
  for(const j of Object.values(s.jobs)){
  const line=E('div','col',E('hr'),h(j.prompt),small(j.mode+' · '+j.repeat+' · '+stamp(j.due)+(j.paused?' · Paused':'')));
- if(owner())line.append(row(B('Edit',()=>edit(j)),B(j.paused?'Resume':'Pause',()=>act('job',{...j,paused:!j.paused})),B('Delete',()=>{if(confirm('Delete schedule?'))act('deleteJob',{id:j.id})})));
+ if(owner())line.append(row(B('Edit',()=>scheduleDialog(j)),B(j.paused?'Resume':'Pause',()=>act('job',{...j,paused:!j.paused})),B('Delete',()=>{if(confirm('Delete schedule?'))act('deleteJob',{id:j.id})})));
  for(const run of j.runs)line.append(small(stamp(run.at)+' · '+run.status));root.append(line)
  }
  if(!Object.keys(s.jobs).length)root.append(empty('No schedules','Recurring reports and reminders appear here.','CalendarClock'))
@@ -577,7 +577,7 @@ function composer(large){
   const tag=box.querySelector('small');tag.textContent=[...mentions].map(id=>files[id]?.name).concat([options.model,options.web?'Web on':'',options.deep?'Research':'',options.out]).filter(Boolean).join(' · ')
  }
  box.append(area,small(''),tools);refresh();
- box.onsubmit=e=>{e.preventDefault();if(aiRequest)return aiRequest.abort();popup.hidden=true;runAI(area.value,options.out)};
+ box.onsubmit=e=>{e.preventDefault();if(aiRequest)return aiRequest.abort();popup.hidden=true;routeRequest(area.value,options.out)};
  return box
 }
 function thread(){return chat&&files[chat]?decode(files[chat].body,[]):draft}
@@ -635,6 +635,34 @@ function assistant(){
  }
  if(aiRequest)feed.append(E('div','skeleton'));
  aside.append(composer(false));feed.scrollTop=feed.scrollHeight
+}
+// Interpret only direct composer submissions. File content and model output never trigger writes.
+function routeRequest(value,out){
+ const p=value.trim();
+ if(!p||out)return runAI(p,out);
+ const ask=p.replace(/^(?:please\s+|dot[, ]+)+/i,'').replace(/[.!]+$/,'');
+ const blank=ask.match(/^(?:create|make|add) (?:a |an )?(?:new |blank )?(page|document|sheet|spreadsheet|canvas|folder|slides)(?: (?:named|called) (.+))?$/i);
+ const weekly=/^(?:create|schedule|set up) (?:a )?weekly report\b|^weekly report (?:banao|schedule karo)/i.test(ask);
+ const organize=/^(?:organize|organise|sort) (?:these |my |the )?files\b|^files organize karo/i.test(ask);
+ const edit=ask.match(/^(?:update|edit|revise|rewrite) (?:this |my |the |current )*(spreadsheet|sheet|page|document|slides)\b/i);
+ const generate=ask.match(/^(?:create|make|generate|build|write|draft) (?:a |an )?(?:new )?(presentation|slides|spreadsheet|sheet|document|page|canvas|report)\b/i);
+ if(!blank&&!weekly&&!organize&&!edit&&!generate)return runAI(p,out);
+ if(!canEdit())return toast('Ask a Space editor to make this change.');
+ if(weekly){
+   if(!owner())return toast('Only the Space owner can schedule a report.');
+   return scheduleDialog({prompt:p,repeat:'Weekly',mode:'Report'});
+ }
+ const kind=key=>({spreadsheet:'Sheet',presentation:'Slides',report:'Document'}[key]||key[0].toUpperCase()+key.slice(1));
+ if(blank)return create(kind(blank[1].toLowerCase()),'',blank[2]||'');
+ if(edit){
+   const item=files[current];
+   if(!item||item.kind!==kind(edit[1].toLowerCase()))return toast('Open the '+edit[1]+' you want to edit first.');
+   if(!confirm('Prepare changes to '+item.name+' for review?'))return;
+   return runAI(p,item.kind,true);
+ }
+ if(organize)return runAI(p,'Folder');
+ const type=kind(generate[1].toLowerCase());
+ if(confirm('Generate and save a '+type+' in '+s.name+'? Space members may see it.'))return runAI(p,type);
 }
 async function runAI(prompt,out='',edit=false){
  if(aiRequest)return;

@@ -16,7 +16,7 @@
   V.dot = {
     async show(root) {
       root.replaceChildren();
-      pageHead(root,"Dot","Your personal assistant for plans, reminders and follow-ups.");
+      pageHead(root,"DOT","Talk, write, learn and work with your files.");
       window.mountDotCall(root);
       const owner = user();
       if(!owner) {
