@@ -140,6 +140,21 @@ def register(A):
                 return jsonify(error="Website workspace not found."), 404
         return jsonify(ok=True, id=workspace_id, title=title, files=files, checks=_checks(files))
 
+    @A.app.delete("/api/builder/workspaces/<workspace_id>")
+    def delete_workspace(workspace_id):
+        user = A.current_user()
+        if not user:
+            return jsonify(error="Log in to delete website workspaces."), 401
+        if not ID_RE.fullmatch(workspace_id or ""):
+            return jsonify(error="Website workspace not found."), 404
+        if A.too_many("site-workspace-delete:" + str(user[0]), 30, 3600):
+            return jsonify(error="Too many workspace deletions. Try again later."), 429
+        with A.db() as conn:
+            changed = conn.execute("DELETE FROM site_workspaces WHERE id = ? AND user_id = ?", (workspace_id, user[0])).rowcount
+        if not changed:
+            return jsonify(error="Website workspace not found."), 404
+        return jsonify(ok=True, id=workspace_id)
+
     @A.app.post("/api/builder/check")
     def check_workspace():
         user = A.current_user()
