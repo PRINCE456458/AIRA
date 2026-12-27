@@ -44,8 +44,8 @@ def run(folder):
                     t.click("#sideBtn")
             sidebar()
             t.wait_for_selector("#railHistory button")
-            assert t.locator("#railMain a").all_text_contents()==["DOT","Spaces","Business"]
-            assert t.locator("#railMain a").evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==["#/dot","/spaces","/tracker"]
+            assert t.locator("#railMain a").all_text_contents()==["DOT","Spaces","Business","Agents"]
+            assert t.locator("#railMain a").evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==["#/dot","/spaces","/tracker","#/agents"]
             for path in ("/spaces","/tracker"):
                 assert t.request.get(url+path).ok
             t.wait_for_selector("#railProjects a")
@@ -66,11 +66,11 @@ def run(folder):
             assert not t.is_visible("#railPopup")
             for view in ["image","library","apps","research","codelab","gpts","tasks","canvas","study","shopping","agents","docs","dot","personalization","settings"]:
                 sidebar()
-                if view!="dot":
+                if view not in ("dot","agents"):
                     t.click("#railMore")
                     box=t.locator("#railPopup").bounding_box()
                     assert box["x"]>=0 and box["x"]+box["width"]<=width+1
-                    assert t.locator("#railExtra a").all_text_contents()==["Images","Library","Apps","Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Agent mode","Files","Plugins","Sites","Scheduled","Maps","Personalization","Settings"]
+                    assert t.locator("#railExtra a").all_text_contents()==["Images","Library","Apps","Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Files","Plugins","Sites","Scheduled","Maps","Personalization","Settings"]
                     if view=="research":
                         t.wait_for_timeout(240)
                         t.screenshot(path=f"/tmp/nav{width}.png")

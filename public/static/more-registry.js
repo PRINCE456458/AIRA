@@ -5,12 +5,12 @@ window.AiraFeatures = [
   ["research","Deep research","scope","search"],["codelab","Codex","code"],
   ["gpts","Explore GPTs","agent"],["tasks","Tasks","check"],["canvas","Canvas","pen"],
   ["study","Study and learn","brain"],["shopping","Shopping research","shop","search"],
-  ["agents","Agent mode","space"],["docs","Files","doc"],
+  ["agents","Agents","agent"],["docs","Files","doc"],
   ["plugins","Plugins","plug"],["builder","Sites","grid"],["reminders","Scheduled","bell"],["maps","Maps","map"],
   ["personalization","Personalization","sliders"],["settings","Settings","cog"],
   ["projects","Projects","folder"]
 ].map(([id,label,symbol,provider,href])=>({
   id,label,symbol,provider,href:href||"#/"+id,
   account:["library","research","gpts","tasks","canvas","shopping","docs","personalization"].includes(id),
-  placement:["dot","team","business"].includes(id)?"pinned":id==="projects"?"group":"more"
+  placement:["dot","team","business","agents"].includes(id)?"pinned":id==="projects"?"group":"more"
 }));

@@ -464,7 +464,8 @@ BASE_SQL = [
 import conversations
 import chat_tools
 import more_tools
-BASE_SQL += spaces.SCHEMA + conversations.SCHEMA + more_tools.SCHEMA
+import dot_agents
+BASE_SQL += spaces.SCHEMA + conversations.SCHEMA + more_tools.SCHEMA + dot_agents.SCHEMA
 USER_COLUMNS = {"custom_name":"INTEGER NOT NULL DEFAULT 0", "role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
@@ -3912,6 +3913,7 @@ def prepare():
 spaces.register(sys.modules[__name__])
 conversations.register(sys.modules[__name__])
 more_tools.register(sys.modules[__name__])
+dot_agents.register(sys.modules[__name__])
 team_workspace.register(app, db, login_needed, too_many, PROJECT_ID_RE)
 
 

@@ -24,7 +24,7 @@ def valid(section, value):
         return fields(value, dict(title=160, body=100000, mode=32))
     if section == 'rail':
         return (isinstance(value, dict) and set(value) - {'layout'} == {'pinned','hidden','recent'}
-                and value.get('layout', 2) == 2
+                and value.get('layout', 2) in (2,3)
                 and all(isinstance(ids, list) and len(ids) <= 50 and
                         all(isinstance(i, str) and re.fullmatch('[a-z-]{1,40}', i) for i in ids)
                         and len(set(ids)) == len(ids) for ids in (value['pinned'], value['hidden'], value['recent']))
