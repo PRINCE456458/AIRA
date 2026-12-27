@@ -1251,7 +1251,7 @@
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
         signal: requestController.signal,
         body: JSON.stringify({
-          assistant:request.assistant, model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
+          custom_assistant:window.AiraMore?.assistant(requestChatId), assistant:request.assistant, model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
           provider:request.provider||undefined, chat_id:requestChatId,
           numeric_tools:optionsForChat.numeric, use_memory: optionsForChat.memory, use_history: optionsForChat.history,
           document_ids:messages[historyLength]?.docIds || (photo || request.tool || request.autoImage ? [] : previousDocs),

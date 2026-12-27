@@ -48,7 +48,8 @@
   // ====================== Research ======================
   function showResearch(box, answer, sources) {
     box.replaceChildren();
-    box.appendChild(resultBox(answer, "aira-research"));
+    const report=answer+"\n\nSources\n"+(sources||[]).map((s,i)=>"["+(i+1)+"] "+s.title+" "+s.url).join("\n");
+    box.append(resultBox(report, "aira-research"),button("Download Markdown","ghost",()=>K.download("research.md",report)));
     const c = card("Sources", "Open them to check the facts yourself.");
     const ol = el("ol", "sources");
     (sources || []).forEach((s) => {
@@ -66,20 +67,34 @@
       pageHead(root, "Research assistant", "Search the web and get a short summary with source links.");
       if (!K.user()) return needLogin(root, "Log in to use Research");
       const c = card();
-      const q = input("text", { maxlength: "200", placeholder: "Example: How do solar panels work?" });
+      const q = textarea(4, { maxlength: "200", placeholder: "Example: How do solar panels work?" });
       const msg = status(), out = el("div"), go = button("Search and summarise", "primary");
+      let controller;
+      const site=input("text",{placeholder:"Optional domain, e.g. nasa.gov",maxlength:80});
+      const stop=button("Stop waiting","ghost",()=>controller?.abort());stop.hidden=true;
       const run = () => busy(go, "Searching...", async () => {
         out.replaceChildren(); say(msg, "");
         if (q.value.trim().length < 3) { say(msg, "Please type what you want to research.", true); return; }
         out.appendChild(spinner("Searching the web and writing a summary..."));
-        const r = await call("/api/research", "POST", { query: q.value });
-        out.replaceChildren();
+        const domain=site.value.trim();
+        const query=q.value.trim()+(domain?" site:"+domain:"");
+        if((domain&&!/^[a-z0-9.-]+[.][a-z]{2,}$/i.test(domain))||query.length>200){
+          out.replaceChildren();return say(msg,"Use a valid domain and keep the full search within 200 characters.",true);
+        }
+        controller=new AbortController();stop.hidden=false;
+        const started=Date.now(),timer=setInterval(()=>say(msg,"Waiting for report · "+Math.floor((Date.now()-started)/1000)+"s"),1000);
+        let r;
+        try{
+          const response=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query}),signal:controller.signal});
+          r={ok:response.ok,data:await response.json()};say(msg,"");
+        }catch(e){say(msg,e.name==="AbortError"?"Stopped waiting. The server may still save the report.":"Failed to load report.",true);return}
+        finally{out.replaceChildren();clearInterval(timer);stop.hidden=true}
         if (!r.ok) { say(msg, r.data.error || "Search failed.", true); return; }
         showResearch(out, r.data.answer, r.data.sources); loadHistory();
       });
       go.addEventListener("click", run);
-      q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
-      c.append(field("Your question", q), go, msg);
+      q.addEventListener("keydown", (e) => { if (!go.disabled && (e.ctrlKey||e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); } });
+      c.append(field("Your question", q), field("Search domain",site),go,stop,msg);
       const hist = card("Research history"), list = el("ul", "recent");
       hist.appendChild(list);
       async function loadHistory() {
@@ -228,7 +243,15 @@
         nt.value = ""; nb.value = ""; say(nm, "Note saved."); load();
       });
       const nbox = el("details", "faq"); nbox.appendChild(el("summary", "", "+ Write a new note")); nbox.append(nt, nb, add, nm);
-      bar.append(search, chips, nbox);
+      const sort=select(["Newest","Oldest","Name"]),toggle=button("List view","ghost",()=>{
+        toggle.textContent=list.classList.toggle("moreList")?"Grid view":"List view";
+      });
+      sort.onchange=load;
+      let favoritesOnly=false;
+      const favorites=button("Favorites","ghost",()=>{
+        favoritesOnly=!favoritesOnly;favorites.textContent=favoritesOnly?"Show all":"Favorites";load();
+      });
+      bar.append(search, chips, sort, toggle, favorites,nbox);
       async function open(id) {
         const r = await call("/api/items/" + id); detail.replaceChildren();
         if (!r.ok) { toast(r.data.error || "Could not open it.", true); return; }
@@ -238,8 +261,19 @@
           const a = el("a", "primary linkbtn", "Download picture"); a.href = img.src; a.download = "aira-picture.png"; c.appendChild(a);
         } else {
           c.appendChild(resultBox(it.body, "aira-" + it.kind));
+          c.append(button("Use in new chat","ghost",()=>{
+            if(it.body.length>1800)return K.toast("Select and copy a shorter passage first.",true);
+            K.app().startChat("aira");location.hash="#/chat";K.app().prefillInput(it.body);
+          }));
           (it.meta.sources || []).forEach((s) => { const a = el("a", "src", s.title); a.href = K.safeUrl(s.url); a.target = "_blank"; a.rel = "noopener noreferrer"; c.appendChild(a); });
         }
+        c.append(favoriteButton(id,load),button("Rename","ghost",async()=>{
+          const title=window.prompt("New title",it.title);
+          if(title==null)return;
+          const result=await call("/api/more/library/"+id,"PATCH",{title});
+          if(!result.ok)return toast(result.data.error||"Could not rename.",true);
+          open(id);load();
+        }));
         c.appendChild(button("Delete from Library", "ghost danger", async () => { if (confirm("Delete this item?")) { await call("/api/items/" + id, "DELETE"); detail.replaceChildren(); load(); } }));
         detail.appendChild(c); detail.scrollIntoView({ behavior: "smooth", block: "start" });
       }
@@ -247,6 +281,14 @@
         const r = await call("/api/items?kind=" + encodeURIComponent(kind) + "&q=" + encodeURIComponent(q));
         list.replaceChildren();
         if (!r.ok || !r.data.items.length) { list.appendChild(empty(q || kind ? "Nothing matches." : "Your Library is empty. Things you write, research or generate appear here.")); return; }
+        if(favoritesOnly){
+          const saved=await call("/api/more/favorites");
+          if(!saved.ok)return list.append(empty("Could not load favorites."));
+          r.data.items=r.data.items.filter(it=>saved.data.value?.includes(it.id));
+          if(!r.data.items.length)return list.append(empty("No favorites in these results."));
+        }
+        if(sort.value==="Oldest")r.data.items.reverse();
+        if(sort.value==="Name")r.data.items.sort((a,b)=>a.title.localeCompare(b.title));
         r.data.items.forEach((it) => {
           const b = el("button", "libitem"); b.type = "button";
           if (it.kind === "image") { const t = el("img", "thumb"); t.alt = ""; t.loading = "lazy"; t.src = "/api/items/" + it.id + "/image"; b.appendChild(t); }
@@ -259,6 +301,23 @@
       load();
     },
   };
+
+  function favoriteButton(id,refresh){
+    const owner=K.user(),b=button("Toggle favorite","ghost",async()=>{
+      if(K.user()!==owner||b.disabled)return;
+      await busy(b,"Saving…",async()=>{
+        const r=await call("/api/more/favorites");
+        if(!r.ok||K.user()!==owner)return toast("Could not load favorites.",true);
+        const ids=r.data.value||[],remove=ids.includes(id);
+        const value=remove?ids.filter(x=>x!==id):[id,...ids];
+        if(value.length>100)return toast("Remove one favorite before adding more.",true);
+        const saved=await call("/api/more/favorites","PUT",{value});
+        if(!saved.ok)return toast("Could not save favorites.",true);
+        toast(remove?"Removed from favorites":"Added to favorites");refresh();
+      });
+    });
+    return b;
+  }
 
   // ====================== Image Studio ======================
   V.image = {
@@ -280,18 +339,35 @@
         out.replaceChildren();
         const box = card(); const img = el("img", "genimg"); img.alt = text; img.src = src; box.appendChild(img);
         const a = el("a", "primary linkbtn", "Download picture"); a.href = src; a.download = "aira-picture.png"; box.appendChild(a);
+        if(id)box.append(favoriteButton(id,loadHistory));
         if (id) box.appendChild(button("Delete", "ghost danger", async () => { await call("/api/items/" + id, "DELETE"); out.replaceChildren(); loadHistory(); }));
+        box.append(button("Reuse prompt","ghost",()=>{prompt.value=text;prompt.focus()}),
+          button("Fullscreen","ghost",()=>{
+            const d=el("dialog","moreFull");d.append(img.cloneNode(),button("Close","ghost",()=>d.close()));
+            document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+          }));
+        if(navigator.share&&navigator.canShare)box.append(button("Share","ghost",async()=>{
+          try{
+            const blob=await (await fetch(src)).blob();
+            const files=[new File([blob],"picture."+blob.type.split("/")[1],{type:blob.type})];
+            if(!navigator.canShare({files}))return K.toast("Download to share on this device.");
+            await navigator.share({files});
+          }catch(e){if(e.name!=="AbortError")K.toast("Could not share.",true)}
+        }));
         out.appendChild(box);
       }
+      const style=select(["Original","Watercolor","Photography","Pencil sketch","3D render"]);
       go.addEventListener("click", () => busy(go, "Generating...", async () => {
         out.replaceChildren(); say(msg, "");
         if (prompt.value.trim().length < 3) { say(msg, "Please describe the picture.", true); return; }
         out.appendChild(spinner("Generating your picture. This can take up to a minute..."));
-        const r = await call("/api/image", "POST", { prompt: prompt.value });
+        const description=prompt.value+(style.value==="Original"?"":", "+style.value);
+        if(description.length>500){out.replaceChildren();return say(msg,"Shorten your prompt to include the style.",true)}
+        const r = await call("/api/image", "POST", { prompt: description });
         out.replaceChildren();
         if (!r.ok) { say(msg, r.data.error || "Could not make the picture.", true); return; }
         showPic(r.data.id ? "/api/items/" + r.data.id + "/image" : r.data.image, r.data.id, r.data.prompt);
-        say(msg, "Done. It is saved in your picture history."); loadHistory();
+        say(msg, r.data.id?"Saved to your picture history.":"Download this image before leaving. It was too large to save."); loadHistory();
       }));
       async function loadHistory() {
         const r = await call("/api/items?kind=image"); grid.replaceChildren();
@@ -300,11 +376,14 @@
           const b = el("button", "libitem"); b.type = "button";
           const t = el("img", "thumb"); t.alt = it.title; t.loading = "lazy"; t.src = "/api/items/" + it.id + "/image";
           b.append(t, el("span", "muted small", it.title));
-          b.addEventListener("click", () => showPic("/api/items/" + it.id + "/image", it.id, it.title));
+          b.addEventListener("click", () => call("/api/items/"+it.id).then(r=>r.ok?showPic("/api/items/"+it.id+"/image",it.id,r.data.item.meta.prompt||it.title):toast("Image unavailable.",true)));
           grid.appendChild(b);
         });
       }
-      c.append(field("Describe the picture", prompt), go, msg);
+      const examples=el("div","moreActions");
+      for(const idea of ["A lantern festival on the moon","A monsoon café in Mumbai","A coral city at sunrise"])
+        examples.append(button(idea,"ghost",()=>{prompt.value=idea;prompt.focus()}));
+      c.append(field("Describe the picture", prompt),examples,field("Style",style), go, msg);
       root.append(c, out, hist);
       loadHistory();
     },

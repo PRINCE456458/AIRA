@@ -2355,6 +2355,7 @@ def register(A):
         queries = {
             "chats": ("SELECT id, title, mode, project_id, updated, messages FROM chats WHERE user_id = ?", ["id", "title", "mode", "project_id", "updated", "messages"]),
             "projects": ("SELECT id, name, instructions FROM projects WHERE user_id = ?", ["id", "name", "instructions"]),
+            "more": ("SELECT section, payload FROM more_data WHERE owner = ?", ["section", "payload"]),
             "library": ("SELECT id, kind, title, CASE WHEN kind = 'image' THEN '' ELSE body END, created FROM items WHERE user_id = ?", ["id", "kind", "title", "body", "created"]),
             "documents": ("SELECT id, name, text, pages FROM docs WHERE user_id = ?", ["id", "name", "text", "pages"]),
             "tasks": ("SELECT id, title, kind, due, done, priority, tag FROM tasks WHERE user_id = ?", ["id", "title", "kind", "due", "done", "priority", "tag"]),

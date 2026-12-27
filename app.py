@@ -445,7 +445,8 @@ BASE_SQL = [
 ]
 import conversations
 import chat_tools
-BASE_SQL += spaces.SCHEMA + conversations.SCHEMA
+import more_tools
+BASE_SQL += spaces.SCHEMA + conversations.SCHEMA + more_tools.SCHEMA
 USER_COLUMNS = {"custom_name":"INTEGER NOT NULL DEFAULT 0", "role_id": page_access.ROLE_COLUMN, "google_sub": "TEXT", "name": "TEXT", "picture": "TEXT", "last_login": "TEXT", "email_verified": "INTEGER DEFAULT 0", "phone": "TEXT", "phone_verified": "INTEGER DEFAULT 0"}
 FEEDBACK_COLUMNS = {"user_id": "INTEGER", "google_sub": "TEXT", "email": "TEXT", "name": "TEXT", "whatsapp": "TEXT", "consent": "INTEGER DEFAULT 0"}
 CLEANUP_EVERY = 3600   # seconds between housekeeping runs
@@ -2003,6 +2004,8 @@ def chat():
     if data.get("output_kind")=="xlsx":
         system += "\nUse a single complete Markdown table with header row, one record per line and plain numeric values. The client provides spreadsheet export."
     system += references
+    if user and not temporary:
+        system += more_tools.context(sys.modules[__name__], user[0], data.get("custom_assistant"))
     if user and not temporary and memory_on:
         system += features.memory_prompt(user[0], question)
     if not memory_saved and re.match(r"^(?:remember\b|save to memory|yaad rakh|याद रख|forget (?:my |the |this )?(?:saved |memory|note|preference)|delete (?:my )?memory|bhool ja)",question.strip(),re.I):
@@ -2700,6 +2703,7 @@ def delete_account():
             if table != "feedback"
         )
         statements.extend([
+            ("DELETE FROM more_data WHERE owner = ?", (user[0],)),
             ("DELETE FROM users WHERE id = ?", (user[0],)),
         ])
         batch(conn, statements)
@@ -3849,6 +3853,7 @@ def prepare():
 
 spaces.register(sys.modules[__name__])
 conversations.register(sys.modules[__name__])
+more_tools.register(sys.modules[__name__])
 team_workspace.register(app, db, login_needed, too_many, PROJECT_ID_RE)
 
 

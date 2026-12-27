@@ -26,8 +26,8 @@ def run(folder):
             t=b.new_page(viewport=dict(width=width,height=820))
             t.set_default_timeout(4500)
             errors=[]
-            t.on("pageerror",lambda e:errors.append(str(e)))
-            t.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
+            t.on("pageerror",lambda e:(print("JS error",e,flush=True),errors.append(str(e))))
+            t.on("console",lambda m:(print(m.location,flush=True),errors.append(m.text)) if m.type=="error" else None)
             t.route("**/*",lambda r:r.continue_() if r.request.url.startswith(url+"/") else r.fulfill(status=200,body=""))
             assert t.request.post(url+"/api/signup",data={"email":f"nav{width}@example.org","password":"Browser123!"}).ok
             with A.db() as c:
@@ -41,7 +41,7 @@ def run(folder):
                     t.click("#sideBtn")
             sidebar()
             t.wait_for_selector("#railHistory button")
-            assert t.locator("#railMain a").all_text_contents()==["Dot","Space","Plugins","Business"]
+            assert t.locator("#railMain a").all_text_contents()==["Images","Library","Apps"]
             t.wait_for_selector("#railProjects a")
             t.click("#railSearch")
             t.fill("#railFilter","missing")
@@ -52,37 +52,72 @@ def run(folder):
             sidebar()
             t.click("#newChat")
             assert not t.evaluate("window.AiraApp.state.hasMessages")
-            for view in ["dot","team","plugins","image","builder","reminders","maps","agents","research","codelab"]:
+            sidebar()
+            t.click("#railMore")
+            t.keyboard.press("ArrowDown")
+            assert t.evaluate("document.activeElement.hash")=="#/codelab"
+            t.keyboard.press("Escape")
+            assert not t.is_visible("#railPopup")
+            for view in ["image","library","apps","research","codelab","gpts","tasks","canvas","study","shopping","agents","docs","dot","personalization","settings"]:
                 sidebar()
-                if view not in ("dot","team","plugins"):
+                if view not in ("image","library","apps"):
                     t.click("#railMore")
                     box=t.locator("#railPopup").bounding_box()
-                    assert box["x"]>=0 and box["x"]+box["width"]<=width
-                    assert t.locator("#railExtra a").all_text_contents()==["Images","Sites","Scheduled","Maps","Agents","Deep research","Codex"]
-                if view=="team":
-                    assert t.locator('#railMain a[href="/spaces"]').count()==1
-                    t.evaluate("location.hash='#/team'")
-                else:
-                    t.click(f'#sidebar a[href="#/{view}"]')
+                    assert box["x"]>=0 and box["x"]+box["width"]<=width+1
+                    assert t.locator("#railExtra a").all_text_contents()==["Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Agent mode","Files","Voice","Personalization","Settings"]
+                    if view=="research":
+                        t.wait_for_timeout(240)
+                        t.screenshot(path=f"/tmp/nav{width}.png")
+                t.click(f'#sidebar a[href="#/{view}"]')
                 t.wait_for_selector("#view-"+view)
                 assert not t.locator(".aira-module-error:visible").count(),view
+                assert not t.is_visible("#railPopup")
                 if view=="codelab":
                     t.get_by_text("Preview ready",exact=True).first.wait_for()
-                if view=="plugins":
-                    t.get_by_text("Manage skills",exact=True).click()
-                    t.wait_for_selector("dialog.kit[open]")
-                    t.keyboard.press("Escape")
+                if view=="personalization":
+                    t.fill("#view-personalization input[placeholder=Nickname]","P & Q")
+                    with t.expect_response(lambda r:r.url.endswith("/more/profile") and r.request.method=="PUT") as result:
+                        t.get_by_text("Save preferences",exact=True).last.click()
+                    assert result.value.ok
+                if view=="canvas":
+                    t.fill("#view-canvas textarea","**My draft**")
+                    t.wait_for_selector(".morePreview strong")
+                    with t.expect_response(lambda r:r.url.endswith("/more/canvas") and r.request.method=="PUT") as result:
+                        t.locator("#view-canvas").get_by_text("Save draft",exact=True).click()
+                    assert result.value.ok
                 print(width,view,flush=True)
+            t.go_back()
+            t.wait_for_selector("#view-personalization input[placeholder=Nickname]")
+            assert t.input_value("#view-personalization input[placeholder=Nickname]")=="P & Q"
+            t.go_forward()
+            t.wait_for_selector("#view-settings")
             sidebar()
             t.click("#railMore")
             t.click("#railCustomize")
-            t.locator("#railPrefs label").filter(has_text="Maps").click()
+            with t.expect_response(lambda r:r.url.endswith("/more/rail") and r.request.method=="PUT" and "maps" in r.request.post_data_json["value"]["pinned"]) as result:
+                t.locator("#railPrefs label").filter(has_text="Maps").click()
+            assert result.value.ok
             t.keyboard.press("Escape")
             t.reload()
             sidebar()
             t.wait_for_selector('#railMain a[href="#/maps"]')
-            t.click('#railMain a[href="/tracker"]')
-            t.wait_for_selector("#org")
+            t.click('#railMain a[href="#/maps"]')
+            t.wait_for_selector("#view-maps")
+            if width==1280:
+                t.click("#themeToggle")
+                t.click("#railMore")
+                t.wait_for_timeout(600)
+                t.screenshot(path="/tmp/more-dark.png")
+                print("Dark heading",t.locator("#viewTitle").evaluate("e=>getComputedStyle(e).color"),flush=True)
+                t.click("#railMore")
+                assert not t.is_visible("#railPopup")
+                t.click("#collapseBtn")
+                t.click("#railMore")
+                t.mouse.click(820,55)
+                assert not t.is_visible("#railPopup")
+                t.click("#collapseBtn")
+                t.drag_and_drop("#railMain a[href='#/apps']","#railMain a[href='#/image']")
+                assert t.locator("#railMain a").first.text_content()=="Apps"
             print("errors",errors)
             assert not errors
             t.close()

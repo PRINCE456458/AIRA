@@ -3,20 +3,6 @@
   const $ = id => document.getElementById(id);
   const app = window.AiraApp, popup = $("railPopup"), more = $("railMore");
   if (!app || !popup) return;
-  const tools = [
-    ["dot","Dot","dot"], ["team","Space","space"],
-    ["plugins","Plugins","plug"], ["business","Business","shop"],
-    ["image","Images","image"], ["builder","Sites","grid"],
-    ["reminders","Scheduled","check"], ["maps","Maps","map"],
-    ["agents","Agents","agent"], ["research","Deep research","scope"],
-    ["codelab","Codex","code"]
-  ];
-  const key = "aira.sidebar.v2";
-  let chosen = tools.slice(0,4).map(t=>t[0]);
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if(Array.isArray(saved)) chosen = saved.filter(id=>tools.some(t=>t[0]===id));
-  } catch {}
   function element(tag, label, cls) {
     const item = document.createElement(tag);
     if(label) item.textContent = label;
@@ -29,38 +15,113 @@
     svg.setAttribute("class","ic"); svg.setAttribute("aria-hidden","true");
     use.setAttribute("href","#i-"+id); svg.append(use); return svg;
   }
-  function markCurrent() {
-    const current = location.hash || "#/chat";
+  const features=window.AiraFeatures, byId=id=>features.find(f=>f.id===id);
+  const ids=placement=>features.filter(f=>f.placement===placement).map(f=>f.id);
+  const defaults=()=>({pinned:ids("pinned"),hidden:ids("hidden"),recent:[]});
+  let prefs=defaults(), owner, ready=false, queue=Promise.resolve(), drag;
+  const guestKey="aira.guest.rail.v3";
+  async function sync(){
+    const account=app.state.user;
+    if(owner===account)return;
+    owner=account; ready=false; prefs=defaults();close();renderTools();
+    let value;
+    if(account){
+      await queue;
+      const r=await window.AiraKit.call("/api/more/rail");
+      if(owner!==account)return;
+      if(!r.ok){window.AiraKit.toast("Sidebar settings unavailable. Reload to retry.",true);return}
+      value=r.data.value;
+    }else try{value=JSON.parse(localStorage.getItem(guestKey))}catch{}
+    if(value&&Object.keys(prefs).every(k=>Array.isArray(value[k])))
+      for(const k in prefs)prefs[k]=value[k].filter(byId);
+    ready=true;renderTools();
+  }
+  function save(){
+    if(!ready)return;
+    if(!owner){try{localStorage.setItem(guestKey,JSON.stringify(prefs))}catch{}return}
+    const account=owner,value=JSON.parse(JSON.stringify(prefs));
+    queue=queue.then(async()=>{
+      if(app.state.user!==account)return;
+      const r=await window.AiraKit.call("/api/more/rail","PUT",{value});
+      if(!r.ok)window.AiraKit.toast("Sidebar changes could not be saved.",true);
+    });
+  }
+  function markCurrent(){
+    const current=(location.hash||"#/chat").split("/").slice(0,2).join("/");
     more.classList.toggle("has-current",Array.from($("railExtra").querySelectorAll("a")).some(a=>a.hash===current));
-    for(const a of $("sidebar").querySelectorAll(".railRow[href]")) {
-      if(a.getAttribute("href")===current) a.setAttribute("aria-current","page");
+    for(const a of $("sidebar").querySelectorAll("a[href]")){
+      if(a.hash && (a.hash===location.hash || a.hash===current))a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     }
   }
-  function renderTools() {
-    $("railMain").replaceChildren(); $("railExtra").replaceChildren();
-    for(const [id,label,symbol] of tools) {
-      const a = element("a",null,"railRow");
-      a.href = id==="team" ? "/spaces" : id==="business" ? "/tracker" : "#/"+id;
-      a.title=label; a.append(icon(symbol),element("span",label));
-      $(chosen.includes(id)?"railMain":"railExtra").append(a);
+  function change(id,action,index){
+    if(!ready)return;
+    if(action==="reset")prefs=defaults();
+    else{
+      prefs.pinned=prefs.pinned.filter(x=>x!==id);
+      prefs.hidden=prefs.hidden.filter(x=>x!==id);
+      if(action==="pin")prefs.pinned.splice(index??prefs.pinned.length,0,id);
+      if(action==="hide")prefs.hidden.push(id);
     }
+    save();renderTools();if(opened())position();
+  }
+  function control(text,title,fn){
+    const b=element("button",text,"railControl");
+    b.type="button";b.title=title;b.setAttribute("aria-label",title);b.onclick=fn;b.disabled=!ready;return b;
+  }
+  function renderTools(){
+    const main=$("railMain"),extra=$("railExtra"),panel=$("railPrefs");
+    main.replaceChildren();extra.replaceChildren();panel.replaceChildren();
+    const group=!prefs.hidden.includes("projects")&&!prefs.pinned.includes("projects");
+    $("railProjects").closest("section").hidden=!group;
+    for(const id of [...prefs.pinned,...features.map(f=>f.id).filter(id=>!prefs.pinned.includes(id))]){
+      if(prefs.hidden.includes(id)||id==="projects"&&group)continue;
+      const f=byId(id),pinned=prefs.pinned.includes(id),row=element("div",null,"railTool");
+      if(id==="personalization"&&!pinned&&extra.childElementCount)row.classList.add("railDivider");
+      const a=element("a",null,"railRow");
+      a.href=f.href;a.title=f.label;a.setAttribute("aria-label",f.label);
+      a.append(icon(f.symbol),element("span",f.label));
+      if(f.account&&!owner)a.title+=" · Sign in";
+      if(f.provider&&window.AiraKit.features()?.[f.provider]===false)a.title+=" · Requires configuration";
+      row.append(a);
+      if(pinned){
+        a.draggable=true;
+        a.ondragstart=e=>{drag=id;e.dataTransfer.setData("text/plain",id)};
+        a.ondragend=()=>drag=null;
+        a.ondragover=e=>{if(drag)e.preventDefault()};
+        a.ondrop=e=>{e.preventDefault();if(drag)change(drag,"pin",prefs.pinned.indexOf(id));drag=null};
+      }else{
+        const b=control("", "Pin "+f.label,()=>{change(id,"pin");more.focus()});
+        b.append(icon("pin"));row.append(b);
+      }
+      (pinned?main:extra).append(row);
+    }
+    if(prefs.recent.length){
+      panel.append(element("p","Recently used","railEmpty"));
+      for(const id of prefs.recent){
+        if(prefs.hidden.includes(id))continue;
+        const a=element("a",byId(id).label,"railRow");a.href=byId(id).href;panel.append(a);
+      }
+    }
+    panel.append(element("p","Pin, reorder or hide","railEmpty"));
+    for(const id of [...prefs.pinned,...features.map(f=>f.id).filter(id=>!prefs.pinned.includes(id))]){
+      const f=byId(id),idx=prefs.pinned.indexOf(id),hidden=prefs.hidden.includes(id);
+      const row=element("div",null,"railTool"),label=element("label",null,"railRow"),check=element("input");
+      check.type="checkbox";check.checked=idx>=0;check.disabled=!ready;
+      check.onchange=()=>change(id,check.checked?"pin":"show");
+      label.append(check,document.createTextNode(f.label));row.append(label);
+      if(idx>0)row.append(control("↑","Move up "+f.label,()=>change(id,"pin",idx-1)));
+      if(idx>=0&&idx<prefs.pinned.length-1)row.append(control("↓","Move down "+f.label,()=>change(id,"pin",idx+1)));
+      row.append(control(hidden?"+":"−",(hidden?"Show ":"Hide ")+f.label,()=>change(id,hidden?"show":"hide")));
+      panel.append(row);
+    }
+    panel.append(control("Restore defaults","Restore defaults",()=>change(null,"reset")));
     markCurrent();
   }
-  for(const [id,name] of tools) {
-    const label=element("label",null,"railRow"), check=element("input");
-    check.type="checkbox";check.checked=chosen.includes(id);
-    check.onchange=()=>{
-      chosen=chosen.filter(x=>x!==id);
-      if(check.checked)chosen.push(id);
-      try{localStorage.setItem(key,JSON.stringify(chosen))}catch{}
-      renderTools();position();
-    };
-    label.append(check,document.createTextNode(name));$("railPrefs").append(label);
-  }
   function position(){
+    if(innerWidth<900){popup.style.removeProperty("top");popup.style.removeProperty("left");return}
     const r=more.getBoundingClientRect(),edge=$("sidebar").getBoundingClientRect().right;
-    const x=innerWidth>=edge+popup.offsetWidth+12 ? edge-5 : innerWidth-popup.offsetWidth-10;
+    const x=innerWidth>=edge+popup.offsetWidth+12 ? edge+6 : innerWidth-popup.offsetWidth-10;
     popup.style.setProperty("left",Math.max(8,x)+"px","important");
     popup.style.setProperty("top",Math.max(8,Math.min(r.top-8,innerHeight-popup.offsetHeight-12))+"px","important");
   }
@@ -71,6 +132,7 @@
     if(opened()){if(native)popup.hidePopover();else popup.hidden=true}
     more.setAttribute("aria-expanded","false");
     $("railPrefs").hidden=true;
+    $("railExtra").hidden=false;
     $("railCustomize").setAttribute("aria-expanded","false");
   }
   function dismiss(){
@@ -86,12 +148,20 @@
   popup.addEventListener("toggle",()=>more.setAttribute("aria-expanded",String(opened())));
   document.addEventListener("pointerdown",e=>{if(!popup.contains(e.target)&&!more.contains(e.target))close()});
   document.addEventListener("keydown",e=>{
+    if(opened()&&["ArrowDown","ArrowUp","Home","End"].includes(e.key)&&!e.target.matches("input")){
+      const items=Array.from(popup.querySelectorAll("a,button:not(.railControl)")).filter(a=>a.offsetHeight);
+      const i=items.indexOf(document.activeElement);
+      e.preventDefault();e.stopPropagation();
+      items[e.key==="Home"?0:e.key==="End"?items.length-1:(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length]?.focus();
+    }
     if(e.key==="Escape"&&opened()){e.stopPropagation();close();more.focus()}
   },true);
   window.addEventListener("resize",()=>{if(opened())position()});
   $("railCustomize").onclick=()=>{
+    renderTools();
     const prefs=$("railPrefs");
     prefs.hidden=!prefs.hidden;
+    $("railExtra").hidden=!prefs.hidden;popup.scrollTop=0;
     $("railCustomize").setAttribute("aria-expanded",String(!prefs.hidden));
     position();if(!prefs.hidden)prefs.querySelector("input").focus();
   };
@@ -100,7 +170,12 @@
   });
   $("sidebar").addEventListener("click",e=>{
     const a=e.target.closest("a");
-    if(!a)return;
+    if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    const feature=features.find(f=>f.href===a.getAttribute("href"));
+    if(feature&&ready){
+      prefs.recent=[feature.id,...prefs.recent.filter(id=>id!==feature.id)].slice(0,4);
+      save();
+    }
     dismiss();
     // Keep the current conversation in memory when switching between tools.
     if(a.hash.startsWith("#/")){
@@ -112,11 +187,17 @@
   $("railAdd").onclick=()=>{dismiss();$(app.state.user?"projNew":"accountBtn").click()};
   $("railAll").onclick=()=>{dismiss();location.hash="#/chat";$("menuBtn").click()};
   $("railSearch").onclick=()=>{
+    if($("shell").classList.contains("collapsed"))$("collapseBtn").click();
     const filter=$("railFilter");filter.hidden=!filter.hidden;
+    $("railSearch").setAttribute("aria-expanded",String(!filter.hidden));
     if(filter.hidden)filter.value="";else filter.focus();
     historyList();
   };
   $("railFilter").oninput=historyList;
+  $("railFilter").onkeydown=e=>{
+    if(e.key==="Escape"){$("railSearch").click();$("railSearch").focus()}
+    if(e.key==="Enter")$("railHistory").querySelector("button")?.click();
+  };
   function historyList(){
     const s=app.state, list=$("railHistory"), q=$("railFilter").value.trim().toLowerCase();
     const chats=s.user ? s.savedChats : !s.temporary && s.hasMessages ? [{id:s.currentChatId,title:s.currentChatTitle}] : [];
@@ -138,6 +219,7 @@
       if(c.id===s.currentChatId && (!location.hash||location.hash==="#/chat"))b.setAttribute("aria-current","page");
       b.onclick=async ()=>{
         if(s.user!==app.state.user)return;
+        if(!$("railFilter").hidden)$("railSearch").click();
         dismiss();
         if(c.id!==app.state.currentChatId)await app.openSaved(c.id);
         if(s.user===app.state.user)location.hash="#/chat";
@@ -159,6 +241,7 @@
     markCurrent();
   }
   function refresh(){
+    sync();
     const s=app.state, name=s.profile.name||"Guest";
     $("railName").textContent=name;$("railInitial").textContent=Array.from(name)[0].toUpperCase();
     $("railAccount").title=s.user?"Account settings":"Log in";

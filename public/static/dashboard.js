@@ -28,6 +28,7 @@
   VIEWS["knowledge-hub"] = "Knowledge";
   VIEWS["create"] = "Create";
   VIEWS.activity = "AI Activity";
+  for(const f of window.AiraFeatures) VIEWS[f.id]=f.label;
   const TOOL_INFO = {
     knowledge: "Explore connections across your saved Library items and Memory.",
     "knowledge-hub": "Your knowledge and capabilities, organised in one place.",
@@ -394,6 +395,7 @@
       }
       sec.dataset.user = who;
       await mod.show(sec, arg);
+      window.AiraMore?.enhance(name,sec);
       if (current === name) sec.hidden = false;
     } catch (error) {
       console.error("[AIRA] Module render failed:", name, error);
