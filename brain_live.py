@@ -33,6 +33,14 @@ def run():
         ask('hindi','पानी जमने पर क्या बनता है? सिर्फ एक शब्द लिखो।',lambda s:'बर्फ' in s and len(s)<25)
         ask('deep','A store gives 20% off a ₹1500 item, then adds 18% tax on the discounted price. Check my claim that the total is ₹1470. Explain briefly in Hinglish.',lambda s:'1416' in s.replace(',','') and '1200' in s.replace(',',''),thinking='deep')
         ask('missing','I have a rectangle of area 48. What is the exact perimeter? Give one sentence.',lambda s:any(k in s for k in ['not','cannot',"can’t","can't",'need','insufficient','depends','more information','unknown']))
+        ask('coding','Debug this Python bug: def append_item(x, items=[]): items.append(x); return items. Give a corrected definition with a None default and explain why briefly.',
+            lambda s:re.search(r'items\s*=\s*none',s) and 'append(' in s and ('is none' in s or 'not none' in s))
+        ask('planning','Plan a study session starting at 09:00 with exactly 3 focused hours and two 10-minute breaks. State total elapsed minutes and finish time. No lunch.',
+            lambda s:'200' in s and '12:20' in s,thinking='deep')
+        ask('revised_context','Actually 4 batches, rest unchanged. Only output the total.',
+            lambda s:s.strip(' .*\n')=='156',['Each batch has 3 cartons of 13 pens. Total for 2 batches?','78'])
+        ask('convergence','Check my claim: since 1/n tends to 0, the sum from n=1 to infinity of 1/n converges. Explain in two short English sentences.',
+            lambda s:'diverg' in s and ('harmonic' in s or 'sufficient' in s or 'enough' in s))
         print('BRAIN_CHECK failed',','.join(failed) or 'none',flush=True)
         if failed and os.getenv('BRAIN_STRICT')=='1':
             raise AssertionError('Brain regression')

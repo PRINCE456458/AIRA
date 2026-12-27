@@ -62,3 +62,21 @@ class Brain(unittest.TestCase):
         self.assertEqual(brain.review_route(['primary','gemini'],'primary','primary','gemini'),'primary')
         self.assertEqual(brain.review_route(['primary','gemini'],None,'primary','gemini'),'gemini')
         self.assertEqual(brain.review_route(['primary'],None,'primary','unknown'),'primary')
+
+    def test_local_audit(self):
+        self.assertEqual(brain.equation_checks('12 × 14 = 160\n7+3 = 10'),
+                         [dict(expression='12 × 14',expected='168')])
+        self.assertFalse(brain.equation_checks('2025-01-05 = 9\n3/4 = 1\n2.4 + 3 = 5'))
+
+    def test_partial(self):
+        def interrupted():
+            yield 'Partial output'
+            raise A.AIError('connection lost')
+        with patch.object(A,'stream_ai',return_value=interrupted()):
+            answer=self.ask('Debug code',thinking='deep')
+            self.assertEqual(answer.count('Partial output'),1)
+            self.assertIn('cut off',answer)
+
+    def test_planning_review(self):
+        self.assertTrue(brain.needs_review('Design my study plan','planning','high','auto'))
+        self.assertFalse(brain.needs_review('hello','general','low','auto'))

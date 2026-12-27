@@ -2055,8 +2055,7 @@ def chat():
         if data.get("thinking")!="quick" and brain.DEEP.search(question):
             effort="high"
     review = (brain_on and not verified and not search_requested and not numeric
-              and effort=="high" and data.get("thinking")!="quick"
-              and (data.get("thinking")=="deep" or brain.DEEP.search(question))
+              and brain.needs_review(question,route,effort,data.get("thinking"))
               and os.getenv("AIRA_REVIEW_ENABLED","1")!="0")
     # Avoid stacking multiple competing response templates on everyday questions.
     if mode_id in ("builder", "repair") or effort == "high" or image or use_search:
@@ -2218,13 +2217,26 @@ def chat():
                 stream = iter(completion())
                 buffered = []
                 count = 0
-                for chunk in stream:
+                while True:
+                    try:
+                        chunk = next(stream)
+                    except StopIteration:
+                        break
+                    except AIError:
+                        if buffered:
+                            started = True
+                            output_chars += count
+                            yield "".join(buffered)
+                        raise
+                    if not chunk:
+                        continue
                     buffered.append(chunk)
                     count += len(chunk)
                     if count > 6000 or time.perf_counter()-trace_started > 25:
-                        from itertools import chain
-                        pieces = chain(buffered,stream)
                         break
+                if count > 6000 or time.perf_counter()-trace_started > 25:
+                    from itertools import chain
+                    pieces = chain(buffered,stream)
                 else:
                     draft = "".join(buffered)
                     if not draft.strip():
