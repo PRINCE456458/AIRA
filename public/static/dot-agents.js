@@ -87,7 +87,7 @@
   function browse(box,p){
     const {agents,runs,jobs}=cache;
     if(p==='settings'){
-      box.append(panel(heading('Connections'),workerNote(),note('Model · '+(cache.ai?'AIRA provider configured':'Configure a text provider in AIRA server settings')),
+      box.append(panel(heading('Connections'),workerNote(),note(cache.semantic?'Optional semantic document search configured':'Document search · Keywords. Set SPACE_EMBEDDINGS_KEY to enable optional semantic ranking.'),note('Model · '+(cache.ai?'AIRA provider configured':'Configure a text provider in AIRA server settings')),
         note('Search · '+(cache.web?'Available':'Install ddgs on the server')),note('Schedules · Run python agent_worker.py on an always-on host with the same database and provider settings.'),
         note('Web searches ask before sending the first 200 characters of your goal. File search is limited to selected documents.'),
         row(link('Analytics','analytics'),link('Classic workflows','classic'),button('Manage documents',()=>location.assign('/docs')))));
@@ -285,18 +285,20 @@
       return
     }
     const goal=input('','Give this agent a task…',true);
+    const [semanticLabel,semantic]=check('Rerank selected excerpts using OpenAI embeddings',false);
     const attachments=group('daStack'),selected=new Set(a.docs);
     if(a.steps.some(s=>s.tool==='Knowledge')){
       attachments.append(note('Select your own documents for this task.'));
       for(const f of cache.docs){
         const [label,b]=check(f.name,selected.has(f.id));b.onchange=()=>b.checked?selected.add(f.id):selected.delete(f.id);attachments.append(label)
       }
+      if(cache.semantic)attachments.append(semanticLabel);
       if(!cache.docs.length)attachments.append(button('Upload in Files',()=>location.assign('/docs')))
     }
     const source=spacePicker();
     if(a.steps.some(s=>s.tool==='Space search'))attachments.append(field('Search this Space for the current task',source),note('Relevant text will be sent to your configured AI model.'));
     const score=select(['Rate agent','1','2','3','4','5'],String(a.stars));
-    box.append(panel(heading('New task'),goal,attachments,primary('Run agent',async()=>go('runs/'+(await api('/'+id+'/start',{rev:a.rev,goal:goal.value,docs:[...selected],sourceSpace:source.value})).id))),
+    box.append(panel(heading('New task'),goal,attachments,primary('Run agent',async()=>go('runs/'+(await api('/'+id+'/start',{rev:a.rev,goal:goal.value,docs:[...selected],sourceSpace:source.value,semantic:semantic.checked})).id))),
       panel(heading('How it works'),text(a.instructions),...a.steps.map((s,i)=>note((i+1)+' · '+s.tool+' — '+s.instruction)),
         row(score,button('Save rating',()=>refresh('/'+id+'/personal',{stars:score.selectedIndex})),button('Export configuration',()=>{
           const {name,category,tone,language,instructions,description,tools,steps}=a;
@@ -345,8 +347,11 @@
           const follow=input('','Ask a follow-up…',true);
           box.append(panel(follow,primary('Continue',async()=>go('runs/'+(await api('/'+r.agent+'/start',{rev:r.rev,prior:id,goal:follow.value})).id))));
         }
-        const grade=input(r.grade,'Evaluation notes');
-        box.append(panel(grade,button('Save evaluation',async()=>{await api(path+'/grade',{grade:grade.value});toast('Evaluation saved')})));
+        const grade=input(r.grade,'Evaluation notes',true);
+        const rubric=input('','What should a good answer include?');
+        box.append(panel(heading('Evaluation'),rubric,button('Review with AI',async()=>{
+          const review=await api(path+'/evaluate',{rubric:rubric.value});grade.value=review.evaluation;
+        }),grade,button('Save evaluation',async()=>{await api(path+'/grade',{grade:grade.value});toast('Evaluation saved')})));
       }
       if(s==='completed'&&inFlight.has(id)===false&&box.dataset.live===id)toast('Completed · '+name);
       box.dataset.live=live?id:'';

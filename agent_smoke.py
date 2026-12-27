@@ -56,6 +56,7 @@ def verify():
         result=client.post('/api/agents/'+agent.json['id']+'/start',json=dict(rev=1,goal='Give the reference code and cite packing.pdf.'),headers=headers)
         if result.status_code!=201:
             raise RuntimeError('Knowledge run failed')
+        run_id=result.json['id']
         print('DOT_CHECK scheduled',flush=True)
         worker = subprocess.Popen([sys.executable,'agent_worker.py'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
@@ -82,6 +83,11 @@ def verify():
                     if code not in answer or 'packing.pdf' not in answer:
                         raise RuntimeError('PDF evidence check failed')
                     print('DOT_CHECK PASS real PDF extraction, generation and citation',flush=True)
+                    evaluation=client.post('/api/agents/runs/'+run_id+'/evaluate',headers=headers,
+                        json=dict(rubric='Does the answer include the code and a source name?'))
+                    if evaluation.status_code!=200 or not evaluation.json.get('evaluation'):
+                        raise RuntimeError('Evaluation failed')
+                    print('DOT_CHECK PASS real AI evaluation returned',flush=True)
                     print('DOT_CHECK PASS scheduled worker Generate Review verified',flush=True)
                     return
                 time.sleep(0.5)

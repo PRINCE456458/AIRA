@@ -207,3 +207,15 @@ class Agents(unittest.TestCase):
         self.api('/ocr',dict(image='fake'),status=400)
         with patch.object(A,'stream_ai',return_value=iter(['Read text'])):
             self.assertEqual(self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'))['text'],'Read text')
+
+    def test_optional_ranking_and_evaluation(self):
+        with patch.dict('os.environ',SPACE_EMBEDDINGS_KEY='fixture'),patch.object(A.dot_agents.requests,'post') as call:
+            call.return_value.json.return_value={'data':[dict(index=i,embedding=v) for i,v in enumerate([[1,0],[0,1],[1,0]])]}
+            self.assertEqual(A.dot_agents.rerank('q',['a','b']),['b','a'])
+        path='/runs/'+self.api('/t3/start',dict(goal='article',rev=1))['id']
+        with patch.object(A.features,'ai_text',return_value=('Draft',None)) as ai:
+            self.api(path+'/advance',{})
+            ai.return_value=('Needs a title',None)
+            self.assertEqual(self.api(path+'/evaluate',dict(rubric='Title'))['evaluation'],'Needs a title')
+            self.assertIn('Draft',ai.call_args.args[2])
+            self.api(path+'/evaluate',dict(rubric='Title'),2,404)
