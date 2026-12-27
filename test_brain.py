@@ -85,3 +85,26 @@ class Brain(unittest.TestCase):
         with patch.dict(A._review_after,primary=float('inf')),patch.object(A,'stream_ai',return_value=['original']) as model:
             self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'original')
             self.assertEqual(model.call_count,1)
+
+    def test_retry_after(self):
+        self.assertEqual(brain.retry_delay('1.5'),1.5)
+        self.assertEqual(brain.retry_delay('Thu, 01 Jan 1970 00:00:35 GMT',10),25)
+        self.assertEqual(brain.retry_delay('garbage'),3)
+
+    def test_cooldown_routing(self):
+        names=['primary','gemini']
+        self.assertEqual(brain.review_candidates(names,None,'primary','',{'primary':7},5),['gemini'])
+        self.assertEqual(brain.review_candidates(names,'primary','primary','',{'primary':7},5),[])
+        self.assertEqual(brain.review_candidates(names,None,'primary','',{'primary':7},8),names)
+
+    def test_alternate_reviewer(self):
+        def model(*args,**kw):
+            if kw['trace_context']['request_kind']=='chat':
+                kw['trace_context']['provider']='primary'
+                return ['original']
+            if kw['space_provider']=='primary':
+                raise A.AIError('busy')
+            return ['FIX\nrevised']
+        with patch.object(A,'ai_provider_candidates',return_value=[dict(name='primary'),dict(name='gemini')]),patch.object(A,'stream_ai',side_effect=model):
+            self.assertEqual(self.ask('Debug my code',thinking='deep'),'revised')
+            self.assertEqual(self.ask('Debug my code',thinking='deep',provider='primary'),'original')

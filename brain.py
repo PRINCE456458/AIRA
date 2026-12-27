@@ -133,3 +133,25 @@ def needs_review(question,route,effort,preference):
     return preference=='deep' or bool(DEEP.search(question)) or route in (
         'coding','planning','reasoning')
 
+
+
+def retry_delay(value, now=None):
+    """Retry-After can be seconds or an HTTP date. Never shorten a long wait to retry sooner."""
+    from email.utils import parsedate_to_datetime
+    value=str(value).strip()
+    if re.fullmatch(r'\d{1,10}(?:\.\d{1,6})?',value):
+        return max(1.0,float(value))
+    try:
+        stamp=parsedate_to_datetime(value).timestamp()
+        return max(1.0,stamp-(time.time() if now is None else now))
+    except (ValueError,TypeError,OverflowError,OSError):
+        return 3.0
+
+
+def review_candidates(names,selected,actual,configured,cooldowns,now):
+    """Manual selection is a hard boundary. Auto can reuse the app's enabled fallback chain."""
+    first=review_route(names,selected,actual,configured)
+    if not first or first not in names:
+        return []
+    order=[first] if selected else [first]+[n for n in names if n!=first]
+    return [n for n in order if cooldowns.get(n,0)<=now][:2]

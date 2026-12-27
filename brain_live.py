@@ -14,6 +14,13 @@ def run():
         A.ensure_db()
         client=A.app.test_client()
         failed=[]
+        reviews=[]
+        log=A.diag.log
+        def observe(level,event,**fields):
+            if event=='brain_review':
+                reviews.append(fields['status'])
+            return log(level,event,**fields)
+        A.diag.log=observe
 
         def ask(name,prompt,check,prior=(),**kw):
             turns=[dict(role='assistant' if i%2 else 'user',content=t) for i,t in enumerate([*prior,prompt])]
@@ -21,15 +28,24 @@ def run():
                 if attempt:
                     print('BRAIN_BACKOFF',name,'provider busy, waiting 62s',flush=True)
                     time.sleep(62)
+                reviews.clear()
                 r=client.post('/api/chat',json=dict(messages=turns,temporary=True,search=False,**kw))
                 s=r.get_data(as_text=True).strip()
-                if not ('⚠' in s and A.friendly_error(429) in s):
+                planned=r.headers.get('X-Aira-Review')=='planned'
+                if not ('⚠' in s and A.friendly_error(429) in s) and not (planned and reviews and reviews[-1] in ('cooldown','unavailable')):
                     break
-            time.sleep(4)
+            reviewed=reviews and reviews[-1] in ('accepted','corrected')
+            if name in ('deep','coding','planning','convergence') and not reviewed:
+                failed.append(name+'-review')
+            if planned and not reviewed:
+                failed.append(name+'-incomplete')
             ok=bool(r.status_code==200 and s and '⚠' not in s and check(s.casefold()))
             print('BRAIN_CHECK',name,'PASS' if ok else 'FAIL','http',r.status_code,'chars',len(s),
                   'review',r.headers.get('X-Aira-Review','none'),flush=True)
             if not ok: failed.append(name)
+            # Pace synthetic traffic so checks do not consume a whole minute of shared capacity.
+            if name!='convergence':
+                time.sleep(15 if planned else 7)
             return s
 
         p='Mere paas 3 boxes hain aur har box mein 8 pens hain. Total kitne hue? Roman Hinglish mein ek chhoti line.'

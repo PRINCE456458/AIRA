@@ -1,9 +1,11 @@
 #!/bin/sh
 set -eu
-[ "${VERCEL_ENV:-}" = preview ] || exit 0
+if [ "${VERCEL_ENV:-}" != preview ]; then
+    [ "${VERCEL_ENV:-}" = production ] && [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Verify Brain rate limits" ] || exit 0
+fi
 case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
   "Verify DOT Agents release candidate") target=agent_smoke.py ;;
-  "Verify AIRA Brain 2.0")
+  "Verify AIRA Brain 2.0"|"Verify Brain rate limits")
     target=brain_live.py
     export BRAIN_STRICT=1
     uv run --no-project --with-requirements requirements.txt python -c '

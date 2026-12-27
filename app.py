@@ -1248,16 +1248,26 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
     busy = False
     retry_at = None
     deadline = time.monotonic() + 12
-    providers = list(providers)
+    # Deprioritize recently throttled providers. Retain a bounded retry if all are busy.
+    now = time.monotonic()
+    providers = sorted(providers, key=lambda p: max(0, _review_after.get(p["name"], 0) - now))
     for provider_index, provider in enumerate(providers):
         # Prefer a healthy fallback immediately. Retry one throttled service only
         # after all alternatives fail and before any text has been streamed.
         retrying = retry_at is not None and provider_index == len(providers) - 1
         if retrying:
-            if time.monotonic() > deadline:
+            retry_at = max(retry_at, _review_after.get(provider["name"], 0))
+            if max(time.monotonic(),retry_at) > deadline:
                 raise AIError(friendly_error(429))
             time.sleep(max(0, retry_at - time.monotonic()))
             trace_update(rate_limit_retry=True)
+        elif _review_after.get(provider["name"], 0) > time.monotonic():
+            wait_until = _review_after[provider["name"]]
+            busy = True
+            if retry_at is None and wait_until <= deadline and wait_until-time.monotonic() <= (5 if reviewing else 8):
+                retry_at = wait_until
+                providers.append(provider)
+            continue
         provider_name = str(provider.get("name") or "provider")[:32]
         base_url = str(provider.get("base_url") or "").strip().rstrip("/")
         provider_model = provider.get("model")
@@ -1329,15 +1339,12 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                          elapsed_ms=round((time.perf_counter() - request_started) * 1000))
                 if reply.status_code == 429:
                     busy = True
-                    delay = str(reply.headers.get("Retry-After", "3")).strip()
-                    cooldown = min(300, max(15, int(delay))) if re.fullmatch(r"[0-9]{1,5}", delay) else 60
-                    _review_after[provider_name] = time.monotonic() + cooldown
-                    if not reviewing and retry_at is None and re.fullmatch(r"[0-8]", delay):
-                        retry_at = time.monotonic() + max(1, int(delay))
-                        if retry_at <= deadline:
-                            providers.append(provider)
-                        else:
-                            retry_at = None
+                    delay = brain.retry_delay(reply.headers.get("Retry-After", "3"))
+                    until = time.monotonic() + delay
+                    _review_after[provider_name] = max(_review_after.get(provider_name, 0), until)
+                    if retry_at is None and delay <= (5 if reviewing else 8) and until <= deadline:
+                        retry_at = until
+                        providers.append(provider)
                 last_error = AIError(friendly_error(429 if busy else reply.status_code))
                 if provider_index + 1 < len(providers):
                     continue
@@ -1438,6 +1445,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                              finish_reason=finish_reason or "missing_completion_marker")
                     raise AIError("The AI connection ended before confirming that the answer was complete. Please try again.")
                 elapsed_ms = round((time.perf_counter() - request_started) * 1000)
+                if _review_after.get(provider_name,0) <= request_started or retrying and _review_after.get(provider_name,0) <= retry_at:
+                    _review_after.pop(provider_name,None)
                 trace_update(outcome="completed", provider_elapsed_ms=elapsed_ms,
                              first_token_ms=first_token_ms, provider_output_chars=output_chars)
                 diag.log("info", "ai_provider_stream_complete", provider=provider_name,
@@ -2250,16 +2259,25 @@ def chat():
                     answer, status = draft, "unavailable"
                     try:
                         available = [p.get("name") for p in ai_provider_candidates() if p.get("name")]
-                        reviewer = brain.review_route(available, provider,
-                            trace_context.get("provider"), os.getenv("AI_REVIEW_PROVIDER", ""))
-                        if reviewer in available and _review_after.get(reviewer, 0) > time.monotonic():
+                        candidates = brain.review_candidates(available, provider,
+                            trace_context.get("provider"), os.getenv("AI_REVIEW_PROVIDER",""),
+                            _review_after, time.monotonic())
+                        if not candidates:
                             status = "cooldown"
-                        elif reviewer in available:
-                            check = "".join(stream_ai(brain.review_prompt(messages, draft),
-                                system_full + brain.REVIEW, model, min(tokens, 3000),
-                                trace_context={"request_kind":"brain-review"}, effort="high",
-                                space_provider=reviewer))
+                        review_start = time.monotonic()
+                        for reviewer in candidates:
+                            if time.monotonic() - review_start > 5:
+                                break
+                            try:
+                                check = "".join(stream_ai(brain.review_prompt(messages, draft),
+                                    system_full + brain.REVIEW, model, min(tokens, 2200),
+                                    trace_context={"request_kind":"brain-review"}, effort="high",
+                                    space_provider=reviewer))
+                            except AIError:
+                                continue
                             answer, status = brain.adjudicate(draft, check)
+                            if status in ("accepted","corrected"):
+                                break
                     except Exception as exc:
                         # A failed secondary call must not discard the original response.
                         diag.log("warning", "brain_review_unavailable", kind=type(exc).__name__)
