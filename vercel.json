@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = preview ] && [ \"$VERCEL_GIT_COMMIT_MESSAGE\" = \"Verify DOT Agents release candidate\" ]; then uv run --no-project --with-requirements requirements.txt python agent_smoke.py; fi; if [ \"$VERCEL_ENV\" = preview ] && [ \"$VERCEL_GIT_COMMIT_MESSAGE\" = \"Baseline AIRA Brain\" ]; then uv run --no-project --with-requirements requirements.txt python brain_live.py; fi",
+  "buildCommand": "sh verify_preview.sh",
   "crons": [{"path":"/api/agents/worker/daily","schedule":"15 2 * * *"},{"path":"/api/cron/renewals","schedule":"0 8 * * *"},{"path":"/api/cron/spaces","schedule":"0 9 * * *"}],
   "functions": {
     "app.py": {
