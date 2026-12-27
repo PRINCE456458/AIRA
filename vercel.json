@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = preview ]; then uv run --no-project --with-requirements requirements.txt python agent_smoke.py; fi",
   "crons": [{"path":"/api/cron/renewals","schedule":"0 8 * * *"},{"path":"/api/cron/spaces","schedule":"0 9 * * *"}],
   "functions": {
     "app.py": {
