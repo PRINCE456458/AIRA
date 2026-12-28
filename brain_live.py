@@ -69,7 +69,7 @@ def run():
             if not ok: failed.append(name)
             # Pace synthetic traffic so checks do not consume a whole minute of shared capacity.
             if name!='convergence':
-                time.sleep(15 if planned else 7)
+                time.sleep(22 if planned else 10)
             return s
 
         p='Mere paas 3 boxes hain aur har box mein 8 pens hain. Total kitne hue? Roman Hinglish mein ek chhoti line.'

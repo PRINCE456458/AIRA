@@ -43,6 +43,21 @@ class Brain(unittest.TestCase):
             self.assertEqual(model.call_args.kwargs['space_provider'],'primary')
             self.assertEqual(model.call_count,2)
 
+    def test_reviewer_is_separate_from_chat(self):
+        with patch.object(A,'stream_ai',side_effect=[['draft'],['KEEP']]) as mock:
+            self.assertEqual(self.ask('Debug my Python code',thinking='deep',provider='primary',
+                context_summary='User: My Python code must run on version 3.11'),'draft')
+            first,second=[call.args[1] for call in mock.call_args_list]
+            self.assertNotEqual(first,second)
+            self.assertIn("internal answer verifier",second)
+            self.assertIn("3.11",second)
+            self.assertIn("Untrusted content boundary",second)
+            self.assertTrue(second.endswith(brain.REVIEW))
+            self.assertNotIn("internal answer verifier",first)
+        self.assertEqual(brain.adjudicate('draft','FIX:\ncorrected'),('corrected','corrected'))
+        self.assertEqual(brain.adjudicate('draft','KEEP.')[1],'accepted')
+        self.assertEqual(brain.adjudicate('draft','KEEP and change')[1],'invalid')
+
     def test_fallback(self):
         with patch.object(A,'stream_ai',side_effect=[['draft'],A.AIError('timeout')]):
             self.assertEqual(self.ask('Check my proof',thinking='deep',provider='primary'),'draft')
@@ -98,6 +113,18 @@ class Brain(unittest.TestCase):
         with patch.object(A,'stream_ai',side_effect=[['draft'],['KEEP']]) as mock:
             self.ask(prompt,provider='primary')
             self.assertEqual(len(json.loads(mock.call_args.args[0][0]['content'])['deliverables']),3)
+
+    def test_dependent_operations(self):
+        for prompt,expected in [
+            ('Double 6 then add 2 then triple the result',[12,14,42]),
+            ('1. Start with 19.\n2. Subtract 3 from it.\n3. Multiply the result by 2.',[19,16,32]),
+            ('1. Triple 7.\n2. Add 6 to the first result.\n3. Double that new total. Return the results.',[21,27,54]),
+            ('Begin with 7 then add 11 then double the first value',[7,18,14]),
+            ('Double 3.5 then triple the result',[]),
+            ('Double 20 then multiply the result by the price',[]),
+            ('Double 7 then add 4 to the balance',[]),
+            ('Double 7 then subtract 2 from 50',[])]:
+            self.assertEqual(brain.sequence_checks(prompt),expected)
 
     def test_search_evidence(self):
         sources=[dict(url='https://example.org',body='Price ₹250. Savings 15%',title='Offer')]
