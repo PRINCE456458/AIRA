@@ -258,3 +258,10 @@ def apply_edits(draft,review):
     if result.count('\x60\x60\x60')!=draft.count('\x60\x60\x60') or len(result)<len(draft)*0.85:
         return draft,'invalid'
     return result,'corrected'
+
+
+def cooldown_remaining(names, cooldowns, now):
+    """Time until the first allowed provider is eligible. A healthy alternative means zero."""
+    import math
+    until = min((cooldowns.get(name,0) for name in names), default=0)
+    return max(0, math.ceil(until-now)) if math.isfinite(until) else None

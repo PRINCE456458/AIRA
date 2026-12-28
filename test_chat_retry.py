@@ -72,3 +72,30 @@ class ChatRetry(unittest.TestCase):
         options=[dict(name='models/'+name,supportedGenerationMethods=['generateContent'])
                  for name in ('gemini-3.1-flash-lite-preview','gemini-3-pro','gemini-3-flash-lite')]
         self.assertIsNone(app.brain.gemini_alternative(options,'gemini-3-flash-lite'))
+
+    def test_stream_limit_retry_without_replaying_partial_text(self):
+        provider=dict(name="primary", base_url="https://example.org", model="example")
+        for partial in (False,True):
+            limited = Mock(status_code=200, headers={"Retry-After":"2"})
+            fragment = 'data: {"choices":[{"delta":{"content":"ok"}}]}'
+            limited.iter_lines.return_value = ([fragment] if partial else []) + ['data: {"error":{"code":"429"}}']
+            complete = Mock(status_code=200)
+            complete.iter_lines.return_value=[fragment,'data: [DONE]']
+            app._review_after.clear()
+            with patch.object(app,'ai_provider_candidates',return_value=[provider]), \
+                 patch.object(app.requests,'post',side_effect=[limited,complete]) as post, \
+                 patch.object(app.time,'sleep'):
+                stream=app.stream_ai([dict(role='user',content='hi')])
+                if partial:
+                    self.assertEqual(next(stream),'ok')
+                    with self.assertRaises(app.AIError):
+                        next(stream)
+                    self.assertEqual(post.call_count,1)
+                else:
+                    self.assertEqual(''.join(stream),'ok')
+                    self.assertEqual(post.call_count,2)
+
+    def test_real_wait_is_used(self):
+        with self.assertRaisesRegex(app.AIError,'3 minutes'):
+            self.simulate([429,429],"171")
+        self.assertEqual(app.brain.cooldown_remaining(['primary','other'],app._review_after,0),0)

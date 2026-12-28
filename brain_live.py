@@ -17,6 +17,7 @@ def run():
         os.environ.update(TURSO_DATABASE_URL='',TURSO_AUTH_TOKEN='',DB_PATH=folder+'/test.db',
                           RESEND_API_KEY='',ADMIN_EMAIL='',PER_MINUTE='20')
         import app as A
+        import brain
         assert not A.CFG.turso_url and A.CFG.db_path==folder+'/test.db'
         A.ensure_db()
         client=A.app.test_client()
@@ -34,16 +35,24 @@ def run():
 
         def ask(name,prompt,check,prior=(),**kw):
             turns=[dict(role='assistant' if i%2 else 'user',content=t) for i,t in enumerate([*prior,prompt])]
+            delay=0
             for attempt in range(2):
                 if attempt:
-                    print('BRAIN_BACKOFF',name,'provider busy, waiting 62s',flush=True)
-                    time.sleep(62)
+                    print('BRAIN_BACKOFF',name,'waiting',delay,'seconds',flush=True)
+                    time.sleep(delay)
                 reviews.clear()
                 r=client.post('/api/chat',json=dict(messages=turns,temporary=True,search=False,**kw))
                 s=r.get_data(as_text=True).strip()
                 planned=r.headers.get('X-Aira-Review')=='planned'
-                if not ('⚠' in s and A.friendly_error(429) in s) and not (planned and reviews and reviews[-1] in ('cooldown','unavailable')):
+                throttled = '⚠' in s and 'AI service is busy' in s
+                if not throttled and not (planned and reviews and reviews[-1] in ('cooldown','unavailable')):
                     break
+                wait = brain.cooldown_remaining([p["name"] for p in A.ai_provider_candidates()],
+                                                A._review_after,time.monotonic())
+                if wait is None or wait>90 or (throttled and attempt):
+                    print('BRAIN_BLOCKED',name,'cooldown_seconds',wait,flush=True)
+                    raise RuntimeError('AI provider unavailable. Unrun checks are not passes.')
+                delay = max(62,wait+1)
             reviewed=reviews and reviews[-1] in ('accepted','corrected')
             if name in ('deep','coding','planning','multi_task','cross','convergence') and not reviewed:
                 failed.append(name+'-review')

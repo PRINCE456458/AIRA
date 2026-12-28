@@ -1273,6 +1273,27 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
     # Deprioritize recently throttled providers. Retain a bounded retry if all are busy.
     now = time.monotonic()
     providers = sorted(providers, key=lambda p: max(0, _review_after.get(p["name"], 0) - now))
+    def note_limit(provider, response):
+        nonlocal busy, retry_at
+        busy = True
+        name = provider["name"]
+        delay = brain.retry_delay(response.headers.get("Retry-After", "3"))
+        until = max(_review_after.get(name, 0),time.monotonic() + delay)
+        _review_after[name] = until
+        if retry_at is None and until-time.monotonic() <= (5 if reviewing else 8) and until <= deadline:
+            retry_at = until
+            providers.append(provider)
+
+    def busy_error():
+        delay = brain.cooldown_remaining([p["name"] for p in providers], _review_after, time.monotonic())
+        if delay:
+            trace_update(retry_after_seconds=delay)
+            minutes = (delay+59)//60
+            duration = (f"{delay} second" + ("s" if delay!=1 else "") if delay<60 else
+                        f"{minutes} minute" + ("s" if minutes!=1 else ""))
+            return AIError(f"The AI service is busy right now. Try again in {duration}.")
+        return AIError(friendly_error(429))
+
     for provider_index, provider in enumerate(providers):
         # Prefer a healthy fallback immediately. Retry one throttled service only
         # after all alternatives fail and before any text has been streamed.
@@ -1280,7 +1301,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
         if retrying:
             retry_at = max(retry_at, _review_after.get(provider["name"], 0))
             if max(time.monotonic(),retry_at) > deadline:
-                raise AIError(friendly_error(429))
+                raise busy_error()
             time.sleep(max(0, retry_at - time.monotonic()))
             trace_update(rate_limit_retry=True)
         elif (wait_until := _review_after.get(provider["name"], 0)) > time.monotonic():
@@ -1379,14 +1400,8 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                          status=int(reply.status_code),
                          elapsed_ms=round((time.perf_counter() - request_started) * 1000))
                 if reply.status_code == 429:
-                    busy = True
-                    delay = brain.retry_delay(reply.headers.get("Retry-After", "3"))
-                    until = time.monotonic() + delay
-                    _review_after[provider_name] = max(_review_after.get(provider_name, 0), until)
-                    if retry_at is None and delay <= (5 if reviewing else 8) and until <= deadline:
-                        retry_at = until
-                        providers.append(provider)
-                last_error = AIError(friendly_error(429 if busy else reply.status_code))
+                    note_limit(provider,reply)
+                last_error = busy_error() if busy else AIError(friendly_error(reply.status_code))
                 if provider_index + 1 < len(providers):
                     continue
                 raise last_error
@@ -1421,7 +1436,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                         except (TypeError, ValueError):
                             error_status = None
                         if error_status is None:
-                            if "rate" in raw_code or "limit" in raw_code:
+                            if raw_code=="429" or "rate" in raw_code or "limit" in raw_code:
                                 error_status = 429
                             elif "auth" in raw_code or "permission" in raw_code:
                                 error_status = 401
@@ -1429,7 +1444,9 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                                 error_status = 400
                     diag.log("warning", "ai_provider_stream_error", provider=provider_name,
                              status=error_status or "unknown")
-                    last_error = AIError(friendly_error(error_status))
+                    if error_status==429:
+                        note_limit(provider,reply)
+                    last_error = busy_error() if error_status==429 else AIError(friendly_error(error_status))
                     provider_failed = True
                     if got_text:
                         raise AIError("The AI connection stopped during the answer. Please try again.")
@@ -1555,7 +1572,7 @@ def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None, allow
                              exc=type(close_error).__name__)
 
     if busy:
-        raise AIError(friendly_error(429))
+        raise busy_error()
     raise last_error or AIError("All configured AI providers are currently unavailable.")
 
 def _context_terms(value):

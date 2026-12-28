@@ -29,5 +29,9 @@ with tempfile.TemporaryDirectory() as folder:
     ;;
   *) exit 0 ;;
 esac
+if [ "$VERCEL_ENV" = preview ] && [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Verify AIRA Brain 2.0" ]; then
+    node tests/brain_context.cjs
+    sh tests/run_brain_ui.sh
+fi
 [ -n "$target" ] || exit 0
 uv run --no-project --with-requirements requirements.txt python "$target"
