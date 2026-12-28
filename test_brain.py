@@ -98,6 +98,7 @@ class Brain(unittest.TestCase):
                 if kw['trace_context']['request_kind']=='chat':
                     kw['trace_context']['provider']='primary'
                     return ['original']
+                kw['trace_context']['provider']=kw['space_provider']
                 return ['KEEP' if outcome!='not-run' else 'invalid']
             with patch.object(A,'ai_provider_candidates',return_value=[dict(name=n) for n in names]),patch.object(A,'stream_ai',side_effect=model) as mock:
                 r=self.client.post('/api/chat',json=dict(temporary=True,search=False,provider=selected,
@@ -105,6 +106,50 @@ class Brain(unittest.TestCase):
                 self.assertEqual(r.get_data(as_text=True),'original')
                 self.assertEqual(mock.call_args.kwargs['space_provider'],chosen)
                 self.assertEqual(r.headers['X-Aira-Check-Result'],outcome)
+
+    def test_unconfirmed_provider_cannot_claim_an_independent_check(self):
+        for reviewer in ('primary', 'unknown', None):
+            def model(*args,**kw):
+                trace=kw['trace_context']
+                if trace['request_kind']=='chat':
+                    trace['provider']='primary'
+                    return ['original']
+                if reviewer:
+                    trace['provider']=reviewer
+                return ['KEEP']
+            with patch.object(A,'ai_provider_candidates',return_value=[dict(name='primary'),dict(name='gemini')]),patch.object(A,'stream_ai',side_effect=model):
+                r=self.client.post('/api/chat',json=dict(temporary=True,search=False,
+                    messages=[dict(role='user',content='Check my answer')],thinking='cross'))
+                self.assertEqual(r.get_data(as_text=True),'original')
+                self.assertEqual(r.headers['X-Aira-Check-Result'],'single')
+
+    def test_second_provider_checks_the_actual_draft(self):
+        from unittest.mock import Mock
+        def response(text):
+            reply=Mock(status_code=200)
+            reply.iter_lines.return_value=['data: '+json.dumps(dict(choices=[dict(delta=dict(content=text))])),'data: [DONE]']
+            return reply
+        providers=[dict(name=name,base_url='https://'+name+'.example.invalid',model='fixture')
+                   for name in ('primary','gemini')]
+        with patch.object(A,'ai_provider_candidates',return_value=providers),patch.dict(A._review_after,clear=True),\
+             patch.object(A.requests,'post',side_effect=[response('Original draft'),response('FIX\nRevised answer')]) as post:
+            r=self.client.post('/api/chat',json=dict(temporary=True,search=False,
+                messages=[dict(role='user',content='Please check my draft.')],thinking='cross'))
+            self.assertEqual(r.get_data(as_text=True),'Revised answer')
+            self.assertEqual(r.headers['X-Aira-Check-Result'],'independent')
+            first,second=post.call_args_list
+            self.assertNotEqual(first.args[0],second.args[0])
+            payload=json.loads(second.kwargs['json']['messages'][-1]['content'])
+            self.assertEqual(payload['candidate'],'Original draft')
+
+    def test_pair_requires_two_completions_in_one_attempt(self):
+        from brain_live import cross_verified
+        self.assertTrue(cross_verified('independent',['primary','gemini'],True))
+        self.assertTrue(cross_verified('independent',['gemini','primary'],True))
+        self.assertTrue(cross_verified('single',['primary','primary'],False))
+        for providers in ([],['primary'],['primary','primary'],['primary','gemini','primary'],['gemini',None]):
+            self.assertFalse(cross_verified('independent',providers,True))
+        self.assertFalse(cross_verified('single',['primary','gemini'],True))
 
     def test_requirements(self):
         prompt='1. Name the city\n2. State the country\n3. Suggest a dish'

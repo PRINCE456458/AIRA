@@ -2355,16 +2355,21 @@ def chat():
                         for reviewer in candidates:
                             if time.monotonic() - review_start > 5:
                                 break
+                            review_trace = {"request_kind":"brain-review"}
                             try:
                                 check = "".join(stream_ai(brain.review_prompt(messages, draft),
                                     brain.review_system(review_policy, review_context, count), model, min(tokens, 2200),
-                                    trace_context={"request_kind":"brain-review"}, effort="high",
+                                    trace_context=review_trace, effort="high",
                                     space_provider=reviewer))
                             except AIError:
                                 continue
                             answer, status = brain.adjudicate(draft, check)
                             if status in ("accepted","corrected"):
-                                review_result["status"]=("independent" if actual and actual!="unknown" and actual!=reviewer else "single")
+                                # A selected reviewer alone is not proof that a different provider responded.
+                                completed_by = review_trace.get("provider")
+                                independent = (actual in available and actual != "unknown"
+                                               and completed_by == reviewer and completed_by != actual)
+                                review_result["status"]="independent" if independent else "single"
                                 break
                     except Exception as exc:
                         # A failed secondary call must not discard the original response.

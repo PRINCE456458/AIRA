@@ -2,14 +2,22 @@
 set -eu
 sh scripts/build_coming_soon.sh
 node scripts/test_home_motion.cjs
-if [ "${VERCEL_ENV:-}" != preview ]; then
-    [ "${VERCEL_ENV:-}" = production ] && [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Verify Brain rate limits" ] || exit 0
+check="${VERCEL_GIT_COMMIT_MESSAGE:-}"
+if [ "${VERCEL_ENV:-}" = production ]; then
+    # Recheck the exact preview candidate using production providers before routing traffic.
+    if [ "${VERCEL_GIT_COMMIT_REF:-}" = "feature/aira-brain-review-20261228" ] || [ "$check" = "Verify AIRA independent review" ]; then
+        check="Verify AIRA independent review"
+    elif [ "$check" != "Verify Brain rate limits" ]; then
+        exit 0
+    fi
+elif [ "${VERCEL_ENV:-}" != preview ]; then
+    exit 0
 fi
-case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
+case "$check" in
   "Verify DOT Agents release candidate") target=agent_smoke.py ;;
-  "Verify AIRA Brain 2.0"|"Verify Brain rate limits"|"Verify AIRA Memory 2.0"|"Verify Connected AIRA 2.0")
+  "Verify AIRA independent review"|"Verify AIRA Brain 2.0"|"Verify Brain rate limits"|"Verify AIRA Memory 2.0"|"Verify Connected AIRA 2.0")
     target=brain_live.py
-    case "${VERCEL_GIT_COMMIT_MESSAGE:-}" in
+    case "$check" in
       "Verify AIRA Memory 2.0") target=memory_live.py ;;
       # The connected launch changes only the public routes and frontend. The
       # exact parent Memory 2.0 candidate already passed the real-model checks;
@@ -29,9 +37,12 @@ with tempfile.TemporaryDirectory() as folder:
     ;;
   *) exit 0 ;;
 esac
-if [ "$VERCEL_ENV" = preview ] && [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Verify AIRA Brain 2.0" ]; then
+if [ "$VERCEL_ENV" = preview ] && { [ "$check" = "Verify AIRA Brain 2.0" ] || [ "$check" = "Verify AIRA independent review" ]; }; then
     node tests/brain_context.cjs
     sh tests/run_brain_ui.sh
 fi
 [ -n "$target" ] || exit 0
+if [ "$VERCEL_ENV" = production ] && [ "$check" = "Verify AIRA independent review" ]; then
+    exec uv run --no-project --with-requirements requirements.txt python brain_live.py --independent
+fi
 uv run --no-project --with-requirements requirements.txt python "$target"

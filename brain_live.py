@@ -1,6 +1,7 @@
 """Opt-in integration checks. Only synthetic input and pass/fail metrics in logs."""
 import os
 import re
+import sys
 import tempfile
 import time
 
@@ -12,7 +13,17 @@ def acknowledges_missing(s):
     return negative and reason and not re.search(r'\b(?:the |exact )?perimeter (?:is|equals) \d+\b',s)
 
 
-def run():
+def cross_verified(status, completed, require_pair):
+    """Only the successful draft and final reviewer for this attempt count."""
+    if len(completed) < 2:
+        return False
+    draft,reviewer = completed[0],completed[-1]
+    if require_pair:
+        return status=='independent' and {draft,reviewer}=={'primary','gemini'}
+    return bool(draft and reviewer and status==('single' if draft==reviewer else 'independent'))
+
+
+def run(*,cross_only=False):
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(TURSO_DATABASE_URL='',TURSO_AUTH_TOKEN='',DB_PATH=folder+'/test.db',
                           RESEND_API_KEY='',ADMIN_EMAIL='',PER_MINUTE='20')
@@ -23,11 +34,16 @@ def run():
         client=A.app.test_client()
         failed=[]
         reviews=[]
+        completed=[]
+        require_pair=cross_only or os.getenv('VERCEL_ENV')=='production'
+        if require_pair and not {'primary','gemini'}.issubset(p['name'] for p in A.ai_provider_candidates()):
+            raise RuntimeError('Both primary and Gemini must be available for independent review.')
         providers=set()
         log=A.diag.log
         def observe(level,event,**fields):
             if event=='ai_provider_stream_complete' and fields.get('outcome')=='complete':
                 providers.add(fields.get('provider'))
+                completed.append(fields.get('provider'))
             if event=='brain_review':
                 reviews.append(fields['status'])
             return log(level,event,**fields)
@@ -41,14 +57,22 @@ def run():
                     print('BRAIN_BACKOFF',name,'waiting',delay,'seconds',flush=True)
                     time.sleep(delay)
                 reviews.clear()
+                completed.clear()
                 r=client.post('/api/chat',json=dict(messages=turns,temporary=True,search=False,**kw))
                 s=r.get_data(as_text=True).strip()
                 planned=r.headers.get('X-Aira-Review')=='planned'
                 throttled = '⚠' in s and 'AI service is busy' in s
-                if not throttled and not (planned and reviews and reviews[-1] in ('cooldown','unavailable')):
+                missed_pair = (require_pair and name=='cross' and
+                               not cross_verified(r.headers.get('X-Aira-Check-Result'),completed,True))
+                if not throttled and not missed_pair and not (planned and reviews and reviews[-1] in ('cooldown','unavailable')):
                     break
-                wait = brain.cooldown_remaining([p["name"] for p in A.ai_provider_candidates()],
-                                                A._review_after,time.monotonic())
+                if missed_pair:
+                    waits=[brain.cooldown_remaining([name],A._review_after,time.monotonic())
+                           for name in ('primary','gemini')]
+                    wait=None if None in waits else max(waits)
+                else:
+                    wait = brain.cooldown_remaining([p["name"] for p in A.ai_provider_candidates()],
+                                                    A._review_after,time.monotonic())
                 if wait is None or wait>90 or (throttled and attempt):
                     print('BRAIN_BLOCKED',name,'cooldown_seconds',wait,flush=True)
                     raise RuntimeError('AI provider unavailable. Unrun checks are not passes.')
@@ -58,8 +82,8 @@ def run():
                 failed.append(name+'-review')
             if name=='cross':
                 status=r.headers.get('X-Aira-Check-Result')
-                print('BRAIN_CROSS',status,flush=True)
-                if status not in ('independent','single'):
+                print('BRAIN_CROSS',status,'completed',completed,flush=True)
+                if not planned or not cross_verified(status,completed,require_pair):
                     failed.append('cross-status')
             if planned and not reviewed:
                 failed.append(name+'-incomplete')
@@ -68,9 +92,20 @@ def run():
                   'review',r.headers.get('X-Aira-Review','none'),flush=True)
             if not ok: failed.append(name)
             # Pace synthetic traffic so checks do not consume a whole minute of shared capacity.
-            if name!='convergence':
+            if not cross_only and name!='convergence':
                 time.sleep(22 if planned else 10)
             return s
+
+        def check_pair():
+            ask('cross','Check my claim that 19 times 13 is 237. Respond with the correct product only.',
+                lambda s:s.strip(' .*\n')=='247',thinking='cross')
+
+        if cross_only:
+            check_pair()
+            if failed:
+                raise AssertionError('Independent review failed')
+            print('BRAIN_PAIR PASS',flush=True)
+            return
 
         p='Mere paas 3 boxes hain aur har box mein 8 pens hain. Total kitne hue? Roman Hinglish mein ek chhoti line.'
         reply=ask('hinglish',p,lambda s:'24' in s and len(s)<160 and not re.search(r'[\u0900-\u097f]',s))
@@ -91,8 +126,7 @@ def run():
             lambda s:s.strip(' .*\n')=='sunday',context_summary='User: Atlas deadline Friday\nUser: Actually, Atlas deadline Sunday')
         ask('multi_task','1. Double 21.\n2. Add 5 to the first result.\n3. Triple that new total. Give all three numbers in order, digits separated by spaces only.',
             lambda s:re.findall(r'\d+',s)==['42','47','141'])
-        ask('cross','Check my claim that 19 times 13 is 237. Respond with the correct product only.',
-            lambda s:s.strip(' .*\n')=='247',thinking='cross')
+        check_pair()
         ask('convergence','Check my claim: since 1/n tends to 0, the sum from n=1 to infinity of 1/n converges. Explain in two short English sentences.',
             lambda s:'diverg' in s and ('harmonic' in s or 'sufficient' in s or 'enough' in s))
         print('BRAIN_PROVIDERS', sorted(providers),flush=True)
@@ -103,4 +137,4 @@ def run():
             raise AssertionError('Brain regression')
 
 if __name__=='__main__':
-    run()
+    run(cross_only='--independent' in sys.argv)

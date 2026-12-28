@@ -15,7 +15,7 @@ async function run(){
     for(const width of [1360,390]) {
       const page = await browser.newPage({viewport:{width,height:824},serviceWorkers:'block'});
       const captured=[], confirmations=[], errors=[];
-      let accept=false;
+      let accept=false, review='single';
       page.setDefaultTimeout(4800);
       page.on('pageerror',e=>errors.push(e.message.slice(0,90)));
       page.on('dialog',async dialog=>{
@@ -31,7 +31,7 @@ async function run(){
         if(p==='/api/config')return route.fulfill({json:{features:{search:true},modes:[{id:'aira',label:'AIRA'},{id:'dot',label:'DOT'}],models:[]}});
         if(p==='/api/chat'){
           captured.push(req.postDataJSON());
-          return route.fulfill({contentType:'text/plain',body:'The answer is 247.',headers:{'X-Aira-Check-Result':'single','X-Aira-Review':'planned'}});
+          return route.fulfill({contentType:'text/plain',body:'The answer is 247.',headers:{'X-Aira-Check-Result':review,'X-Aira-Review':'planned'}});
         }
         if(p.startsWith('/api/'))return route.fulfill({json:{email:null,items:[],chats:[],projects:[],data:[]}});
         return route.fulfill({body:''});
@@ -61,8 +61,19 @@ async function run(){
         await page.locator('.msg.bot .bubble').filter({hasText:'The answer is 247.'}).nth(1).waitFor();
         assert.equal(captured[1].thinking,'auto');
         assert.deepEqual(confirmations,['confirm','confirm']);
+        for (const [result,label] of [['independent','Reviewed by a second provider'],['not-run','Second review unavailable']]){
+          review=result;
+          await mode.selectOption('cross');
+          await input.fill(question);
+          await input.press('Enter');
+          await page.getByText(label,{exact:true}).last().waitFor();
+          assert.equal(await mode.inputValue(),'auto');
+          assert.equal(captured.at(-1).thinking,'cross');
+        }
+        assert.equal(captured.length,4);
+        assert.equal(confirmations.length,4);
         assert.deepEqual(errors,[]);
-        console.log('BRAIN_UI PASS',width,'cancel, consent, single-provider badge, auto reset');
+        console.log('BRAIN_UI PASS',width,'cancel, consent, single, independent, unavailable, auto reset');
       } catch(e) {
         console.error('BRAIN_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));
         throw e;
