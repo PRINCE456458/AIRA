@@ -8,7 +8,7 @@ async function run(){
   let launch = {};
   if(process.env.AIRA_CI_BROWSER) {
     const binary = (await import(require.resolve('@sparticuz/chromium'))).default;
-    launch = {executablePath:await binary.executablePath(),args:binary.args};
+    launch = {executablePath:await binary.executablePath(),args:binary.args.filter(arg=>arg!=="--single-process")};
   }
   const browser = await chromium.launch(launch);
   try {
@@ -70,4 +70,4 @@ async function run(){
     }
   } finally { await browser.close(); }
 }
-run().catch(e=>{console.error('BRAIN_BROWSER',String(e).slice(0,350));process.exitCode=1;});
+run().catch(e=>{console.error('BRAIN_BROWSER',String(e).split('\n').filter(x=>!x.includes('<launching>') && !x.includes('--disable-')).join(' ').slice(0,700));process.exitCode=1;});
