@@ -1,7 +1,9 @@
 "use strict";
 
-const CACHE = "aira-shell-v34-my-day";
+const CACHE = "aira-shell-v35-phone";
 const CORE_URLS = [
+  "/static/home-phone.css?v=1",
+  "/static/landing-page.js?v=pages-3",
   "/static/atlas.css?v=motion-20261227-2",
   "/static/atlas.js?v=motion-20261227-2",
   "/",

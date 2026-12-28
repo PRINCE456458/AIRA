@@ -15,7 +15,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
       await p.route("**/*",async r=>{
         const u=new URL(r.request().url());
         if(u.origin!==origin)return r.abort();
-        if(dir==="base"&&["/static/atlas.css","/static/landing-page.js"].includes(u.pathname)){
+        if(dir==="base"&&["/static/home-phone.css","/static/landing-page.js"].includes(u.pathname)){
           const response=await r.fetch();
           return r.fulfill({response,body:(await response.text()).split("/* Phone layout */")[0].split("// Keep the original navigation")[0]});
         }
