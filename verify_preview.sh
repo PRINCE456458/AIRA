@@ -15,9 +15,10 @@ elif [ "${VERCEL_ENV:-}" != preview ]; then
 fi
 case "$check" in
   "Verify DOT Agents release candidate") target=agent_smoke.py ;;
-  "Verify AIRA dual provider release"|"Verify AIRA Brain 2.0"|"Verify Brain rate limits"|"Verify AIRA Memory 2.0"|"Verify Connected AIRA 2.0")
+  "Verify AIRA My Day"|"Verify AIRA dual provider release"|"Verify AIRA Brain 2.0"|"Verify Brain rate limits"|"Verify AIRA Memory 2.0"|"Verify Connected AIRA 2.0")
     target=brain_live.py
     case "$check" in
+      "Verify AIRA My Day") target="" ;;
       "Verify AIRA Memory 2.0") target=memory_live.py ;;
       # The connected launch changes only the public routes and frontend. The
       # exact parent Memory 2.0 candidate already passed the real-model checks;
@@ -45,6 +46,11 @@ if [ "$VERCEL_ENV" = preview ] && { [ "$check" = "Verify AIRA Brain 2.0" ] || [ 
         echo "BRAIN_STAGE Preview checks complete. Full live suite required in production build."
         exit 0
     fi
+fi
+if [ "$VERCEL_ENV" = preview ] && [ "$check" = "Verify AIRA My Day" ]; then
+    node tests/brain_context.cjs
+    TZ=Asia/Kolkata node tests/day_intent.cjs
+    uv run --no-project --with-requirements requirements.txt python tests/day_server.py
 fi
 [ -n "$target" ] || exit 0
 uv run --no-project --with-requirements requirements.txt python "$target"

@@ -150,6 +150,11 @@ def _new_id():
 
 def _user():
     user, error = _A.login_needed()
+    # A signed-in tab can outlive its cookie if another tab switches accounts.
+    # The session still authenticates every request. The hint only rejects mismatches.
+    expected = request.headers.get("X-Aira-Owner")
+    if user and expected is not None and expected != str(user[0]):
+        return None, (jsonify(error="Account changed. Refresh AIRA before continuing."), 409)
     return user, error
 
 

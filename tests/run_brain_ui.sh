@@ -15,3 +15,7 @@ fs.createReadStream(process.argv[1]).pipe(zlib.createBrotliDecompress()).pipe(pr
   "$tmp/node_modules/@sparticuz/chromium/bin/al2023.tar.br" | tar -xf - -C "$libs"
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/brain_ui.cjs
+if [ -n "${DAY_ORIGIN:-}" ]; then
+  env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+    DAY_ORIGIN="$DAY_ORIGIN" node tests/day_ui.cjs
+fi

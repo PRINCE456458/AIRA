@@ -555,6 +555,7 @@ function menu(){
   return;
  }
  const s=state(),a=group("Ask & explore");
+ if(window.AiraDay)button("My day",()=>{close();window.AiraDay.open()},a);
  button(study?"Leave study mode":"Study mode",()=>{study=!study;sync();close()},a);
  button($("searchOn").checked?"Turn off web search":"Search web",()=>{
   if(!s.features.search)throw Error("Web search is unavailable.");
@@ -589,5 +590,5 @@ $("kitMode").onclick=()=>{
 document.addEventListener("aira:update",sync);
 document.addEventListener("aira:route",()=>{if(dlg.open)close()});
 window.addEventListener("pagehide",()=>{cleanup();generation++;close()});
-window.ChatKit={select,controlsPage,devicePage,deepResearch:()=>analysisPage("research"),options,decorate,begin,askDevice,get device(){return device}};sync();
+window.ChatKit={select,controlsPage,devicePage,deepResearch:()=>analysisPage("research"),options,decorate,begin,askDevice,get device(){return device},get hasSelection(){return !!(tool||readme||study)}};sync();
 })();

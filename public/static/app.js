@@ -1454,6 +1454,17 @@
     }catch(err){alert(err.message)}
     e.preventDefault();e.stopImmediatePropagation();
   },true);
+  // Handle organizer requests locally before search, provider and conversation history.
+  form.addEventListener("submit",event=>{
+    if(busy || attached || attachedDoc || !["aira","dot"].includes(modeSel.value) ||
+       window.ChatKit?.device || window.ChatKit?.hasSelection ||
+       document.getElementById("reasoningMode")?.value==="cross" || !window.AiraDay)return;
+    const command=window.AiraDayIntent?.parse(input.value);
+    if(!command)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.AiraDay.open(command,input.value);
+  },true);
   let queued=null;
   const queuedButton=document.createElement("button");
   queuedButton.type="button";queuedButton.id="queuedTurn";queuedButton.hidden=true;
@@ -1902,7 +1913,7 @@
     config: api("/api/config"),
     get state() {
       return {
-        temporary, busy, user, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
+        temporary, busy, user, accountId:me.id, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
         profile: {
           name: me.name || (user ? user.split("@")[0] : ""),
           email: user,

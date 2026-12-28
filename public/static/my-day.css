@@ -1,0 +1,47 @@
+#airaDay {
+  width:min(540px,calc(100vw - 24px)); max-width:none; max-height:min(88dvh,860px);
+  border:1px solid var(--edge); border-radius:24px; padding:0; margin:auto;
+  color:var(--ink); background:var(--paper); box-shadow:0 28px 100px #130f0c38;
+  font:15px/1.5 Inter,system-ui,sans-serif; overflow:auto; overscroll-behavior:contain;
+  overflow-wrap:anywhere; text-align:left;
+}
+#airaDay::backdrop {background:#15100e73; backdrop-filter:blur(4px)}
+#airaDay:not([open]){display:none}
+#airaDay *{box-sizing:border-box;min-width:0}
+#airaDay .dayBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px 12px;position:sticky;top:0;z-index:1;background:var(--paper);border-bottom:1px solid var(--edge)}
+#airaDay h2{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.6px}
+#airaDay h3{font-size:14px;margin:22px 0 8px;font-weight:650;color:var(--sub)}
+#airaDay .dayBody{padding:18px 20px 22px}
+#airaDay :is(button,input,select){background:var(--card);color:inherit;border:1px solid var(--edge);font:inherit;min-height:42px;padding:8px 12px;border-radius:12px;margin:0}
+#airaDay :is(input,select):not([type=checkbox]){width:100%;display:block;margin-top:6px;font-size:16px}
+#airaDay label{font-size:14px;display:block;font-weight:500}
+#airaDay .dayGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+#airaDay button{font-size:14px;font-weight:550;cursor:pointer;white-space:normal;box-shadow:none}
+#airaDay button:disabled{opacity:.56;cursor:wait}
+#airaDay :is(button,input,select,a):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#airaDay .dayClose{border-radius:50%;font-size:24px;line-height:1;width:42px}
+#airaDay .dayActions,#airaDay .dayTabs{display:flex;gap:7px;flex-wrap:wrap}
+#airaDay .dayActions{margin-top:14px}
+#airaDay .dayActions button,#airaDay .dayTabs button{flex:1 0 auto}
+#airaDay .dayTabs{background:var(--soft);border-radius:15px;padding:4px;gap:4px}
+#airaDay .dayTabs button{background:none;border-color:transparent;padding:6px 8px}
+#airaDay button:hover,#airaDay button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--edge)}
+#airaDay button.dayPrimary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#airaDay .dayRow{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;border:1px solid var(--edge);padding:13px 14px;margin:6px 0}
+#airaDay .dayRow div{flex:1}
+#airaDay .dayRow strong{font-weight:550}
+#airaDay .dayRow small,#airaDay .dayHint{display:block;font-size:13px;color:var(--sub);margin:4px 0 0}
+#airaDay .dayHint{margin:12px 0 0}
+#airaDay .dayRow input[type=checkbox]{flex:0 0 21px;min-height:21px;height:21px;width:21px;accent-color:var(--blue);cursor:pointer}
+#airaDay .dayDone strong{text-decoration:line-through;color:var(--sub)}
+#airaDay .dayDate,#airaDay a,#airaDay .dayStatus{color:var(--blue);font-weight:550;display:block;margin:14px 0 0}
+#airaDay .dayTotal{display:block;margin:20px 0 0;font-size:32px;line-height:1.2;letter-spacing:-1px}
+#airaDay :is(.dayStatus,small):empty{display:none}
+@media(max-width:470px){
+  #airaDay .dayBody{padding:14px}
+  #airaDay .dayBar{padding:12px 14px}
+  #airaDay .dayTabs button{font-size:13px}
+  #airaDay .dayTabs button:nth-last-child(4),#airaDay .dayTabs button:nth-last-child(4)~button,
+  #airaDay .dayActions button{flex:1 0 44%}
+}
+@media(max-width:400px){#airaDay .dayGrid{grid-template-columns:1fr}}
