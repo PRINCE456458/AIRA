@@ -67,7 +67,10 @@ async function exercise(browser,width){
     const first=(await get("tasks")).tasks[0];
     assert.equal(first.title,"Maths revision");assert.equal(first.due,tomorrow+"T19:00");
     const link=modal.locator("a[download]");
-    const file=await link.evaluate(async a=>(await fetch(a.href)).text());
+    // Exercise the actual download. A page fetch of a blob can be blocked by CSP.
+    const [download]=await Promise.all([page.waitForEvent("download"),link.click()]);
+    assert.equal(download.suggestedFilename(),"aira-reminder.ics");
+    const file=await require("node:fs/promises").readFile(await download.path(),"utf8");
     assert(file.includes("BEGIN:VALARM")&&file.includes("SUMMARY:Maths revision"));
     await button("Done").click();
     step("event");
