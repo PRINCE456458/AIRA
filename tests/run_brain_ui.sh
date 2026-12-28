@@ -17,5 +17,7 @@ env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOM
   AIRA_CI_BROWSER=1 node tests/brain_ui.cjs
 if [ -n "${DAY_ORIGIN:-}" ]; then
   env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+    DAY_ORIGIN="$DAY_ORIGIN" node tests/home_phone.cjs
+  env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
     DAY_ORIGIN="$DAY_ORIGIN" node tests/day_ui.cjs
 fi

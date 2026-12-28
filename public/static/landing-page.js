@@ -85,3 +85,45 @@
   }
   for (const type of ["focusin","pointerover","pointerdown"]) document.addEventListener(type, warm);
 })();
+
+// Keep the original navigation intact outside the phone layout.
+(() => {
+  const phone = matchMedia("(max-width: 759px)");
+  const nav = document.querySelector(".site-nav");
+  const links = nav?.querySelector(".page-links");
+  if (!links) return;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "phone-menu";
+  toggle.setAttribute("aria-controls", "phone-links");
+  function show(open) {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    links.hidden = !open;
+  }
+  function layout() {
+    if (phone.matches) {
+      links.id = "phone-links";
+      links.before(toggle);
+      show(false);
+    } else {
+      toggle.remove();
+      links.removeAttribute("id");
+      links.hidden = false;
+    }
+  }
+  toggle.onclick = () => show(links.hidden);
+  function dismiss(event) {
+    if (!toggle.isConnected || links.hidden) return;
+    if (event.key === "Escape") {
+      show(false);
+      toggle.focus();
+    } else if (event.type !== "keydown" && !toggle.contains(event.target) &&
+               (!links.contains(event.target) || event.type === "click" && event.target.closest("a"))) {
+      show(false);
+    }
+  }
+  for (const event of ["click","focusin","keydown"]) document.addEventListener(event, dismiss);
+  phone.addEventListener("change", layout);
+  layout();
+})();
