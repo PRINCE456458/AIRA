@@ -1,7 +1,6 @@
 """Opt-in integration checks. Only synthetic input and pass/fail metrics in logs."""
 import os
 import re
-import sys
 import tempfile
 import time
 
@@ -23,7 +22,7 @@ def cross_verified(status, completed, require_pair):
     return bool(draft and reviewer and status==('single' if draft==reviewer else 'independent'))
 
 
-def run(*,cross_only=False):
+def run():
     with tempfile.TemporaryDirectory() as folder:
         os.environ.update(TURSO_DATABASE_URL='',TURSO_AUTH_TOKEN='',DB_PATH=folder+'/test.db',
                           RESEND_API_KEY='',ADMIN_EMAIL='',PER_MINUTE='20')
@@ -35,7 +34,7 @@ def run(*,cross_only=False):
         failed=[]
         reviews=[]
         completed=[]
-        require_pair=cross_only or os.getenv('VERCEL_ENV')=='production'
+        require_pair=os.getenv('VERCEL_ENV')=='production'
         if require_pair and not {'primary','gemini'}.issubset(p['name'] for p in A.ai_provider_candidates()):
             raise RuntimeError('Both primary and Gemini must be available for independent review.')
         providers=set()
@@ -92,7 +91,7 @@ def run(*,cross_only=False):
                   'review',r.headers.get('X-Aira-Review','none'),flush=True)
             if not ok: failed.append(name)
             # Pace synthetic traffic so checks do not consume a whole minute of shared capacity.
-            if not cross_only and name!='convergence':
+            if name!='convergence':
                 time.sleep(22 if planned else 10)
             return s
 
@@ -100,12 +99,11 @@ def run(*,cross_only=False):
             ask('cross','Check my claim that 19 times 13 is 237. Respond with the correct product only.',
                 lambda s:s.strip(' .*\n')=='247',thinking='cross')
 
-        if cross_only:
+        if require_pair:
             check_pair()
             if failed:
                 raise AssertionError('Independent review failed')
             print('BRAIN_PAIR PASS',flush=True)
-            return
 
         p='Mere paas 3 boxes hain aur har box mein 8 pens hain. Total kitne hue? Roman Hinglish mein ek chhoti line.'
         reply=ask('hinglish',p,lambda s:'24' in s and len(s)<160 and not re.search(r'[\u0900-\u097f]',s))
@@ -126,7 +124,8 @@ def run(*,cross_only=False):
             lambda s:s.strip(' .*\n')=='sunday',context_summary='User: Atlas deadline Friday\nUser: Actually, Atlas deadline Sunday')
         ask('multi_task','1. Double 21.\n2. Add 5 to the first result.\n3. Triple that new total. Give all three numbers in order, digits separated by spaces only.',
             lambda s:re.findall(r'\d+',s)==['42','47','141'])
-        check_pair()
+        if not require_pair:
+            check_pair()
         ask('convergence','Check my claim: since 1/n tends to 0, the sum from n=1 to infinity of 1/n converges. Explain in two short English sentences.',
             lambda s:'diverg' in s and ('harmonic' in s or 'sufficient' in s or 'enough' in s))
         print('BRAIN_PROVIDERS', sorted(providers),flush=True)
@@ -137,4 +136,4 @@ def run(*,cross_only=False):
             raise AssertionError('Brain regression')
 
 if __name__=='__main__':
-    run(cross_only='--independent' in sys.argv)
+    run()
