@@ -143,7 +143,7 @@ let switching=0;
 async function openSpace(id,file=''){
  const sequence=++switching;
  await flush();aiRequest?.abort();aiRequest=null;closeSides();popup.hidden=true;
- mentions.clear();proposal=null;question='';options={web:false,deep:false,model:'',out:''};
+ mentions.clear();proposal=null;question='';options={web:false,deep:false,out:''};
  if(voice){voice.onresult=voice.onend=voice.onerror=null;voice.abort();voice=null}
  if(!/^[a-f0-9]{20}$/.test(id))throw Error('Invalid Space link.');
  const result=await request(api+'/'+id);
@@ -317,7 +317,7 @@ function spaceForm(old){
  if(picture)children.push(B('Remove cover',e=>{picture='';e.currentTarget.hidden=true}));
  children.push(field('AI instructions',instructions),field('Privacy',privacy),small('Workspace members means accounts added to this space. Private removes access for other members.'),field('Save AI conversations for everyone in this space ',memory));
  if(!old)children.push(field('Existing AIRA accounts · comma-separated emails',invite));
- else children.push(E('hr'),small('Attachments · '+(size/1000000).toFixed(2)+' / 25 MB'),E('p','muted','AI providers · '+(user.models.join(', ')||'Set AI_API_KEY, AI_MODEL and AI_BASE_URL')),small('Semantic search · '+(user.embeddings?'Available':'Set SPACE_EMBEDDINGS_KEY')),B(prefs.notify===false?'Enable activity alerts':'Disable activity alerts',e=>{setPref('notify',prefs.notify===false);e.currentTarget.textContent=prefs.notify?'Disable activity alerts':'Enable activity alerts'},'Bell'));
+ else children.push(E('hr'),small('Attachments · '+(size/1000000).toFixed(2)+' / 25 MB'),E('p','muted','Custom API · '+(user.aiReady?'Configured':'Setup pending')),small('Semantic search · '+(user.embeddings?'Available':'Set SPACE_EMBEDDINGS_KEY')),B(prefs.notify===false?'Enable activity alerts':'Disable activity alerts',e=>{setPref('notify',prefs.notify===false);e.currentTarget.textContent=prefs.notify?'Disable activity alerts':'Enable activity alerts'},'Bell'));
  const rev=old?.rev;
  modal(old?'Space settings':'Create new space',children,async()=>{
   if(cover.files[0]){if(cover.files[0].size>180000)throw Error('Choose a smaller cover image.');picture=await toURL(cover.files[0])}
@@ -506,7 +506,7 @@ function schedules(root){
 
 
 const mentions=new Set();
-let options={web:false,deep:false,model:'',out:''},voice,question='',proposal;
+let options={web:false,deep:false,out:''},voice,question='',proposal;
 function side(view){tab=view;toggle('Right',true);assistant()}
 async function recordVoice(mic,area,testClip=null,summary=null){
  const sid=s.id;
@@ -563,7 +563,7 @@ function composer(large){
  [options.deep?'Standard mode':'Research mode',()=>{options.deep=!options.deep;refresh()},'Compass'],
  canEdit()&&['Organize space home',()=>runAI('Suggest folders for unfiled items in this space.','Folder'),'Folder'],
  user.dictation&&[prefs.browserMic?'Use ElevenLabs dictation':'Use browser dictation',()=>{setPref('browserMic',!prefs.browserMic);toast(prefs.browserMic?'Browser dictation':'ElevenLabs dictation')},'Mic'],
- ['Model & output',()=>{const model=select([['','Automatic'],...user.models],options.model),out=select([['','Answer'],...['Page','Document','Sheet','Slides','Canvas']],options.out);modal('AI tools',[field('Configured provider',model),field('Create as',out)],()=>{options.model=model.value;options.out=out.value;refresh()})},'SlidersHorizontal']
+ ['Output',()=>{const out=select([['','Answer'],...['Page','Document','Sheet','Slides','Canvas']],options.out);modal('AI tools',[field('Create as',out)],()=>{options.out=out.value;refresh()})},'SlidersHorizontal']
  ]),'SlidersHorizontal','icon'));
  const mic=I('Mic','Voice input',()=>{
   if(voice){if(voice.finish)voice.finish();else{voice.abort();voice=null}return}
@@ -574,7 +574,7 @@ function composer(large){
  tools.append(mic);
  const send=I(aiRequest?'Square':'ArrowUp',aiRequest?'Stop generation':'Send',()=>box.requestSubmit());send.className='send';tools.append(send);
  function refresh(){
-  const tag=box.querySelector('small');tag.textContent=[...mentions].map(id=>files[id]?.name).concat([options.model,options.web?'Web on':'',options.deep?'Research':'',options.out]).filter(Boolean).join(' · ')
+  const tag=box.querySelector('small');tag.textContent=[...mentions].map(id=>files[id]?.name).concat([options.web?'Web on':'',options.deep?'Research':'',options.out]).filter(Boolean).join(' · ')
  }
  box.append(area,small(''),tools);refresh();
  box.onsubmit=e=>{e.preventDefault();if(aiRequest)return aiRequest.abort();popup.hidden=true;routeRequest(area.value,options.out)};
@@ -667,7 +667,7 @@ function routeRequest(value,out){
 async function runAI(prompt,out='',edit=false){
  if(aiRequest)return;
  prompt=prompt?.trim();if(!prompt)return toast('Type a question first.');
- if(!user.models.length)return toast('Configure AI_API_KEY, AI_BASE_URL and AI_MODEL on the server.');
+ if(!user.aiReady)return toast('AIRA custom API is not connected yet.');
  await flush();
  const selected=files[current],target=s.id,rev=selected?.rev;
  const ids=[...new Set([current,...mentions].filter(Boolean))];

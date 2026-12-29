@@ -208,7 +208,7 @@ def index():
         runs=[dict(id=i,agent=a,name=n,goal=g,status=s,created=t,updated=end,grade=grade) for i,a,n,g,s,t,end,grade in
               rows(c,"SELECT id,agent,json_extract(body,'$.name'),substr(goal,1,160),status,created,updated,grade FROM da_runs WHERE uid=? ORDER BY updated DESC",u)]
     return jsonify(semantic=bool(os.getenv('SPACE_EMBEDDINGS_KEY')),daily=int(daily[0]) if daily else 0,worker=int(heartbeat[0]) if heartbeat else 0,agents=agents,tools=TOOLS,docs=docs,spaces=ws,jobs=jobs,runs=runs,
-        ai=bool(A.ai_provider_candidates(allow_fallback=True)),web=A.search_available())
+        ai=A.custom_api_ready(),web=A.search_available())
 
 @bp.post('')
 def create():
@@ -575,6 +575,7 @@ def ocr():
     u=uid()
     image,err=A.clean_image(payload().get('image'))
     require(image,err or 'Choose an image.',400)
+    require(A.CFG.vision_model, 'Image input is not enabled.', 503)
     who='u'+str(u)
     ok,reason,_=A.reserve(who,A.CFG.user_per_day)
     require(ok,reason,429)

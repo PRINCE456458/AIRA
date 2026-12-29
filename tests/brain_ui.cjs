@@ -15,12 +15,12 @@ async function run(){
     for(const width of [1360,390]) {
       const page = await browser.newPage({viewport:{width,height:824},serviceWorkers:'block'});
       const captured=[], confirmations=[], errors=[];
-      let accept=false, review='single';
+      let legacyCalls=0;
       page.setDefaultTimeout(4800);
       page.on('pageerror',e=>errors.push(e.message.slice(0,90)));
       page.on('dialog',async dialog=>{
         confirmations.push(dialog.type());
-        if(accept)await dialog.accept(); else await dialog.dismiss();
+        await dialog.dismiss();
       });
       await page.route('**/*',async route=>{
         const req=route.request(), url=new URL(req.url()), p=url.pathname;
@@ -28,10 +28,12 @@ async function run(){
         if(p==='/chat')return route.fulfill({contentType:'text/html',body:fs.readFileSync('pages/index.html','utf8').replaceAll('__ORIGIN__',url.origin)});
         if(/^\/static\/[a-zA-Z0-9_.-]+$/.test(p)&&fs.existsSync('public'+p))
           return route.fulfill({path:path.resolve('public'+p)});
-        if(p==='/api/config')return route.fulfill({json:{features:{search:true},modes:[{id:'aira',label:'AIRA'},{id:'dot',label:'DOT'}],models:[]}});
+        if(p==='/api/config')return route.fulfill({json:{chatMode:'development-mock',features:{search:true},modes:[{id:'aira',label:'AIRA'},{id:'dot',label:'DOT'}],models:[]}});
+        if(p==='/api/chat-models')legacyCalls++;
         if(p==='/api/chat'){
+          if (req.headers()['x-aira-owner'] !== 'guest') errors.push('missing owner guard');
           captured.push(req.postDataJSON());
-          return route.fulfill({contentType:'text/plain',body:'The answer is 247.',headers:{'X-Aira-Check-Result':review,'X-Aira-Review':'planned'}});
+          return route.fulfill({contentType:'text/plain',body:'[DEVELOPMENT MOCK] The answer is 247.'});
         }
         if(p.startsWith('/api/'))return route.fulfill({json:{email:null,items:[],chats:[],projects:[],data:[]}});
         return route.fulfill({body:''});
@@ -40,42 +42,22 @@ async function run(){
         await page.goto('http://localhost/chat');
         const input=page.locator('#input'), mode=page.locator('#reasoningMode');
         await input.waitFor();
+        await page.getByText('Development mock · No AI connected').waitFor();
         await mode.waitFor();
         const box=await mode.boundingBox();
         assert(box.x>=0 && box.x+box.width<=width+1 && box.y+box.height<=825,'Thinking selector outside screen');
-        await mode.selectOption('cross');
-        const question='Check my claim that 19 times 13 is 237.';
-        await input.fill(question);
+        assert.equal(await page.locator('#chatProvider,option[value="cross"]').count(),0);
+        await input.fill('Check my claim that 19 times 13 is 237.');
         await input.press('Enter');
-        await page.waitForTimeout(200);
-        assert.deepEqual(confirmations,['confirm']);
-        assert.equal(captured.length,0);
-        assert.equal(await input.inputValue(),question);
-        accept=true;
-        await input.press('Enter');
-        await page.getByText('Single-model review only',{exact:true}).last().waitFor();
-        assert.equal(await mode.inputValue(),'auto');
-        assert.equal(captured[0].thinking,'cross');
-        await input.fill('Hi');
-        await input.press('Enter');
-        await page.locator('.msg.bot .bubble').filter({hasText:'The answer is 247.'}).nth(1).waitFor();
-        assert.equal(captured[1].thinking,'auto');
-        assert.deepEqual(confirmations,['confirm','confirm']);
-        for (const [result,label] of [['independent','Reviewed by a second provider'],['not-run','Second review unavailable']]){
-          review=result;
-          await mode.selectOption('cross');
-          await input.fill(question);
-          await input.press('Enter');
-          await page.getByText(label,{exact:true}).last().waitFor();
-          assert.equal(await mode.inputValue(),'auto');
-          assert.equal(captured.at(-1).thinking,'cross');
-        }
-        assert.equal(captured.length,4);
-        assert.equal(confirmations.length,4);
+        await page.getByText('[DEVELOPMENT MOCK] The answer is 247.',{exact:true}).last().waitFor();
+        assert.equal(captured.length,1);
+        assert.equal(legacyCalls,0);
+        assert.equal(confirmations.length,0);
+        assert(!('provider' in captured[0]) && !('model' in captured[0]));
         assert.deepEqual(errors,[]);
-        console.log('BRAIN_UI PASS',width,'cancel, consent, single, independent, unavailable, auto reset');
+        console.log('CUSTOM_UI PASS',width,'no picker or legacy requests, one response');
       } catch(e) {
-        console.error('BRAIN_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));
+        console.error('CUSTOM_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));
         throw e;
       } finally { await page.close(); }
     }

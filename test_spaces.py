@@ -84,7 +84,7 @@ class SpaceTests(unittest.TestCase):
     def test_ai_scope(self):
         k=self.req(op='create',kind='Document',name='Note',body='protected notes')['id']
         self.req(2,'/ask',404,prompt='Read',ids=[k])
-        with patch.object(self.app,'stream_ai',return_value=['ok']) as ai:
+        with patch.object(self.app,'custom_api_ready',return_value=True), patch.object(self.app,'stream_ai',return_value=['ok']) as ai:
             answer=self.req(suffix='/ask',prompt='Read',ids=[k])
             self.assertIn('protected notes',str(ai.call_args))
             self.assertEqual(answer['refs'][0]['id'],k)
@@ -98,7 +98,7 @@ class SpaceTests(unittest.TestCase):
         import json
         k=self.req(op='create',kind='Page',name='Lecture notes')['id']
         steps=[dict(id=k,folder='Classes'),dict(id='unknown',folder='Bad')]
-        with patch.object(self.app,'stream_ai',return_value=[json.dumps(steps)]):
+        with patch.object(self.app,'custom_api_ready',return_value=True), patch.object(self.app,'stream_ai',return_value=[json.dumps(steps)]):
             plan=self.req(suffix='/ask',prompt='file notes',output='Folder')['plan']
         self.assertEqual(len(plan),1)
         s=self.req()['space']

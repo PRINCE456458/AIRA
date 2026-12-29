@@ -205,7 +205,9 @@ class Agents(unittest.TestCase):
 
     def test_image_validation(self):
         self.api('/ocr',dict(image='fake'),status=400)
-        with patch.object(A,'stream_ai',return_value=iter(['Read text'])):
+        with patch.object(A.CFG,'vision_model',''):
+            self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'),status=503)
+        with patch.object(A.CFG,'vision_model','fixture'), patch.object(A,'stream_ai',return_value=iter(['Read text'])):
             self.assertEqual(self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'))['text'],'Read text')
 
     def test_optional_ranking_and_evaluation(self):

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v35-phone";
+const CACHE = "aira-shell-v36-custom";
 const CORE_URLS = [
   "/static/home-phone.css?v=1",
   "/static/landing-page.js?v=pages-3",
@@ -65,7 +65,7 @@ const CORE_URLS = [
   "/static/brain-context.js?v=1",
   "/static/day-intent.js?v=1",
   "/static/my-day.js?v=1",
-  "/static/app.js?v=day1",
+  "/static/app.js?v=custom1",
   "/static/chat-kit.js?v=day1",
   "/static/tool-intelligence.js?v=search4",
   "/static/chat-avatar.js?v=20261205-1",
@@ -138,7 +138,7 @@ const CORE_URLS = [
   "/static/cosmic-motion.js",
   "/static/chat-composer-tools.js?v=brain21",
   "/static/rail.js?v=agenthub1",
-  "/static/conversation.js?v=2",
+  "/static/conversation.js?v=custom1",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",

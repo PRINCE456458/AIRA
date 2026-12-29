@@ -152,7 +152,7 @@ def spaces():
     return jsonify(me=user[0],name=user[1].split('@')[0],spaces=[dict(zip(
         ('id','owner','name','icon','trash','archived','favorite','opened','updated'),r)) for r in rows],
         privateDrive=bool(space_integrations.drive_uri()),dictation=bool(os.getenv('ELEVENLABS_API_KEY','').strip()),
-        models=[x['name'] for x in A.ai_provider_candidates()],search=A.search_available(),
+        aiReady=A.custom_api_ready(),search=A.search_available(),
         embeddings=bool(os.getenv('SPACE_EMBEDDINGS_KEY')),cron=bool(os.getenv('CRON_SECRET')))
 
 @bp.post('/api/spaces/<sid>/join')
@@ -517,15 +517,15 @@ def answer(s,user,d):
         system+=' Return ONLY a JSON array of {"id":"existing file id","folder":"suggested folder name"}. Skip folders. Prefer existing folders.'
     if web:system+=A.search_synthesis_guidance(web,prompt)
     messages=[{'role':'user','content':dump({'files':context,'conversation':history,'web':web,'request':prompt})}]
-    provider=d.get('model') or None
-    check(not provider or provider in [p['name'] for p in A.ai_provider_candidates()],'Unknown provider.',400)
+    check(A.custom_api_ready(), A.API_OFFLINE, 503)
+    check(not d.get('model') and not d.get('provider'), 'Refresh Spaces to use the custom API.', 400)
     who='u'+str(user[0])
     allowed,reason,_=A.reserve(who,A.CFG.user_per_day)
     check(allowed,reason,429)
     try:
         def generate(extra=''):
             return ''.join(A.stream_ai(messages,system+extra,max_tokens=2200,
-                        effort='high' if d.get('deep') else 'medium',space_provider=provider)).strip()
+                        effort='high' if d.get('deep') else 'medium')).strip()
         result=A.reviewed_search_answer(generate,web,prompt,
               structured=task in ('Sheet','Slides','Canvas','Folder')) if web else generate()
         check(result,'Empty reply. Try again.',502)

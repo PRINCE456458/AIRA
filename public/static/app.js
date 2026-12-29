@@ -1053,7 +1053,9 @@
   async function ask(text, retryRequest) {
     if (busy) return;
     const requestChatId = chatId;
-    const isCurrentChat = () => chatId === requestChatId;
+    const requestOwner = user ? String(me.id ?? "unknown") : "guest";
+    const isCurrentChat = () => chatId === requestChatId &&
+      requestOwner === (user ? String(me.id ?? "unknown") : "guest");
     text = String(text || "").trim();
     const photo = retryRequest ? retryRequest.photo : attached;
     const documentFile = retryRequest ? retryRequest.documentFile : attachedDoc;
@@ -1121,27 +1123,11 @@
     if(!temporary && ["tasks","calendar","studyplan"].includes(request.autoSpecialist) &&
        !confirm("Allow AIRA to run the "+request.autoSpecialist+" tool for this request?")) return;
     const optionsForChat=window.Conversations?.options()||{};
-    request.provider = device ? "" : optionsForChat.provider;
-    if(!retryRequest && request.provider && (photo||request.tool==="research"||request.autoImage||request.tool==="agent")){
-      alert("Choose Auto to use vision, image generation, agent or deep research.");return;
-    }
     const previousDocs = temporary || !user ? [] : messages.slice().reverse().find(m=>m.docIds?.length)?.docIds || [];
-    if(request.provider || (optionsForChat.numeric && !request.tool) || documentFile?.length>1 || (!documentFile && previousDocs.length && !request.tool && !photo && !request.autoImage)){
+    if((optionsForChat.numeric && !request.tool) || documentFile?.length>1 || (!documentFile && previousDocs.length && !request.tool && !photo && !request.autoImage)){
       request.autoWorkflow=false;request.autoSpecialist=null;
     }
     if(documentFile)request.autoImage=false;
-    if(request.thinking==="cross"){
-      if(request.provider || request.search || request.autoImage || request.tool || device || photo || optionsForChat.numeric ||
-         !["aira","study","dot"].includes(request.mode)){
-        alert("Cross-check needs Auto model and a text question. Turn off search and numeric tools, or choose Think deeper.");
-        return;
-      }
-      if(!confirm("Allow a second configured AI provider to check this answer using the same chat context and attached text? If unavailable, AIRA will try a single-model review."))return;
-      request.autoWorkflow=false;
-      request.autoSpecialist=null;
-      const picker=document.getElementById("reasoningMode");
-      if(picker)picker.value="auto";
-    }
     window.ChatKit?.begin(request);
     const historyLength = messages.length;
     lastRequest = { ...request };
@@ -1157,7 +1143,6 @@
     const userRow = userBubble.parentElement;
     input.value = ""; autosize(); clearPhoto(); clearDocument(); pinned = true;
 
-    let checkStatus="";
     const bubble = addMessage("assistant", "");
     bubble.parentElement.dataset.brainMode=request.assistant==="dot"?"dot":request.mode;
     const botRow = bubble.parentElement;
@@ -1249,12 +1234,12 @@
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", "X-Aira-Owner":requestOwner },
         signal: requestController.signal,
         body: JSON.stringify({
           custom_assistant:window.AiraMore?.assistant(requestChatId), assistant:request.assistant, model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
-          provider:request.provider||undefined, chat_id:requestChatId,
-          numeric_tools:optionsForChat.numeric, use_memory: optionsForChat.memory, use_history: optionsForChat.history,
+          chat_id:requestChatId,
+          numeric_tools:optionsForChat.numeric, use_memory: optionsForChat.memory, use_preferences: optionsForChat.preferences, use_history: optionsForChat.history,
           document_ids:messages[historyLength]?.docIds || (photo || request.tool || request.autoImage ? [] : previousDocs),
           temporary, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
           preview_source: request.previewSource || undefined,
@@ -1264,13 +1249,6 @@
           auto_image: request.autoImage || undefined
         }),
       });
-      if(request.thinking==="cross"){
-        const status=res.headers.get("X-Aira-Check-Result");
-        checkStatus=status==="independent" ? "Reviewed by a second provider" :
-          status==="single" ? "Single-model review only" :
-          res.headers.get("X-Aira-Review")==="calculator" ? "Checked with the calculator" :
-          "Second review unavailable";
-      }
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!isCurrentChat()) return;
@@ -1296,17 +1274,27 @@
       if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
+      // Keep the first token immediate. Coalesce expensive Markdown renders on phones.
+      const mobile = matchMedia("(max-width: 759px)").matches;
+      let lastPaint = -Infinity;
+      function paintStream(now) {
+        frame = 0;
+        if (!isCurrentChat() || requestController.signal.aborted) return;
+        const interval = answer.length > 8000 ? 120 : mobile ? 80 : 0;
+        if (now - lastPaint < interval) {
+          frame = requestAnimationFrame(paintStream);
+          return;
+        }
+        lastPaint = now;
+        bubble.innerHTML = format(answer);
+        scrollDown(false);
+      }
       for (;;) {
         const { value, done } = await reader.read();
         if (!isCurrentChat()) { try { await reader.cancel(); } catch (_) {} return; }
         if (done) break;
         answer += decoder.decode(value, { stream: true });
-        if (!frame) frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (!isCurrentChat()) return;
-          bubble.innerHTML = format(answer);
-          scrollDown(false);
-        });
+        if (!frame) frame = requestAnimationFrame(paintStream);
       }
       cancelAnimationFrame(frame);
       answer += decoder.decode();
@@ -1319,12 +1307,6 @@
       } else {
         bubble.innerHTML = format(answer);
         scrollDown(false);
-        if(checkStatus && !answer.includes("⚠")){
-          const badge=document.createElement("small");
-          badge.className="aira-tool-status";
-          badge.textContent=checkStatus;
-          bubble.appendChild(badge);
-        }
         attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
         if (request.autoImage && !answer.startsWith("⚠")) {
           const status = document.createElement("p");
@@ -1458,7 +1440,7 @@
   form.addEventListener("submit",event=>{
     if(busy || attached || attachedDoc || !["aira","dot"].includes(modeSel.value) ||
        window.ChatKit?.device || window.ChatKit?.hasSelection ||
-       document.getElementById("reasoningMode")?.value==="cross" || !window.AiraDay)return;
+       !window.AiraDay)return;
     const command=window.AiraDayIntent?.parse(input.value);
     if(!command)return;
     event.preventDefault();
@@ -1862,6 +1844,14 @@
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
+      if (cfg.chatMode === "development-mock") {
+        const notice = document.createElement("small");
+        notice.setAttribute("role","status");
+        notice.textContent = "Development mock · No AI connected";
+        form.before(notice);
+      } else if (cfg.chatMode === "offline") {
+        input.placeholder = "AI chat offline · API setup pending";
+      }
       const rules = (features.searchRules || []).map(([decision, pattern, guard, negate]) =>
         [decision, new RegExp(pattern), guard && new RegExp(guard), negate]);
       window.airaSuggestSearch = value => {

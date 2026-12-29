@@ -200,7 +200,7 @@ def record_ai_trace(uid, metadata):
         if route not in ("coding", "reasoning", "writing", "general", "vision"):
             route = "general"
         outcome = _text(metadata.get("outcome"), 24)
-        if outcome not in ("completed", "partial", "failed", "incomplete", "length_limited"):
+        if outcome not in ("completed", "partial", "failed", "incomplete", "length_limited", "cancelled"):
             outcome = "failed"
 
         def bounded_int(value, default=0, maximum=100000000):
@@ -344,12 +344,12 @@ def relevant_memory_notes(rows, query="", context_query=""):
     return selected
 
 
-def memory_prompt(uid, query="", mode="aira", *, context_query=""):
+def memory_prompt(uid, query="", mode="aira", *, context_query="", use_preferences=True):
     """Load user-controlled preferences and retrieve only notes relevant to the current request."""
     try:
         settings = _settings(uid)
         parts = []
-        if settings["name"]:
+        if use_preferences and settings["name"]:
             parts.append(f"The user's name is {settings['name']}.")
         length_guidance = {
             "concise": "Prefer concise answers; include essential details only.",
@@ -367,8 +367,9 @@ def memory_prompt(uid, query="", mode="aira", *, context_query=""):
             "paragraphs": "Prefer connected paragraphs; use lists only when they materially improve clarity.",
             "steps": "When giving instructions, prefer numbered step-by-step guidance.",
         }[settings["response_format"]]
-        parts.append("User response preferences: " + " ".join((length_guidance, explanation_guidance, format_guidance)))
-        if settings["feedback_learning"] and mode in _A.MODES:
+        if use_preferences:
+            parts.append("User response preferences: " + " ".join((length_guidance, explanation_guidance, format_guidance)))
+        if use_preferences and settings["feedback_learning"] and mode in _A.MODES:
             # Use only this person's last 12 votes for the active mode. Never use rated text.
             with _db() as conn:
                 votes = conn.execute(
@@ -404,10 +405,10 @@ def memory_prompt(uid, query="", mode="aira", *, context_query=""):
         return ""
 
 def ai_text(user_id, system, content, max_tokens, *, evidence=None, question=""):
-    """Use any configured text provider with shared fallback; return (text, error_response)."""
+    """Use the shared custom API for specialist tools."""
     A = _A
-    if not A.ai_provider_candidates(allow_fallback=True):
-        return None, (jsonify(error="Aira has no configured AI provider. The owner must configure at least one provider in the server environment."), 503)
+    if not A.custom_api_ready():
+        return None, (jsonify(error=A.API_OFFLINE), 503)
     who = f"u{user_id}"
     allowed, reason, _left = A.reserve(who, A.CFG.user_per_day)
     if not allowed:
@@ -1112,7 +1113,9 @@ def register(A):
             if A.too_many(f"workflow-research:{user[0]}", 15, 3600):
                 return jsonify(error="Research is busy for this account. Try again later."), 429
             query = _text(task, 200)
-            sources = _research_sources(A.web_search(query, max_results=8), limit=8)
+            from aira_core.tools import Access
+            access = Access(user[0], frozenset({"research"}))
+            sources = _research_sources(access.invoke("research", A.web_search, query, max_results=8), limit=8)
             if not sources:
                 return jsonify(error="Research returned no usable sources. Retry this stage with a clearer task."), 502
             lines = "\n".join(
@@ -1307,7 +1310,9 @@ def register(A):
             return jsonify(error="Please type what you want to research."), 400
         if A.too_many(f"research:{user[0]}", 15, 3600):
             return jsonify(error="You searched a lot in the last hour. Please try again a little later."), 429
-        sources = _research_sources(A.web_search(query, max_results=8), limit=8)
+        from aira_core.tools import Access
+        access = Access(user[0], frozenset({"research"}))
+        sources = _research_sources(access.invoke("research", A.web_search, query, max_results=8), limit=8)
         if not sources:
             return jsonify(error="The search returned nothing right now. Try different words or try again in a minute."), 502
         lines = "\n".join(

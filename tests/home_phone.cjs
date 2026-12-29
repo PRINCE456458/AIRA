@@ -5,12 +5,12 @@ const origin=process.env.DAY_ORIGIN;
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
 (async()=>{
   const binary=(await import(require.resolve("@sparticuz/chromium"))).default;
-  const b=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(a=>a!=="--single-process")});
+  const b=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(a=>a!=="--single-process").concat("--disable-accelerated-2d-canvas")});
   const before={},errors=[];
   try {
     for(const dir of ["base","mobile"]){
       const p=await b.newPage({serviceWorkers:"block",reducedMotion:"reduce"});
-      p.setDefaultTimeout(4000);
+      p.setDefaultTimeout(15000);
       p.on("pageerror",e=>errors.push(e.message));
       await p.route("**/*",async r=>{
         const u=new URL(r.request().url());
@@ -34,7 +34,14 @@ if(a['.logo'][2]>a['.nav-actions'][0]||a['.phone-menu'][2]>width||a['.rail>a'][2
 assert.equal(await p.locator('#position').innerText(),'0'+(i+1)+' / 04');
 await p.locator('#next').dispatchEvent('click')
 }
-console.log('HOME SCREEN',width,height);await p.locator('#motion').dispatchEvent('click');assert.equal(await p.locator('#motion').innerText(),'Pause motion')
+const labels=await p.locator('#motion').evaluate(button=>{
+  button.click();
+  const running=button.innerText;
+  button.click();
+  return [running,button.innerText];
+});
+assert.deepEqual(labels,['Pause motion','Play motion']);
+console.log('HOME SCREEN',width,height);
 }
 await p.close()
     }

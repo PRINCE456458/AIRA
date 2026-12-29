@@ -26,7 +26,8 @@ def provider(name="primary", base_url="https://provider.example/v1", model="test
 def response(status=200, events=()):
     item = MagicMock()
     item.status_code = status
-    item.iter_lines.return_value = iter(events)
+    item.headers = {"Content-Type":"text/event-stream"}
+    item.iter_content.return_value = ((line+"\n").encode() for line in events)
     return item
 
 
@@ -37,9 +38,10 @@ def event(text):
 
 class ProviderResilienceTests(unittest.TestCase):
     def setUp(self):
-        self.routing = patch.object(aira.CFG, "routing_enabled", False)
-        self.routing.start()
-        self.addCleanup(self.routing.stop)
+        settings=aira.Settings("https://example.invalid/chat","test-key","test-model","example-v1","bearer")
+        fixture=patch.object(aira.CFG,"engine",aira.Engine(settings,log=lambda *a,**kw:aira.diag.log(*a,**kw)))
+        fixture.start()
+        self.addCleanup(fixture.stop)
         self.log = patch.object(aira.diag, "log")
         self.log_mock = self.log.start()
         self.addCleanup(self.log.stop)
@@ -53,28 +55,12 @@ class ProviderResilienceTests(unittest.TestCase):
         self.addCleanup(http_patch.stop)
         return http_mock
 
-    def test_falls_back_after_http_error_before_any_text(self):
-        first = response(status=503)
-        second = response(events=[event("recovered"), "data: [DONE]"])
-        http = self.run_stream([provider(), provider("gemini")], [first, second])
-
-        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
-
-        self.assertEqual(output, "recovered")
-        self.assertEqual(http.call_count, 2)
-        first.close.assert_called_once()
-        second.close.assert_called_once()
-
-    def test_falls_back_after_stream_disconnect_before_any_text(self):
-        first = response()
-        first.iter_lines.side_effect = aira.requests.exceptions.ChunkedEncodingError("connection ended")
-        second = response(events=[event("fallback answer"), "data: [DONE]"])
-        http = self.run_stream([provider(), provider("openrouter")], [first, second])
-
-        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
-
-        self.assertEqual(output, "fallback answer")
-        self.assertEqual(http.call_count, 2)
+    def test_http_and_disconnect_fail_closed(self):
+        for failure in (response(status=500), aira.requests.ConnectionError()):
+            with patch.object(aira.requests, "post", side_effect=[failure]) as post:
+                with self.assertRaises(aira.AIError):
+                    list(aira.stream_ai([{"role":"user","content":"hi"}]))
+                post.assert_called_once()
 
     def test_does_not_restart_on_another_provider_after_partial_output(self):
         first = response()
@@ -83,7 +69,7 @@ class ProviderResilienceTests(unittest.TestCase):
             yield event("partial answer")
             raise aira.requests.exceptions.ChunkedEncodingError("connection ended")
 
-        first.iter_lines.return_value = broken_stream()
+        first.iter_content.return_value = ((line+"\n").encode() for line in broken_stream())
         http = self.run_stream([provider(), provider("gemini")], [first])
         stream = aira.stream_ai([{"role": "user", "content": "hello"}])
 
@@ -178,7 +164,7 @@ class ProviderResilienceTests(unittest.TestCase):
         self.assertEqual(len(records), 1)
         fields = records[0].kwargs
         self.assertEqual(fields["outcome"], "complete")
-        self.assertEqual(fields["provider"], "primary")
+        self.assertEqual(fields["provider"], "custom")
         self.assertEqual(fields["output_chars"], len(generated))
         self.assertIsInstance(fields["elapsed_ms"], int)
         self.assertIsInstance(fields["first_token_ms"], int)
@@ -219,45 +205,21 @@ class ProviderResilienceTests(unittest.TestCase):
             "typed answer",
         )
 
-    def test_skips_invalid_provider_url_and_uses_next_provider(self):
-        second = response(events=[event("valid provider"), "data: [DONE]"])
-        http = self.run_stream(
-            [provider(base_url="javascript:alert(1)"), provider("gemini")],
-            [second],
-        )
-
-        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
-
-        self.assertEqual(output, "valid provider")
-        self.assertEqual(http.call_count, 1)
-
-    def test_falls_back_after_unexpected_stream_error_before_any_text(self):
-        first = response()
-        first.iter_lines.side_effect = RuntimeError("provider parser failed")
-        second = response(events=[event("recovered after parser error"), "data: [DONE]"])
-        http = self.run_stream([provider(), provider("gemini")], [first, second])
-
-        output = "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
-
-        self.assertEqual(output, "recovered after parser error")
-        self.assertEqual(http.call_count, 2)
-
-    def test_fallback_timeout_budget_scales_with_provider_count(self):
-        first = response(status=503)
-        second = response(events=[event("answer"), "data: [DONE]"])
-        http = self.run_stream([provider(), provider("gemini")], [first, second])
-
-        "".join(aira.stream_ai([{"role": "user", "content": "hello"}]))
-
-        self.assertEqual(http.call_args_list[0].kwargs["timeout"], (5, 40))
-        self.assertEqual(http.call_args_list[1].kwargs["timeout"], (5, 40))
+    def test_parser_failure_does_not_switch(self):
+        first = response(events=["data: {invalid"])
+        http = self.run_stream([provider()],[first])
+        with self.assertRaises(aira.AIError):
+            list(aira.stream_ai([{"role":"user","content":"hello"}]))
+        http.assert_called_once()
+        self.assertEqual(http.call_args.kwargs["timeout"],(5,20))
 
     def test_feature_ai_helper_uses_any_configured_provider(self):
         from types import SimpleNamespace
 
         fake_app = SimpleNamespace(
             CFG=SimpleNamespace(user_per_day=80),
-            ai_provider_candidates=lambda allow_fallback=True: [{"name": "gemini"}],
+            custom_api_ready=lambda: True,
+            response_language_guidance=lambda text: "", ASSISTANT_BEHAVIOR="",
             reserve=lambda who, limit: (True, "", 10),
             stream_ai=lambda *args: iter(["feature answer"]),
             AIError=aira.AIError,
@@ -279,7 +241,8 @@ class ProviderResilienceTests(unittest.TestCase):
         refund_mock = MagicMock()
         fake_app = SimpleNamespace(
             CFG=SimpleNamespace(user_per_day=80),
-            ai_provider_candidates=lambda allow_fallback=True: [{"name": "gemini"}],
+            custom_api_ready=lambda: True,
+            response_language_guidance=lambda text: "", ASSISTANT_BEHAVIOR="",
             reserve=lambda who, limit: (True, "", 10),
             stream_ai=fail_stream,
             AIError=aira.AIError,
@@ -308,16 +271,9 @@ class ProviderResilienceTests(unittest.TestCase):
             self.assertNotIn(secret, cleaned)
         self.assertEqual(cleaned.count("***"), len(secrets))
 
-    def test_optional_provider_can_be_the_only_configured_provider(self):
-        with patch.object(aira.CFG, "base_url", ""), patch.object(aira.CFG, "model", ""):
-            with patch.dict(os.environ, {
-                "AI_GEMINI_API_KEY": "offline-test-key",
-                "AI_GEMINI_MODEL": "gemini-test-model",
-            }, clear=False):
-                providers = aira.ai_provider_candidates(model=None, allow_fallback=True)
-
-        self.assertTrue(any(item["name"] == "gemini" for item in providers))
-        self.assertFalse(any(item["name"] == "primary" for item in providers))
+    def test_legacy_configuration_is_ignored(self):
+        self.assertFalse(aira.Settings.load({"AI_GEMINI_API_KEY":"old","AI_GEMINI_MODEL":"old",
+                                             "AI_BASE_URL":"https://example.invalid","AI_MODEL":"legacy"}).ready())
 
 
 if __name__ == "__main__":

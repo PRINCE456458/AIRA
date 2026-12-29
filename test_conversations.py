@@ -85,9 +85,9 @@ class Chats(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ctx(A,[u],dict(data,temporary=t),'fruit',None)
 
-    def test_models(self):
-        with patch.object(A,'ai_provider_candidates',return_value=[dict(name='primary',model='demo',api_key='private')]):
-            self.assertEqual(self.call('/api/chat-models'),dict(models=[dict(id='primary',label='demo')]))
+    def test_removed_picker(self):
+        self.assertEqual(self.c.get('/api/chat-models').status_code,404)
+        with patch.object(A,'custom_api_ready',return_value=True):
             self.call('/api/chat','POST',status=400,provider='other',messages=self.messages[:1])
 
     def test_tools(self):
@@ -103,12 +103,12 @@ class Chats(unittest.TestCase):
                         '[{"name":"statistics","input":[true]}]','[{"name":"shell"}]','[1,2,3,4]'):
             with self.assertRaises(ValueError):
                 run(invalid)
-        with patch.object(A,'ai_provider_candidates',return_value=[dict(name='primary',model='demo')]), \
+        with patch.object(A,'custom_api_ready',return_value=True), \
              patch.object(A,'stream_ai',side_effect=[iter(['[{"name":"calculator","input":"2*8"}]']),iter(['16'])]) as model:
-            r=self.c.post('/api/chat',json=dict(numeric_tools=True,provider='primary',messages=[dict(role='user',content='Compute 2*8')]))
+            r=self.c.post('/api/chat',json=dict(numeric_tools=True,messages=[dict(role='user',content='Compute 2*8')]))
             self.assertIn(b'calculator',r.data)
             self.assertIn('"result": 16',model.call_args.args[1])
-            self.assertEqual(model.call_args.kwargs['space_provider'],'primary')
+            self.assertNotIn('space_provider',model.call_args.kwargs)
 
     def test_powerpoint(self):
         import zipfile

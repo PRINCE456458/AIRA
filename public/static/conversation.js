@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $=id=>document.getElementById(id), app=window.AiraApp;
-  const input=$("input"), provider=$("chatProvider");
+  const input=$("input");
   // Only load the local highlighter and math library for answers that need them.
   let libraryPromise;
   window.AiraRich=async bubble=>{
@@ -36,8 +36,8 @@
       if(end){parts.append(raw.slice(end));text.replaceWith(parts)}
     }
   };
-  let numeric=false, memory=true, history=false, owner, chat, revision=0;
-  window.Conversations={share,options:()=>({numeric,memory,history,provider:provider.value})};
+  let numeric=false, memory=true, preferences=true, history=false, owner, chat, revision=0;
+  window.Conversations={share,options:()=>({numeric,memory,preferences,history})};
   const node=(parent,tag,text)=>{
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -58,11 +58,6 @@
     if(!res.ok)throw Error(body.error||"Please try again.");
     return body;
   }
-  api("/api/chat-models").then(({models})=>{
-    for(const m of models)provider.add(new Option(m.label+" · "+m.id,m.id));
-    provider.disabled=!models.length;
-    if(!models.length)provider.options[0].text="No model";
-  }).catch(()=>provider.title="Could not load the model list");
   const dialog=node(document.body,"dialog");dialog.id="conversationDialog";
   dialog.setAttribute("aria-labelledby","conversationTitle");
   const close=()=>{revision++;dialog.close()};
@@ -78,14 +73,13 @@
   function sync(){
     const s=app.state;
     if(owner!==s.user || chat!==s.currentChatId){
-      if(owner!==s.user){memory=true;provider.value=""}
+      if(owner!==s.user){memory=true;preferences=true;}
       numeric=false;history=false;owner=s.user;chat=s.currentChatId;
       if(dialog.open)close();
     }
     $("chatLibrary").hidden=!owner;
     $("talkMenu").textContent=app.documents()?"Files •••":"•••";
     $("talkMenu").title=app.documents()?"File context active · Manage conversation":"Conversation options";
-    provider.hidden=!!window.ChatKit?.device;
   }
   document.addEventListener("aira:update",sync);
   document.addEventListener("aira:route",close);
@@ -232,6 +226,7 @@
       if(app.documents())button(box,"Stop referencing files",()=>{app.detachDocuments();close()});
       for(const [name,checked,set] of [
         ["Use saved memory for chat",memory,v=>memory=v],
+        ["Use style preferences with memory",preferences,v=>preferences=v],
         ["Use matching past chats in this project",history,v=>history=v]]){
         const label=node(box,"label"),check=node(label,"input");check.type="checkbox";check.checked=checked;
         check.onchange=()=>set(check.checked);label.append(name);

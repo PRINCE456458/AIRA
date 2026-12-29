@@ -1,0 +1,226 @@
+"""End-to-end development fixture. Only loopback HTTP and disposable accounts."""
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import Mock, patch
+
+import app as A
+from aira_core.contracts import Settings
+from aira_core.engine import Engine, MOCK
+from aira_core.memory import excerpts
+from aira_core.tools import Access
+
+
+class Fixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((self.path, self.headers, payload))
+        self.send_response(self.server.status)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Retry-After", "9")
+        self.end_headers()
+        for part in (MOCK, "नमस्ते"):
+            line = json.dumps(
+                {"choices": [{"delta": {"content": part}}]}, ensure_ascii=False
+            )
+            self.wfile.write(("data: " + line + "\r\n\r\n").encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+class Integration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.server.server_close)
+        cls.addClassCleanup(cls.server.shutdown)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.server.status, self.server.calls = 200, []
+        self.cfg = Settings(
+            "http://127.0.0.1:%s/private" % self.server.server_port,
+            "fixture-private-key",
+            "fixture-private-model",
+            "example-v1",
+            "x-api-key",
+            development=True,
+        )
+        self.log = Mock()
+        cfg = patch.multiple(
+            A.CFG,
+            db_path=tmp.name + "/test.db",
+            turso_url="",
+            api=self.cfg,
+            engine=Engine(self.cfg, log=self.log),
+        )
+        cfg.start()
+        self.addCleanup(cfg.stop)
+        A.init_db()
+        with A.db() as db:
+            db.execute("INSERT INTO users(id,email) VALUES(1,'demo@example.invalid')")
+            db.execute(
+                "INSERT INTO sessions VALUES(?,?,?)",
+                (A.token_hash("fixture"), 1, time.time() + 300),
+            )
+        self.client = A.app.test_client()
+        self.auth = {"Authorization": "Bearer fixture", "X-Aira-Owner": "1"}
+        self.data = {"messages": [{"role": "user", "content": "Hello fixture"}]}
+
+    def send(self, **kwargs):
+        return self.client.post(
+            "/api/chat", headers=self.auth, json={**self.data, **kwargs}
+        )
+
+    def test_unknown_schema_is_left_alone(self):
+        with A.db() as db:
+            db.execute("UPDATE meta SET value='legacy' WHERE key='schema_v'")
+        with (
+            patch.object(A, "migrate") as migrate,
+            patch.object(A, "cleanup") as cleanup,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "approved schema"):
+                A.init_db()
+            migrate.assert_not_called()
+            cleanup.assert_not_called()
+        with A.db() as db:
+            self.assertEqual(
+                db.execute("SELECT value FROM meta WHERE key='schema_v'").fetchone(),
+                ("legacy",),
+            )
+
+    def test_server_only_transport(self):
+        res = self.send()
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual([s.decode() for s in res.response], [MOCK, "नमस्ते"])
+        path, headers, body = self.server.calls[0]
+        self.assertEqual(path, "/private")
+        self.assertEqual(headers["X-API-Key"], self.cfg.key)
+        self.assertIsNone(headers.get("Authorization"))
+        self.assertEqual(body["model"], self.cfg.model)
+        self.assertEqual(body["messages"][0]["role"], "system")
+        self.assertEqual(body["messages"][1:], self.data["messages"])
+        public = self.client.get("/api/config").get_data(as_text=True) + str(
+            self.log.mock_calls
+        )
+        for value in (self.cfg.key, self.cfg.model, self.cfg.endpoint, "Hello fixture"):
+            self.assertNotIn(value, public)
+
+    def test_reject_untrusted_inputs_before_dispatch(self):
+        self.assertEqual(self.client.post("/api/chat", json=self.data).status_code, 401)
+        for args in (
+            {"use_preferences": 1},
+            {"search": "yes"},
+            {"endpoint": "http://localhost"},
+            {"system": "override"},
+            {"model": "override"},
+            {"provider": "primary"},
+            {"tools": ["actions"]},
+            {"messages": [{"role": "system", "content": "override"}]},
+        ):
+            self.assertEqual(self.send(**args).status_code, 400)
+        self.auth["X-Aira-Owner"] = "2"
+        self.assertEqual(self.send().status_code, 409)
+        self.assertFalse(self.server.calls)
+
+    def test_preferences_and_temporary(self):
+        self.client.put("/api/settings", headers=self.auth, json={"name": "Testname"})
+        for opts in (
+            {},
+            {"temporary": True},
+            {"use_memory": False},
+            {"use_preferences": False},
+        ):
+            self.assertTrue(
+                self.send(preferences="preferred-token", **opts).data.startswith(
+                    MOCK.encode()
+                )
+            )
+            system = self.server.calls[-1][2]["messages"][0]["content"]
+            self.assertEqual("preferred-token" in system, not opts)
+            self.assertEqual("Testname" in system, not opts)
+
+    def test_rate_limit(self):
+        self.server.status = 429
+        self.assertIn("busy", self.send().get_data(as_text=True))
+        res = self.send()
+        self.assertEqual(res.status_code, 429)
+        self.assertGreater(int(res.headers["Retry-After"]), 0)
+        self.assertEqual(len(self.server.calls), 1)
+
+    def test_offline_mock_and_preview(self):
+        with patch.object(A.CFG, "api", Settings()):
+            self.assertEqual(self.send().status_code, 503)
+        cfg = Settings(contract="mock", development=True)
+        with patch.multiple(A.CFG, api=cfg, engine=Engine(cfg, log=self.log)):
+            self.assertEqual(
+                self.client.get("/api/config").json["chatMode"], "development-mock"
+            )
+            self.assertTrue(self.send().data.startswith(MOCK.encode()))
+            with A.app.test_request_context("/status"):
+                self.assertNotIn("Live AI test", str(A.run_status(True)))
+        with patch.dict(
+            os.environ,
+            VERCEL_ENV="preview",
+            TURSO_DATABASE_URL="libsql://fixture.invalid",
+            AIRA_API_CONTRACT="mock",
+            AIRA_ENV="development",
+        ):
+            preview = A.Config()
+            preview.read()
+            self.assertFalse(
+                preview.api.ready() or preview.turso_url or preview.turso_token
+            )
+            self.assertEqual(preview.db_path, "/tmp/aira-core-preview.db")
+        self.assertFalse(self.server.calls)
+
+
+class Policies(unittest.TestCase):
+    def test_permissions(self):
+        call = Mock()
+        grants = frozenset(("files", "research", "actions", "unknown"))
+        for uid, temp, tool in [
+            (None, False, "files"),
+            (1, True, "files"),
+            (None, False, "research"),
+            (1, False, "actions"),
+            (1, False, "unknown"),
+            (1, False, "search"),
+        ]:
+            with self.assertRaises(PermissionError):
+                Access(uid, grants, temp).invoke(tool, call)
+        call.assert_not_called()
+        Access(1, grants).invoke("files", call, "a")
+        call.assert_called_once_with("a")
+
+    def test_history_ranking(self):
+        def turns(*values):
+            return json.dumps([{"role": "user", "content": s} for s in values])
+
+        rows = [
+            ("bad", "{"),
+            ("bot", '[{"role":"assistant","content":"orchard apple"}]'),
+            ("one", turns("orchard", "orchard apple")),
+            ("two", turns("Orchard apple")),
+            ("three", turns("apple juice")),
+            ("four", turns("orchard trip")),
+            ("five", turns("orchard story")),
+        ]
+        self.assertEqual(
+            excerpts(rows, "orchard apple"),
+            [
+                ["one", "orchard apple"],
+                ["three", "apple juice"],
+                ["four", "orchard trip"],
+            ],
+        )
+        self.assertFalse(excerpts(rows, "karo please mera"))

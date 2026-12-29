@@ -11,7 +11,7 @@ class MyDay(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        cfg = patch.multiple(A.CFG, db_path=tmp.name + "/day.db", turso_url="", base_url="https://example.invalid")
+        cfg = patch.multiple(A.CFG, db_path=tmp.name + "/day.db", turso_url="")
         cfg.start()
         self.addCleanup(cfg.stop)
         A.init_db()

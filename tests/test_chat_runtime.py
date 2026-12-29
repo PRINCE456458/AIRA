@@ -157,7 +157,7 @@ class ChatRuntimeTests(unittest.TestCase):
         response = self.client.post("/api/chat", json=self.payload())
 
         self.assertEqual(response.status_code, 503)
-        self.assertIn("no configured AI provider", response.get_json()["error"])
+        self.assertIn("custom API is not connected", response.get_json()["error"])
         self.reserve.assert_not_called()
         self.stream_ai.assert_not_called()
 
