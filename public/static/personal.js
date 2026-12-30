@@ -35,7 +35,9 @@
     c.id="personalStudy";
     const msg=K.status(), body=el("div");
     msg.setAttribute("role","status");
-    c.append(msg,body);
+    const retryLoad=button("Refresh syllabus","ghost",()=>sync());
+    retryLoad.hidden=true;
+    c.append(msg,retryLoad,body);
     root.append(c);
     let editing=null, current, lock=false;
     const guide=el("details");guide.append(el("summary","","How to start"));
@@ -60,7 +62,12 @@
       lock=true;
       try {
         const r=await call("/api/study/topics"+(id?"/"+id:""),method,data);
-        if(!r.ok){report(r.data.error||"Connection lost. Your changes were not saved.",true);return;}
+        if(!r.ok){
+          retryLoad.hidden=method!=="GET";
+          report(r.data?.error||"Save unconfirmed. Refresh before trying again.",true);
+          return;
+        }
+        retryLoad.hidden=true;
         current=r.data;editing=null;
         report("matched" in current ? (current.matched?"Correct · Next review "+current.due:"Review again · Expected "+current.expected) : method==="GET"?"":"Saved");
         draw();
@@ -92,7 +99,26 @@
       body.append(form);
       if(!t.length||editing)return;
       const progress=el("progress");progress.max=t.length;progress.value=current.completed;progress.setAttribute("aria-label","Syllabus completed");
-      body.append(progress,el("p","",current.completed+"/"+t.length+" complete · "+current.weak+" weak · "+current.review.length+" due · "+current.correct+"/"+current.attempts+" correct"));
+      body.append(progress,el("p","study-total",current.completed+"/"+t.length+" complete · "+current.weak+" weak · "+current.review.length+" due · "+current.correct+"/"+current.attempts+" correct"));
+      const desk=window.AiraStudyQuiz;
+      if(desk)body.append(desk.setup(current, items=>{
+        if(lock || !items.length)return;
+        if(Object.values(controls).some(i=>i.value.trim())){
+          report("Save or cancel your topic draft before starting the quiz.",true);return;
+        }
+        const round=el("section","personal-review study-round");
+        round.setAttribute("aria-label","Practice session");
+        body.hidden=pack.hidden=true;retryLoad.hidden=true;
+        report("");
+        c.insertBefore(round,body);
+        desk.session(round,items,async()=>{
+          round.remove();
+          if(navigator.onLine){report("Refreshing your syllabus…");await sync();}
+          else {retryLoad.hidden=false;report("Offline. Refresh your syllabus when you reconnect.");}
+          body.hidden=pack.hidden=false;
+          body.querySelector(".study-setup button")?.focus();
+        });
+      }));
       const practice=el("div","personal-review");
       function quiz(item){
         const response=input("text",{maxlength:1000,autocomplete:"off"});
@@ -140,7 +166,10 @@
         try{cards=JSON.parse(batch.value);}catch{return report("Paste valid JSON.",true);}
         if(!Array.isArray(cards)||!cards.length||cards.length>30)return report("Paste 1–30 cards.",true);
         if(!confirm("Add "+cards.length+" cards to your private syllabus?"))return;
-        const r=await call("/api/study/import","POST",{subject:subject.value,cards:cards.map(x=>({front:x?.front,back:x?.back}))});
+        if(lock)return;
+        lock=true;
+        let r;
+        try { r=await call("/api/study/import","POST",{subject:subject.value,cards:cards.map(x=>({front:x?.front,back:x?.back}))}); } finally {lock=false;}
         if(!r.ok)return report(r.data.error||"Import failed.",true);
         current=r.data;editing=null;batch.value="";pack.open=false;draw();report("Cards saved.");
       }));

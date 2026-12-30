@@ -103,6 +103,7 @@ ROUTE_SNAPSHOT = {
     _route("/api/tasks/<task_id>", "PATCH"),
     _route("/api/tasks/<task_id>", "DELETE"),
     _route("/api/tasks", "DELETE"),
+    _route("/api/study/quiz", "POST"),
     _route("/api/study-plan", "POST"),
     _route("/api/calendar/events", "GET"),
     _route("/api/calendar/events", "POST"),

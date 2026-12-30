@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v37-workspace";
+const CACHE = "aira-shell-v38-study";
 const CORE_URLS = [
   "/static/home-phone.css?v=1",
   "/static/landing-page.js?v=pages-3",
@@ -56,7 +56,7 @@ const CORE_URLS = [
   "/static/chat-studio.css?v=2",
   "/static/avatar-devices.css?v=1",
   "/static/type.css",
-  "/static/personal.css?v=1",
+  "/static/personal.css?v=quiz2",
   "/static/aira-theme.js?v=aira-atelier-theme-20261225-1",
   "/static/route-entry.js?v=aira-activity-route-fix-20261220",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
@@ -74,13 +74,14 @@ const CORE_URLS = [
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
   "/static/views1.js?v=more1",
-  "/static/personal.js?v=1",
+  "/static/study-quiz.js?v=quiz1",
+  "/static/personal.js?v=quiz2",
   "/static/views2.js?v=workspace1",
   "/static/calendar.js?v=aira-calendar-20261213-3",
   "/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.js?v=aira-sw-refresh-20261224-1",
-  "/static/offline-workspace.js?v=day1",
+  "/static/offline-workspace.js?v=quiz2",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",

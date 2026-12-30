@@ -43,6 +43,136 @@ class Workspace(unittest.TestCase):
             hint="Chaar baar",
         )
 
+    def quiz_cards(self, n=2, who=None):
+        answers = []
+        for i in range(n):
+            r = self.c.post(
+                self.url,
+                json=dict(self.topic, topic=f"Topic {i:02}"),
+                headers=who or self.one,
+            )
+            self.assertEqual(r.status_code, 201)
+            item = r.json["topics"][-1]
+            answers.append(
+                {
+                    "id": item["id"],
+                    "revision": item["revision"],
+                    "response": "  ＦＯＵＲ ",
+                }
+            )
+        return answers
+
+    def submit_quiz(self, answers, who=None):
+        return self.c.post(
+            "/api/study/quiz", json={"answers": answers}, headers=who or self.one
+        )
+
+    def test_quiz_matches_single_card_and_retest(self):
+        answers = self.quiz_cards()
+        answers[0]["response"] = "wrong private attempt"
+        with patch.object(A, "today", return_value="2026-12-31"):
+            result = self.submit_quiz(answers)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json["score"], 1)
+            self.assertEqual(
+                [r["due"] for r in result.json["results"]], ["2026-12-31", "2027-01-01"]
+            )
+            self.assertNotIn("private attempt", result.get_data(as_text=True))
+            self.assertIn("no-store", result.headers["Cache-Control"])
+            self.assertEqual(self.submit_quiz(answers).status_code, 409)
+            retry = dict(answers[0], revision=2, response="four")
+            self.assertEqual(self.submit_quiz([retry]).json["score"], 1)
+            rows = self.c.get(self.url, headers=self.one).json
+            self.assertEqual(
+                (rows["attempts"], rows["correct"], rows["review"]), (3, 2, [])
+            )
+            self.assertNotIn(
+                "private attempt", str(self.c.get("/api/export", headers=self.one).json)
+            )
+
+    def test_quiz_isolation_and_expired_revisions(self):
+        answers = self.quiz_cards()
+        other = self.quiz_cards(1, self.two)
+        self.assertEqual(self.submit_quiz(answers, self.two).status_code, 409)
+        self.assertEqual(self.submit_quiz([answers[0], other[0]]).status_code, 409)
+        self.assertEqual(
+            self.submit_quiz([answers[0], dict(answers[1], revision=8)]).status_code,
+            409,
+        )
+        for auth in [self.one, self.two]:
+            self.assertEqual(self.c.get(self.url, headers=auth).json["attempts"], 0)
+
+    def test_quiz_same_origin_and_limits(self):
+        data = {"answers": self.quiz_cards(1)}
+        path = "/api/study/quiz"
+        self.assertEqual(self.c.post(path, json=data).status_code, 401)
+        self.c.set_cookie("aira_session", "1")
+        for origin in ["", "https://another.example"]:
+            self.assertEqual(
+                self.c.post(path, json=data, headers={"Origin": origin}).status_code,
+                403,
+            )
+        with patch.object(A, "too_many", return_value=True):
+            res = self.c.post(path, json=data, headers={"Origin": "http://localhost"})
+            self.assertEqual((res.status_code, res.headers["Retry-After"]), (429, "60"))
+
+    def test_quiz_rejects_untrusted_grades_and_duplicate_items(self):
+        (card,) = self.quiz_cards(1)
+        invalid = [
+            [],
+            None,
+            [card, card],
+            [card] * 31,
+            ["question"],
+            [dict(card, matched=True)],
+            [dict(card, response=" ")],
+            [dict(card, response="x" * 1001)],
+            [dict(card, response="\0")],
+            [dict(card, id="not-an-id")],
+            [dict(card, revision=True)],
+            [dict(card, revision=2**60)],
+        ]
+        for item in invalid:
+            self.assertEqual(self.submit_quiz(item).status_code, 400)
+        self.assertEqual(self.c.get(self.url, headers=self.one).json["attempts"], 0)
+
+    def test_quiz_atomic_conflict_after_read(self):
+        answers = self.quiz_cards()
+        with A.db() as c:
+
+            class Racer:
+                def execute(self, sql, args):
+                    if "WITH submitted" in sql:
+                        c.execute(
+                            "UPDATE study_topics SET revision=revision+1 WHERE id=?",
+                            (answers[-1]["id"],),
+                        )
+                    return c.execute(sql, args)
+
+            self.assertIsNone(A.study.grade_quiz(Racer(), 1, answers, A.today()))
+            self.assertEqual(
+                c.execute("SELECT sum(attempts) FROM study_topics").fetchone()[0], 0
+            )
+
+    def test_quiz_concurrent_submissions_write_once(self):
+        answers = self.quiz_cards(3)
+
+        def submit(_):
+            return (
+                A.app.test_client()
+                .post("/api/study/quiz", headers=self.one, json={"answers": answers})
+                .status_code
+            )
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(submit, range(2))), [200, 409])
+        self.assertEqual(self.c.get(self.url, headers=self.one).json["attempts"], 3)
+
+    def test_quiz_thirty_cards(self):
+        answers = self.quiz_cards(30)
+        self.assertEqual(self.submit_quiz(answers).json["score"], 30)
+        self.assertEqual(self.c.get(self.url, headers=self.one).json["attempts"], 30)
+
     def test_study(self):
         self.assertEqual(self.c.get(self.url).status_code, 401)
         r = self.c.post(self.url, json=self.topic, headers=self.one)

@@ -3673,7 +3673,7 @@ def prepare():
 
     if request.path not in ("/", "/privacy", "/health", "/status") and not request.path.startswith("/static/"):
         ensure_db()
-    if request.endpoint in ("study","simulate","dashboard","import_cards","tutor"):
+    if request.endpoint in ("study","study_quiz","simulate","dashboard","import_cards","tutor"):
         if request.method!="GET" and too_many("workspace:"+who_is(),100,60):
             return jsonify(error="Please wait a minute before trying again."),429,{"Retry-After":"60"}
     if (request.method in ("POST","PUT","PATCH","DELETE")

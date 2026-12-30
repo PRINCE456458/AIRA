@@ -1,8 +1,9 @@
 """Private syllabus and spaced recall. Uses the existing planner for calendar tasks."""
 
-from datetime import date, timedelta
+import re
 import secrets
 import unicodedata
+from datetime import date, timedelta
 
 from flask import jsonify, request
 
@@ -53,7 +54,104 @@ def board(c, uid, today):
     )
 
 
+def grade(row, response, today):
+    matched = normalize(response) == normalize(row["answer"])
+    streak = row["streak"] + 1 if matched else 0
+    days = (0, 1, 3, 7, 14, 30)[min(streak, 5)]
+    due = (date.fromisoformat(today) + timedelta(days=days)).isoformat()
+    return matched, streak, due
+
+
+def valid_response(value):
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= 1000
+        and value.strip() != ""
+        and "\0" not in value
+    )
+
+
+def grade_quiz(c, uid, answers, today):
+    """Read only owned cards. Apply the entire quiz in a single SQLite/libSQL write."""
+    ids = [item["id"] for item in answers]
+    slots = ",".join("?" for _ in ids)
+    rows = c.execute(
+        f"SELECT id,revision,answer,streak FROM study_topics WHERE user_id=? AND id IN ({slots})",
+        (uid, *ids),
+    ).fetchall()
+    owned = {
+        tid: dict(revision=revision, answer=key, streak=streak)
+        for tid, revision, key, streak in rows
+    }
+    if any(
+        tid not in owned or owned[tid]["revision"] != item["revision"]
+        for tid, item in zip(ids, answers)
+    ):
+        return None
+    results, params = [], []
+    for item in answers:
+        tid = item["id"]
+        matched, streak, due = grade(owned[tid], item["response"], today)
+        results.append(
+            dict(id=tid, matched=matched, due=due, revision=item["revision"] + 1)
+        )
+        params.extend((tid, item["revision"], int(matched), streak, due))
+
+    # Do not rely on a read transaction spanning two HTTP requests. Materialize
+    # the matching revisions before any row changes, so a race writes zero rows.
+    placeholders = ",".join(["(?,?,?,?,?)"] * len(ids))
+    updated = c.execute(
+        f"""WITH submitted(tid,rev,hit,next_streak,next_due) AS (VALUES {placeholders}),
+        eligible AS MATERIALIZED (
+          SELECT s.* FROM submitted s JOIN study_topics t
+          ON t.id=s.tid AND t.revision=s.rev WHERE t.user_id=?
+        )
+        UPDATE study_topics AS target SET
+          attempts=attempts+1, correct=correct+e.hit, streak=e.next_streak,
+          due=e.next_due, revision=revision+1
+        FROM eligible e
+        WHERE target.user_id=? AND target.id=e.tid AND target.revision=e.rev
+          AND (SELECT COUNT(*) FROM eligible)=?
+        RETURNING id""",
+        (*params, uid, uid, len(ids)),
+    ).fetchall()
+    return results if len(updated) == len(ids) else None
+
+
 def register(A):
+    @A.app.post("/api/study/quiz")
+    def study_quiz():
+        user, err = A.login_needed()
+        if err:
+            return err
+        d = request.get_json(silent=True)
+        if not isinstance(d, dict) or set(d) != {"answers"}:
+            return jsonify(error="Send one quiz as JSON."), 400
+        answers = d["answers"]
+        if not isinstance(answers, list) or not 1 <= len(answers) <= 30:
+            return jsonify(error="Choose between 1 and 30 questions."), 400
+        seen = set()
+        for item in answers:
+            if (
+                not isinstance(item, dict)
+                or set(item) != {"id", "revision", "response"}
+                or not isinstance(item["id"], str)
+                or not re.fullmatch("[a-f0-9]{24}", item["id"])
+                or item["id"] in seen
+                or type(item["revision"]) is not int
+                or not 1 <= item["revision"] < 2**53
+                or not valid_response(item["response"])
+            ):
+                return jsonify(error="Check each question and answer."), 400
+            seen.add(item["id"])
+        with A.db() as c:
+            results = grade_quiz(c, user[0], answers, A.today())
+        if results is None:
+            return jsonify(
+                error="A topic changed or this quiz was already saved. Refresh your progress before trying again."
+            ), 409
+        return jsonify(results=results, score=sum(x["matched"] for x in results))
+
     @A.app.route("/api/study/topics", methods=["GET", "POST"])
     @A.app.route("/api/study/topics/<tid>", methods=["PATCH", "DELETE"])
     def study(tid=None):
@@ -127,15 +225,11 @@ def register(A):
             elif (
                 request.method == "PATCH"
                 and set(d) == {"revision", "response"}
-                and isinstance(d["response"], str)
-                and 0 < len(d["response"].strip()) <= 1000
+                and valid_response(d["response"])
             ):
-                ok = normalize(d["response"]) == normalize(row[0])
-                streak = row[1] + 1 if ok else 0
-                due = (
-                    date.fromisoformat(today)
-                    + timedelta(days=(0, 1, 3, 7, 14, 30)[min(streak, 5)])
-                ).isoformat()
+                ok, streak, due = grade(
+                    dict(answer=row[0], streak=row[1]), d["response"], today
+                )
                 changed = c.execute(
                     """UPDATE study_topics SET attempts=attempts+1, correct=correct+?,streak=?,due=?,revision=revision+1"""
                     + where,
@@ -178,6 +272,7 @@ def register(A):
                 or not 1 <= len(d["cards"]) <= 30
                 or not isinstance(d["subject"], str)
                 or not 1 <= len(d["subject"].strip()) <= 40
+                or "\0" in d["subject"]
             ):
                 return jsonify(error="Paste 1–30 cards and provide a subject."), 400
             rows = []

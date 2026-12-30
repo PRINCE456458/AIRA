@@ -11,3 +11,16 @@
 .personal-review {border-radius:1rem;background:color-mix(in srgb,currentColor 5%,transparent);padding:1rem;margin-block:1rem}
 .personal-review small {display:block;margin-bottom:.65rem}
 @media(max-width:540px){.personal :is(input,textarea,select){font-size:16px}.personal-actions button{flex:1 1 9rem}}
+#personalStudy [hidden] {display:none!important}
+.study-setup {margin-block:1rem;padding-block:.25rem;border-block:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+.study-setup h3,.study-round h3 {margin:.55rem 0;font-size:1.1rem}
+.study-setup .personal-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.study-stat {padding:.65rem 0}
+.study-stat progress {display:block;margin:.4rem 0}
+.study-round .field>span {white-space:pre-wrap;overflow-wrap:anywhere}
+.study-round textarea {min-height:5rem;resize:vertical}
+.study-steps {display:flex;flex-wrap:wrap;gap:.35rem;margin:.85rem 0}
+.study-steps button {padding:.45rem;min-width:44px;min-height:44px;font-variant-numeric:tabular-nums}
+.study-steps button[aria-current=step] {outline:2px solid currentColor;outline-offset:1px;font-weight:700}
+.study-round button:disabled,.study-setup button:disabled {opacity:.55;cursor:default}
+@media(max-width:540px){.study-setup .personal-grid {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.study-setup .personal-grid>*:first-child {grid-column:1/-1}.study-round {padding:.75rem}.study-round .personal-actions button {flex:1 1 auto}}
