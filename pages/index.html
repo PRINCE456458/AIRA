@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
+<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water1">
 <link rel="stylesheet" href="/static/conversation.css?v=2">
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
 <link rel="stylesheet" href="/static/dot-agents.css?v=1">
@@ -612,6 +613,16 @@
     </section>
 
     <section id="view-chat" class="view chatview" aria-label="AI Chat">
+      <div class="chat-sky-scene" aria-hidden="true">
+        <div class="chat-cloudscape"></div>
+        <div class="chat-waterlight"></div>
+        <svg class="chat-tide" viewBox="0 0 1440 340" preserveAspectRatio="none" focusable="false">
+          <defs><linearGradient id="chat-water-fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#d1f0fc" stop-opacity=".46"/><stop offset="1" stop-color="#73c4e9" stop-opacity=".42"/></linearGradient></defs>
+          <path class="tide-back" fill="url(#chat-water-fill)" d="M-360 144Q-180 86 0 144T360 144T720 144T1080 144T1440 144T1800 144V340H-360Z"/>
+          <path class="tide-front" fill="#a5def2" fill-opacity=".24" d="M-360 202Q-180 156 0 202T360 202T720 202T1080 202T1440 202T1800 202V340H-360Z"/>
+          <path class="tide-ripples" fill="none" stroke="#ffffff" stroke-opacity=".62" stroke-width="2" d="M-300 224Q-120 199 60 224T420 224T780 224T1140 224T1500 224T1860 224M-300 267Q-120 251 60 267T420 267T780 267T1140 267T1500 267T1860 267"/>
+        </svg>
+      </div>
       <div class="chatbar">
         <div class="chat-avatar" id="chatAvatar" data-state="idle" role="status" aria-label="AIRA avatar is idle">
           <span class="chat-avatar-orbit chat-avatar-orbit-a" aria-hidden="true"></span>
@@ -619,7 +630,7 @@
           <span class="chat-avatar-head" aria-hidden="true"><i class="chat-avatar-eye eye-a"></i><i class="chat-avatar-eye eye-b"></i><i class="chat-avatar-mouth"></i></span>
           <span class="chat-avatar-copy"><b>AIRA</b><small id="chatAvatarStatus">READY</small></span>
         </div>
-        <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats (Ctrl+K)" title="Search chats · Ctrl + K" data-testid="chat-history-button">Chats</button>
+        <button id="menuBtn" class="ghost" type="button" aria-label="Saved chats" title="Search chats" data-testid="chat-history-button">Chats</button>
         <label class="projpick" id="projPick" hidden><span class="muted small">Project</span>
           <select id="projectSel" aria-label="Project for this chat"><option value="">No project</option></select>
         </label>
@@ -731,9 +742,9 @@
         <div class="chat-composer-shell">
           <div class="controls" aria-label="Chat options">
             <label class="sr" for="mode">Mode</label>
-            <select id="mode" aria-label="Mode"></select>
+            <select id="mode" aria-label="Internal mode" tabindex="-1"></select><span class="chat-brand-chip" aria-label="AIRA assistant">AIRA</span>
             <button id="kitMode" type="button" hidden></button>
-            <details id="chatToolsMenu"><summary aria-label="Add chat tools">＋ Tools</summary>
+            <details id="chatToolsMenu"><summary aria-label="Add chat tools" title="Add tools">＋</summary>
               <div class="aira-tools-menu">
                 <button type="button" id="toolPhoto">▧ Add image</button>
                 <button type="button" id="toolFile">▤ Upload &amp; save</button>
@@ -741,11 +752,12 @@
                 <select id="answerSize" aria-label="Response style"><option value="auto">Automatic</option><option value="short">Quick</option><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="learn">Learn</option><option value="research">Research guidance</option><option value="coding">Coding</option><option value="creative">Creative</option></select>
               </div>
             </details>
-            <select id="reasoningMode" aria-label="Thinking level" title="Choose how carefully AIRA works through your request">
+            <select id="reasoningMode" aria-label="Internal thinking level" tabindex="-1">
               <option value="auto">Auto</option>
               <option value="quick">Quick</option>
               <option value="deep">Think deeper</option>
             </select>
+            <button type="button" id="thinkDeeper" aria-pressed="false" title="Use deeper reasoning for complex requests"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2.5 14.6 9.4 21.5 12 14.6 14.6 12 21.5 9.4 14.6 2.5 12 9.4 9.4Z"/></svg> Think deeper</button>
             <label id="searchWrap" class="toggle" hidden><input type="checkbox" id="searchOn"> Search web</label>
             <button id="attachBtn" class="ghost" type="button" hidden>Photo</button>
             <input id="fileInput" type="file" accept="image/*" hidden>
@@ -894,9 +906,9 @@
 <script defer src="/static/my-day.js?v=1"></script>
 <script defer src="/static/purify.min.js?v=3.5.2"></script>
 <script defer src="/static/shield.js?v=1"></script>
-<script defer src="/static/app.js?v=chat-quality-1"></script>
-<script defer src="/static/chat-kit.js?v=style2"></script>
-<script defer src="/static/tool-intelligence.js?v=search4"></script>
+<script defer src="/static/app.js?v=chat-clean1"></script>
+<script defer src="/static/chat-kit.js?v=sky1"></script>
+<script defer src="/static/tool-intelligence.js?v=clean-task1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
 <script defer src="/static/views1.js?v=more1"></script>
@@ -907,7 +919,7 @@
 <script defer src="/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213"></script>
 <script defer src="/static/knowledge-universe.js?v=aira-knowledge-universe-20261208"></script>
 <script defer src="/static/desktop-install.js?v=aira-sw-refresh-20261224-1"></script>
-<script defer src="/static/offline-workspace.js?v=quiz2"></script>
+<script defer src="/static/offline-workspace.js?v=quiz2-sky"></script>
 <script defer src="/static/backup-center.js?v=aira-backup-center-20261213-2"></script>
 <script defer src="/static/cloud-sync.js?v=aira-cloud-sync-20261213-2"></script>
 <script defer src="/static/team-workspace.js?v=aira-team-workspace-20261208-2"></script>
@@ -943,7 +955,7 @@
 <link rel="stylesheet" href="/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3">
 <link rel="stylesheet" href="/static/chat-answer.css?v=1">
 <script src="/static/workflow-engine.js?v=dot1" defer></script>
-<script defer src="/static/command-center.js?v=aira-team-knowledge-20261208"></script>
+<script defer src="/static/command-center.js?v=clean1"></script>
 <script defer src="/static/workspace-os.js?v=20261203-1"></script>
 <script defer src="/static/focus-studio.js?v=aira-visual-polish-1"></script>
 <script defer src="/static/decision-lab.js?v=20261203-1"></script>
@@ -969,10 +981,10 @@
 <script defer src="/static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
 
-<script defer src="/static/chat-composer-tools.js?v=brain21"></script>
+<script defer src="/static/chat-composer-tools.js?v=clean-reason1"></script>
 
 
 <script defer src="/static/rail.js?v=agenthub1"></script>
-<script defer src="/static/conversation.js?v=custom1"></script>
+<script defer src="/static/conversation.js?v=clean1"></script>
 </body>
 </html>

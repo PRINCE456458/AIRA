@@ -1,7 +1,8 @@
 "use strict";
 
-const CACHE = "aira-shell-v42-agent-reply";
+const CACHE = "aira-shell-v43-sky-chat";
 const CORE_URLS = [
+  "/static/chat-clean.css?v=sky-water1",
   "/static/home-phone.css?v=1",
   "/static/landing-page.js?v=pages-3",
   "/static/atlas.css?v=motion-20261227-2",
@@ -68,9 +69,9 @@ const CORE_URLS = [
   "/static/my-day.js?v=1",
   "/static/purify.min.js?v=3.5.2",
   "/static/shield.js?v=1",
-  "/static/app.js?v=chat-quality-1",
-  "/static/chat-kit.js?v=style2",
-  "/static/tool-intelligence.js?v=search4",
+  "/static/app.js?v=chat-clean1",
+  "/static/chat-kit.js?v=sky1",
+  "/static/tool-intelligence.js?v=clean-task1",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
   "/static/views1.js?v=more1",
@@ -81,7 +82,7 @@ const CORE_URLS = [
   "/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.js?v=aira-sw-refresh-20261224-1",
-  "/static/offline-workspace.js?v=quiz2",
+  "/static/offline-workspace.js?v=quiz2-sky",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
@@ -116,7 +117,7 @@ const CORE_URLS = [
   "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3",
   "/static/chat-answer.css?v=1",
   "/static/workflow-engine.js?v=dot1",
-  "/static/command-center.js?v=aira-team-knowledge-20261208",
+  "/static/command-center.js?v=clean1",
   "/static/workspace-os.js?v=20261203-1",
   "/static/focus-studio.js?v=aira-visual-polish-1",
   "/static/decision-lab.js?v=20261203-1",
@@ -141,9 +142,9 @@ const CORE_URLS = [
   "/static/projects.js?v=rail1",
   "/static/vision.js",
   "/static/cosmic-motion.js",
-  "/static/chat-composer-tools.js?v=brain21",
+  "/static/chat-composer-tools.js?v=clean-reason1",
   "/static/rail.js?v=agenthub1",
-  "/static/conversation.js?v=custom1",
+  "/static/conversation.js?v=clean1",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",

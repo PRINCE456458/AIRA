@@ -206,16 +206,10 @@
       if(turns.length){e.preventDefault();fill(turns.at(-1).content)}
     }
   });
-  try{$("chat").dataset.size=localStorage.getItem("aira.readSize")||"16"}catch{}
+  // Use the normal accessible text size; removed the presentation-only size picker.
+  $("chat").dataset.size="16";
   $("talkMenu").onclick=()=>{
     const box=page("Conversation"),s=app.state;
-    if(document.fullscreenEnabled)button(box,document.fullscreenElement?"Exit fullscreen":"Fullscreen",()=>{
-      close();return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-    });
-    for(const size of [16,18,20])button(box,size+" px",()=>{
-      $("chat").dataset.size=size;
-      try{localStorage.setItem("aira.readSize",size)}catch{}
-    });
     const mathLabel=node(box,"label"),math=node(mathLabel,"input");
     math.type="checkbox";math.checked=numeric;math.onchange=()=>numeric=math.checked;
     mathLabel.append("Use calculator and statistics tools · one extra model call per text answer");

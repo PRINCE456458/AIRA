@@ -547,7 +547,7 @@ async function screen(){
 
 function menu(){
  page("Chat tools");
- button("Skills & OpenJarvis",station);button("Device controls",controlsPage);
+ button("Device controls",controlsPage);
  if(device){
   info("Text chat via OpenJarvis · "+device);
   button("Local document",notebook);

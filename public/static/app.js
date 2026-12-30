@@ -1581,6 +1581,7 @@
   function closeDrawer() { drawer.hidden = true; scrim.hidden = true; }
   $("#menuBtn").addEventListener("click", openDrawer);
   document.addEventListener("keydown", (e) => {
+    if (!$("#view-chat").hidden) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
       e.preventDefault();
       openDrawer();

@@ -1,0 +1,47 @@
+/* Clean conversation canvas: preserve existing internal controls but remove visual clutter. */
+@layer chatclean {
+ #shell:has(#view-chat:not([hidden])) .topbar :is(#openCommand,#openFeedback,#station){display:none!important}
+ #shell #view-chat :is(#mode,#searchWrap,#attachBtn,#docAttachBtn,#reasoningMode){display:none!important}
+ #shell #view-chat #chatToolsMenu summary{width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;display:grid!important;place-items:center!important;font:500 22px/1 Inter,system-ui,sans-serif!important}
+ #shell #view-chat #thinkDeeper{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:7px 12px!important;min-height:38px!important;border-radius:22px!important;background:var(--tint)!important;color:var(--blue)!important;font-size:13px!important;border:1px solid transparent!important;white-space:nowrap!important}
+ #shell #view-chat #thinkDeeper[aria-pressed=true]{background:var(--blue)!important;color:var(--card)!important;border-color:var(--blue)!important}
+ #shell #view-chat .task-details[data-state="ready"]:not([open]){display:none!important}
+ #shell #view-chat .chat-brand-chip{color:var(--ink)!important;font:600 13px/1.4 Inter,sans-serif!important;padding:8px 12px!important;white-space:nowrap}
+ #shell #view-chat :is(.lpExamples,.chat-workspace-details){display:none!important}
+ #shell #view-chat #chips .chip:nth-child(n+3){display:none!important}
+ #shell #view-chat #chat .msg{width:min(100%,720px)!important;max-width:100%!important;margin-inline:auto!important}
+ #shell #view-chat #chat .msg.bot>.bubble{width:100%!important;max-width:100%!important;line-height:1.72!important;padding:12px 15px!important;min-width:0!important}
+ #shell #view-chat .chat-composer-shell{max-width:740px!important}
+ #shell #view-chat .chat-sky-scene{display:none!important}
+ html[data-theme="light"] #shell:has(#view-chat:not([hidden])) .main{
+   --paper:#f1f9ff!important;--card:#fff!important;--ink:#14283d!important;--sub:#48677d!important;--tint:#dff1ff!important;--edge:#c9e2f0!important;--blue:#20659a!important;--action:#1c638f!important;--soft:#eaf5fc!important;--bg:var(--paper)!important;--text:var(--ink)!important;--muted:var(--sub)!important;--surface:var(--card)!important;--panel:var(--card)!important;--line:var(--edge)!important;--accent:var(--blue)!important;
+   background:linear-gradient(165deg,#b9ddf8 0%,#ecf8ff 52%,#caeaf7 100%)!important;
+ }
+ html[data-theme="light"] #shell #view-chat :is(#chat,#welcome,.chatbar){background:transparent!important;box-shadow:none!important}
+ html[data-theme="light"] #shell #view-chat #welcome{border:0!important}
+ html[data-theme="light"] #shell #view-chat #airaKnot{background:radial-gradient(ellipse,#86c8fc40,transparent 70%)!important}
+ html[data-theme="light"] #shell #view-chat #airaKnot canvas{filter:hue-rotate(175deg) saturate(1.15)!important}
+ html[data-theme="light"] #shell #view-chat #form #send{background:#1c638f!important;color:white!important}
+ html[data-theme="light"] #shell #view-chat #form #voiceInput{background:#dcefff!important;color:#1c638f!important}
+ html[data-theme="light"] #shell #view-chat #chips .chip{background:rgba(255,255,255,.8)!important;border-color:#c6e1f2!important;color:#19364c!important}
+ html[data-theme="light"] #shell #view-chat #chatGreeting{color:#14283d!important;-webkit-text-fill-color:#14283d!important}
+ html[data-theme="light"] #shell #view-chat #chatGreetingSub{color:#48677d!important}
+ html[data-theme="light"] #shell:has(#view-chat:not([hidden])) .topbar{border-bottom:0!important;background:#edf8ff46!important}
+ html[data-theme="light"] #shell #view-chat:not([hidden]){position:relative!important;isolation:isolate!important;background:transparent!important}
+ html[data-theme="light"] #shell #view-chat .chat-sky-scene{position:absolute;inset:0;overflow:hidden;display:block!important;pointer-events:none;z-index:-1;background:linear-gradient(175deg,#97c9f245 0%,#ecf9ff88 42%,#78c8e7a8 100%)}
+ .chat-cloudscape{position:absolute;inset:-7% -16% 30%;opacity:.88;background:radial-gradient(ellipse at 20% 25%,#fff 0%,#ffffffc9 16%,transparent 41%),radial-gradient(ellipse at 72% 34%,#fff9 0%,#e8f7ff88 23%,transparent 49%),radial-gradient(ellipse at 44% 70%,#ffffffa6 0%,transparent 40%);animation:aira-sky-drift 28s ease-in-out infinite alternate;will-change:transform}
+ .chat-waterlight{position:absolute;inset:45% -25% -30%;background:radial-gradient(ellipse at 48% 40%,#ffffffc7 0%,#d8f7f766 24%,transparent 64%),repeating-radial-gradient(ellipse at 55% 80%,#a9daef26 0px,#a9daef26 2px,transparent 8px,transparent 26px);opacity:.7;transform:scaleY(.92);animation:aira-waterlight 18s ease-in-out infinite alternate;will-change:transform}
+ .chat-tide{position:absolute;left:0;bottom:0;width:100%;height:51%;overflow:visible}
+ .tide-back{animation:aira-tide 32s linear infinite;will-change:transform}
+ .tide-front{animation:aira-tide 24s linear infinite reverse;will-change:transform}
+ .tide-ripples{animation:aira-tide 37s linear infinite;will-change:transform}
+ html[data-theme="light"] #shell #view-chat #chat .msg.bot>.bubble{background:rgba(250,253,255,.85)!important;color:#16233e!important;border:1px solid #d7e9f5!important;border-radius:19px!important;box-shadow:0 5px 25px #43749312!important}
+ html[data-theme="light"] #shell #view-chat #chat .msg.user>.bubble{background:#dcefff!important;color:#193250!important;border:1px solid #c7def5!important}
+ html[data-theme="light"] #shell #view-chat .chat-composer-shell{background:rgba(255,255,255,.94)!important;border-color:#c4def1!important;box-shadow:0 10px 32px #34678920!important}
+ html[data-theme="light"] #shell #view-chat .bottom{background:linear-gradient(0deg,#e0f1f9b3,transparent)!important}
+ @media(max-width:760px){#shell #view-chat #chat .msg{width:100%!important}#shell #view-chat #chat .msg.bot>.bubble{padding:11px 12px!important}#shell #view-chat #chatToolsMenu summary{width:40px!important;height:40px!important;min-height:40px!important}.chat-cloudscape{opacity:.65}.chat-tide{height:39%}}
+ @media(prefers-reduced-motion:reduce){.chat-cloudscape,.chat-waterlight,.tide-back,.tide-front,.tide-ripples{animation:none!important;will-change:auto!important}}
+}
+@keyframes aira-sky-drift{from{transform:translate3d(-3%,-1%,0)}to{transform:translate3d(4%,3%,0)}}
+@keyframes aira-waterlight{from{transform:translate3d(-2%,0,0) scaleY(.9)}to{transform:translate3d(2%,2%,0) scaleY(1.03)}}
+@keyframes aira-tide{from{transform:translateX(0)}to{transform:translateX(-25%)}}

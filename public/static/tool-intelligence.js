@@ -35,6 +35,7 @@
     '<div class="aira-intel-progress"><div class="aira-intel-progress-top"><small>TASK PROGRESS</small><span id="airaIntelProgressLabel" aria-live="polite">No active task</span></div><div class="aira-intel-track"><i id="airaIntelProgressBar"></i></div><ol id="airaIntelHistory" class="aira-intel-history"></ol></div>';
   const details = document.createElement("details");
   details.className = "task-details";
+  details.dataset.state = "ready";
   const summary = document.createElement("summary");
   summary.append("Task details · ", panel.querySelector("#airaIntelState"));
   const approvalRow = panel.querySelector("#airaIntelApproval");
@@ -104,6 +105,7 @@
     const approval = el("airaIntelApproval");
     const canApprove = result.requiresApproval && searchOn && !searchOn.disabled;
     approval.hidden = !canApprove || !!(searchOn && searchOn.checked);
+    details.dataset.state = activeTask ? activeTask.status : (value ? "suggestion" : "ready");
     el("airaIntelState").textContent = activeTask ? activeTask.status.toUpperCase() : (value ? "SUGGESTION READY" : "READY");
     return result;
   }
@@ -130,6 +132,7 @@
     el("airaIntelProgressBar").style.width = pct + "%";
     el("airaIntelProgressBar").dataset.status = status;
     el("airaIntelProgressLabel").textContent = status === "completed" ? "Completed" : status === "failed" ? "Needs attention" : status === "running" ? "AIRA is working…" : "Waiting to start";
+    details.dataset.state = status;
     el("airaIntelState").textContent = status.toUpperCase();
     renderHistory();
     safeSave();
@@ -160,6 +163,7 @@
       event.stopImmediatePropagation();
       el("airaIntelApproval").hidden = false;
       el("airaIntelApprovalText").textContent = "A web search can contact an external provider. AIRA will only enable it after you approve this request.";
+      details.dataset.state = "approval";
       el("airaIntelState").textContent = "APPROVAL REQUIRED";
       return;
     }

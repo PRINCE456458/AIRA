@@ -149,6 +149,7 @@
     else if (event.key === "Enter" && total) { event.preventDefault(); results.querySelectorAll(".command-result")[active].click(); }
   });
   document.addEventListener("keydown", (event) => {
+    if (!document.getElementById("view-chat")?.hidden) return;
     const target = event.target;
     const typing = target && (target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName));
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
