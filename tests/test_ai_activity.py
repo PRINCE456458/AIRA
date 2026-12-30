@@ -18,36 +18,8 @@ class AIActivityTraceTests(unittest.TestCase):
     def setUp(self):
         self.conn = sqlite3.connect(":memory:")
         self.conn.row_factory = None
-        features.create_tables(self.conn)
-        self.conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS chats (
-                id TEXT, user_id INTEGER, title TEXT, mode TEXT,
-                project_id TEXT, updated REAL, messages TEXT
-            );
-            CREATE TABLE IF NOT EXISTS projects (
-                id TEXT, user_id INTEGER, name TEXT, instructions TEXT
-            );
-            CREATE TABLE IF NOT EXISTS items (
-                id TEXT, user_id INTEGER, kind TEXT, title TEXT, body TEXT, created REAL
-            );
-            CREATE TABLE IF NOT EXISTS docs (
-                id TEXT, user_id INTEGER, name TEXT, text TEXT, pages INTEGER
-            );
-            CREATE TABLE IF NOT EXISTS tasks (
-                id TEXT, user_id INTEGER, title TEXT, kind TEXT, due TEXT,
-                done INTEGER, priority INTEGER, tag TEXT
-            );
-            CREATE TABLE IF NOT EXISTS opportunities (
-                id TEXT, user_id INTEGER, title TEXT, organization TEXT, kind TEXT,
-                stage TEXT, deadline TEXT, applied_on TEXT, follow_up TEXT,
-                priority TEXT, url TEXT, notes TEXT
-            );
-            CREATE TABLE IF NOT EXISTS expenses (
-                id TEXT, user_id INTEGER, amount REAL, category TEXT, note TEXT, day TEXT
-            );
-            """
-        )
+        # Reuse the complete schema on an empty in-memory fixture, including exportable tools.
+        aira.migrate(self.conn)
         self.client = aira.app.test_client()
         aira.app.config.update(TESTING=True)
         self.patches = [
@@ -178,7 +150,8 @@ class AIActivityTraceTests(unittest.TestCase):
         saved = self.client.put("/api/settings", json={"ai_activity_enabled": True})
         self.assertEqual(saved.status_code, 200)
 
-        def fake_stream(messages, system, model, max_tokens, allow_fallback=True, trace_context=None):
+        def fake_stream(messages, system, model, max_tokens, allow_fallback=True, trace_context=None, **context):
+            self.assertEqual(context["account"],self.USER[0])
             trace_context.update(
                 provider="primary", model="offline-test-model",
                 first_token_ms=18, attempts=1, outcome="completed",

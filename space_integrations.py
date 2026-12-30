@@ -42,6 +42,7 @@ def install(S):
         types={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'mp4','audio/wav':'wav'}
         check(f and f.mimetype in types,'Choose a supported audio recording.',400)
         raw=f.read(2000001)
+        S.A.uploads.check('clip.'+types[f.mimetype],raw,2000000)
         check(0<len(raw)<=2000000,'Recording must be under 2 MB.',413)
         check(not S.A.too_many('dictate:'+str(user[0]),15,3600),'Dictation limit reached.',429)
         try:

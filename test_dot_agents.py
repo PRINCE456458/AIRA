@@ -204,11 +204,17 @@ class Agents(unittest.TestCase):
             self.assertEqual(self.api(path)['status'],'failed')
 
     def test_image_validation(self):
+        import base64, io
+        from PIL import Image
+        fixture=io.BytesIO()
+        Image.new('RGB',(2,2)).save(fixture,'JPEG')
+        photo='data:image/jpeg;base64,'+base64.b64encode(fixture.getvalue()).decode()
         self.api('/ocr',dict(image='fake'),status=400)
+        self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'),status=400)
         with patch.object(A.CFG,'vision_model',''):
-            self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'),status=503)
+            self.api('/ocr',dict(image=photo),status=503)
         with patch.object(A.CFG,'vision_model','fixture'), patch.object(A,'stream_ai',return_value=iter(['Read text'])):
-            self.assertEqual(self.api('/ocr',dict(image='data:image/jpeg;base64,/9j/'))['text'],'Read text')
+            self.assertEqual(self.api('/ocr',dict(image=photo))['text'],'Read text')
 
     def test_optional_ranking_and_evaluation(self):
         with patch.dict('os.environ',SPACE_EMBEDDINGS_KEY='fixture'),patch.object(A.dot_agents.requests,'post') as call:

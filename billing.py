@@ -99,11 +99,12 @@ def session_mail(A, uid):
                 "Your account was just used to sign in. If this wasn't you, secure your account and contact support.",
             )
     except Exception:
-        A.app.logger.exception("Account email could not be processed")
+        A.diag.log("warn","account_mail_failed")
 
 
 # Recurring base amounts in paise, before any applicable taxes.
-PRO_PLANS = {"monthly": (19900, "month"), "yearly": (199900, "year")}
+from aira_core.product import PLANS
+PRO_PLANS = {"monthly": (PLANS["pro"]["monthly_paise"], "month"), "yearly": (int(os.getenv("AIRA_PRO_YEAR_PAISE","199900")), "year")}
 
 
 def prices():
@@ -112,7 +113,9 @@ def prices():
 
 def enabled():
     return bool(
-        os.getenv("STRIPE_SECRET_KEY")
+        os.getenv("AIRA_ENV")=="development" and os.getenv("AIRA_STRIPE_TEST")=="1"
+        and not (os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+        and os.getenv("STRIPE_SECRET_KEY","").startswith("sk_test_")
         and os.getenv("STRIPE_WEBHOOK_SECRET")
         and os.getenv("AIRA_PUBLIC_URL", "").startswith("https://")
     )

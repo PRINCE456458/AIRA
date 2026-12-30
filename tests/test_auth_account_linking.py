@@ -21,7 +21,7 @@ class GooglePhoneAccountLinkingTests(unittest.TestCase):
                 pw TEXT,
                 created TEXT,
                 google_sub TEXT,
-                name TEXT,
+                custom_name INTEGER NOT NULL DEFAULT 0, name TEXT,
                 picture TEXT,
                 last_login TEXT,
                 email_verified INTEGER DEFAULT 0,
@@ -194,8 +194,12 @@ class GooglePhoneAccountLinkingTests(unittest.TestCase):
         self.assertEqual(row[0], "different-google-subject")
 
     def test_reserved_unverified_phone_email_is_never_sent_a_login_notice(self):
-        with patch.object(aira.requests, "post") as post:
-            result = aira.send_login_notice("phone-account-17@accounts.aira.invalid")
+        self.conn.execute("INSERT INTO users(id,email) VALUES(17,'phone-account-17@accounts.aira.invalid')")
+        for statement in aira.billing.SCHEMA:
+            self.conn.execute(statement)
+        self.conn.execute("INSERT INTO email_log(event,user_id,status) VALUES('login-17',17,'queued')")
+        with patch.dict(aira.os.environ,RESEND_API_KEY="fixture",AIRA_EMAIL_FROM="test@example.org"), patch.object(aira,"db",return_value=self.conn),patch.object(aira.requests, "post") as post:
+            result = aira.billing.deliver(aira,"login-17",17,"Sign-in","Fixture")
         self.assertFalse(result)
         post.assert_not_called()
 

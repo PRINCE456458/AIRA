@@ -89,7 +89,7 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(self.stream_ai.call_args.args[3], 2500)
 
     def test_chat_composes_quality_and_untrusted_content_guidance_into_live_prompt(self):
-        response = self.client.post("/api/chat", json=self.payload("Explain this clearly"))
+        response = self.client.post("/api/chat", json=self.payload("Explain this clearly",thinking="deep"))
 
         self.assertEqual(response.status_code, 200)
         system = self.stream_ai.call_args.args[1]
@@ -109,17 +109,18 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertIn("Coding: respect the existing stack", system)
         self.assertIn("Code correctness:", system)
 
-    def test_time_sensitive_question_automatically_uses_search(self):
+    def test_time_sensitive_question_needs_search_permission(self):
         self.search_available.return_value = True
-        with patch.object(aira, "web_search", return_value=[]):
+        with patch.object(aira, "web_search", return_value=[]) as search:
             response = self.client.post(
                 "/api/chat",
                 json=self.payload("What are the latest AI news today?"),
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(self.stream_ai.call_args.kwargs["trace_context"]["used_search"])
-        self.assertIn("Research with search enabled:", self.stream_ai.call_args.args[1])
+        search.assert_not_called()
+        self.assertFalse(self.stream_ai.call_args.kwargs["trace_context"]["used_search"])
+        self.assertIn("No web search was authorized.",self.stream_ai.call_args.args[1])
 
     def test_general_evergreen_question_does_not_trigger_search_automatically(self):
         self.search_available.return_value = True

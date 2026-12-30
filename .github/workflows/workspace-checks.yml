@@ -1,0 +1,78 @@
+name: AIRA workspace security and regression checks
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ["dev/aira-workspace-*"]
+permissions:
+  contents: read
+jobs:
+  functional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.txt
+      - run: |
+          python -m pip check
+          python scripts/sync_offline_manifest.py
+          git diff --exit-code
+          node scripts/test_home_motion.cjs
+          node tests/brain_context.cjs
+          TZ=Asia/Kolkata node tests/day_intent.cjs
+      - name: Run isolation, entitlement and offline tests
+        run: |
+          tmp=$(mktemp -d)
+          env -i PATH="$PATH" HOME="$tmp" PASSWORD_LOGIN=1 AIRA_IGNORE_DOTENV=1 DB_PATH="$tmp/test.db" python -m unittest discover
+          env -i PATH="$PATH" HOME="$tmp" PASSWORD_LOGIN=1 AIRA_IGNORE_DOTENV=1 DB_PATH="$tmp/legacy.db" python -m unittest tests.test_account_delete_atomic tests.test_account_deletion_cleanup tests.test_auth_account_linking tests.test_ai_activity tests.test_integration_regression tests.test_chat_runtime tests.test_route_snapshot
+      - name: Check local Chromium on mobile and desktop
+        run: |
+          npm install --ignore-scripts --no-audit --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright-core" install --with-deps chromium --only-shell
+          export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export AIRA_CHROME="$(find "$PLAYWRIGHT_BROWSERS_PATH" -name headless_shell -type f -print -quit)"
+          test -x "$AIRA_CHROME"
+          python tests/workspace_server.py
+  python-advisories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv "$RUNNER_TEMP/app"
+          "$RUNNER_TEMP/app/bin/pip" install -r requirements.txt
+          "$RUNNER_TEMP/app/bin/pip" freeze > "$RUNNER_TEMP/installed.txt"
+          python -m pip install pip-audit
+          pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/installed.txt"
+  javascript-advisories:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [teaser, security/vendor]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm audit --package-lock-only
+        working-directory: ${{ matrix.folder }}
+      - if: matrix.folder == 'security/vendor'
+        run: |
+          npm ci --prefix security/vendor --ignore-scripts --no-audit
+          cmp security/vendor/node_modules/dompurify/dist/purify.min.js public/static/purify.min.js

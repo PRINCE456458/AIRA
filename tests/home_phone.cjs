@@ -4,8 +4,8 @@ const assert=require("node:assert/strict");
 const origin=process.env.DAY_ORIGIN;
 assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
 (async()=>{
-  const binary=(await import(require.resolve("@sparticuz/chromium"))).default;
-  const b=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(a=>a!=="--single-process").concat("--disable-accelerated-2d-canvas")});
+  const binary=process.env.AIRA_CHROME?{args:[],executablePath:()=>process.env.AIRA_CHROME}:(await import(require.resolve("@sparticuz/chromium"))).default;
+  const b=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(a=>!["--disable-web-security","--allow-running-insecure-content"].includes(a)).filter(a=>a!=="--single-process").concat("--disable-accelerated-2d-canvas")});
   const before={},errors=[];
   try {
     for(const dir of ["base","mobile"]){

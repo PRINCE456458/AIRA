@@ -177,6 +177,7 @@ class TeamWorkspaceIntegrationTests(unittest.TestCase):
             "INSERT INTO projects VALUES (?, ?, ?, ?, ?, ?)",
             ("a" * 16, 1, "AIRA Test Project", "Project instructions", 1, 1),
         )
+        aira.tracker.migrate(self.conn,aira.add_columns,aira.batch)
         self.conn.commit()
         self.active_user = self.OWNER
 

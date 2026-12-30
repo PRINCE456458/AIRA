@@ -53,7 +53,7 @@ class DotVoice(unittest.TestCase):
 
     def test_listen(self):
         from io import BytesIO
-        def turn(payload=b"sample", mime="audio/webm"):
+        def turn(payload=b"\x1aE\xdf\xa3webm test", mime="audio/webm"):
             return self.client.post("/api/dot/listen", data={"audio":(BytesIO(payload),"clip.webm",mime)})
         with patch.object(A,"current_user",return_value=None):
             self.assertEqual(turn().status_code,401)
@@ -67,7 +67,7 @@ class DotVoice(unittest.TestCase):
             result=turn()
             self.assertEqual(result.json,{"text":"Namaste DOT"})
             self.assertIn("no-store",result.headers["Cache-Control"])
-            self.assertEqual(post.call_args.kwargs["files"]["file"][1],b"sample")
+            self.assertEqual(post.call_args.kwargs["files"]["file"][1],b"\x1aE\xdf\xa3webm test")
             post.return_value.json.return_value={"text":" "}
             self.assertEqual(turn().status_code,422)
             post.return_value=Mock(status_code=403)

@@ -2,3 +2,14 @@
 *.db
 __pycache__/
 README*.txt
+
+.env.*
+!.env.example
+*.db-*
+*.sqlite*
+*.key
+*.sealed
+*.pem
+*.bundle
+node_modules/
+.venv/

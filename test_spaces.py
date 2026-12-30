@@ -122,7 +122,7 @@ class SpaceTests(unittest.TestCase):
     def test_dictation(self):
         def record(user=1):
             return self.c.post(self.path+'/dictate',headers={'Authorization':'Bearer '+str(user)},
-                               data={'audio':(io.BytesIO(b'test recording'),'voice.webm','audio/webm')})
+                               data={'audio':(io.BytesIO(b'\x1aE\xdf\xa3test recording'),'voice.webm','audio/webm')})
         with patch.dict(os.environ,ELEVENLABS_API_KEY='test'),patch('space_integrations.requests.post') as post:
             self.assertEqual(record(2).status_code,404)
             post.assert_not_called()

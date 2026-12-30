@@ -1,3 +1,4 @@
+-c security/requirements.lock
 flask
 requests
 gunicorn
@@ -7,3 +8,6 @@ ddgs>=9.16.1,<10
 openpyxl>=3.1,<4
 python-pptx>=1,<2
 defusedxml>=0.7,<1
+webauthn==3.1.0
+cryptography==51.0.1
+pillow==13.0.0

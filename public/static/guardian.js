@@ -66,7 +66,23 @@
         refresh.disabled = false; refresh.textContent = "↻  Run checks again";
       };
       refresh.addEventListener("click",run);
-      root.append(head,summary,grid,note,refresh);
+      const safety=make("section","card personal"), field=make("textarea"), result=make("p");
+      field.rows=3;field.maxLength=1800;field.autocomplete="off";field.spellcheck=false;
+      field.placeholder="Paste a redacted message without names, codes or account details";
+      field.setAttribute("aria-label","Check a suspicious message");result.setAttribute("role","status");
+      const check=make("button","ghost","Check warning signs");check.type="button";
+      check.onclick=()=>{
+        const flags=[
+          [/\b(otp|pin|password|verification code|cvv)\b/i,"Request involving a private code"],
+          [/urgent|immediately|abhi|suspend|block.*account/i,"Pressure to act quickly"],
+          [/install|screen.?share|remote access|\.apk\b/i,"Software or device access"],
+          [/upi|transfer|payment|reward|prize|refund|lottery/i,"Money or reward claim"]
+        ].filter(([re])=>re.test(field.value)).map(x=>x[1]);
+        result.textContent=(flags.length?flags.join(" · "):"No listed pattern found. This does not establish safety.")+" Verify independently through an official contact.";
+        field.value="";
+      };
+      safety.append(make("h3","","AIRA Shield · Message check"),make("p","muted","Local keyword check only. AIRA does not send or save this text."),field,check,result);
+      root.append(head,summary,grid,note,refresh,safety);
       await run();
     }
   };

@@ -23,6 +23,7 @@ class WorkspaceTests(unittest.TestCase):
                 "RESEND_API_KEY": "",
                 "ADMIN_EMAIL": "",
                 "STRIPE_SECRET_KEY": "sk_test_local",
+                "AIRA_ENV":"development", "AIRA_STRIPE_TEST":"1",
                 "STRIPE_WEBHOOK_SECRET": "whsec_fake",
                 "STRIPE_PRICE_MONTHLY": "price_local",
                 "AIRA_PUBLIC_URL": "https://example.invalid",

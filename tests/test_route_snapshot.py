@@ -173,12 +173,13 @@ class WorkspaceRedirectRegressionTests(unittest.TestCase):
         ensure_db_patch.start()
         self.addCleanup(ensure_db_patch.stop)
 
-    def test_workspace_and_app_redirect_to_public_homepage(self):
+    def test_workspace_and_app_redirect_to_existing_chat_shell(self):
         for path in ("/workspace", "/app"):
             with self.subTest(path=path):
                 response = self.client.get(path, follow_redirects=False)
                 self.assertEqual(response.status_code, 302)
-                self.assertEqual(response.headers.get("Location"), "/")
+                self.assertEqual(response.headers.get("Location"), "/chat#/chat")
+                self.assertEqual(self.client.get(response.headers["Location"]).status_code,200)
 
     def test_ai_activity_clean_route_serves_current_workspace_shell(self):
         response = self.client.get("/activity")
@@ -208,7 +209,7 @@ class WorkspaceRedirectRegressionTests(unittest.TestCase):
             patch.object(auth_google, "verify_id_token", return_value=claims),
             patch.object(aira, "db", return_value=nullcontext(None)),
             patch.object(auth_google, "save_google_user", return_value=23),
-            patch.object(aira, "send_login_notice"),
+            patch.object(aira.billing, "session_mail"),
             patch.object(aira, "start_session", side_effect=lambda response, _user_id: response),
         ):
             callback = self.client.get(
@@ -223,7 +224,8 @@ class WorkspaceRedirectRegressionTests(unittest.TestCase):
         target_path = callback.headers["Location"].split("#", 1)[0]
         target = self.client.get(target_path, follow_redirects=False)
         self.assertEqual(target.status_code, 302)
-        self.assertEqual(target.headers.get("Location"), "/")
+        self.assertEqual(target.headers.get("Location"), "/chat#/chat")
+        self.assertEqual(self.client.get(target.headers["Location"]).status_code,200)
 
 
 

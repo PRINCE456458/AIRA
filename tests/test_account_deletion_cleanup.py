@@ -27,6 +27,7 @@ class AccountDeletionCleanupTests(unittest.TestCase):
                     user_id INTEGER, google_sub TEXT, email TEXT, name TEXT,
                     whatsapp TEXT, consent INTEGER
                 );
+                CREATE TABLE more_data (owner INTEGER,section TEXT,payload TEXT);
                 CREATE TABLE projects (id TEXT PRIMARY KEY, user_id INTEGER);
                 CREATE TABLE team_members (
                     project_id TEXT, user_id INTEGER, role TEXT, added REAL

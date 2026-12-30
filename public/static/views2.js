@@ -147,20 +147,22 @@
         const list = subjects.value.split(",").map((s) => s.trim()).filter(Boolean);
         if (!list.length) { say(msg, "Add at least one subject.", true); return; }
         if (!exam.value) { say(msg, "Pick your exam date.", true); return; }
-        const r = await call("/api/study-plan", "POST", { name: name.value, subjects: list, exam_date: exam.value, hours: Number(hours.value) });
+        const r = await call("/api/study-plan", "POST", { name: name.value, subjects: list, exam_date: exam.value, hours: Number(hours.value),local_only:local.checked });
         if (!r.ok) { say(msg, r.data.error || "Could not make the plan.", true); return; }
         say(msg, r.data.created + " study tasks were added to your Tasks." + (r.data.tips_error ? " " + r.data.tips_error : ""));
         if (r.data.tips) out.appendChild(K.resultBox(r.data.tips, "study-tips"));
         loadPlans();
       }));
-      c.append(row, go, msg, out);
+      const local = input("checkbox");
+      const localLabel=el("label","switch");localLabel.append(local,document.createTextNode(" Build schedule without AI tips"));
+      c.append(row, localLabel,go, msg, out);
       const plans = card("Your plans"), box = el("div");
       plans.appendChild(box);
       async function loadPlans() {
         const r = await call("/api/tasks"); box.replaceChildren();
         const tagged = (r.ok ? r.data.tasks : []).filter((t) => t.tag);
         if (!tagged.length) { box.appendChild(empty("No plans yet.")); return; }
-        const byPlan = {}; tagged.forEach((t) => { (byPlan[t.tag] = byPlan[t.tag] || []).push(t); });
+        const byPlan = Object.create(null); tagged.forEach((t) => { (byPlan[t.tag] = byPlan[t.tag] || []).push(t); });
         Object.entries(byPlan).forEach(([tag, items]) => {
           const d = items.filter((t) => t.done).length, head = el("div", "plan-head");
           head.appendChild(el("b", "", tag)); head.appendChild(el("span", "muted small", d + " of " + items.length + " done"));
@@ -176,6 +178,7 @@
           box.append(head, bar, det);
         });
       }
+      window.AiraPersonal.study(root,{subjects,exam,local});
       root.append(c, plans);
       loadPlans();
     },
@@ -512,7 +515,8 @@
       localCard.appendChild(button("Start a new chat", "ghost", () => { K.app().newChat(); toast("New chat started."); }));
       const accountCard = cardBox("Account deletion", "Deleting your account removes its saved account data. Feedback text may be retained without your account identifiers.", "settings-danger");
       accountCard.appendChild(button("Open account and deletion options", "danger", () => document.querySelector("#accountBtn").click()));
-      dataSection.append(exportCard, localCard, accountCard);
+      const plans = el("a","ghost linkbtn","Usage & plans");plans.href="/pro";
+      dataSection.append(plans,exportCard, localCard, accountCard);
 
       const securitySection = section("aira-settings-security", "Security", "Review account protection and manage active sessions.");
       const securityCard = cardBox("Security center", "The status below is read from AIRA's server.");
@@ -556,6 +560,7 @@
         say(sessionStatus, "All sessions revoked. Redirecting to sign in...");
         window.location.replace("/login?notice=signed-out-all");
       });
+      window.AiraShield.controls(securityCard);
       securityCard.append(checks, revoke, sessionStatus,
         el("p", "muted small", "AIRA never displays session tokens or private security keys in Settings."));
       securitySection.appendChild(securityCard);
@@ -579,6 +584,7 @@
       pageHead(root, "Subscriptions", "View plans, payments and invoice history in your workspace.");
       const open = el("a", "primary", K.user() ? "Manage subscriptions" : "Log in to continue");
       open.href = K.user() ? "/tracker#settings" : "/login";
+      if (K.user()) await window.AiraPersonal.usage(root);
       root.append(open);
     },
   };

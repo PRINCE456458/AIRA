@@ -6,3 +6,14 @@ README*.txt
 /teaser/node_modules
 /teaser/public/aira-portrait.glb
 /public/static/coming-soon/
+
+.env.*
+!.env.example
+*.db-*
+*.sqlite*
+*.key
+*.sealed
+*.pem
+*.bundle
+node_modules/
+.venv/

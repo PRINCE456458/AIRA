@@ -119,8 +119,8 @@ async function exercise(browser,width){
   }finally{await page.close()}
 }
 (async()=>{
-  const binary=(await import(require.resolve("@sparticuz/chromium"))).default;
-  const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(arg=>arg!=="--single-process")});
+  const binary=process.env.AIRA_CHROME?{args:[],executablePath:()=>process.env.AIRA_CHROME}:(await import(require.resolve("@sparticuz/chromium"))).default;
+  const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args.filter(a=>!["--disable-web-security","--allow-running-insecure-content"].includes(a)).filter(arg=>arg!=="--single-process")});
   try{for(const width of [1360,390,350])await exercise(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

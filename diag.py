@@ -38,7 +38,9 @@ def log(level, event, **fields):
     try:
         record = {"t": round(time.time(), 3), "level": level, "event": event}
         for key, value in fields.items():
-            record[key] = redact(value)[-3500:] if isinstance(value, str) else value
+            if key in {"message","stack","trace","url","path","payload","detail","body","query","model"}:continue
+            if type(value) in (float,int,bool) or value is None: record[key]=value
+            elif isinstance(value,str) and key in {"route","ref","exc","category","method","outcome","provider","kind","old","new","reason"} and re.fullmatch(r"[\w.-]{1,80}",value): record[key]=value
         print(json.dumps(record, ensure_ascii=False), file=sys.stderr, flush=True)
     except Exception:
         pass
@@ -77,4 +79,4 @@ def public_message(category, ref):
 
 def remember(category, error):
     last_problem.update(category=category, when=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
-                        what=redact(f"{type(error).__name__}: {error}")[:200])
+                        what=type(error).__name__)

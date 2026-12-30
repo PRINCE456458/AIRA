@@ -5,10 +5,10 @@ const path = require('node:path');
 const {chromium} = require('playwright-core');
 
 async function run(){
-  let launch = {};
+  let launch = {executablePath:process.env.AIRA_CHROME||undefined};
   if(process.env.AIRA_CI_BROWSER) {
     const binary = (await import(require.resolve('@sparticuz/chromium'))).default;
-    launch = {executablePath:await binary.executablePath(),args:binary.args.filter(arg=>arg!=="--single-process")};
+    launch = {executablePath:await binary.executablePath(),args:binary.args.filter(a=>!["--disable-web-security","--allow-running-insecure-content"].includes(a)).filter(arg=>arg!=="--single-process")};
   }
   const browser = await chromium.launch(launch);
   try {
@@ -33,7 +33,7 @@ async function run(){
         if(p==='/api/chat'){
           if (req.headers()['x-aira-owner'] !== 'guest') errors.push('missing owner guard');
           captured.push(req.postDataJSON());
-          return route.fulfill({contentType:'text/plain',body:'[DEVELOPMENT MOCK] The answer is 247.'});
+          return route.fulfill({contentType:'text/plain',body:'[DEVELOPMENT MOCK] The answer is 247.\n\n**Example** <b>plain text</b>'});
         }
         if(p.startsWith('/api/'))return route.fulfill({json:{email:null,items:[],chats:[],projects:[],data:[]}});
         return route.fulfill({body:''});
@@ -50,6 +50,8 @@ async function run(){
         await input.fill('Check my claim that 19 times 13 is 237.');
         await input.press('Enter');
         await page.getByText('[DEVELOPMENT MOCK] The answer is 247.',{exact:true}).last().waitFor();
+        await page.locator("strong").filter({hasText:"Example"}).last().waitFor();
+        assert(await page.getByText("<b>plain text</b>",{exact:false}).last().isVisible());
         assert.equal(captured.length,1);
         assert.equal(legacyCalls,0);
         assert.equal(confirmations.length,0);

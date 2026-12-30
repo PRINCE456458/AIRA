@@ -221,7 +221,7 @@ class ProviderResilienceTests(unittest.TestCase):
             custom_api_ready=lambda: True,
             response_language_guidance=lambda text: "", ASSISTANT_BEHAVIOR="",
             reserve=lambda who, limit: (True, "", 10),
-            stream_ai=lambda *args: iter(["feature answer"]),
+            stream_ai=lambda *args, **kwargs: iter(["feature answer"]),
             AIError=aira.AIError,
             refund=MagicMock(),
             diag=SimpleNamespace(log=MagicMock()),
@@ -235,7 +235,7 @@ class ProviderResilienceTests(unittest.TestCase):
     def test_feature_ai_helper_refunds_quota_after_ai_error(self):
         from types import SimpleNamespace
 
-        def fail_stream(*args):
+        def fail_stream(*args, **kwargs):
             raise aira.AIError("provider unavailable")
 
         refund_mock = MagicMock()

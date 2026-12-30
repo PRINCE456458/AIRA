@@ -4,6 +4,7 @@ Everything here is added to the existing Flask app by register(). It reuses the 
 login check, daily limits and AI connection, so nothing is duplicated.
 """
 import base64
+from aira_core import product
 import csv
 import io
 import json
@@ -134,7 +135,7 @@ def capture_explicit_memory(uid, question):
             )
         return True
     except Exception as error:
-        print(f"[memory] explicit capture skipped: {error}", file=sys.stderr, flush=True)
+        print("[memory] capture skipped",file=sys.stderr,flush=True)
         return False
 
 
@@ -401,7 +402,7 @@ def memory_prompt(uid, query="", mode="aira", *, context_query="", use_preferenc
                 )
         return ("\n\n" + "\n".join(parts)) if parts else ""
     except Exception as error:
-        print(f"[memory] could not load: {error}", file=sys.stderr, flush=True)
+        print("[memory] unavailable",file=sys.stderr,flush=True)
         return ""
 
 def ai_text(user_id, system, content, max_tokens, *, evidence=None, question=""):
@@ -428,7 +429,7 @@ def ai_text(user_id, system, content, max_tokens, *, evidence=None, question="")
 
     try:
         def generate(extra=""):
-            return "".join(A.stream_ai([{"role": "user", "content": content}], system + extra, None, max_tokens)).strip()
+            return "".join(A.stream_ai([{"role": "user", "content": content}], system + extra, None, max_tokens,account=user_id,feature=product.feature())).strip()
         text = A.reviewed_search_answer(generate, evidence, question) if evidence else generate()
         if not text:
             refund_safely()
@@ -785,16 +786,19 @@ def build_schedule(subjects, start, exam, hours):
     revision = min(2, len(days) // 4)
     study_days = days[:len(days) - revision]
     per_day = max(1, min(len(subjects), round(hours / 1.5)))
-    slot = round(hours / per_day * 2) / 2 or 0.5
+    # Every subject gets a slot even with only one day left. Preserve the exact daily budget.
+    per_day = max(per_day, (len(subjects)+len(study_days)-1)//len(study_days))
+    total = round(hours*60)
     plan, pointer = [], 0
-    for d in study_days:
-        for _ in range(per_day):
+    for day in days:
+        revise = day > study_days[-1]
+        slots = len(subjects) if revise else per_day
+        minutes, spare = divmod(total,slots)
+        for position in range(slots):
             name = subjects[pointer % len(subjects)]
-            plan.append((d, f"{name}: study {slot:g}h"))
+            action = "revise" if revise else "study"
+            plan.append((day,f"{name}: {action} {minutes + int(position < spare)} min"))
             pointer += 1
-    for d in days[len(days) - revision:]:
-        for name in subjects:
-            plan.append((d, f"{name}: revise"))
     return plan
 
 
@@ -1362,6 +1366,7 @@ def register(A):
             return jsonify(error="Choose a file first."), 400
         name = _text(os.path.basename(file.filename), 80) or "document"
         raw = file.read(A.app.config["MAX_CONTENT_LENGTH"] + 1)
+        A.uploads.check(name,raw,3*1024*1024)
         if len(raw) > 3 * 1024 * 1024:
             return jsonify(error="That file is too big. The limit is 3 MB."), 413
         with _db() as conn:
@@ -1638,7 +1643,7 @@ def register(A):
                     timeout=(8, 90),
                 )
                 if reply.status_code != 200:
-                    print(f"[image] Cloudflare answered {reply.status_code}: {reply.text[:240]!r}", file=sys.stderr, flush=True)
+                    print(f"[image] Cloudflare answered {reply.status_code}", file=sys.stderr, flush=True)
                     problem = (
                         "Cloudflare rejected the API token. The owner must check its Workers AI permissions."
                         if reply.status_code in (401, 403)
@@ -1661,7 +1666,7 @@ def register(A):
                     payload["size"] = size
                 reply = requests.post(base + "/images/generations", headers=headers, json=payload, timeout=(8, 55))
                 if reply.status_code != 200:
-                    print(f"[image] provider answered {reply.status_code}: {reply.text[:200]!r}", file=sys.stderr, flush=True)
+                    print(f"[image] provider answered {reply.status_code}", file=sys.stderr, flush=True)
                     problem = (
                         "The image service rejected the key. The owner must check IMAGE_API_KEY."
                         if reply.status_code in (401, 403)
@@ -1677,7 +1682,7 @@ def register(A):
                         pic = requests.get(item["url"], timeout=(8, 30))
                         raw = pic.content if pic.status_code == 200 else None
         except (requests.exceptions.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
-            print(f"[image] failed: {exc}", file=sys.stderr, flush=True)
+            print(f"[image] failed: {type(exc).__name__}", file=sys.stderr, flush=True)
             problem = "Aira could not reach the image service. Please try again in a moment."
 
         if not raw or not _image_mime(raw) or len(raw) > 3 * 1024 * 1024:
@@ -1822,6 +1827,8 @@ def register(A):
             statements = [("INSERT INTO tasks (id, user_id, title, kind, due, done, priority, tag, created) VALUES (?, ?, ?, 'task', ?, 0, 1, ?, ?)",
                            (_new_id(), user[0], title, d.isoformat(), name, _now())) for d, title in schedule]
             A.batch(conn, statements)
+        if data.get("local_only") is True:
+            return jsonify(created=len(schedule), tips="", tips_error=""),201
         tips = ""
         text, err = ai_text(user[0], "You are a friendly study coach. Give 1-2 practical study tips for EACH subject, in short bullets. Plain text.",
                             f"Subjects: {', '.join(subjects)}. Exam in {(exam_day - today).days} days. Study time: {hours} hours per day.", 500)
@@ -2426,6 +2433,8 @@ def register(A):
         uid = user[0]
         out = {"email": user[1], "exported": datetime.utcnow().isoformat() + "Z", "settings": _settings(uid)}
         queries = {
+            "study_topics": A.study.EXPORT,
+            **A.product.EXPORT,
             "chats": ("SELECT id, title, mode, project_id, updated, messages FROM chats WHERE user_id = ?", ["id", "title", "mode", "project_id", "updated", "messages"]),
             "projects": ("SELECT id, name, instructions FROM projects WHERE user_id = ?", ["id", "name", "instructions"]),
             "more": ("SELECT section, payload FROM more_data WHERE owner = ?", ["section", "payload"]),

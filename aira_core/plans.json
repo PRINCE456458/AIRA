@@ -1,0 +1,6 @@
+{
+  "free":     {"monthly_paise":0,     "daily_messages":40,  "daily_calls":80,   "topics":60,  "batch_cards":false},
+  "pro":      {"monthly_paise":19900, "daily_messages":120, "daily_calls":240,  "topics":180, "batch_cards":true},
+  "power":    {"monthly_paise":49900, "daily_messages":300, "daily_calls":600,  "topics":300, "batch_cards":true},
+  "business": {"monthly_paise":null,  "daily_messages":600, "daily_calls":1200, "topics":600, "batch_cards":true}
+}

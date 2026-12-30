@@ -28,6 +28,7 @@
       });
       let body = {};
       try { body = await response.json(); } catch (_) {}
+      if(body.second){window.AiraShield.second();throw new Error("Complete the verification step.");}
       return {ok: response.ok, body};
     } finally {
       if (turnstileEnabled && window.turnstile && turnstileWidgetId !== null) {

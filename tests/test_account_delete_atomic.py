@@ -24,6 +24,7 @@ class AccountDeletionAtomicityTests(unittest.TestCase):
         for table in tables:
             conn.execute(f"CREATE TABLE {table} (user_id INTEGER)")
             conn.execute(f"INSERT INTO {table} VALUES (7)")
+        conn.execute(aira.more_tools.SCHEMA[0])
         conn.execute("INSERT INTO projects VALUES ('owned-project', 7)")
         conn.execute("CREATE TABLE team_members (project_id TEXT, user_id INTEGER, role TEXT, added REAL)")
         conn.execute("CREATE TABLE team_invites (token_hash TEXT, project_id TEXT, created_by INTEGER, created REAL, expires REAL, used_by INTEGER, used REAL)")

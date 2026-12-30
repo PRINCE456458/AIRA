@@ -261,7 +261,11 @@
         '<button class="dl" type="button">Download</button>' +
         "</div><pre><code data-language='"+lang+"'>" + escapeHtml(body) + "</code></pre></div>";
     });
-    return html;
+    if(!window.DOMPurify) return escapeHtml(text);
+    return window.DOMPurify.sanitize(html,{
+      ALLOWED_TAGS:["a","button","blockquote","br","code","div","em","h2","h3","h4","h5","h6","img","li","ol","p","pre","strong","table","td","th","tbody","tr","ul","del","hr"],
+      ALLOWED_ATTR:["class","type","src","alt","loading","href","target","rel","tabindex","role","aria-label","data-language"]
+    });
   }
 
   // ---------- drawing ----------
@@ -518,11 +522,13 @@
     preview.addEventListener("click", () => live.click());
     publish.addEventListener("click", async () => {
       if (busy) return;
-      if (!window.confirm("Publish this saved website as a new public Vercel project? This creates a separate project and uses the connected Vercel account limits.")) return;
+
       setBusy(true);
       try {
         await saveWorkspace();
-        const data = await requestJson("/api/builder/publish", "POST", { workspace_id: workspaceId });
+        const review = await requestJson("/api/builder/publish", "POST", {workspace_id:workspaceId,review:true});
+        if(!confirm("Publish "+review.title+" ("+review.count+" files) as a new public Vercel project? This uses your Vercel account limits."))return;
+        const data = await requestJson("/api/builder/publish", "POST", {workspace_id:workspaceId,approval:review.approval});
         showOutput("Deployment " + (data.state || "submitted") + ". " + (data.files || files.length) + " files sent to Vercel.");
         if (data.url && /^https:\/\//i.test(data.url)) {
           const link = document.createElement("a");
@@ -1777,6 +1783,7 @@
     if (!r.ok) { authStatus.textContent = r.data.error || "Something went wrong."; authStatus.classList.add("bad"); return; }
     $("#authPass").value = "";
     authDialog.close();
+    if(r.data.second)return window.AiraShield.second();
     const who = await api("/api/me");
     setUser(r.data.email, who.ok ? who.data : null);
     await saveRemote();       // keep the chat you were just having

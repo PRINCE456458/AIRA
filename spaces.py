@@ -400,6 +400,7 @@ def store_upload(c,s,user,name,parent,raw):
     size=c.execute('SELECT coalesce(sum(length(raw)),0) FROM space_blobs WHERE sid=?',(sid,)).fetchone()[0]
     check(len(raw)<=2500000 and size+len(raw)<=25000000,'Limit 2.5 MB per file and 25 MB per space.',413)
     name=text(name.split('/')[-1]);body=''
+    A.uploads.check(name,raw,2500000)
     if name.lower().endswith(('.pdf','.docx','.txt','.xlsx','.md','.csv','.json')):
         try:
             if name.lower().endswith(('.txt','.md','.csv','.json')):body=raw.decode('utf-8-sig')
@@ -524,7 +525,7 @@ def answer(s,user,d):
     check(allowed,reason,429)
     try:
         def generate(extra=''):
-            return ''.join(A.stream_ai(messages,system+extra,max_tokens=2200,
+            return ''.join(A.stream_ai(messages,system+extra,max_tokens=2200,account=user[0],feature='spaces',
                         effort='high' if d.get('deep') else 'medium')).strip()
         result=A.reviewed_search_answer(generate,web,prompt,
               structured=task in ('Sheet','Slides','Canvas','Folder')) if web else generate()
@@ -635,6 +636,7 @@ def import_excel(sid):
     check(f,'Choose a workbook.',400)
     raw=f.read(2500001)
     check(len(raw)<=2500000,'File exceeds 2.5 MB.',413)
+    A.uploads.check("sheet.xlsx",raw,2500000)
     try:
         chat_files.read_workbook(raw)
         wb=openpyxl.load_workbook(io.BytesIO(raw),read_only=True,keep_links=False)

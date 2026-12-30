@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v36-custom";
+const CACHE = "aira-shell-v37-workspace";
 const CORE_URLS = [
   "/static/home-phone.css?v=1",
   "/static/landing-page.js?v=pages-3",
@@ -56,6 +56,7 @@ const CORE_URLS = [
   "/static/chat-studio.css?v=2",
   "/static/avatar-devices.css?v=1",
   "/static/type.css",
+  "/static/personal.css?v=1",
   "/static/aira-theme.js?v=aira-atelier-theme-20261225-1",
   "/static/route-entry.js?v=aira-activity-route-fix-20261220",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
@@ -65,13 +66,16 @@ const CORE_URLS = [
   "/static/brain-context.js?v=1",
   "/static/day-intent.js?v=1",
   "/static/my-day.js?v=1",
-  "/static/app.js?v=custom1",
+  "/static/purify.min.js?v=3.5.2",
+  "/static/shield.js?v=1",
+  "/static/app.js?v=shield1",
   "/static/chat-kit.js?v=day1",
   "/static/tool-intelligence.js?v=search4",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
   "/static/views1.js?v=more1",
-  "/static/views2.js?v=more1",
+  "/static/personal.js?v=1",
+  "/static/views2.js?v=workspace1",
   "/static/calendar.js?v=aira-calendar-20261213-3",
   "/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",

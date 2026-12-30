@@ -41,6 +41,12 @@ def register(A):
         checks = site_workspace._checks(files)
         if not checks["ok"]:
             return jsonify(error="Project checks found errors. Fix them before publishing.", checks=checks), 400
+        binding=A.shield.digest(json.dumps([A.shield.token(),workspace_id,*row],ensure_ascii=False))
+        with A.db() as c:
+            if data.get("review") is True:
+                return jsonify(approval=A.shield.issue(c,user[0],"publish",binding),count=len(files),title=row[0])
+            if not A.shield.consume(c,user[0],"publish",binding,data.get("approval")):
+                return jsonify(error="Review and approve the current files first."),403
         if A.too_many("site-publish:" + str(user[0]), 3, 3600):
             return jsonify(error="Publishing limit reached. Please try again later."), 429
 
@@ -55,7 +61,7 @@ def register(A):
                 base + "/v11/projects", params=params, headers=headers,
                 json={"name": project_name, "framework": None, "buildCommand": None,
                       "installCommand": None, "outputDirectory": None},
-                timeout=20,
+                timeout=20, allow_redirects=False,
             )
             if project_response.status_code not in (200, 201):
                 A.diag.log("error", "site_publish_project_failed", status=project_response.status_code)
@@ -71,7 +77,7 @@ def register(A):
                     "projectSettings": {"framework": None, "buildCommand": None,
                                         "installCommand": None, "outputDirectory": None},
                 },
-                timeout=35,
+                timeout=35, allow_redirects=False,
             )
             if deploy_response.status_code not in (200, 201):
                 A.diag.log("error", "site_publish_deploy_failed", status=deploy_response.status_code)
