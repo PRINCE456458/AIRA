@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water2">
+<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water3">
 <link rel="stylesheet" href="/static/conversation.css?v=2">
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
 <link rel="stylesheet" href="/static/dot-agents.css?v=1">
@@ -768,7 +768,7 @@
             <span id="thumbWrap" class="thumbwrap" hidden><img id="thumb" alt="Attached photo"><button id="thumbX" type="button" aria-label="Remove photo">&times;</button></span>
           </div>
           <form id="form" class="composer" autocomplete="off">
-          <textarea id="input" rows="1" maxlength="2000" placeholder="Ask AIRA anything…" aria-label="Message AIRA" data-testid="chat-message-input"></textarea>
+          <textarea id="input" rows="1" placeholder="Ask AIRA anything…" aria-label="Message AIRA" data-testid="chat-message-input"></textarea>
           <button id="voiceInput" class="ghost voice-input" type="button" aria-label="Use voice input" data-testid="voice-input-button">🎙</button>
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button" title="Send message"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button" title="Stop response"><span aria-hidden="true">■</span></button>
@@ -777,7 +777,7 @@
         </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
-          <span id="left"></span>
+          <span id="left"></span><span id="chatInputLimitNotice" role="status" hidden></span>
           <span id="recoveryNotice" class="recovery-notice" role="status" aria-live="polite" hidden></span>
           AIRA can make mistakes. Check important information.
           <a href="/privacy">Privacy</a>
@@ -908,8 +908,8 @@
 <script defer src="/static/my-day.js?v=1"></script>
 <script defer src="/static/purify.min.js?v=3.5.2"></script>
 <script defer src="/static/shield.js?v=1"></script>
-<script defer src="/static/app.js?v=guest-trial1"></script>
-<script defer src="/static/chat-kit.js?v=sky1"></script>
+<script defer src="/static/app.js?v=compact-chat1"></script>
+<script defer src="/static/chat-kit.js?v=compact1"></script>
 <script defer src="/static/tool-intelligence.js?v=clean-task1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>

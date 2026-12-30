@@ -127,7 +127,7 @@ class GroqV1(ExampleV1):
         if model not in GROQ_TEXT_MODELS:
             raise AIError("The configured Groq model is not enabled for this pilot.")
         payload = super().encode(turn, model)
-        payload["max_completion_tokens"] = min(2048, payload.pop("max_tokens"))
+        payload["max_completion_tokens"] = min(8192, payload.pop("max_tokens"))
         if model.startswith("openai/gpt-oss-"):
             payload["include_reasoning"] = False
             payload["reasoning_effort"] = turn.effort if turn.effort in ("low", "medium", "high") else "medium"

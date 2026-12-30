@@ -485,17 +485,18 @@ function runJS(code){
 function decorate(row,text,output){
  row.querySelector(".kitActions")?.remove();
  const host=el("div",undefined,"kitActions");
- if(["pdf","docx","xlsx","pptx"].includes(output))button("Download "+output.toUpperCase(),()=>exportFile(output,text),host);
- if(points(text).length>=2||output==="chart")button("Chart",()=>chart(text),host);
- const js=text.match(/\x60{3}(?:js|javascript)\s*\n([\s\S]*?)\x60{3}/i);
- if(js)button("Run JS",()=>runJS(js[1]),host);
- button("Canvas",()=>canvas(text),host);
- if(!state().temporary)button("Branch",async()=>{
+ function icon(label,kind,fn){const b=button(label,fn,host);window.AiraActionIcon?.(b,kind,label);return b}
+ if(["pdf","docx","xlsx","pptx"].includes(output))icon("Download "+output.toUpperCase(),"download",()=>exportFile(output,text));
+ if(points(text).length>=2||output==="chart")icon("Chart","chart",()=>chart(text));
+ const js=text.match(/`{3}(?:js|javascript)\s*\n([\s\S]*?)`{3}/i);
+ if(js)icon("Run JS","code",()=>runJS(js[1]));
+ icon("Canvas","canvas",()=>canvas(text));
+ if(!state().temporary)icon("Branch","branch",async()=>{
   account();const i=[...$("chat").querySelectorAll(".msg.bot:not(.error)")].indexOf(row);
   const index=app().transcript().map((m,k)=>m.role==="assistant"?k:-1).filter(k=>k>=0)[i];
   if(app().transcript()[index]?.content!==text)throw Error("Reopen the saved chat to branch from this reply.");
   if(!await app().branch(index))throw Error("Could not branch. Wait for a complete reply and try again.");
- },host);
+ });
  row.append(host);
 }
 function preview(source){

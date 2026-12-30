@@ -404,7 +404,7 @@ class Config:
         self.global_day = _int("GLOBAL_PER_DAY", 1500)
         self.max_tokens = _int("MAX_TOKENS", 2048)
         self.history = max(4, min(24, _int("HISTORY_MESSAGES", 24)))
-        self.max_chars = _int("MAX_MESSAGE_CHARS", 2000)
+        self.max_chars = max(2000, min(16000, _int("MAX_MESSAGE_CHARS", 16000)))
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
         self.trust_proxy = e("TRUST_PROXY") == "1" or bool(os.environ.get("VERCEL"))
         self.turso_url = e("TURSO_DATABASE_URL")
@@ -426,8 +426,9 @@ class Config:
             # Keep this real-provider trial modest; require account auth and no fallback.
             self.global_day = min(self.global_day, 100)
             self.user_per_day = min(self.user_per_day, 20)
-            self.max_tokens = min(self.max_tokens, 2048)
-            self.builder_tokens = min(self.builder_tokens, 2048)
+            self.max_chars = 16000
+            self.max_tokens = min(4096, max(self.max_tokens, 2048))
+            self.builder_tokens = 8192
 
 
 CFG = Config()
@@ -700,7 +701,7 @@ def clean_messages(data, allow_empty_last=False, max_user_chars=None):
             return None, "Please send your message again."
         content = content.strip()
         user_limit = max_user_chars or CFG.max_chars
-        limit = user_limit if role == "user" else 12000
+        limit = user_limit if role == "user" else 65000
         if role == "user" and len(content) > user_limit:
             return None, f"That message is too long. Please keep it under {user_limit} characters."
         if content or (allow_empty_last and item is data["messages"][-1] and role == "user"):
@@ -1670,8 +1671,8 @@ def guest_trial():
     data = request.get_json(silent=True)
     if (not isinstance(data, dict) or set(data) != {"message"}
             or not isinstance(data["message"], str)
-            or not 1 <= len(data["message"].strip()) <= min(2000, CFG.max_chars)):
-        return jsonify(error="Send one plain text question, up to 2000 characters."), 400
+            or not 1 <= len(data["message"].strip()) <= min(8000, CFG.max_chars)):
+        return jsonify(error="Send one plain text question, up to 8000 characters."), 400
     who = "trial:" + who_is()
     if CFG.engine.cooldown():
         return jsonify(error="AI service is busy. Please try again shortly."), 429
@@ -1912,7 +1913,9 @@ def chat():
         model = CFG.vision_model
         messages[-1] = {"role": "user", "content": [
             {"type": "text", "text": messages[-1]["content"]}, {"type": "image_url", "image_url": {"url": image}}]}
-    tokens = CFG.builder_tokens if mode["long"] else CFG.max_tokens
+    long_answer = (data.get("answer_size") in ("detailed", "coding") or bool(re.search(
+        r"\b(?:complete code|full code|entire code|poora code|pura code|long answer|full implementation|complete implementation|detailed answer)\b", question, re.I)))
+    tokens = CFG.builder_tokens if mode["long"] or mode_id in ("coder", "repair") or long_answer else CFG.max_tokens
     if not image:
         tokens = adaptive_response_token_budget(messages, tokens, CFG.builder_tokens, effort=effort)
 
@@ -2843,7 +2846,9 @@ def save_chat(chat_id):
         if (not isinstance(item, dict) or item.get("role") not in ("user", "assistant")
                 or not isinstance(item.get("content"), str)):
             return jsonify(error="Could not save this chat."), 400
-        messages.append({"role": item["role"], "content": item["content"][:20000], **conversations.metadata(item)})
+        if len(item["content"]) > 65000:
+            return jsonify(error="A message is too long to save. Copy or download it before starting a new chat."), 400
+        messages.append({"role": item["role"], "content": item["content"], **conversations.metadata(item)})
     if not messages:
         return jsonify(error="Nothing to save."), 400
     blob = json.dumps(messages, ensure_ascii=False)
@@ -3404,7 +3409,7 @@ def usage_today():
 def public_config():
     whatsapp = f"https://wa.me/{CFG.whatsapp}" if CFG.whatsapp else ""
     modes = [{"id": k, "label": v["label"]} for k, v in MODES.items()]
-    return jsonify(guestTrial=guest_trial_enabled(),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
+    return jsonify(guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
                    features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
@@ -3441,8 +3446,16 @@ def _public_page(slug=""):
 
 @app.get("/")
 def index():
-    """The original AIRA 3D creative-studio website is the public first page."""
+    """Original AIRA system-map candidate is only selected on its protected preview branch."""
+    if (os.getenv("VERCEL_ENV") == "preview"
+            and os.getenv("VERCEL_GIT_COMMIT_REF") == "dev/aira-workspace-20261229"):
+        return send_from_directory(STATIC_DIR, "aira-system.html", max_age=0)
     return _public_page()
+
+
+@app.get("/experience")
+def experience_preview():
+    return send_from_directory(STATIC_DIR, "aira-system.html", max_age=0)
 
 
 @app.get("/coming-soon")

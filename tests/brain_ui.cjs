@@ -30,13 +30,13 @@ async function run(){
           return route.fulfill({path:path.resolve('public'+p)});
         if(p==='/api/config')return route.fulfill({json:{chatMode:trialEnabled?'configured':'development-mock',guestTrial:trialEnabled,chatProvider:trialEnabled?'Groq':null,chatModel:trialEnabled?'fixture-model':null,features:{search:true},modes:[{id:'aira',label:'AIRA'},{id:'dot',label:'DOT'}],models:[]}});
         if(p==='/api/chat-models')legacyCalls++;
-        if(p==='/api/chat/trial'){trialCalls.push(req.postDataJSON());return route.fulfill({contentType:'text/plain',body:'[FIXTURE] Hello guest.'});}
+        if(p==='/api/chat/trial'){trialCalls.push(req.postDataJSON());const code=Array.from({length:40},(_,i)=>'// line '+i).join('\n');return route.fulfill({contentType:'text/plain',body:'[FIXTURE] Hello guest.\n\n### File: script.js\n'+String.fromCharCode(96).repeat(3)+'js\n'+code+'\n'+String.fromCharCode(96).repeat(3)});}
         if(p==='/api/chat'){
           if (req.headers()['x-aira-owner'] !== 'guest') errors.push('missing owner guard');
           captured.push(req.postDataJSON());
           if(reply==="rate")return route.fulfill({status:429,headers:{"Retry-After":"2"},json:{error:"[DEVELOPMENT MOCK] Busy."}});
           if(reply==="failure")return route.abort("failed");
-          if(reply==="cut")return route.fulfill({contentType:"text/plain",body:"[DEVELOPMENT MOCK] first part\n\n⚠ The answer was cut off: test"});
+          if(reply==="cut")return route.fulfill({contentType:"text/plain",body:"[DEVELOPMENT MOCK] first part\n"+String.fromCharCode(96).repeat(3)+"html\n<h1>partial\n\n⚠ The answer was cut off: test"});
           if(reply==="format")return route.fulfill({contentType:"text/plain",body:[
             "[DEVELOPMENT MOCK] Test formatting",
             "3. Resume here", "4. Then here", "",
@@ -106,7 +106,9 @@ async function run(){
         await page.locator("strong").filter({hasText:"Example"}).last().waitFor();
         assert(await page.getByText("<b>plain text</b>",{exact:false}).last().isVisible());
         if(width===1360 && !process.env.AIRA_CI_BROWSER)await page.screenshot({path:'/tmp/aira-sky-chat.png'});
-        assert(await page.locator('#chat .msg.bot').last().evaluate(e=>e.getBoundingClientRect().width<=721),'bot message too wide');
+        assert(await page.locator('#chat .msg.bot').last().evaluate(e=>e.getBoundingClientRect().width<=981),'bot message too wide');
+        if(width===1360)assert(await page.locator('#chat .msg.bot').last().evaluate(e=>e.getBoundingClientRect().width>=900),'desktop answer remains too narrow');
+        assert.equal(await page.locator('#chat .answer-more').count(),0);
         assert.equal(captured.length,1);
         assert.equal(captured[0].answer_size,'learn');
         assert.equal(captured[0].thinking,'deep');
@@ -119,7 +121,7 @@ async function run(){
         assert.equal(confirmations.length,0);
         assert(!('provider' in captured[0]) && !('model' in captured[0]));
         assert.deepEqual(errors,[]);
-        const refine=page.locator("#chat .refine-answer:visible").last();
+        const refine=page.locator("#chat .refine-answer").last();
         await refine.waitFor();
         for (const [label, fragment] of [["Hinglish","in Hinglish"], ["Hint only","just a hint"],
                ["Dry run","variables change"], ["Step by step","using the same example"]]) {
@@ -160,6 +162,8 @@ async function run(){
         assert.equal(await page.locator("#chat [data-unsent]").count(),0);
         await send("What happens next?", "cut");
         await retry.waitFor();
+        assert(await page.locator(".partial-warning").last().isVisible());
+        assert.equal(await page.locator("#chat .msg.bot").last().locator(".codeblock .prev").count(),0);
         reply="success";
         await retry.click();
         await last.getByText(/The answer is 247/).waitFor();
@@ -171,7 +175,7 @@ async function run(){
         await send("A different question", "success");
         await last.getByText(/The answer is 247/).waitFor();
         await oldRetry.evaluate(node=>node.click());
-        await refine.waitFor();
+        await refine.waitFor({state:"attached"});
         assert.equal(await retry.count(),0);
         assert.equal(captured.length,8);
         assert.equal(captured[7].messages.at(-1).content,"A different question");
@@ -195,11 +199,16 @@ async function run(){
         await page.waitForFunction(()=>document.getElementById('chatProviderNotice').textContent.includes('fixture-model'));
         assert(!await page.locator('#chatProviderNotice').isVisible(),'provider label should not appear above composer');
         assert(!await page.locator('#guestTrialPrompt').isVisible(),'login nudge before first reply');
-        await input.fill('Hello');
+        const longPrompt=('Hello '+ 'requirements '.repeat(250)).trim();
+        await input.fill(longPrompt);
         await input.press('Enter');
         await page.getByText('[FIXTURE] Hello guest.',{exact:true}).waitFor();
         await page.locator('#guestTrialPrompt').waitFor();
-        assert.deepEqual(trialCalls,[{message:'Hello'}]);
+        assert.deepEqual(trialCalls,[{message:longPrompt}]);
+        const folded=page.locator('.code-fold').last();
+        await folded.waitFor();assert.equal(await folded.getAttribute('open'),null);
+        assert((await folded.locator('code').textContent()).includes('// line 39'));
+        await folded.locator('summary').click();assert(await folded.locator('pre').isVisible());
         assert.equal(captured.length,10);
         assert(await page.getByRole('link',{name:'Log in / Sign up free'}).isVisible());
         await input.fill('Next question');
@@ -208,7 +217,13 @@ async function run(){
         await page.reload();
         await page.locator('#guestTrialPrompt').waitFor();
         assert.deepEqual(errors,[]);
-        console.log('CUSTOM_UI PASS',width,'mock requests, draft safety, Markdown, retries and isolated guest trial');
+        await page.evaluate(()=>location.hash="#/home");
+        await page.locator("#view-home").waitFor();
+        assert(await page.locator("#view-home").evaluate(e=>getComputedStyle(e).backgroundImage.includes("linear-gradient")));
+        await page.locator("#themeToggle").click();
+        assert(!await page.locator("#view-home").evaluate(e=>getComputedStyle(e).backgroundImage.includes("rgb(234, 247, 255)")));
+        await page.locator("#themeToggle").click();
+        console.log('CUSTOM_UI PASS',width,'compact actions, wide chat, long code, guest trial and dashboard');
       } catch(e) {
         console.error('CUSTOM_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));
         throw e;

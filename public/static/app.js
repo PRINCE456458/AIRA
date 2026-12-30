@@ -42,7 +42,14 @@
   let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
   let features = { search: false, image: false };
   let perDay = 40, userPerDay = 80;
-  let guestTrial = false, guestTrialUsed = false;
+  let guestTrial = false, guestTrialUsed = false, signedInputLimit=16000, guestInputLimit=8000;
+  function chatInputMax(){return guestTrial&&!user?guestInputLimit:signedInputLimit}
+  function updateInputLimit(){
+    const n=$("#chatInputLimitNotice");if(!n)return;
+    const exceeds=input.value.length>chatInputMax();
+    n.hidden=!exceeds;
+    if(exceeds)n.textContent="Prompt is "+input.value.length.toLocaleString()+" characters; limit "+chatInputMax().toLocaleString()+". Your text is intact. "+(guestTrial&&!user?"Sign in free for longer prompts.":"Split the request or attach a text file.");
+  }
   try { guestTrialUsed = localStorage.getItem("aira_guest_trial_used") === "1"; } catch (_) {}
   function showGuestTrialPrompt(used = false) {
     if (used) {
@@ -129,7 +136,7 @@
     if (/^\/?(?:device|phone|android|laptop)(?:\s|$)/i.test(input.value.trim())){clearDraft();return}
     try {
       if(input.value)saveLocal();
-      if (input.value) localStorage.setItem(DRAFT_STORE, JSON.stringify({ id: chatId, text: input.value.slice(0, 2000) }));
+      if (input.value) localStorage.setItem(DRAFT_STORE, JSON.stringify({ id: chatId, text: input.value }));
       else clearDraft();
     } catch (e) { /* storage may be blocked */ }
   }
@@ -139,7 +146,7 @@
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT_STORE) || "null");
       if (draft && draft.id === chatId && typeof draft.text === "string") {
-        input.value = draft.text.slice(0, 2000);
+        input.value = draft.text;
         autosize();
       } else clearDraft();
     } catch (e) { clearDraft(); }
@@ -221,7 +228,10 @@
 
   function format(text) {
     const fence = String.fromCharCode(96).repeat(3);
-    const parts = String(text || "").replace(/\r\n?/g, "\n").split(fence);
+    const normalized=String(text||"").replace(/\r\n?/g,"\n");
+    const interruption=normalized.match(/\n\n⚠ (?:The answer was cut off:|Connection interrupted\.)[^]*$/);
+    const content=interruption?normalized.slice(0,interruption.index):normalized;
+    const parts=content.split(fence);
     let html = "";
     const renderMarkdown = (raw) => {
       const lines = raw.split("\n");
@@ -291,15 +301,27 @@
       const lang = m ? m[1].toLowerCase() : "";
       const body = (m ? part.slice(m[0].length) : part).replace(/\n$/, "");
       const isHtml = lang === "html" || lang === "htm" || /^\s*<!doctype html|^\s*<html/i.test(body);
-      html += '<div class="codeblock"><div class="cbtn"><button class="copy" type="button">Copy</button>' +
-        (isHtml ? '<button class="prev" type="button">Preview</button>' : "") +
+      const lines=body.split("\n").length;
+      const previous=parts[index-1]||"";
+      const found=previous.match(/(?:^|\n)#{1,6}\s*(?:File:\s*)?([a-zA-Z0-9_./-]+\.[a-zA-Z0-9]{1,10})\s*$/);
+      const extension={javascript:"js",js:"js",typescript:"ts",python:"py",html:"html",htm:"html",css:"css",c:"c",cpp:"cpp",json:"json",sql:"sql",java:"java"}[lang]||"txt";
+      const filename=found?found[1].split("/").pop():(isHtml?"index.html":"aira-code."+extension);
+      const collapsed=lines>24||body.length>2200;
+      const closed=index<parts.length-1;
+      const partial=!!interruption&&!closed;
+      html += '<div class="codeblock" data-filename="'+escapeHtml(filename)+'"><div class="code-file-title">'+escapeHtml(filename)+' · '+lines+' lines'+(partial?' · Partial code':'')+'</div><div class="cbtn"><button class="copy" type="button">Copy</button>' +
+        (isHtml && closed && !partial ? '<button class="prev" type="button">Preview</button>' : "") +
         '<button class="dl" type="button">Download</button>' +
-        "</div><pre><code data-language='"+lang+"'>" + escapeHtml(body) + "</code></pre></div>";
+        "</div>"+(collapsed?'<details class="code-fold"><summary>View full code</summary>':"")+"<pre><code data-language='"+lang+"'>" + escapeHtml(body) + "</code></pre>"+(collapsed?"</details>":"")+"</div>";
     });
+    if (content.length>9000 && parts.length===1) {
+      html='<details class="long-text-fold"><summary>Long answer · View full text</summary>'+html+'</details>';
+    }
+    if(interruption)html+='<p class="partial-warning">'+escapeHtml(interruption[0].trim())+'</p>';
     if(!window.DOMPurify) return escapeHtml(text);
     return window.DOMPurify.sanitize(html,{
-      ALLOWED_TAGS:["a","button","blockquote","br","code","div","em","h2","h3","h4","h5","h6","img","li","ol","p","pre","strong","table","td","th","tbody","tr","ul","del","hr"],
-      ALLOWED_ATTR:["class","type","src","alt","loading","href","target","rel","tabindex","role","aria-label","data-language","start"]
+      ALLOWED_TAGS:["a","button","blockquote","br","code","div","em","h2","h3","h4","h5","h6","img","li","ol","p","pre","strong","table","td","th","tbody","tr","ul","del","hr","details","summary"],
+      ALLOWED_ATTR:["class","type","src","alt","loading","href","target","rel","tabindex","role","aria-label","data-language","data-filename","start"]
     });
   }
 
@@ -317,6 +339,7 @@
     rows.forEach((row) => {
       const actions = row.querySelector(".message-actions");
       if (actions) actions.hidden = true;
+      const follow=row.querySelector(".answer-follow-tools");if(follow)follow.hidden=true;
     });
     if (busy || !messages.length || rows.length !== messages.length ||
         chat.querySelector(".msg:last-of-type[data-unsent]")) return;
@@ -351,7 +374,7 @@
     const edit = userRow.querySelector(".edit-message");
     const regenerate = assistantRow.querySelector(".regenerate-message");
     if (edit && !messages[userIndex].content.startsWith("(photo) ")) edit.closest(".message-actions").hidden = false;
-    if (regenerate && !messages[userIndex].content.startsWith("(photo) ")) regenerate.closest(".message-actions").hidden = false;
+    if (regenerate && !messages[userIndex].content.startsWith("(photo) ")) { regenerate.closest(".message-actions").hidden = false; const follow=assistantRow.querySelector(".answer-follow-tools");if(follow)follow.hidden=false; }
   }
 
   async function persistMessageEdit() {
@@ -584,6 +607,28 @@
     });
   }
 
+  const actionIcons = {
+    edit:'<path d="m4 16 10-10 4 4-10 10H4z"/><path d="m12 8 4 4"/>',
+    copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    retry:'<path d="M19 11a7 7 0 1 0-2 5"/><path d="M19 5v6h-6"/>',
+    follow:'<path d="M4 5h16v12H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+    canvas:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11"/>',
+    branch:'<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 8v8m2-4h4c4 0 6-2 6-4"/>',
+    download:'<path d="M12 4v11m-5-5 5 5 5-5M4 19h16"/>',
+    chart:'<path d="M4 20V4m0 16h16M8 16v-5m4 5V7m4 9v-9"/>',
+    code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/>',
+    done:'<path d="m5 12 5 5L20 7"/>'
+  };
+  function actionIcon(node, icon, label) {
+    node.classList.add("compact-message-action");
+    node.title=label; node.setAttribute("aria-label",label);
+    node.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+actionIcons[icon]+'</svg>';
+  }
+  window.AiraActionIcon=actionIcon;
+  function copyFeedback(node,label,ok) {
+    actionIcon(node,ok?"done":"copy",ok?"Copied":"Copy unavailable");
+    setTimeout(()=>actionIcon(node,"copy",label),1500);
+  }
   function addMessage(role, text, extra, pic) {
     welcome.hidden = true;
     const row = document.createElement("div");
@@ -592,7 +637,13 @@
     bubble.className = "bubble";
     if (role === "user") {
       if (pic) { const img = document.createElement("img"); img.className = "pic"; img.alt = "Your photo"; img.src = pic; bubble.appendChild(img); }
-      bubble.appendChild(document.createTextNode(text));
+      if (text.length>1200) {
+        const fold=document.createElement("details");fold.className="user-long-prompt";
+        const summary=document.createElement("summary");summary.textContent="Long prompt · "+text.length.toLocaleString()+" characters";
+        const preview=document.createElement("p");preview.className="prompt-excerpt";preview.textContent=text.slice(0,180)+"…";
+        const full=document.createElement("div");full.className="prompt-full";full.textContent=text;
+        fold.append(summary,full);bubble.append(preview,fold);
+      } else bubble.appendChild(document.createTextNode(text));
     } else { bubble.innerHTML = format(text); }
     row.appendChild(bubble);
     if (role !== "user") attachPublishAction(row, text);
@@ -603,7 +654,7 @@
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "edit-message";
-      edit.textContent = "Edit";
+      actionIcon(edit,"edit","Edit message");
       edit.addEventListener("click", () => {
         const rows = [...messageRows()];
         const index = rows.indexOf(row);
@@ -624,17 +675,17 @@
       });
       actions.appendChild(edit);
       const copyPrompt=document.createElement("button");
-      copyPrompt.type="button";copyPrompt.textContent="Copy";
+      copyPrompt.type="button";actionIcon(copyPrompt,"copy","Copy message");
       copyPrompt.onclick=async()=>{
-        try{await navigator.clipboard.writeText(text);copyPrompt.textContent="Copied"}
-        catch{copyPrompt.textContent="Copy unavailable"}
+        try{await navigator.clipboard.writeText(text);copyFeedback(copyPrompt,"Copy message",true)}
+        catch{copyFeedback(copyPrompt,"Copy message",false)}
       };
       actions.appendChild(copyPrompt);
     } else {
       const regenerate = document.createElement("button");
       regenerate.type = "button";
       regenerate.className = "regenerate-message";
-      regenerate.textContent = "Regenerate";
+      actionIcon(regenerate,"retry","Regenerate answer");
       regenerate.addEventListener("click", () => {
         if (busy) return;
         const rows = [...messageRows()];
@@ -674,12 +725,17 @@
         if (!prompt || busy) return;
         const draft = input.value;
         const next = draft ? draft + (draft.endsWith("\n") ? "" : "\n") + prompt : prompt;
-        if (next.length > input.maxLength) { input.focus(); return; }
+        if (next.length > chatInputMax()) { input.focus(); return; }
         input.value = next;
         input.dispatchEvent(new Event("input", {bubbles:true}));
         input.focus();
       });
-      actions.appendChild(refine);
+      const follow=document.createElement("label");
+      follow.className="answer-follow-tools";follow.hidden=true;
+      const followIcon=document.createElement("span");
+      actionIcon(followIcon,"follow","Follow-up options");
+      follow.append(followIcon,refine);
+      actions.appendChild(follow);
 
       const ratingWrap = document.createElement("span");
       ratingWrap.className = "answer-rating";
@@ -691,6 +747,7 @@
         rate.className = "rate-answer";
         rate.dataset.rating = value;
         rate.textContent = symbol;
+        rate.classList.add("compact-message-action");
         rate.setAttribute("aria-label", label);
         rate.title = label;
         rate.addEventListener("click", async () => {
@@ -719,15 +776,15 @@
     row.appendChild(actions);
     if (role !== "user") {
       const copy = document.createElement("button");
-      copy.type = "button"; copy.className = "copyall"; copy.textContent = "Copy answer";
+      copy.type = "button"; copy.className = "copyall"; actionIcon(copy,"copy","Copy answer");
       copy.addEventListener("click", async () => {
         // Copy the original Markdown, including paragraph breaks and code indentation.
         const index = [...messageRows()].indexOf(row);
         const source = messages[index]?.role === "assistant" ? messages[index].content : bubble.innerText;
-        try { await navigator.clipboard.writeText(source); copy.textContent = "Copied"; } catch (e) { copy.textContent = "Could not copy"; }
-        setTimeout(() => { copy.textContent = "Copy answer"; }, 1500);
+        try { await navigator.clipboard.writeText(source); copyFeedback(copy,"Copy answer",true); } catch (e) { copyFeedback(copy,"Copy answer",false); }
       });
       row.appendChild(copy);
+      if(text.length>9000) addAnswerDownload(row,text);
     }
     chat.appendChild(row);
     if(role==="assistant"&&text) window.ChatKit?.decorate(row,text);
@@ -735,6 +792,12 @@
     return bubble;
   }
 
+  function addAnswerDownload(row,text) {
+    if(row.querySelector(".download-answer")||text.length<=9000)return;
+    const b=document.createElement("button");b.type="button";b.className="download-answer";actionIcon(b,"download","Download full answer");
+    b.onclick=()=>{const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="aira-answer.md";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+    row.appendChild(b);
+  }
   function showAll() {
     window.AiraLive?.close();
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
@@ -761,7 +824,7 @@
         java:"java",json:"json",css:"css",sql:"sql",bash:"sh",js:"js",ts:"ts",py:"py",xml:"xml"})).get(language)||"txt";
       const url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
       const a = document.createElement("a");
-      a.href = url; a.download = "aira-code."+ext;
+      a.href = url; a.download = button.closest(".codeblock").dataset.filename || "aira-code."+ext;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } else if (button.classList.contains("prev")) {
@@ -780,6 +843,7 @@
     document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
   }
   function autosize() {
+    updateInputLimit();
     input.style.height = "auto";
     const cssMax = Number.parseFloat(getComputedStyle(input).maxHeight);
     const maxHeight = Number.isFinite(cssMax) ? cssMax : 180;
@@ -1117,6 +1181,7 @@
     }
     if (!text && !photo && !documentFile) return;
     const trial = guestTrial && !user;
+    if(text.length>chatInputMax()){updateInputLimit();input.focus();return;}
     if (trial && guestTrialUsed) { showGuestTrialPrompt(); return; }
     if (trial && (photo || documentFile)) { alert("Log in free to attach files. Your first text chat is free."); return; }
     if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
@@ -1194,7 +1259,7 @@
       }
     }
     chat.querySelectorAll(".retry-response").forEach(button => button.remove());
-    chat.querySelectorAll(".message-actions").forEach(actions => actions.hidden = true);
+    chat.querySelectorAll(".message-actions,.answer-follow-tools").forEach(actions => actions.hidden = true);
     const optionsForChat=window.Conversations?.options()||{};
     const active = window.airaActiveThread?.(messages, text) ?? messages;
     const history = active.slice();
@@ -1460,7 +1525,7 @@
           if (isCurrentChat()) messages.push({ role: "assistant", sent:Date.now(), content: answer, versions:request.versions });
           taskSucceeded = complete;
           if (trial && complete) showGuestTrialPrompt(true);
-          if(taskSucceeded && isCurrentChat()){window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
+          if(taskSucceeded && isCurrentChat()){addAnswerDownload(botRow,answer);window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
           if (!complete) {
             botRow.classList.add("error");
             offerRetry();
@@ -1759,7 +1824,7 @@
     if(user!==email&&temporary){temporary=false;beforeTemp=null;messages=[];chatId=newId();lastRequest=null;input.value="";showAll()}
     if (user !== email) { savedChats = []; chatFilter = null; }
     user = email; me = email ? (info || {}) : {};
-    showGuestTrialPrompt();
+    showGuestTrialPrompt();updateInputLimit();
     if (docAttachBtn) docAttachBtn.hidden = !email;
     if (!email && attachedDoc) clearDocument();
     if (!email) chatProject = null;
@@ -1957,6 +2022,7 @@
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
       guestTrial = cfg.guestTrial === true;
+      signedInputLimit=cfg.chatInputLimit||16000;guestInputLimit=cfg.guestInputLimit||8000;
       if (cfg.chatMode === "development-mock") {
         const notice = document.createElement("small");
         notice.setAttribute("role","status");

@@ -183,6 +183,21 @@ class Integration(unittest.TestCase):
             signed.get_data()
             self.assertEqual(len(self.server.calls),2)
 
+    def test_long_prompt_and_answer_save_without_truncation(self):
+        question="Create a detailed code example. " + "requirements " * 700
+        answer="complete code line\n" * 1500
+        with patch.object(A.CFG,"max_chars",16000):
+            res=self.send(messages=[{"role":"user","content":question}],answer_size="coding")
+            self.assertEqual(res.status_code,200)
+            res.get_data()
+            self.assertEqual(self.server.calls[-1][2]["messages"][-1]["content"],question.strip())
+            rejected=self.send(messages=[{"role":"user","content":"x"*16001}])
+            self.assertEqual(rejected.status_code,400)
+            saved=self.client.put("/api/chats/0123456789abcdef",headers=self.auth,json={"messages":[{"role":"user","content":question},{"role":"assistant","content":answer}],"title":"Long code"})
+            self.assertEqual(saved.status_code,200)
+            loaded=self.client.get("/api/chats/0123456789abcdef",headers=self.auth)
+            self.assertEqual(loaded.json["messages"][1]["content"],answer)
+
     def test_preferences_and_temporary(self):
         self.client.put("/api/settings", headers=self.auth, json={"name": "Testname"})
         for opts in (
@@ -278,7 +293,7 @@ class GroqPreview(unittest.TestCase):
         self.assertFalse(post.call_args.kwargs["allow_redirects"])
         request=post.call_args.kwargs["json"]
         self.assertEqual(request["model"],env["AI_MODEL"])
-        self.assertEqual(request["max_completion_tokens"],2048)
+        self.assertEqual(request["max_completion_tokens"],4096)
         self.assertEqual(request["reasoning_effort"],"low")
         self.assertFalse(request["include_reasoning"])
         self.assertNotIn("tools",request)
