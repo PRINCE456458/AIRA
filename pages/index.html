@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water1">
+<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water2">
 <link rel="stylesheet" href="/static/conversation.css?v=2">
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
 <link rel="stylesheet" href="/static/dot-agents.css?v=1">
@@ -746,6 +746,7 @@
             <button id="kitMode" type="button" hidden></button>
             <details id="chatToolsMenu"><summary aria-label="Add chat tools" title="Add tools">＋</summary>
               <div class="aira-tools-menu">
+                <small id="chatProviderNotice" hidden role="status"></small>
                 <button type="button" id="toolPhoto">▧ Add image</button>
                 <button type="button" id="toolFile">▤ Upload &amp; save</button>
                 <label for="answerSize">Response style</label>
@@ -772,6 +773,7 @@
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button" title="Send message"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button" title="Stop response"><span aria-hidden="true">■</span></button>
           </form>
+          <div id="guestTrialPrompt" class="guest-trial-prompt" hidden role="status"><span>Continue with a free AIRA account. Premium is optional.</span> <a href="/login" id="guestTrialLogin">Log in / Sign up free</a></div>
         </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
@@ -906,7 +908,7 @@
 <script defer src="/static/my-day.js?v=1"></script>
 <script defer src="/static/purify.min.js?v=3.5.2"></script>
 <script defer src="/static/shield.js?v=1"></script>
-<script defer src="/static/app.js?v=groq-preview1"></script>
+<script defer src="/static/app.js?v=guest-trial1"></script>
 <script defer src="/static/chat-kit.js?v=sky1"></script>
 <script defer src="/static/tool-intelligence.js?v=clean-task1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>

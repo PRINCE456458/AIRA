@@ -42,6 +42,16 @@
   let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
   let features = { search: false, image: false };
   let perDay = 40, userPerDay = 80;
+  let guestTrial = false, guestTrialUsed = false;
+  try { guestTrialUsed = localStorage.getItem("aira_guest_trial_used") === "1"; } catch (_) {}
+  function showGuestTrialPrompt(used = false) {
+    if (used) {
+      guestTrialUsed = true;
+      try { localStorage.setItem("aira_guest_trial_used", "1"); } catch (_) {}
+    }
+    const prompt = $("#guestTrialPrompt");
+    if (prompt) prompt.hidden = !!user || !guestTrial || !guestTrialUsed;
+  }
 
   function newId() {
     const a = new Uint8Array(8);
@@ -1106,6 +1116,9 @@
       updatePlaceholder();
     }
     if (!text && !photo && !documentFile) return;
+    const trial = guestTrial && !user;
+    if (trial && guestTrialUsed) { showGuestTrialPrompt(); return; }
+    if (trial && (photo || documentFile)) { alert("Log in free to attach files. Your first text chat is free."); return; }
     if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
     if (!text && documentFile) text = "Summarize this document and list its key points.";
     const detected = retryRequest ? null : inferChatIntent(text, photo);
@@ -1132,7 +1145,7 @@
       request.autoImage=false;request.autoWorkflow=false;request.autoSpecialist=null;
       if(request.thinking==="auto")request.thinking="deep";
     }
-    const device = window.ChatKit?.device;
+    const device = trial ? null : window.ChatKit?.device;
     if(device && (!temporary || photo || documentFile)){alert("OpenJarvis sessions support text only.");return;}
     if(retryRequest?.device && retryRequest.device!==device){alert("Start a new session with this model first.");return;}
     request.device=device;
@@ -1160,6 +1173,12 @@
     if(temporary){
       request.autoImage=false;request.autoSpecialist=null;request.autoWorkflow=false;
       request.tool=null;request.projectId=null;request.preferences="";
+    }
+    if (trial) {
+      request.mode="aira"; request.assistant=null; request.autoImage=false;
+      request.autoWorkflow=false; request.autoSpecialist=null; request.tool=null;
+      request.device=null; request.projectId=null; request.search=false;
+      request.previewSource=null; request.output=null; request.preferences="";
     }
     if(!temporary && ["tasks","calendar","studyplan"].includes(request.autoSpecialist) &&
        !confirm("Allow AIRA to run the "+request.autoSpecialist+" tool for this request?")) return;
@@ -1303,13 +1322,13 @@
         bubble.innerHTML = format(answer);
       } else {
       activity=request.search?"Web search requested":"Waiting for model";tick();
-      const res = await fetch(request.device ? "/api/device" : "/api/chat", {
+      const res = await fetch(trial ? "/api/chat/trial" : request.device ? "/api/device" : "/api/chat", {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", "X-Aira-Owner":requestOwner },
         signal: requestController.signal,
-        body: JSON.stringify({
+        body: JSON.stringify(trial ? {message:text} : {
           custom_assistant:window.AiraMore?.assistant(requestChatId), assistant:request.assistant, model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
           chat_id:requestChatId,
           numeric_tools:optionsForChat.numeric, use_memory: optionsForChat.memory, use_preferences: optionsForChat.preferences, use_history: optionsForChat.history,
@@ -1328,13 +1347,17 @@
       if (!res.ok) {
         let waitSeconds = 0;
         let reason = "Something went wrong. Please try again.";
-        try { reason = (await res.json()).error || reason; } catch (e) { /* not JSON */ }
+        try { const body = await res.json(); reason = body.error || reason;
+          if (trial && body.trial_used) showGuestTrialPrompt(true);
+        } catch (e) { /* not JSON */ }
         if (!isCurrentChat() || !chat.contains(botRow)) return;
         if (res.status === 404 && request.projectId) {
           chatProject = null;
           request.projectId = null;
           saveLocal(); notify();
           reason = "That project is no longer available. You can retry this message outside the project.";
+        } else if (res.status === 401 && user) {
+          reason = "Your AIRA session could not be verified. Log in to AIRA again; Vercel login is separate.";
         } else if (res.status === 429) {
           const header = res.headers.get("Retry-After") || "";
           const wait = /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
@@ -1346,7 +1369,11 @@
         botRow.classList.add("error");
         bubble.textContent = reason;
         markUnsent();
-        offerRetry(waitSeconds);
+        if (res.status === 401 && user) {
+          const login = document.createElement("a");
+          login.href = "/login"; login.textContent = "Log in to AIRA free";
+          login.className = "retry-response"; botRow.appendChild(login);
+        } else if (!trial || !guestTrialUsed) offerRetry(waitSeconds);
         return;
       }
       if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
@@ -1432,6 +1459,7 @@
         } else {
           if (isCurrentChat()) messages.push({ role: "assistant", sent:Date.now(), content: answer, versions:request.versions });
           taskSucceeded = complete;
+          if (trial && complete) showGuestTrialPrompt(true);
           if(taskSucceeded && isCurrentChat()){window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
           if (!complete) {
             botRow.classList.add("error");
@@ -1506,6 +1534,7 @@
   }
   // Intercept device commands before task history, search hints or AI routing.
   form.addEventListener("submit", e=>{
+    if (guestTrial && !user) return;
     const value=input.value.trim();
     if(!/^\/?(?:device|phone|android|laptop)(?:\s|$)/i.test(value))return;
     if(busy){e.preventDefault();e.stopImmediatePropagation();return}
@@ -1518,7 +1547,7 @@
   },true);
   // Handle organizer requests locally before search, provider and conversation history.
   form.addEventListener("submit",event=>{
-    if(busy || attached || attachedDoc || !["aira","dot"].includes(modeSel.value) ||
+    if((guestTrial && !user) || busy || attached || attachedDoc || !["aira","dot"].includes(modeSel.value) ||
        window.ChatKit?.device || window.ChatKit?.hasSelection ||
        !window.AiraDay)return;
     const command=window.AiraDayIntent?.parse(input.value);
@@ -1536,7 +1565,7 @@
   document.addEventListener("aira:update",()=>{if(queued && queued.id!==chatId)queueClear()});
   form.addEventListener("submit", e=>{
     e.preventDefault();
-    if(!busy && modeSel.value==="dot" && !attached && !attachedDoc && window.DotMemory?.matches(input.value)){
+    if(!(guestTrial && !user) && !busy && modeSel.value==="dot" && !attached && !attachedDoc && window.DotMemory?.matches(input.value)){
       const text=input.value.trim();
       input.value="";autosize();clearDraft();
       window.DotMemory.open(text,messages.filter(m=>m.role==="user").at(-1)?.content||"");
@@ -1730,6 +1759,7 @@
     if(user!==email&&temporary){temporary=false;beforeTemp=null;messages=[];chatId=newId();lastRequest=null;input.value="";showAll()}
     if (user !== email) { savedChats = []; chatFilter = null; }
     user = email; me = email ? (info || {}) : {};
+    showGuestTrialPrompt();
     if (docAttachBtn) docAttachBtn.hidden = !email;
     if (!email && attachedDoc) clearDocument();
     if (!email) chatProject = null;
@@ -1926,16 +1956,16 @@
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
+      guestTrial = cfg.guestTrial === true;
       if (cfg.chatMode === "development-mock") {
         const notice = document.createElement("small");
         notice.setAttribute("role","status");
         notice.textContent = "Development mock · No AI connected";
         form.before(notice);
       } else if (cfg.chatProvider === "Groq" && cfg.chatModel) {
-        const notice = document.createElement("small");
-        notice.setAttribute("role","status");
+        const notice = $("#chatProviderNotice");
         notice.textContent = "Temporary Groq preview · " + cfg.chatModel;
-        form.before(notice);
+        notice.hidden = false;
       } else if (cfg.chatMode === "offline") {
         input.placeholder = "AI chat offline · API setup pending";
       }

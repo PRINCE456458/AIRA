@@ -15,7 +15,7 @@ async function run(){
     for(const width of [1360,390,360]) {
       const page = await browser.newPage({viewport:{width,height:824},serviceWorkers:'block'});
       const captured=[], confirmations=[], errors=[];
-      let legacyCalls=0, reply="success";
+      let legacyCalls=0, reply="success", trialEnabled=false, trialCalls=[];
       page.setDefaultTimeout(4800);
       page.on('pageerror',e=>errors.push(e.message.slice(0,90)));
       page.on('dialog',async dialog=>{
@@ -28,8 +28,9 @@ async function run(){
         if(p==='/chat')return route.fulfill({contentType:'text/html',body:fs.readFileSync('pages/index.html','utf8').replaceAll('__ORIGIN__',url.origin)});
         if(/^\/static\/[a-zA-Z0-9_.-]+$/.test(p)&&fs.existsSync('public'+p))
           return route.fulfill({path:path.resolve('public'+p)});
-        if(p==='/api/config')return route.fulfill({json:{chatMode:'development-mock',features:{search:true},modes:[{id:'aira',label:'AIRA'},{id:'dot',label:'DOT'}],models:[]}});
+        if(p==='/api/config')return route.fulfill({json:{chatMode:trialEnabled?'configured':'development-mock',guestTrial:trialEnabled,chatProvider:trialEnabled?'Groq':null,chatModel:trialEnabled?'fixture-model':null,features:{search:true},modes:[{id:'aira',label:'AIRA'},{id:'dot',label:'DOT'}],models:[]}});
         if(p==='/api/chat-models')legacyCalls++;
+        if(p==='/api/chat/trial'){trialCalls.push(req.postDataJSON());return route.fulfill({contentType:'text/plain',body:'[FIXTURE] Hello guest.'});}
         if(p==='/api/chat'){
           if (req.headers()['x-aira-owner'] !== 'guest') errors.push('missing owner guard');
           captured.push(req.postDataJSON());
@@ -94,7 +95,7 @@ async function run(){
         await page.keyboard.press('Escape');
         await page.keyboard.press('Control+k');
         assert.equal(await page.locator('#commandDialog').evaluate(e=>e.open),false);
-        if(width===1360)await page.screenshot({path:'/tmp/aira-sky-empty.png'});
+        if(width===1360 && !process.env.AIRA_CI_BROWSER)await page.screenshot({path:'/tmp/aira-sky-empty.png'});
 
         await page.locator('#chatToolsMenu summary').click();
         assert.equal(await page.getByRole('button',{name:'Skills & OpenJarvis',exact:true}).count(),0);
@@ -104,7 +105,7 @@ async function run(){
         await page.getByText('[DEVELOPMENT MOCK] The answer is 247.',{exact:true}).last().waitFor();
         await page.locator("strong").filter({hasText:"Example"}).last().waitFor();
         assert(await page.getByText("<b>plain text</b>",{exact:false}).last().isVisible());
-        if(width===1360)await page.screenshot({path:'/tmp/aira-sky-chat.png'});
+        if(width===1360 && !process.env.AIRA_CI_BROWSER)await page.screenshot({path:'/tmp/aira-sky-chat.png'});
         assert(await page.locator('#chat .msg.bot').last().evaluate(e=>e.getBoundingClientRect().width<=721),'bot message too wide');
         assert.equal(captured.length,1);
         assert.equal(captured[0].answer_size,'learn');
@@ -188,7 +189,26 @@ async function run(){
         assert.equal(captured.length,10);
         assert.deepEqual(errors,[]);
         assert.equal(confirmations.length,0);
-        console.log('CUSTOM_UI PASS',width,'10 mock requests, draft safety, Markdown, cooldown, partial and stale retries');
+        trialEnabled=true;
+        await page.reload();
+        await page.locator('#chatProviderNotice').waitFor({state:'attached'});
+        await page.waitForFunction(()=>document.getElementById('chatProviderNotice').textContent.includes('fixture-model'));
+        assert(!await page.locator('#chatProviderNotice').isVisible(),'provider label should not appear above composer');
+        assert(!await page.locator('#guestTrialPrompt').isVisible(),'login nudge before first reply');
+        await input.fill('Hello');
+        await input.press('Enter');
+        await page.getByText('[FIXTURE] Hello guest.',{exact:true}).waitFor();
+        await page.locator('#guestTrialPrompt').waitFor();
+        assert.deepEqual(trialCalls,[{message:'Hello'}]);
+        assert.equal(captured.length,10);
+        assert(await page.getByRole('link',{name:'Log in / Sign up free'}).isVisible());
+        await input.fill('Next question');
+        await input.press('Enter');
+        assert.equal(trialCalls.length,1);
+        await page.reload();
+        await page.locator('#guestTrialPrompt').waitFor();
+        assert.deepEqual(errors,[]);
+        console.log('CUSTOM_UI PASS',width,'mock requests, draft safety, Markdown, retries and isolated guest trial');
       } catch(e) {
         console.error('CUSTOM_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));
         throw e;

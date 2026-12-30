@@ -154,6 +154,35 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.send().status_code, 409)
         self.assertFalse(self.server.calls)
 
+    def test_guest_trial_isolated_and_limited(self):
+        path = "/api/chat/trial"
+        headers = {"Origin": "http://localhost", "X-Aira-Owner": "guest"}
+        self.assertEqual(self.client.post(path, headers=headers, json={"message":"Hello"}).status_code, 503)
+        with patch.object(A, "guest_trial_enabled", return_value=True):
+            self.assertEqual(self.client.post(path,json={"message":"Hello"}).status_code, 403)
+            self.assertEqual(self.client.post(path,headers={**headers,"Origin":"https://wrong.invalid"},json={"message":"Hello"}).status_code, 403)
+            self.assertEqual(self.client.post(path,headers={**headers,**self.auth},json={"message":"Hello"}).status_code, 409)
+            for extra in ({"tools":["files"]},{"document_ids":["private"]},{"model":"override"},{"search":True},{"mode":"builder"},{"history":[]}):
+                self.assertEqual(self.client.post(path,headers=headers,json={"message":"Hello",**extra}).status_code, 400)
+            self.assertFalse(self.server.calls)
+            response = self.client.post(path,headers=headers,json={"message":"Hello"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(MOCK, response.get_data(as_text=True))
+            self.assertEqual(len(self.server.calls), 1)
+            outgoing=self.server.calls[0][2]
+            self.assertEqual(outgoing["messages"][-1], {"role":"user","content":"Hello"})
+            self.assertIn("temporary guest", outgoing["messages"][0]["content"])
+            self.assertLessEqual(outgoing["max_tokens"], 1600)
+            again=self.client.post(path,headers=headers,json={"message":"Next"})
+            self.assertEqual(again.status_code,429)
+            self.assertTrue(again.json["trial_used"])
+            self.assertEqual(len(self.server.calls), 1)
+            self.assertEqual(self.client.post("/api/chat",json=self.data).status_code,401)
+            signed=self.send()
+            self.assertEqual(signed.status_code,200)
+            signed.get_data()
+            self.assertEqual(len(self.server.calls),2)
+
     def test_preferences_and_temporary(self):
         self.client.put("/api/settings", headers=self.auth, json={"name": "Testname"})
         for opts in (

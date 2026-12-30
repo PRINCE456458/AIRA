@@ -45,3 +45,9 @@
 @keyframes aira-sky-drift{from{transform:translate3d(-3%,-1%,0)}to{transform:translate3d(4%,3%,0)}}
 @keyframes aira-waterlight{from{transform:translate3d(-2%,0,0) scaleY(.9)}to{transform:translate3d(2%,2%,0) scaleY(1.03)}}
 @keyframes aira-tide{from{transform:translateX(0)}to{transform:translateX(-25%)}}
+
+/* Guest onboarding, shown only after the first completed reply. */
+.guest-trial-prompt[hidden]{display:none!important}
+.guest-trial-prompt{order:3;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;font-size:.86rem;padding:.55rem .7rem;border-top:1px solid var(--line,rgba(110,150,190,.25))}
+.guest-trial-prompt a{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+#chatProviderNotice:not([hidden]){display:block;font-size:.72rem;line-height:1.35;overflow-wrap:anywhere;padding:.3rem .4rem}

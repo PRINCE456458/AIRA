@@ -1648,6 +1648,70 @@ def dot_speak():
     return jsonify(error="Voice provider unavailable."), 502
 
 
+def guest_trial_enabled():
+    # This preview uses a disposable instance-local database. Never expose
+    # anonymous provider usage on production without a durable shared quota.
+    return (CFG.api.contract == "groq-v1" and CFG.api.ready()
+            and os.getenv("VERCEL_ENV") == "preview"
+            and os.getenv("VERCEL_GIT_COMMIT_REF") == "dev/aira-workspace-20261229"
+            and os.getenv("AIRA_PREVIEW_GROQ") == "1")
+
+
+@app.post("/api/chat/trial")
+def guest_trial():
+    """Free first answer: isolated, text only, no account data or tools."""
+    if not guest_trial_enabled():
+        return jsonify(error="Free guest chat is not available in this environment."), 503
+    if current_user() or "Authorization" in request.headers or shield.PENDING in request.cookies:
+        return jsonify(error="Use your signed-in chat instead."), 409
+    base = shield.origin()
+    if not base or request.headers.get("Origin") != base or request.headers.get("X-Aira-Owner") != "guest":
+        return jsonify(error="Use the same AIRA site to continue."), 403
+    data = request.get_json(silent=True)
+    if (not isinstance(data, dict) or set(data) != {"message"}
+            or not isinstance(data["message"], str)
+            or not 1 <= len(data["message"].strip()) <= min(2000, CFG.max_chars)):
+        return jsonify(error="Send one plain text question, up to 2000 characters."), 400
+    who = "trial:" + who_is()
+    if CFG.engine.cooldown():
+        return jsonify(error="AI service is busy. Please try again shortly."), 429
+    # Bound costly attempts even when the provider fails before a reply.
+    if too_many("trial-attempt:" + who, 2, 86400):
+        return jsonify(error="Sign in free to continue chatting.", trial_used=True), 429
+    allowed, reason, _ = reserve(who, 1)
+    if not allowed:
+        return jsonify(error="Sign in free to continue chatting.", trial_used=True), 429
+    question = data["message"].strip()
+    system = SYSTEM_PROMPT + untrusted_content_guidance() + (
+        "\nThis is a temporary guest text conversation. No account, saved memory, "
+        "web browsing, files, device access or external actions are available. "
+        "Answer, explain, or generate code and website designs directly in chat; never "
+        "claim to have executed, published or saved anything. Provide runnable code "
+        "with clearly labeled filenames where useful. Match the user's language.")
+    def generate():
+        started = False
+        try:
+            for part in stream_ai([{"role":"user","content":question}], system,
+                                  max_tokens=min(1600, CFG.max_tokens),
+                                  effort="low", feature="guest-trial"):
+                if part:
+                    started = True
+                    yield part
+        except GeneratorExit:
+            raise
+        except Exception:
+            if not started:
+                yield "⚠ AIRA could not complete the free reply. Sign in free or try again later."
+            else:
+                yield "\n\n⚠ The answer was cut off: connection interrupted."
+        finally:
+            if not started:
+                # Refund daily text trial only; the separate attempt cap remains.
+                refund(who)
+    return Response(generate(), mimetype="text/plain",
+                    headers={"Cache-Control":"no-store", "X-Accel-Buffering":"no"})
+
+
 @app.post("/api/chat")
 def chat():
     if not custom_api_ready():
@@ -3340,7 +3404,7 @@ def usage_today():
 def public_config():
     whatsapp = f"https://wa.me/{CFG.whatsapp}" if CFG.whatsapp else ""
     modes = [{"id": k, "label": v["label"]} for k, v in MODES.items()]
-    return jsonify(chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
+    return jsonify(guestTrial=guest_trial_enabled(),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
                    features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
