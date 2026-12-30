@@ -111,7 +111,14 @@
       const t = items[i];
       const response = textarea(2, {maxlength:1000, autocomplete:"off", spellcheck:"false"});
       response.value = drafts[i];
-      response.oninput = () => {drafts[i] = response.value; refresh();};
+      response.oninput = () => {
+        drafts[i] = response.value;
+        if (message.dataset.missing === String(i) && response.value.trim()) {
+          delete message.dataset.missing;
+          say(message, "");
+        }
+        refresh();
+      };
       const back = button("Back", "ghost", () => show(i-1));
       back.disabled = i === 0;
       const flag = button(flags.has(i) ? "Unflag" : "Flag", "ghost", () => {
@@ -130,11 +137,13 @@
       const missing = drafts.findIndex(s => !s.trim());
       if (missing === -1) return true;
       show(missing);
+      message.dataset.missing = String(missing);
       say(message, "Answer question " + (missing+1) + " before checking.", true);
       return false;
     }
     async function submit() {
       if (sending || saved || !complete()) return;
+      delete message.dataset.missing;
       if (!navigator.onLine) return say(message, "Offline. Keep this tab open to save later or check on device now.", true);
       sending = true;
       host.inert = true;

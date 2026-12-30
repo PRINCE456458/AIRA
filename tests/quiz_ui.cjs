@@ -31,6 +31,23 @@ async function test(browser, width) {
   const fits=async loc=>assert(await loc.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.getBoundingClientRect().right<=innerWidth+1));
   await desk.getByText(/Subject progress/).click();
   assert.equal(await desk.locator(".study-stat").count(),2);
+  // The old detail theme painted pale lavender headings on a cream card.
+  for (const theme of ["dark","light"]) {
+    const matches = await desk.evaluate((n, theme)=>{
+      const root=document.documentElement;
+      const previous=root.getAttribute("data-theme");
+      root.setAttribute("data-theme",theme);
+      const swatch=document.createElement("span");
+      swatch.style.setProperty("color","var(--ink)","important");
+      n.append(swatch);
+      const expected=getComputedStyle(swatch).color;
+      const actual=getComputedStyle(n.querySelector("summary")).color;
+      swatch.remove();
+      if (previous===null) root.removeAttribute("data-theme"); else root.setAttribute("data-theme",previous);
+      return expected===actual;
+    },theme);
+    assert(matches,theme+" quiz headers should use the workspace foreground");
+  }
   await desk.getByLabel("Practice mode").selectOption("weak");
   assert(await desk.getByRole("button",{name:"Start quiz"}).isDisabled());
   await desk.getByLabel("Practice mode").selectOption("new");
@@ -52,7 +69,9 @@ async function test(browser, width) {
   const answer=round.locator("textarea");
   await answer.fill("3");await click("Flag");await click("Next");await click("Check & save");
   await round.getByText(/Answer question 2/).waitFor();
-  await answer.fill("4");await click("Back");assert.equal(await answer.inputValue(),"3");
+  await answer.fill("4");
+  assert.equal(await round.getByText(/Answer question 2/).count(),0);
+  await click("Back");assert.equal(await answer.inputValue(),"3");
   await fits(round);
   await click("Check & save");
   await round.getByText("1/2 correct",{exact:true}).waitFor();

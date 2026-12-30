@@ -24,3 +24,9 @@
 .study-steps button[aria-current=step] {outline:2px solid currentColor;outline-offset:1px;font-weight:700}
 .study-round button:disabled,.study-setup button:disabled {opacity:.55;cursor:default}
 @media(max-width:540px){.study-setup .personal-grid {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.study-setup .personal-grid>*:first-child {grid-column:1/-1}.study-round {padding:.75rem}.study-round .personal-actions button {flex:1 1 auto}}
+/* Use the active workspace palette even when the older tool theme styles details. */
+#shell #personalStudy summary {color:var(--ink, inherit)!important}
+#shell #personalStudy small {color:var(--sub, inherit)!important}
+#shell #personalStudy details {border-color:var(--edge, currentColor)!important}
+#shell #personalStudy .study-steps [aria-current=step] {background:var(--tint)!important;color:var(--ink)!important}
+#shell #personalStudy .study-round p:empty {display:none}
