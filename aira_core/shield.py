@@ -9,7 +9,7 @@ from webauthn.helpers.structs import (
     PublicKeyCredentialDescriptor,
     UserVerificationRequirement,
 )
-from flask import jsonify, request, g
+from flask import jsonify, redirect, request, g
 
 SCHEMA = [
     """CREATE TABLE IF NOT EXISTS credentials(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, pub TEXT NOT NULL,counter INTEGER NOT NULL,created REAL NOT NULL)""",
@@ -49,6 +49,39 @@ def origin():
     return explicit
 
 
+def canonical_navigation(base):
+    """Move a production deployment-link visit to its canonical HTTPS site.
+
+    Exact platform hosts only; never redirect API, OAuth, form writes, query
+    strings or requests with explicit credentials across origins. Passkeys,
+    cookies and all API requests remain bound to the canonical origin.
+    """
+    if os.getenv("VERCEL_ENV") != "production" or request.method not in ("GET", "HEAD"):
+        return None
+    if request.path not in ("/", "/chat", "/login", "/spaces", "/tracker", "/coming-soon", "/experience", "/privacy"):
+        return None
+    if request.query_string or request.headers.get("Authorization") or not request.is_secure:
+        return None
+    try:
+        canonical = urlsplit(base)
+        if (canonical.scheme != "https" or not canonical.hostname or canonical.username
+                or canonical.password or canonical.path or canonical.query or canonical.fragment
+                or canonical.port not in (None, 443)):
+            return None
+    except ValueError:
+        return None
+    trusted = {os.getenv(key, "") for key in (
+        "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"
+    )} - {""}
+    if request.host not in trusted or request.host_url.rstrip("/") != "https://" + request.host:
+        return None
+    if request.host_url.rstrip("/") == base:
+        return None
+    response = redirect(base + request.path, code=302)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def guard(A):
     base = origin()
     if production() or base and base.startswith("https://"):
@@ -57,6 +90,9 @@ def guard(A):
             or request.host_url.rstrip("/") != base
             or not request.is_secure
         ):
+            navigation = canonical_navigation(base)
+            if navigation is not None:
+                return navigation
             return jsonify(error="Secure site origin required."), 503
     if not request.path.startswith("/api/"):
         return

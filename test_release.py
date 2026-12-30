@@ -34,6 +34,26 @@ class Deployment(unittest.TestCase):
             self.assertEqual(client.get("/health", base_url="https://live.example.org").status_code, 503)
             self.assertEqual(client.get("/health", base_url="https://primary.example.org").status_code, 200)
 
+    def test_production_deployment_navigation_redirects_only_to_canonical_origin(self):
+        client = A.app.test_client()
+        with patch.dict(os.environ, VERCEL_ENV="production", AIRA_PUBLIC_ORIGIN="https://live.example.org",
+                        VERCEL_URL="aira-prod-test.vercel.app",
+                        VERCEL_BRANCH_URL="aira-prod-branch.vercel.app",
+                        VERCEL_PROJECT_PRODUCTION_URL="aira-secondary.vercel.app"):
+            for host in ("aira-prod-test.vercel.app", "aira-prod-branch.vercel.app", "aira-secondary.vercel.app"):
+                for path in ("/", "/chat", "/spaces", "/tracker"):
+                    response = client.get(path, base_url="https://" + host)
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response.headers["Location"], "https://live.example.org" + path)
+                    self.assertIn("no-store", response.headers["Cache-Control"])
+            for path in ("/api/config", "/auth/google/callback", "/login?token=fixture", "/health"):
+                self.assertEqual(client.get(path, base_url="https://aira-prod-test.vercel.app").status_code, 503)
+            self.assertEqual(client.post("/api/login", base_url="https://aira-prod-test.vercel.app", json={}).status_code, 503)
+            self.assertEqual(client.get("/", base_url="https://aira-prod-test.vercel.app", headers={"Authorization": "Bearer fixture"}).status_code, 503)
+            self.assertEqual(client.get("/", base_url="http://aira-prod-test.vercel.app").status_code, 503)
+            self.assertEqual(client.get("/", base_url="https://unknown.vercel.app").status_code, 503)
+            self.assertEqual(client.get("/health", base_url="https://live.example.org").status_code, 200)
+
     def test_restored_legacy_database_accepts_only_complete_upgrade(self):
         extra = shield.SCHEMA + product.SCHEMA + study.SCHEMA
         base = [sql for sql in A.BASE_SQL if sql not in extra]
