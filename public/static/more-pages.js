@@ -88,9 +88,11 @@
   });
 
   async function model(prompt,study,signal){
-    const r=await fetch("/api/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},
+    const current=app.state;
+    if(current.chatRequiresSignIn&&!current.user)throw Error("Sign in free to use this feature. Your input has not been cleared.");
+    const r=await fetch("/api/chat",{method:"POST",signal,headers:{"Content-Type":"application/json","X-Aira-Owner":current.user?String(current.accountId):"guest"},
       body:JSON.stringify({messages:[{role:"user",content:prompt}],temporary:true,study,mode:study?"study":"aira"})});
-    if(!r.ok)throw Error((await r.json()).error||"Request failed");
+    if(!r.ok){if(r.status===401||r.status===409)void app.sessionIssue?.();throw Error((await r.json()).error||"Request failed");}
     const answer=await r.text();
     if(!answer.trim())throw Error("The model returned no text.");
     return answer;
@@ -99,6 +101,7 @@
     let controller;
     const status=K.status(),go=action(label,async()=>{
       const q=prompt();if(!q)return;
+      if(app.state.chatRequiresSignIn&&!app.state.user){K.say(status,"Sign in free using the account button. Your prompt is intact.",true);return;}
       controller=new AbortController();stop.hidden=false;
       await K.busy(go,"Generating…",async()=>{
         K.say(status,"");
@@ -212,6 +215,7 @@
         if(name==="GitHub"){
           const repo=text("owner/repository");
           c.append(repo,action("Read README",async()=>{
+            if(!app.state.user)return toast("Sign in free to read a repository. Your input is intact.",true);
             if(!/^[\w.-]+\/[\w.-]+$/.test(repo.value))return toast("Enter owner/repository.",true);
             const r=await call("/api/chat/public-readme","POST",{repo:repo.value});
             if(!r.ok)return toast(r.data.error||"Cannot load README",true);

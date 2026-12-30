@@ -12,6 +12,10 @@ class AIError(Exception):
     """Only public, non-sensitive messages may cross the HTTP boundary."""
 
 
+class CompletionLimited(AIError):
+    """The configured provider reached a completion ceiling."""
+
+
 @dataclass(frozen=True)
 class TurnRequest:
     system: str = field(repr=False)
@@ -19,6 +23,7 @@ class TurnRequest:
     limit: int
     temperature: float
     effort: str | None = None
+    retry_empty: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,6 +112,8 @@ class ExampleV1:
                 raise AIError("Invalid API content.")
             if text:
                 yield Event(text)
+            if reason == "length":
+                raise CompletionLimited("The API reached its answer limit before completion.")
             if reason not in (None, "stop"):
                 raise AIError("The API stopped before finishing its response.")
             if complete or reason == "stop":

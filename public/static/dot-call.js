@@ -499,6 +499,8 @@
       const photo=spoken?"":image,reference=spoken?"":quote;
       if(!text&&photo)text="Describe this image.";
       if(!current()||controller||!text)return;
+      if(AiraApp.state.chatRequiresSignIn&&!AiraApp.state.user)return paint("Sign in to AIRA free to send DOT messages. Your draft is intact.");
+      const requestOwner=AiraApp.state.user?String(AiraApp.state.accountId):"guest";
       if(speakerTest){speakerTest=false;sound=false;}
       stopDictation();audioStatus("");idle=0;stopMic();stopAudio();
       if(!sample.hidden||recorder||btn("test").textContent==="Cancel test"){clearTest();updateProvider()}
@@ -519,10 +521,10 @@
       let body,reply="";
       try{
         paint(search?"Web search requested…":"Dot is thinking…");
-        const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+        const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Aira-Owner":requestOwner},
           signal:c.signal,body:JSON.stringify({messages,image:photo||undefined,temporary:true,mode:"dot",search,
             dot_voice:talking,voice_language:lang.value,answer_size:talking?"short":"auto"})});
-        if(!response.ok)throw Error((await response.json()).error||"Chat unavailable");
+        if(!response.ok){if(response.status===401||response.status===409){mic=false;stopMic();void AiraApp.sessionIssue?.();}throw Error((await response.json()).error||"Chat unavailable");}
         const reader=response.body.getReader(),decoder=new TextDecoder();
         while(true){
           const {value,done}=await reader.read();
@@ -555,6 +557,7 @@
     }
     function start(){
       if(!current()||talking||controller)return;
+      if(AiraApp.state.chatRequiresSignIn&&!AiraApp.state.user)return paint("Sign in to AIRA free before starting a DOT call.");
       speakerTest=false;
       if(chatMode==="offline")return paint("AI replies unavailable. Connect the chat API; you can test your mic and speaker in Voice settings.");
       if(!supported&&!canCapture())return paint("Voice input unavailable. Sign in to check ElevenLabs or use a browser with speech recognition.");

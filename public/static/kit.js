@@ -60,6 +60,7 @@
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
+      if(res.status===401&&user())void window.AiraApp?.sessionIssue?.();
       return { ok: res.ok, status: res.status, data };
     } catch (e) {
       const timedOut = e && e.name === "AbortError";
@@ -82,6 +83,17 @@
     try { await navigator.clipboard.writeText(text); toast(label || "Copied"); } catch (e) { toast("Could not copy. Select the text and copy it yourself.", true); }
   }
 
+  async function downloadFrom(path,name){
+    if(typeof path!=="string"||!path.startsWith("/api/"))return toast("Invalid download.",true);
+    try{
+      const r=await fetch(path,{credentials:"same-origin",cache:"no-store"});
+      if(r.status===401){void window.AiraApp?.sessionIssue?.();return toast("Sign in again to download.",true)}
+      if(!r.ok)return toast("Download unavailable. Try again.",true);
+      const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),3000);
+    }catch(_){toast("Download interrupted. Try again.",true)}
+  }
   function download(name, content, type) {
     const blob = content instanceof Blob ? content : new Blob([content], { type: type || "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -144,7 +156,7 @@
     root.replaceChildren();
     const c = card(what, "You need a free account for this. Your work is saved to your account, so only you can see it.");
     c.classList.add("login-gate");
-    c.appendChild(button("Log in or sign up", "primary", () => document.querySelector("#accountBtn").click()));
+    c.appendChild(button("Log in or sign up", "primary", () => {if(window.AiraApp?.loginForFeature)window.AiraApp.loginForFeature();else document.querySelector("#accountBtn").click()}));
     root.appendChild(c);
     return false;
   }
@@ -182,5 +194,5 @@
     } catch (e) { toast("No internet connection.", true); }
   }
 
-  window.AiraKit = { el, app, user, features, call, toast, copy, download, card, field, input, textarea, select, button, busy, status, say, spinner, empty, safeUrl, when, needLogin, pageHead, resultBox, makeFile };
+  window.AiraKit = { el, app, user, features, call, toast, copy, download, downloadFrom, card, field, input, textarea, select, button, busy, status, say, spinner, empty, safeUrl, when, needLogin, pageHead, resultBox, makeFile };
 })();

@@ -38,6 +38,23 @@ window.addEventListener("unhandledrejection", (e) => {
   notice(e.reason.message);
   if (e.reason.api) e.preventDefault();
 });
+let authBlocked=false;
+function showSessionGate(){
+  if(authBlocked)return;
+  authBlocked=true;
+  if(dialog.open)dialog.close();
+  actions.replaceChildren();
+  $("nav").replaceChildren();
+  const panel=document.createElement("article"),heading=document.createElement("h2"),message=document.createElement("p");
+  heading.textContent="Sign in to open AIRA Business";
+  message.textContent="Your AIRA session was not verified. Business stays private. In a temporary preview, sessions may not survive a new server instance.";
+  const retry=document.createElement("button");retry.textContent="Retry session";retry.type="button";retry.onclick=()=>location.reload();
+  const login=document.createElement("a");login.href="/login?next=/tracker";login.textContent="Sign in to AIRA";
+  const back=document.createElement("a");back.href="/chat";back.textContent="Return to chat";
+  const links=document.createElement("div");links.className="bar";links.append(login,retry,back);
+  panel.append(heading,message,links);view.replaceChildren(panel);
+  $("#account").textContent="Not signed in";$("#company").textContent="Business workspace";
+}
 async function api(path, method = "GET", body) {
   const r = await fetch("/api/" + path, {
     method,
@@ -46,7 +63,7 @@ async function api(path, method = "GET", body) {
     cache: "no-store",
   });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) location.replace("/login");
+  if (r.status === 401) showSessionGate();
   if (!r.ok)
     throw Object.assign(new Error(d.error || "Unable to complete request."), {
       api: true,
@@ -218,6 +235,7 @@ function filters() {
   });
 }
 async function render() {
+  if(authBlocked)return;
   const id = ++serial;
   const page =
     Object.keys(pages).find(
@@ -703,7 +721,7 @@ async function studio(selected) {
 async function start() {
   me = await api("me");
   if (!me.email) {
-    location.replace("/login");
+    showSessionGate();
     return;
   }
   editor = me.pagePermissions.includes("edit");
@@ -714,4 +732,4 @@ async function start() {
   await render();
   if (!profile && !location.search) onboarding();
 }
-start();
+start().catch(e=>{if(!authBlocked)notice(e.message||"Unable to open Business.");});

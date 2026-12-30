@@ -37,6 +37,7 @@
     const res=await fetch('/api/agents'+path,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
       headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
     const json=await res.json().catch(()=>null);
+    if(res.status===401)void window.AiraApp?.sessionIssue?.();
     if(!res.ok||!json)throw Error(json?.error||'Request failed. Please retry.');
     return json;
   }
@@ -330,8 +331,8 @@
         const answer=r.outputs.at(-1),title=short(r.goal);
         box.append(panel(heading('Result'),text(answer),row(button('Copy',()=>K.copy(answer)),button('PDF',()=>K.makeFile('pdf',title,answer)),
           button('Excel',()=>K.makeFile('xlsx',title,answer)),button('Slides',()=>K.makeFile('pptx',title,answer)),
-          button('CSV',()=>location.assign('/api/agents'+path+'/download/csv')),
-          button('ZIP',()=>location.assign('/api/agents'+path+'/download/zip')),
+          button('CSV',()=>K.downloadFrom('/api/agents'+path+'/download/csv','aira-agent.csv')),
+          button('ZIP',()=>K.downloadFrom('/api/agents'+path+'/download/zip','aira-agent.zip')),
           button('Word',()=>K.makeFile('docx',title,answer)),button('Markdown',()=>K.download('result.md',answer,'text/markdown')),
           button('Save to library',async()=>{const saved=await api(path+'/library',{});toast(saved.already_saved?'Already saved to library':'Saved to library')}))));
         const art=el('details'),prompt=input(answer.slice(0,500),'Describe your illustration',true),image=el('img');

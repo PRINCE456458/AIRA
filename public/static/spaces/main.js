@@ -49,7 +49,7 @@ function menu(e,entries){
 }
 document.addEventListener('pointerdown',e=>{if(!popup.contains(e.target))popup.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){popup.hidden=true;closeSides()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&s&&!dialog.open){e.preventDefault();search()}});
-let user,s,prefs={},files={},current='',folder='',filter='',library='',tab='AI',sort='Last modified',chat='',draft=[],pending,saveTimer,saving,aiRequest,online=[],size=0,activeEditor;
+let user,s,sessionEmail='',prefs={},files={},current='',folder='',filter='',library='',tab='AI',sort='Last modified',chat='',draft=[],pending,saveTimer,saving,aiRequest,online=[],size=0,activeEditor;
 const api='/api/spaces',path=()=>api+'/'+s.id,smallScreen=()=>innerWidth<=1020;
 const member=id=>id===s.owner?s.ownerName:s.members[id]?.name||'Former member';
 const canEdit=()=>['Owner','Admin','Editor'].includes(s.role)&&!s.archived&&!s.trash;
@@ -127,11 +127,14 @@ async function presence(save=false){
   if(changed||!current)render();else{navigation();if(!aside.contains(document.activeElement))assistant()}
   if(prefs.notify!==false)toast(s.activity[0]?.event||'Space updated')
  }
- }catch(e){if(e.status===403||e.status===401||e.status===404){aiRequest?.abort();pending=null;location.replace('/spaces')}else throw e}
+ }catch(e){
+  if(e.status===401){aiRequest?.abort();sessionLost=true;showSessionPanel(true);return}
+  if(e.status===403||e.status===404){aiRequest?.abort();pending=null;location.replace('/spaces')}else throw e
+ }
 }
-let checking=false;
+let checking=false,sessionLost=false;
 async function sync(){
- if(!checking&&!document.hidden&&s){
+ if(!checking&&!sessionLost&&!document.hidden&&s){
   checking=true;try{await presence()}catch{}finally{checking=false}
  }
  setTimeout(sync,current&&s&&Object.keys(s.members).length?1600:5000)
@@ -703,9 +706,34 @@ async function runAI(prompt,out='',edit=false){
 }
 function toggleTheme(){document.documentElement.classList.toggle('dark');localStorage.setItem('aira-space-theme',document.documentElement.classList.contains('dark')?'dark':'light')}
 if((localStorage.getItem('aira-space-theme')|| (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark')document.documentElement.classList.add('dark');
+function showSessionPanel(recovering=false){
+  const prior=user?.me,priorEmail=sessionEmail;
+  const panel=empty('Sign in to open Spaces','Your AIRA session could not be verified. Private Spaces remain protected.','Folder');
+  const login=A('Sign in to AIRA','/login?next=/spaces','ArrowRight');
+  const retry=B('Retry session',async()=>{
+    try{
+      const identity=await request('/api/me'),account=await request(api);
+      if(!identity.email)throw Error('Session unavailable');
+      if(prior&&(account.me!==prior||!priorEmail||identity.email!==priorEmail)){sessionLost=true;toast('This is a different account. Sign in with the original account to recover this Space, or reload to start fresh.');return}
+      user=account;sessionEmail=identity.email;sessionLost=false;
+      if(recovering&&s){await presence();if(!sessionLost)render()}
+      else await init();
+    }catch(e){toast('Session still unavailable. Sign in to AIRA and try again.')}
+  },'RefreshCw','border');
+  if(recovering&&pending){
+    // Keep the unsaved draft in this tab; never transfer it to a new account.
+    login.target='_blank';login.rel='noopener noreferrer';
+    panel.append(E('p','','Unsaved work is kept in this tab. Sign in in the new tab, then retry using the same account.'));
+  }
+  panel.append(login,retry,A('Return to chat','/chat','ArrowLeft'));
+  body.classList.add('hideLeft','hideRight');main.replaceChildren(panel)
+}
 async function init(){
  try{
   user=await request(api);
+  const identity=await request('/api/me');
+  if(!identity.email){const error=Error('Session unavailable');error.status=401;throw error}
+  sessionEmail=identity.email;
   const query=new URLSearchParams(location.search),sid=query.get('space'),token=new URLSearchParams(location.hash.slice(1)).get('join');
   if(sid&&!/^[a-f0-9]{20}$/.test(sid))throw Error('Invalid Space link.');
   if(token&&sid)await request(api+'/'+sid+'/join',{token});
@@ -715,9 +743,9 @@ async function init(){
   if(query.get('check')==='connections')checkConnections();
   if(query.has('drive'))toast(({imported:'Drive file imported',cancelled:'Import cancelled',failed:'Drive import failed. Check your account and retry.',large:'Choose a file up to 2.5 MB.',changed:'This space changed. Review the destination and try again.',permission:'Enable the Drive API and allow file downloads.',unavailable:'File unavailable. Check the link and Google account.'})[query.get('drive')]||'Check Drive status')
  }catch(e){
-  const login=e.status===401;
-  const panel=empty(login?'Sign in to open Spaces':'Could not open space',e.message,'Folder');
-  panel.append(A(login?'Sign in to AIRA':'My spaces',login?'/login':'/spaces','ArrowRight'),A('Return to chat','/chat','ArrowLeft'));
+  if(e.status===401){sessionLost=true;showSessionPanel();return}
+  const panel=empty('Could not open space',e.message,'Folder');
+  panel.append(A('My spaces','/spaces','ArrowRight'),A('Return to chat','/chat','ArrowLeft'));
   body.classList.add('hideLeft','hideRight');main.replaceChildren(panel)
  }
 }

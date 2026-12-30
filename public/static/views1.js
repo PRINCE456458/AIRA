@@ -181,7 +181,8 @@
       work.append(row, askRow, msg, out);
       async function loadDocs() {
         const r = await call("/api/docs"); list.replaceChildren();
-        docs = r.ok ? r.data.docs : [];
+        if(!r.ok){docs=[];selected=null;list.appendChild(empty(r.data.error||"Could not load documents."));return;}
+        docs=r.data.docs||[];
         if (!docs.length) { list.appendChild(empty("No documents yet. Upload one above.")); selected = null; return; }
         if (!docs.some((d) => d.id === selected)) selected = docs[0].id;
         docs.forEach((d) => {
@@ -280,7 +281,8 @@
       async function load() {
         const r = await call("/api/items?kind=" + encodeURIComponent(kind) + "&q=" + encodeURIComponent(q));
         list.replaceChildren();
-        if (!r.ok || !r.data.items.length) { list.appendChild(empty(q || kind ? "Nothing matches." : "Your Library is empty. Things you write, research or generate appear here.")); return; }
+        if(!r.ok){detail.replaceChildren();list.appendChild(empty(r.data.error||"Could not load Library."));return;}
+        if (!r.data.items.length) { list.appendChild(empty(q || kind ? "Nothing matches." : "Your Library is empty. Things you write, research or generate appear here.")); return; }
         if(favoritesOnly){
           const saved=await call("/api/more/favorites");
           if(!saved.ok)return list.append(empty("Could not load favorites."));
@@ -371,7 +373,8 @@
       }));
       async function loadHistory() {
         const r = await call("/api/items?kind=image"); grid.replaceChildren();
-        if (!r.ok || !r.data.items.length) { grid.appendChild(empty("No pictures yet.")); return; }
+        if(!r.ok){grid.appendChild(empty(r.data.error||"Could not load image history."));return;}
+        if (!r.data.items.length) { grid.appendChild(empty("No pictures yet.")); return; }
         r.data.items.forEach((it) => {
           const b = el("button", "libitem"); b.type = "button";
           const t = el("img", "thumb"); t.alt = it.title; t.loading = "lazy"; t.src = "/api/items/" + it.id + "/image";

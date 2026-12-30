@@ -5,8 +5,9 @@ import time
 import uuid
 import math
 import requests
+from dataclasses import replace
 from brain import retry_delay
-from .contracts import CONTRACTS, AIError
+from .contracts import CONTRACTS, AIError, CompletionLimited
 
 OFFLINE = "AIRA's custom API is not connected yet. Chat will be available after setup."
 MOCK = "[DEVELOPMENT MOCK — no AI called] "
@@ -58,6 +59,15 @@ class Engine:
         first, count, outcome = None, 0, "failed"
         try:
             payload = codec.encode(turn, cfg.model)
+            can_recover = cfg.contract == "groq-v1" and turn.retry_empty
+            leading = ""
+            def recovery():
+                # Same model, no tools or provider switch; one bounded read-only retry.
+                trace["empty_reply_retry"] = True
+                if trace.get("outcome")=="length_limited":trace.pop("outcome",None)
+                retry_turn=replace(turn, effort="low", limit=min(turn.limit,4096),
+                                   system=turn.system+"\nStart with a direct visible answer; provide useful completed output before optional elaboration.")
+                return codec.encode(retry_turn,cfg.model)
             for attempt in range(2):
                 delay = self.cooldown()
                 if delay:
@@ -99,21 +109,36 @@ class Engine:
                             "API rejected the request. Check server configuration or try later."
                         )
                     else:
+                        retry_no_text=False
                         for event in codec.decode(response):
                             remaining()
                             if event.text:
+                                if first is None and not event.text.strip():
+                                    leading=(leading+event.text)[-8192:]
+                                    continue
+                                visible=leading+event.text if first is None else event.text
+                                leading=""
                                 if first is None:
                                     first = round((self.clock() - start) * 1000)
-                                count += len(event.text)
-                                yield event.text
+                                count += len(visible)
+                                yield visible
                             if event.done:
                                 if not count:
-                                    raise AIError("The API returned an empty answer.")
+                                    if can_recover and not attempt and remaining()>5:
+                                        payload=recovery();leading="";retry_no_text=True;break
+                                    raise AIError("The API returned no visible answer. Choose Try again to resend your complete prompt.")
                                 outcome = "complete"
                                 return
+                        if retry_no_text:
+                            continue
                         raise AIError(
                             "The connection ended before confirming the answer was complete."
                         )
+                except CompletionLimited:
+                    trace.update(outcome="length_limited")
+                    if can_recover and not count and not attempt and remaining()>5:
+                        payload=recovery();leading="";continue
+                    raise
                 except requests.ConnectTimeout:
                     if count or attempt or not cfg.retry_safe:
                         raise AIError("The API connection timed out.") from None
@@ -155,5 +180,5 @@ class Engine:
                 outcome=outcome,
                 elapsed_ms=elapsed,
                 first_token_ms=first,
-                output_chars=count,
+                output_chars=count, empty_reply_retry=bool(trace.get("empty_reply_retry")),
             )

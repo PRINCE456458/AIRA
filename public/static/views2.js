@@ -90,7 +90,7 @@
         ul.appendChild(li);
       });
     }
-    async function load() { const r = await call("/api/tasks"); tasks = r.ok ? r.data.tasks : []; draw(); if (window.AiraReminders) window.AiraReminders.refresh(tasks); }
+    async function load() { const r = await call("/api/tasks"); if(!r.ok){tasks=[];ul.replaceChildren(empty(r.data.error||"Could not load tasks."));if(window.AiraReminders)window.AiraReminders.refresh([]);return;} tasks = r.data.tasks||[]; draw(); if (window.AiraReminders) window.AiraReminders.refresh(tasks); }
     go.addEventListener("click", () => busy(go, "Adding...", async () => {
       const r = await call("/api/tasks", "POST", { title: title.value, kind, due: due.value, priority: Number(pr.value) });
       if (!r.ok) { say(msg, r.data.error || "Could not add.", true); return; }
@@ -160,7 +160,8 @@
       plans.appendChild(box);
       async function loadPlans() {
         const r = await call("/api/tasks"); box.replaceChildren();
-        const tagged = (r.ok ? r.data.tasks : []).filter((t) => t.tag);
+        if(!r.ok){box.appendChild(empty(r.data.error||"Could not load plans."));return;}
+        const tagged = (r.data.tasks||[]).filter((t) => t.tag);
         if (!tagged.length) { box.appendChild(empty("No plans yet.")); return; }
         const byPlan = Object.create(null); tagged.forEach((t) => { (byPlan[t.tag] = byPlan[t.tag] || []).push(t); });
         Object.entries(byPlan).forEach(([tag, items]) => {

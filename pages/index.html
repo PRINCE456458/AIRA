@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water3">
+<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water5">
 <link rel="stylesheet" href="/static/conversation.css?v=2">
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
 <link rel="stylesheet" href="/static/dot-agents.css?v=1">
@@ -152,6 +152,7 @@
       </div>
     </header>
 
+    <div id="sessionNotice" class="session-notice" role="alert" hidden></div>
     <section id="view-home" class="view page-wrap command-home" hidden aria-label="AIRA Command Center">
   <div class="cc-topline">
     <div><span class="cc-eyebrow">PERSONAL ARTIFICIAL INTELLIGENCE</span><h2 id="homeHello">Welcome to AIRA</h2><p>One place to think, learn, create and get things done.</p></div>
@@ -773,7 +774,8 @@
           <button id="send" class="send" type="submit" aria-label="Send" data-testid="chat-send-button" title="Send message"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
           <button id="stop" class="send stop" type="button" aria-label="Stop generating" hidden data-testid="chat-stop-button" title="Stop response"><span aria-hidden="true">■</span></button>
           </form>
-          <div id="guestTrialPrompt" class="guest-trial-prompt" hidden role="status"><span>Continue with a free AIRA account. Premium is optional.</span> <a href="/login" id="guestTrialLogin">Log in / Sign up free</a></div>
+          <div id="composerSendIssue" class="composer-send-issue" role="alert" hidden></div>
+          <div id="guestTrialPrompt" class="guest-trial-prompt" hidden role="status"><span>Continue with a free AIRA account. Premium is optional.</span> <a href="/login?next=/chat" id="guestTrialLogin">Log in / Sign up free</a></div>
         </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
@@ -907,18 +909,19 @@
 <script defer src="/static/day-intent.js?v=1"></script>
 <script defer src="/static/my-day.js?v=1"></script>
 <script defer src="/static/purify.min.js?v=3.5.2"></script>
-<script defer src="/static/shield.js?v=1"></script>
-<script defer src="/static/app.js?v=compact-chat1"></script>
+<script defer src="/static/auth-return.js?v=1"></script>
+<script defer src="/static/shield.js?v=return2"></script>
+<script defer src="/static/app.js?v=session-scan1"></script>
 <script defer src="/static/chat-kit.js?v=compact1"></script>
 <script defer src="/static/tool-intelligence.js?v=clean-task1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
-<script defer src="/static/kit.js?v=aira-tool-reliability-20261207"></script>
-<script defer src="/static/views1.js?v=more1"></script>
+<script defer src="/static/kit.js?v=session-scan1"></script>
+<script defer src="/static/views1.js?v=session-scan1"></script>
 <script defer src="/static/study-quiz.js?v=quiz2"></script>
 <script defer src="/static/personal.js?v=quiz2"></script>
-<script defer src="/static/views2.js?v=workspace1"></script>
+<script defer src="/static/views2.js?v=session-scan1"></script>
 <script defer src="/static/calendar.js?v=aira-calendar-20261213-3"></script>
-<script defer src="/static/opportunity-tracker.js?v=aira-opportunity-tracker-20261213"></script>
+<script defer src="/static/opportunity-tracker.js?v=session-scan1"></script>
 <script defer src="/static/knowledge-universe.js?v=aira-knowledge-universe-20261208"></script>
 <script defer src="/static/desktop-install.js?v=aira-sw-refresh-20261224-1"></script>
 <script defer src="/static/offline-workspace.js?v=quiz2-sky"></script>
@@ -931,7 +934,7 @@
 <script defer src="/static/code-lab.js?v=stage2"></script>
 <script defer src="/static/data-studio.js?v=aira-data-studio-20261213"></script>
 <script defer src="/static/agents.js?v=aira-openjarvis-activity-20261220"></script>
-<script defer src="/static/dot-agents.js?v=2-approval"></script>
+<script defer src="/static/dot-agents.js?v=session-scan1"></script>
 <script defer src="/static/lifesolver.js?v=20261203-tools"></script>
 <script defer src="/static/builder.js?v=aira-app-factory-save-20261208"></script>
 <script defer src="/static/repair-lab.js?v=20261205-1"></script>
@@ -945,10 +948,10 @@
 <link rel="stylesheet" href="/static/dot-call.css?v=handsfree7">
 <script defer src="/static/dot-memory.js"></script>
 <script defer src="/static/dot-listen.js?v=1"></script>
-<script defer src="/static/dot-call.js?v=voice-ready1"></script>
+<script defer src="/static/dot-call.js?v=session-scan1"></script>
 <script defer src="/static/assistant-views.js?v=dotpage6"></script>
 <script defer src="/static/more-registry.js?v=agenthub1"></script>
-<script defer src="/static/more-pages.js?v=1"></script>
+<script defer src="/static/more-pages.js?v=session-scan1"></script>
 <script defer src="/static/dashboard.js?v=more1"></script>
 <script defer src="/static/jarvis-workspace.js?v=aira-jarvis-workspace-20261220"></script>
 <link rel="stylesheet" href="/static/workflow-engine.css?v=aira-autopilot-expansion-20261208">

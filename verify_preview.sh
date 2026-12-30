@@ -27,3 +27,6 @@ uv run --no-project --with-requirements requirements.txt python tests/day_server
 if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Restore Groq for protected AIRA voice preview" ] && [ "${AIRA_PREVIEW_GROQ:-}" = 1 ]; then
   uv run --no-project --with-requirements requirements.txt python scripts/check_preview_providers.py
 fi
+if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Redesign AIRA sky glow and recover long chat" ] && [ "${AIRA_PREVIEW_GROQ:-}" = 1 ]; then
+  uv run --no-project --with-requirements requirements.txt python scripts/check_long_prompt.py
+fi

@@ -37,13 +37,52 @@
   let chatId = newId();
   let chatProject = null;     // id of the project this chat belongs to (logged-in only)
   let busy = false, controller = null, pinned = true, lastRequest = null;
+  let sessionInvalid=false,sessionProbe=null;
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
   let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
   let features = { search: false, image: false };
   let perDay = 40, userPerDay = 80;
-  let guestTrial = false, guestTrialUsed = false, signedInputLimit=16000, guestInputLimit=8000;
+  let chatRequiresSignIn=false,guestTrial = false, guestTrialUsed = false, signedInputLimit=50000, guestInputLimit=24000;
+  function loginForFeature(){location.assign(window.AiraAuthReturn?.loginHref()||"/login")}
+  function sessionBanner(message){
+    const box=$("#sessionNotice");if(!box)return;
+    box.replaceChildren();box.hidden=!message;if(!message)return;
+    const content=document.createElement("span");content.textContent=message;
+    const link=document.createElement("a");link.href=window.AiraAuthReturn?.loginHref()||"/login";link.textContent="Log in to this feature";
+    const retry=document.createElement("button");retry.type="button";retry.textContent="Check session";retry.onclick=()=>sessionIssue(true);
+    box.append(content,link,retry);
+  }
+  function sessionIssue(retry=false){
+    if(sessionProbe)return sessionProbe;
+    sessionBanner("Checking your AIRA session. Your work is not automatically resent.");
+    sessionProbe=(async()=>{
+      const r=await api("/api/me");
+      if(retry && r.ok && r.data.email && !user){location.reload();return;}
+      if(r.ok&&r.data.email&&r.data.email===user){
+        sessionInvalid=false;$("#accountBtn").textContent="Account";
+        if(retry){sessionBanner("");notify();window.dispatchEvent(new Event("hashchange"))}
+        else sessionBanner("Your account is signed in, but this feature rejected the request. Try the feature again.");
+      }else if(r.ok||r.status===401){
+        sessionInvalid=true;$("#accountBtn").textContent="Log in";sessionBanner("Your AIRA session expired or could not be verified. Sign in again to this feature; no private action was performed.");
+        notify();
+      }else sessionBanner("AIRA could not check your session because the service is unavailable. Retry when connected.");
+    })().finally(()=>{sessionProbe=null});return sessionProbe;
+  }
   function chatInputMax(){return guestTrial&&!user?guestInputLimit:signedInputLimit}
+  function showSendIssue(message,login=false){
+    const n=$("#composerSendIssue");if(!n)return;
+    n.replaceChildren();n.hidden=!message;
+    if(!message)return;
+    n.append(document.createTextNode(message));
+    if(login){const a=document.createElement("a");a.href="/login?next=/chat";a.textContent=" Log in free to send.";a.onclick=keepGuestDraftForLogin;n.append(a);}
+    n.scrollIntoView({block:"nearest"});
+  }
+  function keepGuestDraftForLogin(){
+    if(user||!input.value.trim())return;
+    try{sessionStorage.setItem("aira_guest_unsent_draft",JSON.stringify({text:input.value,created:Date.now()}))}catch(_){}
+  }
+  $("#guestTrialLogin")?.addEventListener("click",keepGuestDraftForLogin);
   function updateInputLimit(){
     const n=$("#chatInputLimitNotice");if(!n)return;
     const exceeds=input.value.length>chatInputMax();
@@ -853,6 +892,7 @@
   }
   input.addEventListener("input", () => {
     autosize();
+    if(input.value.length<=chatInputMax())showSendIssue("");
     if(modeSel.value==="dot" && window.DotMemory?.matches(input.value))clearDraft();else saveDraft();
     document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
   });
@@ -1167,6 +1207,7 @@
   // ---------- sending ----------
   async function ask(text, retryRequest, replaceFrom) {
     if (busy) return;
+    if(sessionInvalid){showSendIssue("Your AIRA session could not be verified. Your draft is still here.",true);return;}
     const requestChatId = chatId;
     const requestOwner = user ? String(me.id ?? "unknown") : "guest";
     const isCurrentChat = () => chatId === requestChatId &&
@@ -1181,16 +1222,17 @@
     }
     if (!text && !photo && !documentFile) return;
     const trial = guestTrial && !user;
-    if(text.length>chatInputMax()){updateInputLimit();input.focus();return;}
-    if (trial && guestTrialUsed) { showGuestTrialPrompt(); return; }
+    if(text.length>chatInputMax()){updateInputLimit();showSendIssue("Not sent: "+text.length.toLocaleString()+" characters exceeds the "+chatInputMax().toLocaleString()+" limit. Your full draft is kept.",trial);input.focus();return;}
+    if (trial && guestTrialUsed) { showGuestTrialPrompt();showSendIssue("Your first free guest reply is complete. This next message is still in your draft.",true);return; }
     if (trial && (photo || documentFile)) { alert("Log in free to attach files. Your first text chat is free."); return; }
     if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
     if (!text && documentFile) text = "Summarize this document and list its key points.";
+    showSendIssue("");
     const detected = retryRequest ? null : inferChatIntent(text, photo);
     const isBuild = !asksForExplanation(text) && /\b(website|web site|web app|webpage|landing page|browser project|game|gaming app|canvas game|html5|portfolio site)\b/i.test(text)
       && /\b(build|create|develop|make|design|code|generate|fix|update|change|banao|bana|banado|kardo|banaao|preview|improve)\b/i.test(text);
     const continued = /\b(fix|update|add|remove|change|replace|edit|improve|modify|redesign|color|layout|button|isme|isko|karo|kardo|badlo|hatao|daalo)\b/i.test(text);
-    const previewSource = !retryRequest && !photo && !documentFile && ((continued && !asksForExplanation(text))||modeSel.value==="builder") ? window.AiraLive.source() : "";
+    const previewSource = !trial && !retryRequest && !photo && !documentFile && ((continued && !asksForExplanation(text))||modeSel.value==="builder") ? (window.AiraLive?.source?.()||"") : "";
     const request = retryRequest || {
       text, photo, assistant:modeSel.value==="dot"?"dot":undefined,
       mode: modeSel.value && !["aira","dot"].includes(modeSel.value) ? modeSel.value : detected.mode,
@@ -1238,6 +1280,16 @@
     if(temporary){
       request.autoImage=false;request.autoSpecialist=null;request.autoWorkflow=false;
       request.tool=null;request.projectId=null;request.preferences="";
+    }
+    // Long briefs must reach the model intact; short workflow/action endpoints
+    // have narrower schemas and must never silently slice a large pasted brief.
+    if (text.length>1500 && !photo && !documentFile && !request.device) {
+      request.autoImage=false;request.autoWorkflow=false;request.autoSpecialist=null;
+      if (request.tool && request.tool!=="builder" && request.tool!=="readme") {
+        request.tool=null;request.output=null;
+        if(!trial)showSendIssue("Long brief will be sent as a complete chat request, not shortened into a tool action.");
+      }
+      if (isBuild) request.mode="builder";
     }
     if (trial) {
       request.mode="aira"; request.assistant=null; request.autoImage=false;
@@ -1422,6 +1474,7 @@
           saveLocal(); notify();
           reason = "That project is no longer available. You can retry this message outside the project.";
         } else if (res.status === 401 && user) {
+          void sessionIssue();
           reason = "Your AIRA session could not be verified. Log in to AIRA again; Vercel login is separate.";
         } else if (res.status === 429) {
           const header = res.headers.get("Retry-After") || "";
@@ -1636,7 +1689,15 @@
       window.DotMemory.open(text,messages.filter(m=>m.role==="user").at(-1)?.content||"");
       return;
     }
-    if(!busy){ask(input.value);return}
+    if(!busy){
+      const draft=input.value,ownerChat=chatId;
+      void ask(draft).catch(()=>{
+        if(chatId!==ownerChat)return;
+        if(!input.value)input.value=draft;
+        autosize();saveDraft();showSendIssue("The message could not be sent. Your draft is preserved; try again.");
+      });
+      return;
+    }
     if(!input.value.trim())return;
     if(queued||attached||attachedDoc){alert("Queue one text message at a time.");return}
     queued={text:input.value.trim(),id:chatId};
@@ -1823,7 +1884,7 @@
   function setUser(email, info) {
     if(user!==email&&temporary){temporary=false;beforeTemp=null;messages=[];chatId=newId();lastRequest=null;input.value="";showAll()}
     if (user !== email) { savedChats = []; chatFilter = null; }
-    user = email; me = email ? (info || {}) : {};
+    user = email; sessionInvalid=false; me = email ? (info || {}) : {};
     showGuestTrialPrompt();updateInputLimit();
     if (docAttachBtn) docAttachBtn.hidden = !email;
     if (!email && attachedDoc) clearDocument();
@@ -1929,7 +1990,7 @@
   }
   $("#accountBtn").addEventListener("click", (event) => {
     event.preventDefault();
-    if (user) {
+    if (user && !sessionInvalid) {
       $("#accountName").textContent = me.name || user.split("@")[0];
       $("#accountEmail").textContent = user;
       const pic = $("#accountPic");
@@ -1939,7 +2000,7 @@
       $("#delLabel").textContent = usesPassword ? "To delete your account and all saved chats, type your password:" : "To delete your account and all saved data, type your email address:";
       $("#delPass").type = usesPassword ? "password" : "email"; $("#delPass").autocomplete = usesPassword ? "current-password" : "off";
       $("#accountStatus").textContent = ""; $("#delPass").value = ""; openDialog(accountDialog);
-    } else { window.location.assign("/login"); }
+    } else { loginForFeature(); }
   });
   $("#authSwitch").addEventListener("click", () => setAuthMode(!signupMode));
   $("#authCancel").addEventListener("click", () => authDialog.close());
@@ -2021,8 +2082,8 @@
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
-      guestTrial = cfg.guestTrial === true;
-      signedInputLimit=cfg.chatInputLimit||16000;guestInputLimit=cfg.guestInputLimit||8000;
+      chatRequiresSignIn=cfg.chatRequiresSignIn===true;guestTrial = cfg.guestTrial === true;
+      signedInputLimit=cfg.chatInputLimit||50000;guestInputLimit=cfg.guestInputLimit||24000;
       if (cfg.chatMode === "development-mock") {
         const notice = document.createElement("small");
         notice.setAttribute("role","status");
@@ -2059,7 +2120,18 @@
     attachBtn.hidden = !features.image;
     if (local) { chatId = local.id; messages = local.messages; chatProject = local.project; }
     setUser(meRes.ok ? meRes.data.email : null, meRes.ok ? meRes.data : null);
+    if(!meRes.ok){sessionInvalid=true;sessionBanner("AIRA could not verify your sign-in because the service is unavailable. Check your session before continuing.");}
     updatePlaceholder(); showAll(); restoreDraft(); restoreInterruptedNotice(); paintStars();
+    if(user){const next=window.AiraAuthReturn?.consume();if(next&&next!==window.AiraAuthReturn.current()){location.replace(next);return}}
+    if(user){
+      try{
+        const held=JSON.parse(sessionStorage.getItem("aira_guest_unsent_draft")||"null");
+        if(held&&typeof held.text==="string"&&Date.now()-held.created<3600000&&!input.value){
+          input.value=held.text;autosize();saveDraft();showSendIssue("Your unsent guest draft is restored. Press Send when ready.");
+          sessionStorage.removeItem("aira_guest_unsent_draft");
+        }
+      }catch(_){}
+    }
     if (user) loadList(); else drawList();
     input.focus();
     // Coming back from Google: show a friendly message if it failed, keep the chat if it worked.
@@ -2076,7 +2148,7 @@
   if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
   window.AiraApp = {
-    asksForExplanation, formatReply:format,
+    asksForExplanation, formatReply:format, sessionIssue, loginForFeature,
     updateDisplayName(email, name) {
       if (user && email === user) {
         me.name = name;
@@ -2086,12 +2158,12 @@
     config: api("/api/config"),
     get state() {
       return {
-        temporary, busy, user, accountId:me.id, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
+        temporary, busy, chatRequiresSignIn, user:sessionInvalid?null:user, accountId:sessionInvalid?null:me.id, savedChats, currentChatId: chatId, currentChatTitle: messages.find(m => m.role === "user")?.content.slice(0, 60) || "", features, perDay, userPerDay, hasMessages: messages.length > 0,
         profile: {
-          name: me.name || (user ? user.split("@")[0] : ""),
-          email: user,
-          picture: typeof me.picture === "string" && /^https:\/\//.test(me.picture) ? me.picture : "",
-          signedIn: !!user,
+          name: sessionInvalid?"":me.name || (user ? user.split("@")[0] : ""),
+          email: sessionInvalid?null:user,
+          picture: !sessionInvalid && typeof me.picture === "string" && /^https:\/\//.test(me.picture) ? me.picture : "",
+          signedIn: !!user&&!sessionInvalid,
         },
         speakReplies: readPrefs().speakReplies === true && speechAvailable,
         modes: [...modeSel.options].map((o) => ({ id: o.value, label: o.textContent })),

@@ -387,6 +387,32 @@ def _int(name, default):
         return default
 
 
+def isolated_preview_db(env=None):
+    """Explicitly opt in to a separate preview-only Turso host. Fail closed."""
+    env=os.environ if env is None else env
+    get=lambda k:env.get(k,"").strip().strip("\"'").strip()
+    if not (get("VERCEL_ENV")=="preview" and get("VERCEL_GIT_COMMIT_REF")=="dev/aira-workspace-20261229"
+            and get("AIRA_PREVIEW_DB_ENABLED")=="1"):
+        return "", ""
+    def host(value):
+        try:
+            u=urlsplit(value)
+            if (u.scheme not in ("https","libsql","wss") or u.username or u.password or u.query or u.fragment
+                    or u.path not in ("","/") or u.port not in (None,443)):
+                return ""
+            h=(u.hostname or "").rstrip(".").lower()
+            return h if h.endswith(".turso.io") and len(h)>len(".turso.io") else ""
+        except ValueError:
+            return ""
+    uri,token=get("AIRA_PREVIEW_TURSO_URL"),get("AIRA_PREVIEW_TURSO_TOKEN")
+    production_uri,production_token=get("TURSO_DATABASE_URL"),get("TURSO_AUTH_TOKEN")
+    candidate,production=host(uri),host(production_uri)
+    if not (candidate and production and candidate!=production and token and production_token
+            and not hmac.compare_digest(token,production_token)):
+        raise RuntimeError("Preview database must be an explicit, separate Turso host with its own token.")
+    return uri,token
+
+
 class Config:
     def read(self):
         e = lambda name, default="": os.environ.get(name, default).strip().strip("\"'").strip()
@@ -404,13 +430,13 @@ class Config:
         self.global_day = _int("GLOBAL_PER_DAY", 1500)
         self.max_tokens = _int("MAX_TOKENS", 2048)
         self.history = max(4, min(24, _int("HISTORY_MESSAGES", 24)))
-        self.max_chars = max(2000, min(16000, _int("MAX_MESSAGE_CHARS", 16000)))
+        self.max_chars = max(2000, min(50000, _int("MAX_MESSAGE_CHARS", 50000)))
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
         self.trust_proxy = e("TRUST_PROXY") == "1" or bool(os.environ.get("VERCEL"))
         self.turso_url = e("TURSO_DATABASE_URL")
         self.turso_token = e("TURSO_AUTH_TOKEN")
         if preview:
-            self.turso_url = self.turso_token = ""
+            self.turso_url, self.turso_token = isolated_preview_db()
             self.db_path = "/tmp/aira-core-preview.db"
         elif os.getenv("VERCEL_ENV") == "production" and not (self.turso_url and self.turso_token):
             raise RuntimeError("Production requires persistent database configuration.")
@@ -426,7 +452,7 @@ class Config:
             # Keep this real-provider trial modest; require account auth and no fallback.
             self.global_day = min(self.global_day, 100)
             self.user_per_day = min(self.user_per_day, 20)
-            self.max_chars = 16000
+            self.max_chars = 50000
             self.max_tokens = min(4096, max(self.max_tokens, 2048))
             self.builder_tokens = 8192
 
@@ -712,9 +738,9 @@ def clean_messages(data, allow_empty_last=False, max_user_chars=None):
         cleaned.pop(0)
     # Keep recent context useful without allowing a long transcript to crowd out the latest request.
     # The newest user message is always retained; older turns are dropped from the front first.
-    context_budget = max(12000, min(36000, _int("CONTEXT_CHAR_BUDGET", 28000)))
+    context_budget = max(CFG.max_chars + 4000, min(70000, _int("CONTEXT_CHAR_BUDGET", 64000)))
     total_chars = sum(len(item["content"]) for item in cleaned)
-    while len(cleaned) > 2 and total_chars > context_budget:
+    while len(cleaned) > 1 and total_chars > context_budget:
         removed = cleaned.pop(0)
         total_chars -= len(removed["content"])
         if cleaned and cleaned[0]["role"] == "assistant":
@@ -1194,7 +1220,9 @@ def adaptive_reasoning_guidance(messages, question, mode_id="aira", effort=None)
 def stream_ai(messages, system=SYSTEM_PROMPT, model=None, max_tokens=None,
               allow_fallback=False, trace_context=None, effort=None, cancel=None, account=None, feature="chat"):
     # Older call sites can supply model arguments but never select the transport.
-    turn = TurnRequest(system, messages, max_tokens or CFG.max_tokens, ai_task_temperature(messages), effort)
+    limit=max_tokens or CFG.max_tokens
+    retry_empty=bool(account and CFG.api.contract=="groq-v1" and feature in ("aira","coder","builder","repair","study") and limit>=2048)
+    turn = TurnRequest(system, messages, limit, ai_task_temperature(messages), effort, retry_empty)
     yield from product.metered(sys.modules[__name__],account,feature,turn,trace_context,cancel)
 
 
@@ -1671,8 +1699,8 @@ def guest_trial():
     data = request.get_json(silent=True)
     if (not isinstance(data, dict) or set(data) != {"message"}
             or not isinstance(data["message"], str)
-            or not 1 <= len(data["message"].strip()) <= min(8000, CFG.max_chars)):
-        return jsonify(error="Send one plain text question, up to 8000 characters."), 400
+            or not 1 <= len(data["message"].strip()) <= min(24000, CFG.max_chars)):
+        return jsonify(error="Send one plain text question, up to 24000 characters."), 400
     who = "trial:" + who_is()
     if CFG.engine.cooldown():
         return jsonify(error="AI service is busy. Please try again shortly."), 429
@@ -1729,7 +1757,7 @@ def chat():
     image, problem = clean_image(data.get("image") if isinstance(data, dict) else None)
     if not problem and image and not CFG.vision_model:
         problem = "Looking at pictures is not turned on yet."
-    message_limit = 16000 if mode_id == "repair" else None
+    message_limit = CFG.max_chars if mode_id == "repair" else None
     messages, problem2 = (None, problem) if problem else clean_messages(data, allow_empty_last=bool(image), max_user_chars=message_limit)
     if problem2:
         return jsonify(error=problem2), 400
@@ -3409,7 +3437,7 @@ def usage_today():
 def public_config():
     whatsapp = f"https://wa.me/{CFG.whatsapp}" if CFG.whatsapp else ""
     modes = [{"id": k, "label": v["label"]} for k, v in MODES.items()]
-    return jsonify(guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
+    return jsonify(chatRequiresSignIn=bool(CFG.api.contract and CFG.api.contract!="mock"),previewSessionStorage=("persistent" if CFG.turso_url else "temporary") if os.getenv("VERCEL_ENV")=="preview" else None,guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
                    features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
@@ -3449,7 +3477,7 @@ def index():
     """Original AIRA system-map candidate is only selected on its protected preview branch."""
     if (os.getenv("VERCEL_ENV") == "preview"
             and os.getenv("VERCEL_GIT_COMMIT_REF") == "dev/aira-workspace-20261229"):
-        return send_from_directory(STATIC_DIR, "aira-system.html", max_age=0)
+        return send_from_directory(STATIC_DIR, "aira-bowl.html", max_age=0)
     return _public_page()
 
 

@@ -7,6 +7,16 @@
   const phone = $("phone"), email = $("email"), otp = $("otp");
   const message = $("authMessage"), send = $("sendOtp"), verify = $("verifyOtp");
   const changeNumber = $("changeNumber");
+  const query=new URLSearchParams(location.search),requested=query.get("next");
+  const returnHelper=window.AiraAuthReturn;
+  if(requested!==null)returnHelper?.remember(requested);
+  else if(!query.has("auth_error")&&!query.has("second"))returnHelper?.clear();
+  async function finishLogin(){
+    const response=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
+    const account=await response.json().catch(()=>({}));
+    if(!response.ok||!account.email)throw Error("Sign-in was accepted, but the AIRA session could not be verified. This may happen in a temporary preview. Please retry without changing your password.");
+    window.location.assign(returnHelper?.consume()||"/chat#/home");
+  }
   let otpSent = false;
   let turnstileEnabled = false;
   let turnstileWidgetId = null;
@@ -177,7 +187,7 @@
       const result = await post("/api/phone/verify", {phone:number, otp:code, email:email.value.trim()});
       if (!result.ok) throw new Error(result.body.error || "Verification failed.");
       say(message, "Verified. Opening your AIRA workspace…", false);
-      window.location.assign("/#home");
+      await finishLogin();
     } catch (error) {
       say(message, error.message || "Verification failed. Please try again.", true);
       busy(verify, false, "Verifying…");
@@ -215,7 +225,7 @@
       });
       if (!result.ok) throw new Error(result.body.error || "Login failed.");
       say($("passwordMessage"), "Login successful. Opening AIRA…", false);
-      window.location.assign("/#home");
+      await finishLogin();
     } catch (error) {
       say($("passwordMessage"), error.message || "Login failed. Please try again.", true);
       busy(button, false, "Logging in…");
@@ -238,7 +248,7 @@
       });
       if (!result.ok) throw new Error(result.body.error || "Could not create account.");
       say($("signupMessage"), "Account created. Opening AIRA…", false);
-      window.location.assign("/#home");
+      await finishLogin();
     } catch (error) {
       say($("signupMessage"), error.message || "Sign-up failed. Please try again.", true);
       busy(button, false, "Creating account…");

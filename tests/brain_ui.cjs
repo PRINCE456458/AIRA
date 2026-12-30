@@ -199,7 +199,7 @@ async function run(){
         await page.waitForFunction(()=>document.getElementById('chatProviderNotice').textContent.includes('fixture-model'));
         assert(!await page.locator('#chatProviderNotice').isVisible(),'provider label should not appear above composer');
         assert(!await page.locator('#guestTrialPrompt').isVisible(),'login nudge before first reply');
-        const longPrompt=('Hello '+ 'requirements '.repeat(250)).trim();
+        const longPrompt=('Build an accessible website, design the layout and add a responsive mobile preview. '+ 'requirements '.repeat(1400)).trim();
         await input.fill(longPrompt);
         await input.press('Enter');
         await page.getByText('[FIXTURE] Hello guest.',{exact:true}).waitFor();
@@ -214,6 +214,8 @@ async function run(){
         await input.fill('Next question');
         await input.press('Enter');
         assert.equal(trialCalls.length,1);
+        assert(await page.locator('#composerSendIssue').isVisible());
+        assert.equal(await input.inputValue(),"Next question");
         await page.reload();
         await page.locator('#guestTrialPrompt').waitFor();
         assert.deepEqual(errors,[]);

@@ -105,3 +105,13 @@ html[data-theme="light"] #shell #view-home :is(.card,.cc-panel,.cc-card,.focus-p
 }
 
 #shell #view-chat .partial-warning{color:#9d341d!important;font-weight:650;border-left:3px solid #df7f55;padding:8px 10px;background:#ffece333;border-radius:4px}
+
+#shell .composer-send-issue[hidden]{display:none!important}#shell .composer-send-issue{order:4;font-size:13px;line-height:1.45;padding:10px 12px;border-radius:12px;background:#fff1df!important;color:#783814!important;border:1px solid #e4b477!important;overflow-wrap:anywhere}#shell .composer-send-issue a{text-decoration:underline!important;color:#174e78!important;font-weight:650}
+@layer chatclean {
+ html[data-theme="light"] #shell .sidebar{background:#e8f5ff!important;color:#17364e!important;border-color:#c4e0f1!important}
+ html[data-theme="light"] #shell .sidebar :is(.railRow,.railHeading,.railBottom,.railGroup){color:#17364e!important;border-color:#c4e0f1!important}
+ html[data-theme="light"] #shell .sidebar .railRow:hover{background:#d6ecfb!important}
+ html[data-theme="light"] #shell:has(#view-home:not([hidden])) .main{background:#dfeffd!important}
+}
+
+#sessionNotice[hidden]{display:none!important}#sessionNotice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 16px;background:#fff2d8;color:#674015;border-bottom:1px solid #e4c287;font-size:13px;line-height:1.5;z-index:5}#sessionNotice a{text-decoration:underline;font-weight:650;color:#174e78}#sessionNotice button{background:#fffdf7;border:1px solid #cfb68a;color:#674015;border-radius:8px;padding:5px 10px}

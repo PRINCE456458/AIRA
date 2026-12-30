@@ -30,7 +30,7 @@
     const input=document.createElement("input");input.placeholder="One-time recovery code";input.autocomplete="off";input.type="password";
     const action=(label,fn)=>{
       const b=document.createElement("button");b.type="button";b.textContent=label;b.className="primary";
-      b.onclick=async()=>{b.disabled=true;try{await fn();location.assign("/chat");}catch(err){note.textContent=err.message;b.disabled=false;}};
+      b.onclick=async()=>{b.disabled=true;try{await fn();location.assign(window.AiraAuthReturn?.consume()||"/chat");}catch(err){note.textContent=err.message;b.disabled=false;}};
       return b;
     };
     const cancel=document.createElement("button");cancel.textContent="Cancel";

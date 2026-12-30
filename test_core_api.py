@@ -184,19 +184,37 @@ class Integration(unittest.TestCase):
             self.assertEqual(len(self.server.calls),2)
 
     def test_long_prompt_and_answer_save_without_truncation(self):
-        question="Create a detailed code example. " + "requirements " * 700
+        prefix="Create a detailed code example. "
+        marker="END-OF-LONG-BRIEF"
+        question=prefix+("requirements "*4000)[:50000-len(prefix)-len(marker)]+marker
+        self.assertEqual(len(question),50000)
         answer="complete code line\n" * 1500
-        with patch.object(A.CFG,"max_chars",16000):
+        with patch.object(A.CFG,"max_chars",50000):
             res=self.send(messages=[{"role":"user","content":question}],answer_size="coding")
             self.assertEqual(res.status_code,200)
             res.get_data()
             self.assertEqual(self.server.calls[-1][2]["messages"][-1]["content"],question.strip())
-            rejected=self.send(messages=[{"role":"user","content":"x"*16001}])
+            rejected=self.send(messages=[{"role":"user","content":"x"*50001}])
             self.assertEqual(rejected.status_code,400)
             saved=self.client.put("/api/chats/0123456789abcdef",headers=self.auth,json={"messages":[{"role":"user","content":question},{"role":"assistant","content":answer}],"title":"Long code"})
             self.assertEqual(saved.status_code,200)
             loaded=self.client.get("/api/chats/0123456789abcdef",headers=self.auth)
             self.assertEqual(loaded.json["messages"][1]["content"],answer)
+
+    def test_all_feature_read_routes_auth_and_page_navigation(self):
+        public=["/api/auth/protection","/api/config","/api/me","/api/usage"]
+        private=["/api/agents","/api/ai/activity","/api/billing","/api/calendar/events?from=2026-12-01&to=2026-12-31","/api/chat-search","/api/chats","/api/docs","/api/expenses","/api/expenses.csv","/api/items","/api/library/chats","/api/memories","/api/onboarding","/api/opportunities","/api/opportunities.csv","/api/pages","/api/personal","/api/projects","/api/security/devices","/api/security/status","/api/settings","/api/spaces","/api/study/topics","/api/tasks","/api/team/projects","/api/tracker","/api/workflows","/api/workspace-sync"]
+        for path in public:
+            self.assertEqual(self.client.get(path).status_code,200,path)
+        for path in private:
+            self.assertEqual(self.client.get(path).status_code,401,path)
+            self.assertEqual(self.client.get(path,headers=self.auth).status_code,200,path)
+        for path in ("/api/autoheal/overview","/api/templates"):
+            self.assertEqual(self.client.get(path).status_code,401,path)
+            self.assertEqual(self.client.get(path,headers=self.auth).status_code,403,path)
+        for path in set(["/","/login","/spaces","/tracker","/coming-soon","/experience","/features"]+["/"+x for x in A.TOOL_ROUTES]):
+            allowed=(200,302,503) if path=="/coming-soon" else (200,302)
+            self.assertIn(self.client.get(path).status_code,allowed,path)
 
     def test_preferences_and_temporary(self):
         self.client.put("/api/settings", headers=self.auth, json={"name": "Testname"})
@@ -277,6 +295,22 @@ class GroqPreview(unittest.TestCase):
             self.assertEqual(cfg.db_path,"/tmp/aira-core-preview.db")
             self.assertLessEqual(cfg.user_per_day,20)
 
+    def test_preview_database_requires_separate_host_and_token(self):
+        env={**self.env(),"TURSO_DATABASE_URL":"libsql://prod-example.turso.io","TURSO_AUTH_TOKEN":"fixture-prod",
+             "AIRA_PREVIEW_DB_ENABLED":"1","AIRA_PREVIEW_TURSO_URL":"libsql://preview-example.turso.io",
+             "AIRA_PREVIEW_TURSO_TOKEN":"fixture-preview"}
+        self.assertEqual(A.isolated_preview_db(env),("libsql://preview-example.turso.io","fixture-preview"))
+        self.assertEqual(A.isolated_preview_db({**env,"VERCEL_ENV":"production"}),("",""))
+        self.assertEqual(A.isolated_preview_db({**env,"VERCEL_GIT_COMMIT_REF":"main"}),("",""))
+        self.assertEqual(A.isolated_preview_db({**env,"AIRA_PREVIEW_DB_ENABLED":"0"}),("",""))
+        for changed in ({"AIRA_PREVIEW_TURSO_URL":"https://prod-example.turso.io/"},
+                        {"AIRA_PREVIEW_TURSO_TOKEN":"fixture-prod"},
+                        {"AIRA_PREVIEW_TURSO_URL":"https://prod-example.turso.io.evil.invalid"},
+                        {"AIRA_PREVIEW_TURSO_URL":"https://user:pass@preview-example.turso.io"},
+                        {"TURSO_DATABASE_URL":""},{"AIRA_PREVIEW_TURSO_TOKEN":""}):
+            with self.assertRaises(RuntimeError):
+                A.isolated_preview_db({**env,**changed})
+
     def test_groq_stream_and_reasoning_not_exposed(self):
         env=self.env();cfg=Settings.groq_preview(env)
         result=Mock(status_code=200,headers={"Content-Type":"text/event-stream"})
@@ -300,6 +334,42 @@ class GroqPreview(unittest.TestCase):
         self.assertNotIn("fixture-key",str(log.mock_calls))
         self.assertNotIn("private fixture reasoning",str(trace))
         self.assertRaises(AIError,GroqV1().encode,turn,"groq/compound")
+
+    def test_groq_empty_completion_recovers_once_without_exposing_reasoning(self):
+        cfg=Settings.groq_preview(self.env())
+        def frame(payload):
+            r=Mock(status_code=200,headers={"Content-Type":"text/event-stream"})
+            r.iter_content.return_value=[b"".join(("data: "+json.dumps(item)+"\n\n").encode() for item in payload)+b"data: [DONE]\n\n"]
+            return r
+        empty=frame([dict(choices=[dict(delta={"reasoning":"secret reasoning","content":"  "})]),dict(choices=[dict(delta={},finish_reason="stop")])])
+        success=frame([dict(choices=[dict(delta={"content":"Here is the complete answer."},finish_reason="stop")])])
+        post=Mock(side_effect=[empty,success]);log=Mock();trace={}
+        prompt="Build an accessible website with requirements. "+"Details. "*600
+        turn=TurnRequest("system",[{"role":"user","content":prompt}],8192,.2,"high",True)
+        result="".join(Engine(cfg,post=post,log=log).stream(turn,trace))
+        self.assertEqual(result,"Here is the complete answer.")
+        self.assertEqual(post.call_count,2)
+        self.assertEqual(post.call_args.kwargs["json"]["messages"][-1]["content"],prompt)
+        self.assertEqual(post.call_args.kwargs["json"]["reasoning_effort"],"low")
+        self.assertEqual(post.call_args.kwargs["json"]["max_completion_tokens"],4096)
+        self.assertTrue(trace["empty_reply_retry"])
+        self.assertNotIn("secret reasoning",str(log.mock_calls))
+        no_retry=Mock(return_value=empty)
+        with self.assertRaisesRegex(AIError,"no visible answer"):
+            "".join(Engine(cfg,post=no_retry,log=log).stream(TurnRequest("system",turn.messages,1600,.2,"low")))
+        self.assertEqual(no_retry.call_count,1)
+
+    def test_groq_partial_completion_never_retries(self):
+        cfg=Settings.groq_preview(self.env())
+        response=Mock(status_code=200,headers={"Content-Type":"text/event-stream"})
+        response.iter_content.return_value=[b'data: {"choices":[{"delta":{"content":"partial"},"finish_reason":"length"}]}\n\n']
+        post=Mock(return_value=response);received=[]
+        with self.assertRaises(AIError):
+            for part in Engine(cfg,post=post,log=Mock()).stream(TurnRequest("system",[{"role":"user","content":"Hello"}],8192,.2,"high",True)):
+                received.append(part)
+        self.assertEqual(received,["partial"])
+        self.assertEqual(post.call_count,1)
+
 
 class Policies(unittest.TestCase):
     def test_permissions(self):

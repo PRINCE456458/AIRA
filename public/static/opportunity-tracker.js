@@ -259,7 +259,7 @@
       search.addEventListener("input", renderList);
       filter.addEventListener("change", renderList);
       refresh.addEventListener("click", load);
-      exportBtn.addEventListener("click", () => { location.href = "/api/opportunities.csv"; });
+      exportBtn.addEventListener("click", () => window.AiraKit.downloadFrom("/api/opportunities.csv","aira-opportunities.csv"));
       document.addEventListener("aira:update", load);
       await load();
     }
