@@ -9,7 +9,66 @@ FOLLOW = re.compile(
     r'(?:continue|contniue|conitue|contiue|next|same|go on|aage|aur|isko|usko|ye|'
     r'karo|kar do|dobara|try again|make it|fix it|nahi|nhin|actually|i meant|'
     r'आगे|जारी|इसे|नहीं)(?:\s|[,.!?।]|$)',re.I)
-RESET = re.compile(r'\b(?:new topic|forget that|switch topics|naya topic|alag sawaal)\b',re.I)
+RESET = re.compile(
+    r"^(?:(?:ok(?:ay)?|abb?|now|please)[ ,]+)*(?:new topic|different topic|change topic|"
+    r"forget that|switch topics?|unrelated|leave it|naya topic|alag (?:sawaal|sawal|topic)|"
+    r"dusra (?:topic|sawaal|sawal)|ab dusra|नया विषय|नया सवाल|छोड़ो)(?=$|[\s,:.!?।-])",re.I)
+
+# Short replies and the editable prompts in the chat menu refer to an existing
+# exchange. A word at the start of a longer standalone question isn't enough.
+REFINEMENT = re.compile(
+    r"(?:(?:please|abb?|abhi|haan|han|ok(?:ay)?|toh|phir|fhir|fir|हाँ|अब) ){0,4}"
+    r"(?:next|continue|conti+n?ue|conitue|contniue|contiue|go on|why|previous wala|same design rakho|"
+    r"isko aur acha kro|complete karo|isme feature add karo|aur|phir|fhir|fir|kyu|kyun|haan|han|ok|okay|"
+    r"yes|same|again|shorter|simpler|more|do it|do that|karo|kar do|kardo|aage|agla|isko|usko|ishe|isse|"
+    r"usse|isi ko|ye|yeh|wo|batao|samjhao|explain that|make it better|improve(?: it)?|what about it|"
+    r"and then|which one|that one|this one|(?:aur )?(?:easy|simple|short|detail|example)(?: me(?:in)?)?|"
+    r"(?:ek |another |one more )?(?:example|hint)(?: only| do)?|(?:samajh|samjh|samjha) (?:nahi|nahin|nhin|nhi)(?: aaya| aya)?|"
+    r"(?:sirf|only) (?:hint|code|answer|number)|(?:hint|code|answer) only|(?:full |poora )?(?:solution|code) do|"
+    r"step[ -]by[ -]step|dry[ -]run|(?:in )?(?:english|hindi|hinglish|roman hindi)(?: me(?:in)?| only)?|"
+    r"हाँ|आगे|जारी रखो|फिर|क्यों|आसान भाषा में|उदाहरण दो|समझ नहीं आया|हिंदी में|हिंग्लिश में|रोमन हिंदी में|अंग्रेज़ी में)"
+    r"(?: (?:karo|kardo|kar do|batao|ishe|isko|please|aage|continue|samjhao|step|next|aur|better|"
+    r"it|this|that|one|more|again|now|improve|bana do|option|go on|बढ़ो|समझाओ)){0,6}"
+)
+MENU_REPLIES = {
+    "continue exactly from where your previous answer ended, without repeating it",
+    "rewrite your last answer more clearly while preserving the key facts",
+    "explain the last answer in simpler language",
+    "show a practical worked example of the last answer",
+    "recheck the previous answer against my original question. verify the key claims or calculations and correct any mistakes",
+    "summarize the last answer in three short points",
+    "explain the last answer step by step using the same example",
+    "explain the last answer in hinglish",
+    "give me just a hint for the next step without revealing the answer",
+    "dry run the previous code with a small input and show how the variables change",
+}
+
+
+def refinement(text):
+    if not isinstance(text, str) or len(text) > 160:
+        return False
+    clean = " ".join(text.casefold().split()).strip(" .!?।")
+    return clean in MENU_REPLIES or bool(REFINEMENT.fullmatch(re.sub(r", *", " ", clean)))
+
+
+def active_turns(messages):
+    """Most recent user refinements through the substantive task, newest first."""
+    for item in reversed(messages[:-1][-16:]):
+        value = item.get("content")
+        if item.get("role") != "user" or not isinstance(value, str) or not value.strip():
+            continue
+        value = value.strip()
+        if RESET.search(value):
+            # A topic can be supplied after the reset in the same message.
+            subject = RESET.sub("", value, count=1).lstrip(" ,:.!?।-")
+            if subject:
+                yield subject
+            break
+        yield value
+        if not refinement(value):
+            break
+
+
 DEEP = re.compile(
     r'\b(?:root cause|edge cases?|debug|proof|prove|counterexample|audit|'
     r'verify my|check my|trade[- ]?offs?|step by step|reason carefully|'
@@ -26,18 +85,14 @@ ARITH = re.compile(
 
 def continuation(messages):
     """Never route a new topic from a previous assistant's suggestions."""
-    latest=messages[-1]['content']
-    if not isinstance(latest,str) or len(latest)>140 or RESET.search(latest) or not FOLLOW.match(latest.strip()):
-        return ''
-    for message in reversed(messages[:-1][-10:]):
-        content=message.get('content')
-        if message.get('role')!='user' or not isinstance(content,str):
-            continue
-        if RESET.search(content):
-            break
-        if len(content.strip())>8 and not FOLLOW.match(content.strip()):
-            return content[:2000]
-    return ''
+    if not messages:
+        return ""
+    latest = messages[-1]["content"]
+    if not isinstance(latest, str) or RESET.search(latest):
+        return ""
+    if not (refinement(latest) or (len(latest) <= 140 and FOLLOW.match(latest.strip()))):
+        return ""
+    return next((value[:2000] for value in active_turns(messages) if not refinement(value)), "")
 
 
 def arithmetic(question):

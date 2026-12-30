@@ -115,6 +115,28 @@ class Integration(unittest.TestCase):
         for value in (self.cfg.key, self.cfg.model, self.cfg.endpoint, "Hello fixture"):
             self.assertNotIn(value, public)
 
+    def test_chat_refinement_reaches_adapter_without_replaying_old_topic(self):
+        messages = [
+            {"role": "user", "content": "Old objective 451"},
+            {"role": "assistant", "content": "Unrelated assertion 871"},
+            {"role": "user", "content": "Naya topic, C mein loops kaise chalte hain?"},
+            {"role": "assistant", "content": MOCK + " sample loop"},
+            {"role": "user", "content": "aur easy"},
+            {"role": "assistant", "content": MOCK + " sample example"},
+            {"role": "user", "content": "dry run karo"},
+        ]
+        res = self.send(messages=messages, context_summary="User: Old objective 451")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(MOCK, res.get_data(as_text=True))
+        self.assertEqual(len(self.server.calls), 1)
+        outgoing = self.server.calls[0][2]["messages"]
+        self.assertEqual(outgoing[1:], messages[2:])
+        system = outgoing[0]["content"]
+        self.assertIn("Roman Hindi", system)
+        self.assertIn("manual trace", system)
+        for marker in ("Old objective 451", "Unrelated assertion 871", "sample loop"):
+            self.assertNotIn(marker, system)
+
     def test_reject_untrusted_inputs_before_dispatch(self):
         self.assertEqual(self.client.post("/api/chat", json=self.data).status_code, 401)
         for args in (

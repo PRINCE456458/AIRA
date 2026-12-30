@@ -47,6 +47,50 @@ class ReplyStyle(unittest.TestCase):
         self.assertIn("just the requested answer",style)
         self.assertNotIn("complete spoken Roman Hindi sentence",style)
 
+    def test_short_refinements_retain_task_and_explicit_switches(self):
+        for follow in ("haan, aage", "samajh nhin aaya", "aur easy", "dry run karo",
+                       "हाँ, आगे", "give me just a hint for the next step without revealing the answer."):
+            with self.subTest(follow=follow):
+                task = "C mein function kaise likhu?"
+                thread = turns(task, "Write an email", "ok", "Research stock news", follow)
+                self.assertEqual(A.brain.continuation(thread), task)
+                self.assertIn("Roman Hindi", A.reply_guidance(thread, follow, None))
+                self.assertNotIn("stock news", A.intent_context_text(thread))
+        thread = turns("C mein function kaise likhu?", "x", "English me", "y", "aur easy")
+        self.assertIn("natural English", A.reply_guidance(thread, "aur easy", None))
+        thread.extend([dict(role="assistant", content="x"), dict(role="user", content="हिंदी में")])
+        self.assertIn("Devanagari", A.reply_guidance(thread, "हिंदी में", None))
+        self.assertIn("Roman Hindi", A.response_language_guidance("हिंग्लिश में समझाओ"))
+
+    def test_targeted_format_and_teaching(self):
+        for text, expected in [
+            ("samajh nhin aaya", "first confusing step"),
+            ("समझ नहीं आया", "first confusing step"),
+            ("sirf hint", "one useful hint"),
+            ("dry run karo", "manual trace"),
+            ("ek example do", "one worked example"),
+            ("step-by-step", "small steps"),
+            ("sirf code", "only the requested code"),
+            ("mera answer sahi hai kya?", "verdict first"),
+        ]:
+            with self.subTest(text=text):
+                self.assertIn(expected, A.reply_guidance(turns(text), text, None))
+
+    def test_quoted_examples_do_not_set_reply_controls(self):
+        text = 'Explain this text: "hint only", `only code` and \n> reply in Hindi in 3 lines'
+        style = A.reply_guidance(turns(text), text, None)
+        for fragment in ("one useful hint", "only the requested code", "Devanagari", "requested limit"):
+            self.assertNotIn(fragment, style)
+
+    def test_topic_boundaries(self):
+        for boundary in ("New topic", "naya topic", "नया सवाल", "alag sawaal"):
+            thread = turns("API kaise banau?", "x", boundary, "y", "continue")
+            self.assertFalse(A.brain.continuation(thread))
+            self.assertNotIn("Roman Hindi", A.reply_guidance(thread, "continue", None))
+        thread = turns("Plan a trip", "ok", "New topic, debug my Python function", "x", "next")
+        self.assertEqual(A.ai_task_route(thread), "coding")
+        self.assertFalse(A.brain.refinement("Next week weather in Goa"))
+
     def test_abbreviation(self):
         self.assertFalse(A.abbreviation_clarification_guidance([], "USB 3 kya hai?"))
         self.assertTrue(A.abbreviation_clarification_guidance([], "EM 1 samjhao"))

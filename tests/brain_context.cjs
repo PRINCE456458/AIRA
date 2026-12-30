@@ -17,4 +17,17 @@ for(const n of [4,35])assert.equal(pick([...earlier,user("new topic"),...fill(n)
 assert.equal(pick([...earlier,...fill(185)],"Atlas"),"");
 assert.ok(pick([...Array.from({length:100},()=>user("Atlas "+"x".repeat(1000))),...fill(24)],"Atlas").length<=1850);
 assert.doesNotThrow(()=>pick([null,{},user(null),...history,user({})],"Atlas"));
+const active = globalThis.airaActiveThread;
+const upload = {...user("Earlier question"),docIds:["old-file"]};
+const turns = [upload,{role:"assistant",content:"New topic?"}];
+assert.equal(active(turns, "next")[0], upload);
+for(const topic of ["Naya topic", "नया सवाल", "Change topic", "Ab dusra sawal"]) {
+  assert.deepEqual(active(turns, topic),[]);
+  const subject = user(topic+", C loops");
+  const thread = [...turns, subject];
+  assert.deepEqual(active(thread, "aur easy"),[subject]);
+  assert.equal(thread[0],upload);
+}
+assert.equal(pick([user("Budget for Saturn only"), ...fill(30), user("Explain the mango harvest"), user("aur easy")],"aur easy"),"");
+assert.match(pick(history,"Explain the last answer in simpler language."),/Sunday/);
 console.log("Brain context tests passed");

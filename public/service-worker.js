@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v39-study";
+const CACHE = "aira-shell-v40-chat";
 const CORE_URLS = [
   "/static/home-phone.css?v=1",
   "/static/landing-page.js?v=pages-3",
@@ -63,12 +63,12 @@ const CORE_URLS = [
   "/static/project-examples.js?v=1",
   "/static/live-project.js?v=1",
   "/static/dot-diagram.js",
-  "/static/brain-context.js?v=1",
+  "/static/brain-context.js?v=2",
   "/static/day-intent.js?v=1",
   "/static/my-day.js?v=1",
   "/static/purify.min.js?v=3.5.2",
   "/static/shield.js?v=1",
-  "/static/app.js?v=shield1",
+  "/static/app.js?v=chat-quality-1",
   "/static/chat-kit.js?v=day1",
   "/static/tool-intelligence.js?v=search4",
   "/static/chat-avatar.js?v=20261205-1",

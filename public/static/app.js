@@ -161,10 +161,13 @@
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   function inline(raw) {
-    let html = escapeHtml(raw);
+    let html = escapeHtml(raw).replace(/\uE000/g, "&#57344;");
     const protectedParts = [];
+    // Use a marker absent from the source, and return replacements literally
+    // (e.g. a JavaScript example may itself contain $& or $1).
+    const marker = "\uE000";
     const hold = (value) => {
-      const token = "AIRA_INLINE_" + protectedParts.length + "_TOKEN";
+      const token = marker + protectedParts.length + "\uE002";
       protectedParts.push(value);
       return token;
     };
@@ -186,28 +189,40 @@
     html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     html = html.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
     html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
-    protectedParts.forEach((value, index) => {
-      html = html.replace("AIRA_INLINE_" + index + "_TOKEN", value);
-    });
-    return html;
+    return html.replace(new RegExp(marker + "(\\d+)\\uE002", "g"), (_, i) => protectedParts[i]);
+  }
+
+  function tableCells(line) {
+    // A pipe in a code span (e.g. the C operator ||) belongs to its cell.
+    const cells = [];
+    let cell = "";
+    const source = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+    for (const part of source.match(/`[^`\n]*`|\\\||[^|\\`]+|./gu) || []) {
+      if (part === "|") { cells.push(cell.trim()); cell = ""; }
+      else cell += part === "\\|" ? "|" : part;
+    }
+    cells.push(cell.trim());
+    return cells;
+  }
+
+  function isDivider(row) {
+    return row.length > 1 && row.every(cell => /^:?-{3,}:?$/.test(cell));
   }
 
   function format(text) {
     const fence = String.fromCharCode(96).repeat(3);
-    const parts = String(text || "").split(fence);
+    const parts = String(text || "").replace(/\r\n?/g, "\n").split(fence);
     let html = "";
     const renderMarkdown = (raw) => {
-      const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+      const lines = raw.split("\n");
       let out = "", list = "", tableRows = [];
       const closeList = () => {
         if (list) { out += list === "ol" ? "</ol>" : "</ul>"; list = ""; }
       };
       const flushTable = () => {
         if (!tableRows.length) return;
-        const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "")
-          .split("|").map((cell) => cell.trim());
-        const rows = tableRows.map(cells);
-        const hasHeader = rows.length > 1 && rows[1].every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+        const rows = tableRows;
+        const hasHeader = rows.length > 1 && rows[0].length === rows[1].length && isDivider(rows[1]);
         out += '<div class="md-table-wrap" tabindex="0" role="region" aria-label="Answer table, scroll horizontally for more columns"><table class="md-table">';
         rows.forEach((row, index) => {
           if (hasHeader && index === 1) return;
@@ -217,10 +232,16 @@
         out += "</table></div>";
         tableRows = [];
       };
-      for (const original of lines) {
+      for (const [index, original] of lines.entries()) {
         const line = original.replace(/^\\(?=#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s)/, "");
-        if (/^\s*\|.*\|\s*$/.test(line)) {
-          closeList(); tableRows.push(line); continue;
+        if (line.includes("|")) {
+          const row = tableCells(line);
+          const wrapped = /^\s*\|.*\|\s*$/.test(line);
+          const matches = tableRows.length ? row.length === tableRows[0].length
+            : isDivider(tableCells(lines[index + 1] || ""));
+          if (wrapped || (row.length > 1 && matches)) {
+            closeList(); tableRows.push(row); continue;
+          }
         }
         flushTable();
         const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
@@ -236,11 +257,15 @@
         const quote = line.match(/^\s{0,3}>\s?(.*)$/);
         if (quote) { closeList(); out += "<blockquote>" + inline(quote[1]) + "</blockquote>"; continue; }
         const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
-        const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        const numbered = line.match(/^\s*(\d{1,9})[.)]\s+(.+)$/);
         if (bullet || numbered) {
           const wanted = numbered ? "ol" : "ul";
-          if (list !== wanted) { closeList(); list = wanted; out += "<" + list + ">"; }
-          out += "<li>" + inline((bullet || numbered)[1]) + "</li>";
+          if (list !== wanted) {
+            closeList();
+            list = wanted;
+            out += numbered ? '<ol start="' + Number(numbered[1]) + '">' : "<ul>";
+          }
+          out += "<li>" + inline(numbered ? numbered[2] : bullet[1]) + "</li>";
           continue;
         }
         closeList();
@@ -264,7 +289,7 @@
     if(!window.DOMPurify) return escapeHtml(text);
     return window.DOMPurify.sanitize(html,{
       ALLOWED_TAGS:["a","button","blockquote","br","code","div","em","h2","h3","h4","h5","h6","img","li","ol","p","pre","strong","table","td","th","tbody","tr","ul","del","hr"],
-      ALLOWED_ATTR:["class","type","src","alt","loading","href","target","rel","tabindex","role","aria-label","data-language"]
+      ALLOWED_ATTR:["class","type","src","alt","loading","href","target","rel","tabindex","role","aria-label","data-language","start"]
     });
   }
 
@@ -272,13 +297,19 @@
   function scrollDown(force) { if (force || pinned) chat.scrollTop = chat.scrollHeight; }
   chat.addEventListener("scroll", () => { pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; });
 
+  // Unsent pairs have no transcript index and must never be sent to the model.
+  function messageRows() {
+    return chat.querySelectorAll(".msg:not([data-unsent])");
+  }
+
   function refreshMessageActions() {
-    const rows = [...chat.querySelectorAll(".msg")];
+    const rows = [...messageRows()];
     rows.forEach((row) => {
       const actions = row.querySelector(".message-actions");
       if (actions) actions.hidden = true;
     });
-    if (busy || !messages.length || rows.length !== messages.length) return;
+    if (busy || !messages.length || rows.length !== messages.length ||
+        chat.querySelector(".msg:last-of-type[data-unsent]")) return;
     rows.forEach((row,i)=>{
       if(messages[i].sent)row.querySelector(".bubble").title=new Date(messages[i].sent).toLocaleString();
       if(messages[i].role==="assistant"){
@@ -296,7 +327,7 @@
           if(busy)return;
           if(forward){m.versions.push(m.content);m.content=m.versions.shift()}
           else{m.versions.unshift(m.content);m.content=m.versions.pop()}
-          showAll();saveLocal();saveRemote();chat.querySelectorAll(".msg")[i].scrollIntoView({block:"nearest"});
+          showAll();saveLocal();saveRemote();messageRows()[i].scrollIntoView({block:"nearest"});
         };
         (row.querySelector(".kitActions")||row).append(button);
       }
@@ -564,7 +595,7 @@
       edit.className = "edit-message";
       edit.textContent = "Edit";
       edit.addEventListener("click", () => {
-        const rows = [...chat.querySelectorAll(".msg")];
+        const rows = [...messageRows()];
         const index = rows.indexOf(row);
         if (index < 0 || !messages[index] || messages[index].role !== "user") return;
         const content = messages[index].content.replace(/^\(photo\)\s*/, "");
@@ -596,7 +627,7 @@
       regenerate.textContent = "Regenerate";
       regenerate.addEventListener("click", () => {
         if (busy) return;
-        const rows = [...chat.querySelectorAll(".msg")];
+        const rows = [...messageRows()];
         const assistantIndex = rows.indexOf(row);
         const userIndex = assistantIndex - 1;
         if (assistantIndex < 1 || !messages[userIndex] || messages[userIndex].role !== "user") return;
@@ -607,9 +638,8 @@
           : { text: userMessage, photo: null, mode: modeSel.value, search: searchOn.checked && features.search, projectId: chatProject };
         request.versions=[...(messages[assistantIndex].versions||[]), messages[assistantIndex].content].slice(-5);
         request.savedTurn=messages[userIndex];
-        messages = messages.slice(0,userIndex);
-        rows.slice(userIndex).forEach(item=>item.remove());
-        ask(userMessage,request);
+        if (assistantIndex !== messages.length - 1) return;
+        ask(userMessage, request, userIndex);
       });
       actions.appendChild(regenerate);
       const refine = document.createElement("select");
@@ -620,6 +650,10 @@
         ["Continue", "Continue exactly from where your previous answer ended, without repeating it."],
         ["Rewrite", "Rewrite your last answer more clearly while preserving the key facts."],
         ["Simplify", "Explain the last answer in simpler language."],
+        ["Hinglish", "Explain the last answer in Hinglish."],
+        ["Step by step", "Explain the last answer step by step using the same example."],
+        ["Hint only", "Give me just a hint for the next step without revealing the answer."],
+        ["Dry run", "Dry run the previous code with a small input and show how the variables change."],
         ["Give an example", "Show a practical worked example of the last answer."],
         ["Check answer", "Recheck the previous answer against my original question. Verify the key claims or calculations and correct any mistakes."],
         ["Summarize", "Summarize the last answer in three short points."]
@@ -628,8 +662,8 @@
         const prompt = refine.value;
         refine.selectedIndex = 0;
         if (!prompt || busy) return;
-        const draft = input.value.trimEnd();
-        const next = draft ? draft + "\n" + prompt : prompt;
+        const draft = input.value;
+        const next = draft ? draft + (draft.endsWith("\n") ? "" : "\n") + prompt : prompt;
         if (next.length > input.maxLength) { input.focus(); return; }
         input.value = next;
         input.dispatchEvent(new Event("input", {bubbles:true}));
@@ -651,7 +685,7 @@
         rate.title = label;
         rate.addEventListener("click", async () => {
           if (rate.disabled) return;
-          const messageIndex = [...chat.querySelectorAll(".msg")].indexOf(row);
+          const messageIndex = [...messageRows()].indexOf(row);
           if (messageIndex < 0) return;
           ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = true; });
           const result = await api("/api/message-feedback", "POST", {
@@ -677,9 +711,10 @@
       const copy = document.createElement("button");
       copy.type = "button"; copy.className = "copyall"; copy.textContent = "Copy answer";
       copy.addEventListener("click", async () => {
-        const clone = bubble.cloneNode(true);
-        clone.querySelectorAll(".cbtn").forEach((n) => n.remove());
-        try { await navigator.clipboard.writeText(clone.textContent.trim()); copy.textContent = "Copied"; } catch (e) { copy.textContent = "Could not copy"; }
+        // Copy the original Markdown, including paragraph breaks and code indentation.
+        const index = [...messageRows()].indexOf(row);
+        const source = messages[index]?.role === "assistant" ? messages[index].content : bubble.innerText;
+        try { await navigator.clipboard.writeText(source); copy.textContent = "Copied"; } catch (e) { copy.textContent = "Could not copy"; }
         setTimeout(() => { copy.textContent = "Copy answer"; }, 1500);
       });
       row.appendChild(copy);
@@ -1056,7 +1091,7 @@
   }
 
   // ---------- sending ----------
-  async function ask(text, retryRequest) {
+  async function ask(text, retryRequest, replaceFrom) {
     if (busy) return;
     const requestChatId = chatId;
     const requestOwner = user ? String(me.id ?? "unknown") : "guest";
@@ -1128,8 +1163,23 @@
     }
     if(!temporary && ["tasks","calendar","studyplan"].includes(request.autoSpecialist) &&
        !confirm("Allow AIRA to run the "+request.autoSpecialist+" tool for this request?")) return;
+    // Delay replacement until after validation and any user approval.
+    if (retryRequest) {
+      if (!Number.isInteger(replaceFrom) || replaceFrom < 0 || replaceFrom > messages.length) return;
+      messages = messages.slice(0, replaceFrom);
+      [...messageRows()].slice(replaceFrom).forEach(row => row.remove());
+      const tail = chat.querySelector(".retry-response")?.closest(".msg[data-unsent]");
+      if (tail) {
+        if (tail.previousElementSibling?.hasAttribute("data-unsent")) tail.previousElementSibling.remove();
+        tail.remove();
+      }
+    }
+    chat.querySelectorAll(".retry-response").forEach(button => button.remove());
+    chat.querySelectorAll(".message-actions").forEach(actions => actions.hidden = true);
     const optionsForChat=window.Conversations?.options()||{};
-    const previousDocs = temporary || !user ? [] : messages.slice().reverse().find(m=>m.docIds?.length)?.docIds || [];
+    const active = window.airaActiveThread?.(messages, text) ?? messages;
+    const history = active.slice();
+    const previousDocs = temporary || !user ? [] : history.findLast(m=>m.docIds?.length)?.docIds || [];
     if((optionsForChat.numeric && !request.tool) || documentFile?.length>1 || (!documentFile && previousDocs.length && !request.tool && !photo && !request.autoImage)){
       request.autoWorkflow=false;request.autoSpecialist=null;
     }
@@ -1141,33 +1191,50 @@
     messages.push(request.savedTurn || { role: "user", sent:Date.now(), content: shown });
     saveLocal();
     markPendingRequest();
-    clearDraft();
-    const sendList = messages.slice(-24).map((m) => ({ role: m.role, content: m.content }));
-    sendList[sendList.length - 1].content = text;
-    const contextSummary = window.airaOlderContext?.(messages,text) || "";
+    if (!retryRequest) clearDraft();
+    history.push({ role: "user", content: text });
+    const sendList = history.slice(-24).map(({role, content}) => ({ role, content }));
+    const contextSummary = window.airaOlderContext?.(history, text) || "";
     const userBubble = addMessage("user", shown, null, photo);
     const userRow = userBubble.parentElement;
-    input.value = ""; autosize(); clearPhoto(); clearDocument(); pinned = true;
+    if (!retryRequest) { input.value = ""; autosize(); clearPhoto(); clearDocument(); }
+    pinned = true;
 
     const bubble = addMessage("assistant", "");
     bubble.parentElement.dataset.brainMode=request.assistant==="dot"?"dot":request.mode;
     const botRow = bubble.parentElement;
     bubble.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
-    const offerRetry = () => {
-      if (botRow.querySelector(".retry-response")) return;
+    function markUnsent() {
+      if (!isCurrentChat() || !chat.contains(botRow)) return;
+      messages.length = historyLength;
+      userRow.dataset.unsent = botRow.dataset.unsent = "true";
+    }
+    const offerRetry = (waitSeconds = 0) => {
+      if (!isCurrentChat() || botRow.querySelector(".retry-response")) return;
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "retry-response";
       retry.textContent = "Try again";
       retry.setAttribute("aria-label", "Retry the last AIRA message");
+      const tail = messages.at(-1);
       retry.addEventListener("click", () => {
-        retry.disabled = true;
-        messages = messages.slice(0, historyLength);
-        userRow.remove();
-        botRow.remove();
-        ask(request.text, request);
+        if (busy || retry.disabled || !isCurrentChat() || messages.at(-1) !== tail ||
+            !chat.contains(retry) || [...chat.querySelectorAll(".msg")].at(-1) !== botRow) return;
+        ask(request.text, request, historyLength);
       });
       botRow.appendChild(retry);
+      if (waitSeconds > 0) {
+        const until = Date.now() + waitSeconds * 1000;
+        function update() {
+          if (!retry.isConnected) return;
+          const left = Math.ceil((until - Date.now()) / 1000);
+          retry.disabled = left > 0;
+          retry.textContent = left > 0 ? "Try again in " + left + "s" : "Try again";
+          retry.setAttribute("aria-label", left > 0 ? retry.textContent : "Retry the last AIRA message");
+          if (left > 0) setTimeout(update, 1000);
+        }
+        update();
+      }
     };
 
     setBusy(true);
@@ -1259,22 +1326,27 @@
       if (left !== null) leftText(left);
       if (!isCurrentChat()) return;
       if (!res.ok) {
+        let waitSeconds = 0;
         let reason = "Something went wrong. Please try again.";
         try { reason = (await res.json()).error || reason; } catch (e) { /* not JSON */ }
+        if (!isCurrentChat() || !chat.contains(botRow)) return;
         if (res.status === 404 && request.projectId) {
           chatProject = null;
           request.projectId = null;
           saveLocal(); notify();
           reason = "That project is no longer available. You can retry this message outside the project.";
         } else if (res.status === 429) {
-          reason += " Your message has not been lost; try again when the limit resets.";
+          const header = res.headers.get("Retry-After") || "";
+          const wait = /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
+          if (Number.isFinite(wait) && wait > 0) waitSeconds = Math.min(86400, Math.ceil(wait));
+          reason += " You can retry when the limit resets.";
         } else if (res.status >= 500) {
           reason = "AIRA's AI service is temporarily unavailable. " + reason;
         }
         botRow.classList.add("error");
         bubble.textContent = reason;
-        if (isCurrentChat()) messages.pop();
-        offerRetry();
+        markUnsent();
+        offerRetry(waitSeconds);
         return;
       }
       if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
@@ -1308,13 +1380,14 @@
       if (!answer.trim()) {
         botRow.classList.add("error");
         bubble.textContent = "AIRA returned an empty answer. Please try again.";
-        if (isCurrentChat()) messages.pop();
+        markUnsent();
         offerRetry();
       } else {
         bubble.innerHTML = format(answer);
         scrollDown(false);
-        attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
-        if (request.autoImage && !answer.startsWith("⚠")) {
+        const complete = !answer.startsWith("⚠") && !answer.includes("\n\n⚠ The answer was cut off:");
+        if (complete) attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
+        if (request.autoImage && complete) {
           const status = document.createElement("p");
           status.className = "aira-tool-status";
           status.textContent = "AIRA is generating your image…";
@@ -1354,13 +1427,13 @@
         }
         if (answer.startsWith("⚠")) {
           botRow.classList.add("error");
-          if (isCurrentChat()) messages.pop();
+          markUnsent();
           offerRetry();
         } else {
           if (isCurrentChat()) messages.push({ role: "assistant", sent:Date.now(), content: answer, versions:request.versions });
-          taskSucceeded = !answer.includes("\n\n⚠ The answer was cut off:");
+          taskSucceeded = complete;
           if(taskSucceeded && isCurrentChat()){window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
-          if (answer.includes("\n\n⚠ The answer was cut off:")) {
+          if (!complete) {
             botRow.classList.add("error");
             offerRetry();
           }
@@ -1382,7 +1455,7 @@
           bubble.textContent = timedOut
             ? "AIRA did not finish responding within " + timeoutSeconds + " seconds."
             : "Response stopped.";
-          if (isCurrentChat()) messages.pop();
+          markUnsent();
           if (timedOut) offerRetry();
         }
       } else {
@@ -1392,9 +1465,10 @@
           bubble.innerHTML = format(partial);
           messages.push({ role: "assistant", content: partial, sent:Date.now(), versions:request.versions });
         } else {
+          markUnsent();
           bubble.textContent = !navigator.onLine
-            ? "You appear to be offline. Your message is saved; reconnect and choose Try again."
-            : "The connection was interrupted before AIRA could respond. Your message is saved; choose Try again.";
+            ? "You appear to be offline. Reconnect and choose Try again."
+            : "The connection was interrupted. Choose Try again to resend.";
         }
         offerRetry();
       }

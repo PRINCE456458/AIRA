@@ -12,10 +12,10 @@ async function run(){
   }
   const browser = await chromium.launch(launch);
   try {
-    for(const width of [1360,390]) {
+    for(const width of [1360,390,360]) {
       const page = await browser.newPage({viewport:{width,height:824},serviceWorkers:'block'});
       const captured=[], confirmations=[], errors=[];
-      let legacyCalls=0;
+      let legacyCalls=0, reply="success";
       page.setDefaultTimeout(4800);
       page.on('pageerror',e=>errors.push(e.message.slice(0,90)));
       page.on('dialog',async dialog=>{
@@ -33,12 +33,23 @@ async function run(){
         if(p==='/api/chat'){
           if (req.headers()['x-aira-owner'] !== 'guest') errors.push('missing owner guard');
           captured.push(req.postDataJSON());
+          if(reply==="rate")return route.fulfill({status:429,headers:{"Retry-After":"2"},json:{error:"[DEVELOPMENT MOCK] Busy."}});
+          if(reply==="failure")return route.abort("failed");
+          if(reply==="cut")return route.fulfill({contentType:"text/plain",body:"[DEVELOPMENT MOCK] first part\n\n⚠ The answer was cut off: test"});
+          if(reply==="format")return route.fulfill({contentType:"text/plain",body:[
+            "[DEVELOPMENT MOCK] Test formatting",
+            "3. Resume here", "4. Then here", "",
+            "Operator | Meaning | Notes", "--- | --- | ---",
+            "`a || b` | One \\| two | `$&`", "",
+            "```c", "int x = 4;", "```", '<img src=x onerror="alert(1)">'
+          ].join("\r\n")});
           return route.fulfill({contentType:'text/plain',body:'[DEVELOPMENT MOCK] The answer is 247.\n\n**Example** <b>plain text</b>'});
         }
         if(p.startsWith('/api/'))return route.fulfill({json:{email:null,items:[],chats:[],projects:[],data:[]}});
         return route.fulfill({body:''});
       });
       try {
+        await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
         await page.goto('http://localhost/chat');
         const input=page.locator('#input'), mode=page.locator('#reasoningMode');
         await input.waitFor();
@@ -57,7 +68,77 @@ async function run(){
         assert.equal(confirmations.length,0);
         assert(!('provider' in captured[0]) && !('model' in captured[0]));
         assert.deepEqual(errors,[]);
-        console.log('CUSTOM_UI PASS',width,'no picker or legacy requests, one response');
+        const refine=page.locator("#chat .refine-answer:visible").last();
+        await refine.waitFor();
+        for (const [label, fragment] of [["Hinglish","in Hinglish"], ["Hint only","just a hint"],
+               ["Dry run","variables change"], ["Step by step","using the same example"]]) {
+          await input.fill("My draft");
+          await refine.selectOption({label});
+          const value=await input.inputValue();
+          assert(value.startsWith("My draft\n") && value.includes(fragment));
+          assert.equal(captured.length,1,"choosing a draft must not send");
+        }
+        async function send(text, mode) {
+          reply=mode;
+          await input.fill(text);
+          await input.press("Enter");
+        }
+        await send("Show me a small example", "format");
+        const last=page.locator("#chat .msg.bot").last();
+        await last.locator("table").waitFor();
+        assert.equal(await last.locator("ol").getAttribute("start"), "3");
+        assert.deepEqual(await last.locator("td").allTextContents(), ["a || b","One | two","$&"]);
+        assert.equal(await last.locator("pre code").textContent(),"int x = 4;");
+        assert.equal(await last.locator(".bubble img").count(),0);
+        assert(await last.evaluate(n=>n.scrollWidth<=n.clientWidth+1),"response overflows viewport");
+        await last.locator(".copyall").click();
+        const copied=await page.evaluate(()=>navigator.clipboard.readText());
+        assert(copied.includes("3. Resume here") && copied.includes("\n```c") && copied.includes("a || b"));
+        const retry=page.locator("#chat .retry-response");
+        await send("Explain the example", "rate");
+        await retry.waitFor();
+        assert(await retry.isDisabled(), "missing Retry-After cooldown");
+        assert.equal(captured.length,3);
+        await input.fill("Unsent next question");
+        reply="success";
+        await retry.click({timeout:6500});
+        await last.getByText(/The answer is 247/).waitFor();
+        assert.equal(captured.length,4);
+        assert.deepEqual(captured[3].messages,captured[2].messages);
+        assert.equal(await input.inputValue(),"Unsent next question");
+        assert.equal(await page.locator("#chat [data-unsent]").count(),0);
+        await send("What happens next?", "cut");
+        await retry.waitFor();
+        reply="success";
+        await retry.click();
+        await last.getByText(/The answer is 247/).waitFor();
+        assert.deepEqual(captured[4].messages,captured[5].messages);
+        assert.equal(await page.locator("#chat .msg.bot.error").count(),0);
+        await send("This turn will fail", "failure");
+        await retry.waitFor();
+        const oldRetry=await retry.elementHandle();
+        await send("A different question", "success");
+        await last.getByText(/The answer is 247/).waitFor();
+        await oldRetry.evaluate(node=>node.click());
+        await refine.waitFor();
+        assert.equal(await retry.count(),0);
+        assert.equal(captured.length,8);
+        assert.equal(captured[7].messages.at(-1).content,"A different question");
+        assert(!captured[7].messages.some(m=>m.content==="This turn will fail"));
+        assert.equal(await page.locator("#chat .msg:not([data-unsent])").count(),10);
+        await send("Naya topic, C mein loop kya hai?", "success");
+        await last.getByText(/The answer is 247/).waitFor();
+        assert.equal(captured[8].messages.length,1);
+        assert.equal(await page.locator("#chat .msg:not([data-unsent])").count(),12);
+        await input.fill("Keeping this draft");
+        await last.locator(".regenerate-message").click();
+        await last.locator(".turnVersions").first().waitFor();
+        assert.equal(await input.inputValue(),"Keeping this draft");
+        assert.deepEqual(captured[8].messages,captured[9].messages);
+        assert.equal(captured.length,10);
+        assert.deepEqual(errors,[]);
+        assert.equal(confirmations.length,0);
+        console.log('CUSTOM_UI PASS',width,'10 mock requests, draft safety, Markdown, cooldown, partial and stale retries');
       } catch(e) {
         console.error('CUSTOM_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));
         throw e;

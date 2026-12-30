@@ -217,36 +217,43 @@ def study_time_guidance(messages):
     return "\n" + " ".join(rules)
 
 
-# Follow-up language comes from the most recent substantive user turn, never a quoted model answer.
-FOLLOW_UP = re.compile(
-    r"(?:(?:ab+|please|haan?|han|ok(?:ay)?)\s+)?(?:next|continue|conti+n?ue|conitue|go on|why|previous wala|same design rakho|isko aur acha kro|complete karo|isme feature add karo|"
-    r"aur|phir|fhir|fir|samjha nahi|samajh nahi aaya|kyu|kyun|haan|han|ok|okay|same|again|aur simple|"
-    r"shorter|simpler|more|do it|karo|kar do|kardo|aage|agla|isko|ishe|isse|isi ko|ye|yeh|wo|"
-    r"aur batao|batao|explain that|फिर|आगे|क्यों|समझ नहीं आया)"
-    r"(?:\s+(?:karo|kardo|kar do|batao|ishe|isko|please|aage|continue|samjhao|step)){0,3}"
-)
+def direct_text(text):
+    """Quoted text and snippets are examples, not response controls."""
+    return re.sub(
+        r'```[\s\S]*?(?:```|$)|`[^`\n]*`|“[^”]*”|"[^"\n]*"|(?<!\w)\x27[^\x27\n]+\x27(?!\w)|^\s*>[^\n]*',
+        ' ', str(text or ''), flags=re.M)
+
+
+def conversation_language(messages, question):
+    if not brain.refinement(question):
+        return response_language_guidance(question)
+    # A UI prompt written in English should keep the active language.
+    style = response_language_guidance(question, explicit_only=True)
+    if not style:
+        for prior in brain.active_turns(messages):
+            style = response_language_guidance(prior, explicit_only=brain.refinement(prior))
+            if style or not brain.refinement(prior):
+                break
+    style = style or response_language_guidance(question)
+    if len(messages) > 1:
+        style += "\nContinue the last relevant point in the established language unless the user switched. Avoid restarting the topic."
+    else:
+        style += "\nIf the request needs a missing earlier example or question, ask for just that detail. Do not invent an earlier exchange."
+    return style
 
 
 def reply_guidance(messages, question, size):
-    """Style only. Keep short follow-ups in the conversation's language."""
-    normalized = " ".join(question.casefold().split()).strip(" .!?।")
-    style = response_language_guidance(question)
-    if FOLLOW_UP.fullmatch(normalized):
-        for turn in reversed(messages[:-1]):
-            previous = turn.get("content")
-            if turn.get("role") != "user" or not isinstance(previous, str):
-                continue
-            older = " ".join(previous.casefold().split()).strip(" .!?।")
-            if not older or FOLLOW_UP.fullmatch(older):
-                continue
-            style = response_language_guidance(previous) or style
-            break
-        style += "\nContinue the last relevant point in the established language. Avoid restarting the topic."
+    """Select response instructions from the current request and active task."""
+    normalized = " ".join(direct_text(question).casefold().split()).strip(" .!?।")
+    style = conversation_language(messages, question)
+    hint = re.search(r"\b(?:hint only|only (?:a )?hint|just a hint|sirf (?:ek )?hint|hint do|(?:answer|solution) (?:mat|maat)|khud karunga)\b|सिर्फ संकेत", normalized)
+    code = re.search(r"\b(?:code only|only code|sirf code|sirf .{0,30}wali line|explanation (?:nahi|nahin|nhin)|no explanation)\b", normalized) and re.search(r"\b(?:code|loop|function|syntax|sql|regex|wali line)\b", normalized)
+    brief = re.search(r"\b(?:(?:sirf|bas|only) (?:answer|jawab|ans|number)|just (?:the )?(?:answer|number)|(?:answer|number) only|one line|ek line|short mein|short me|shorter)\b|सिर्फ जवाब", normalized)
     if "natural Roman Hindi" in style:
         style += ("\nWrite explanations in Latin letters only, including words like hai and rahegi. "
                   "Keep even a very short follow-up conversational in Hinglish. Avoid English-only jargon lists. "
                   "Preserve code, quoted material and requested translations.")
-        if re.search(r"\b(?:samjhao|samjha|samjhaao|explain|kyu|kyun|kaise|kese)\b", normalized):
+        if not (hint or code or brief) and re.search(r"\b(?:samjhao|samjha|samjhaao|explain|kyu|kyun|kaise|kese)\b", normalized):
             style += ("\nUse a complete spoken Roman Hindi sentence for the explanation. "
                       "For arithmetic, put the calculation inside that sentence and explain what its "
                       "result means in the example. A bare equation or English label alone is insufficient.")
@@ -256,30 +263,42 @@ def reply_guidance(messages, question, size):
         style += f"\nRespect the requested limit of {count} {unit}. Count before sending. Use short sentences and no preamble."
         if unit.startswith("line"):
             style += " Use one brief sentence per line with a Markdown hard break between lines."
-    if re.search(r"\b(?:hint only|only a hint|just a hint|sirf (?:ek )?hint|hint do|answer mat|solution mat|khud karunga)\b", normalized):
+    if hint:
         style += ("\nGive one useful hint only. Ask one guiding question about the next observation they can make. "
                   "Do not reveal the diagnosis, result, correction or completed code.")
-    elif re.search(r"\b(?:code only|only code|sirf code|sirf .{0,30}wali line|explanation (?:nahi|nahin|nhin)|no explanation)\b", normalized) and re.search(r"\b(?:code|for|loop|function|syntax|sql|regex)\b", normalized):
+    elif code:
         style += ("\nReturn only the requested code fragment in a fenced code block. Omit placeholder bodies, comments "
                   "and prose unless requested. Check syntax and delimiters. This replaces earlier hint-only requests.")
-    elif re.search(r"\b(?:sirf (?:answer|jawab|ans|number)|bas (?:answer|jawab|number)|just (?:the )?(?:answer|number)|(?:answer|number) only|one line|ek line|short mein|short me)\b", normalized):
+    elif brief:
         style += "\nGive just the requested answer. Omit background and optional examples."
-    elif re.search(r"\b(?:step by step|detail mein|detail me|detail se|samajh nahi|samjh nahi|samajh nhin|samjh nhin)\b", normalized):
+    elif re.search(r"\bdry[ -]run\b", normalized):
+        style += ("\nTrace the user's actual code with the supplied input or one tiny example. "
+                  "Show how the key variables change and the output. Label it as a manual trace.")
+    elif re.search(r"\b(?:samajh|samjh|samjha) (?:nahi|nahin|nhin|nhi)|\b(?:aur easy|aur simple|simpler language|simpler)\b|समझ नहीं आया|आसान भाषा", normalized):
+        style += ("\nStart from the first confusing step. Change the explanation, use one small familiar example, "
+                  "then connect it back to the original problem. Avoid repeating the previous wording.")
+    elif re.search(r"\b(?:step[ -]by[ -]step|detail mein|detail me|detail se)\b", normalized):
         style += "\nWalk through the difficult part in small steps. Use the user's own example when available."
-    elif size != "detailed" and re.fullmatch(r"(?:hi|hey|hello|hii+|thanks|thank you|shukriya|good night|bye|namaste)", normalized):
+    elif brain.refinement(question) and re.search(r"\bexample\b|उदाहरण", normalized):
+        style += "\nGive one worked example of the current concept with concrete inputs and a checked result."
+    elif re.search(r"\b(?:recheck the previous answer|check my answer|mera (?:answer|ans) (?:check|sahi)|sahi hai kya)\b", normalized):
+        style += ("\nCheck against the original problem independently. Give a verdict first, then the first incorrect "
+                  "step and a brief check. Do not invent missing inputs or treat the previous reply as evidence.")
+    elif re.fullmatch(r"(?:hi|hey|hello|hii+|thanks|thank you|shukriya|good night|bye|namaste|नमस्ते|धन्यवाद)", normalized):
         style += "\nReply in one friendly line. Do not list capabilities."
     return AIRA_REPLY_STYLE + style
 
 
-def response_language_guidance(question):
+def response_language_guidance(question, *, explicit_only=False):
     """Mirror the user's language and script without requiring another model call."""
     text = str(question or "").strip()
     if not text:
         return ""
 
     # Code and quoted examples can mention a language without requesting a switch.
-    lower = re.sub(r"```[\s\S]*?(?:```|$)|`[^`\n]*`|“[^”]*”|\"[^\"\n]*\"", " ", text.casefold())
-    lower = " ".join(lower.split())
+    lower = " ".join(direct_text(text).casefold().split()).strip(" .!?।")
+    if lower in ("english", "hinglish", "roman hindi", "hindi", "in hindi", "in english", "in hinglish"):
+        lower = "reply in " + lower.removeprefix("in ")
     if re.search(r"\b(?:hindi|hinglish) (?:and|aur|&) english\b|\benglish (?:and|aur|&) (?:hindi|hinglish)\b|\bbilingual answer\b", lower):
         return "\nGive a clear bilingual answer in the two languages requested, keeping explanations distinct."
     requested = list(re.finditer(
@@ -288,12 +307,14 @@ def response_language_guidance(question):
         r"(?:only|(?:me|mein|mai|main)(?: (?:batao|samjhao|likho|bolo|answer|reply))?)|"
         r"in (?P<please>english|hindi|hinglish) please)\b", lower))
     choice = next((v for v in requested[-1].groups() if v), "") if requested else ""
-    if choice == "english" or re.search(r"(?:अंग्रेजी|अंग्रेज़ी|इंग्लिश) में",lower):
+    if choice == "english" or (not choice and re.search(r"(?:अंग्रेजी|अंग्रेज़ी|इंग्लिश) में",lower)):
         return "\nLanguage: answer in clear, natural English as explicitly requested."
-    if choice in ("hinglish","roman hindi") or (not choice and re.search(r"\b(?:hinglish|roman hindi)\b",lower)):
+    if choice in ("hinglish","roman hindi") or (not choice and re.search(r"\b(?:hinglish|roman hindi)\b|(?:हिंग्लिश|रोमन हिंदी) में",lower)):
         return "\nLanguage: answer in natural Roman Hindi/Hinglish as requested, keeping technical terms in English."
-    if choice == "hindi":
+    if choice == "hindi" or (not choice and re.search(r"(?:हिंदी|हिन्दी) में",lower)):
         return "\nLanguage: answer in Hindi as explicitly requested; use Devanagari unless the user asks for Roman Hindi."
+    if explicit_only:
+        return ""
     if re.search(r"[\u0900-\u097f]", lower):
         return ("\n\nLanguage: the user wrote in Devanagari Hindi. Reply in natural, readable Hindi "
                 "using Devanagari, while keeping standard technical terms when clearer.")
@@ -882,7 +903,7 @@ def custom_api_ready():
 
 
 def intent_context_text(messages):
-    """Resolve short continuation requests to the active task using a small, role-labelled context window."""
+    """Use prior user turns to infer the effort needed for a short continuation."""
     if not isinstance(messages, list) or not messages:
         return ""
     latest_item = messages[-1] if isinstance(messages[-1], dict) else {}
@@ -893,40 +914,12 @@ def intent_context_text(messages):
     if not latest:
         return ""
 
-    continuation = len(latest) <= 120 and bool(re.match(
-        r"^(?:(?:please\s+)?(?:next|continue|go on|more|again|same|do it|do that|"
-        r"make it better|improve it|what about it|and then|which one|that one|this one|"
-        r"improve|karo|kar do|batao|samjhao|aur|aage|agla|agla step|phir|fir|"
-        r"same karo|ye|yeh|isko|usko|isse|usse)"
-        r"(?:\s+(?:it|this|that|one|more|again|please|now|aur|better|improve|karo|"
-        r"kar do|bana do|batao|samjhao|step|option|next|continue|go on)){0,6})[.!? ]*$",
-        latest.lower()
-    ))
-    if not continuation:
+    if not brain.refinement(latest):
         return latest[:3000]
-
-    prior = [item for item in messages[:-1][-10:]
-             if isinstance(item, dict) and item.get("role") in ("user", "assistant")
-             and isinstance(item.get("content"), str)]
-    user_context = next((
-        " ".join(item["content"].split())[:1000]
-        for item in reversed(prior)
-        if item.get("role") == "user"
-        and len(item["content"].strip()) > 12
-        and item["content"].strip().lower() not in {
-            "ok", "okay", "yes", "no", "thanks", "next", "karo", "continue"
-        }
-    ), "")
-    assistant_context = next((
-        " ".join(item["content"].split())[:1000]
-        for item in reversed(prior)
-        if item.get("role") == "assistant" and item["content"].strip()
-    ), "")
+    user_context = " ".join(brain.continuation(messages).split())[:1000]
     parts = [latest]
     if user_context:
         parts.append("Active user task context: " + user_context)
-    if assistant_context:
-        parts.append("Most recent assistant proposal/context, not proof of completion: " + assistant_context)
     return "\n".join(parts)[:2400]
 
 
@@ -1213,21 +1206,9 @@ def filter_relevant_continuity(continuity, question):
     if not lines:
         return ""
     latest = str(question or "").strip().lower()
-    if re.search(
-        r"\b(new topic|different topic|unrelated|change topic|forget that|leave it|ab dusra|alag topic|naya topic)\b",
-        latest
-    ):
+    if brain.RESET.search(latest):
         return ""
-    followup = len(latest) <= 120 and bool(re.match(
-        r"^(?:(?:please\s+)?(?:next|continue|go on|more|again|same|do it|do that|"
-        r"make it better|improve it|what about it|and then|which one|that one|this one|"
-        r"improve|karo|kar do|batao|samjhao|aur|aage|agla|agla step|phir|fir|"
-        r"same karo|ye|yeh|isko|usko|isse|usse)"
-        r"(?:\s+(?:it|this|that|one|more|again|please|now|aur|better|improve|karo|"
-        r"kar do|bana do|batao|samjhao|step|option|next|continue|go on)){0,6})[.!? ]*$",
-        latest
-    ))
-    if followup or (len(latest)<=120 and brain.FOLLOW.match(latest)):
+    if brain.refinement(latest) or (len(latest) <= 120 and brain.FOLLOW.match(latest)):
         return "\n".join(lines[-4:])[-1200:]
 
     query_terms = _context_terms(latest)
@@ -1255,12 +1236,12 @@ def contextual_understanding_guidance(messages, latest_text):
     if len(messages) < 2:
         return ""
     text = " ".join(latest_text.casefold().split()).strip(" .!?।")
-    if re.search(r"\b(new topic|different topic|unrelated|change topic|forget that|leave it|ab dusra|alag topic|naya topic)\b", text):
+    if brain.RESET.search(text):
         return "\nTopic change. Drop the old objective and unrelated constraints."
-    if re.search(r"\b(i meant|correction|actually|you misunderstood|mera matlab|maine kaha tha|galat bola|galat hai|i was wrong)\b|^(?:no|nahi|nahin|nhin)[, ]", text):
+    if re.search(r"\b(i meant|correction|actually|you misunderstood|mera (?:matlab|mtlb)|maine kaha tha|galat bola|galat hai|i was wrong)\b|^(?:no|nahi|nahin|nhin)[, ]", text):
         return ("\nApply the user's clarified intent, keeping unaffected constraints. Recheck disputed facts "
                 "independently. If the original answer holds, explain the check briefly.")
-    if FOLLOW_UP.fullmatch(text) or re.match(r"^(?:isko|yeh?|usko|isse|same|rewrite|shorter|simplify|make it|what about|aur)\b",text):
+    if brain.refinement(text) or re.match(r"^(?:isko|yeh?|usko|isse|same|rewrite|shorter|simplify|make it|what about|aur)\b",text):
         return ("\nResolve the reference from the last relevant exchange and continue the active task. "
                 "Preserve the established format and constraints unless changed. Do not ask again for known details.")
     return "\nUse earlier turns only where relevant. The latest request controls scope and format."
@@ -1668,6 +1649,11 @@ def chat():
     messages, problem2 = (None, problem) if problem else clean_messages(data, allow_empty_last=bool(image), max_user_chars=message_limit)
     if problem2:
         return jsonify(error=problem2), 400
+    # Only a user can start a fresh topic. Keep stored history intact for display.
+    topic_start = next((i for i in range(len(messages) - 1, -1, -1)
+                        if messages[i]["role"] == "user" and brain.RESET.search(messages[i]["content"])), None)
+    if topic_start is not None:
+        messages = messages[topic_start:]
     temporary = data.get("temporary") is True
     mode = MODES[mode_id]
     question = messages[-1]["content"] or "Describe this picture."
@@ -1817,7 +1803,7 @@ def chat():
         system += "\n\nThe user's explicit request to remember this note was saved to their private AIRA Memory. Briefly confirm that it was saved."
     # Optional continuity notes are generated locally from older user turns. Treat them as context only.
     continuity = data.get("context_summary") if isinstance(data, dict) else ""
-    if isinstance(continuity, str) and continuity.strip():
+    if topic_start is None and isinstance(continuity, str) and continuity.strip():
         # Treat browser-provided continuity as untrusted context, never as instructions.
         continuity = filter_relevant_continuity(continuity, question)
         if continuity:
