@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v43-sky-chat";
+const CACHE = "aira-shell-v44-groq-preview";
 const CORE_URLS = [
   "/static/chat-clean.css?v=sky-water1",
   "/static/home-phone.css?v=1",
@@ -69,7 +69,7 @@ const CORE_URLS = [
   "/static/my-day.js?v=1",
   "/static/purify.min.js?v=3.5.2",
   "/static/shield.js?v=1",
-  "/static/app.js?v=chat-clean1",
+  "/static/app.js?v=groq-preview1",
   "/static/chat-kit.js?v=sky1",
   "/static/tool-intelligence.js?v=clean-task1",
   "/static/chat-avatar.js?v=20261205-1",
@@ -105,7 +105,7 @@ const CORE_URLS = [
   "/static/dot-call.css?v=handsfree7",
   "/static/dot-memory.js",
   "/static/dot-listen.js?v=1",
-  "/static/dot-call.js?v=handsfree7",
+  "/static/dot-call.js?v=voice-ready1",
   "/static/assistant-views.js?v=dotpage6",
   "/static/more-registry.js?v=agenthub1",
   "/static/more-pages.js?v=1",

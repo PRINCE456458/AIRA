@@ -114,7 +114,27 @@ class ExampleV1:
                 return
 
 
-CONTRACTS: dict[str, Contract] = {"example-v1": ExampleV1()}
+GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+# Keep the first preview pilot limited to vetted plain-text model families; no
+# hosted tools or arbitrary endpoints can be selected through this adapter.
+GROQ_TEXT_MODELS = frozenset(("openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"))
+
+
+class GroqV1(ExampleV1):
+    """Groq Chat Completions API with explicitly hidden reasoning for GPT OSS."""
+
+    def encode(self, turn, model):
+        if model not in GROQ_TEXT_MODELS:
+            raise AIError("The configured Groq model is not enabled for this pilot.")
+        payload = super().encode(turn, model)
+        payload["max_completion_tokens"] = min(2048, payload.pop("max_tokens"))
+        if model.startswith("openai/gpt-oss-"):
+            payload["include_reasoning"] = False
+            payload["reasoning_effort"] = turn.effort if turn.effort in ("low", "medium", "high") else "medium"
+        return payload
+
+
+CONTRACTS: dict[str, Contract] = {"example-v1": ExampleV1(), "groq-v1": GroqV1()}
 
 
 @dataclass(frozen=True)
@@ -146,9 +166,31 @@ class Settings:
             get("API_RETRY_SAFE") == "1",
         )
 
+    @classmethod
+    def groq_preview(cls, env=None):
+        """Owner-opted-in, protected preview only. Never read or migrate production data."""
+        env = os.environ if env is None else env
+        get = lambda key: env.get(key, "").strip().strip("\"'").strip()
+        if (get("VERCEL_ENV") != "preview" or get("AIRA_PREVIEW_GROQ") != "1"
+                or get("VERCEL_GIT_COMMIT_REF") != "dev/aira-workspace-20261229"):
+            return cls()
+        base = get("AI_BASE_URL").rstrip("/")
+        if base not in ("https://api.groq.com/openai/v1", GROQ_ENDPOINT):
+            return cls()
+        candidate = cls(GROQ_ENDPOINT, get("AI_API_KEY"), get("AI_MODEL"), "groq-v1", "bearer")
+        return candidate if candidate.ready() else cls()
+
+    @property
+    def provider_name(self):
+        return "groq" if self.contract == "groq-v1" else "custom"
+
     def ready(self):
         if self.contract == "mock":
             return self.development and not (self.key or self.endpoint)
+        if self.contract == "groq-v1":
+            if (self.endpoint != GROQ_ENDPOINT or self.auth != "bearer"
+                    or self.model not in GROQ_TEXT_MODELS or self.allow_guest or self.retry_safe):
+                return False
         if self.contract not in CONTRACTS or self.auth not in (
             "none",
             "bearer",

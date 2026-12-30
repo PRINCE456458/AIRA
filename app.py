@@ -391,7 +391,7 @@ class Config:
     def read(self):
         e = lambda name, default="": os.environ.get(name, default).strip().strip("\"'").strip()
         preview = os.getenv("VERCEL_ENV") == "preview"
-        self.api = Settings() if preview else Settings.load()
+        self.api = Settings.groq_preview() if preview else Settings.load()
         self.model = self.api.model
         self.engine = Engine(self.api, log=lambda *a, **k: diag.log(*a, **k))
         self.site_name = e("SITE_NAME", "Aira")
@@ -422,6 +422,12 @@ class Config:
         self.max_image_bytes = _int("MAX_IMAGE_BYTES", 1500000)
         self.max_chats = _int("MAX_SAVED_CHATS", 50)
         self.max_projects = _int("MAX_PROJECTS", 10)
+        if preview and self.api.contract == "groq-v1":
+            # Keep this real-provider trial modest; require account auth and no fallback.
+            self.global_day = min(self.global_day, 100)
+            self.user_per_day = min(self.user_per_day, 20)
+            self.max_tokens = min(self.max_tokens, 2048)
+            self.builder_tokens = min(self.builder_tokens, 2048)
 
 
 CFG = Config()
@@ -900,7 +906,7 @@ def search_synthesis_guidance(sources, question):
 
 def ai_provider_candidates(model=None, allow_fallback=False):
     """Compatibility probe for older features. Never returns credentials or model names."""
-    return [{"name":"custom"}] if CFG.api.ready() else []
+    return [{"name":CFG.api.provider_name}] if CFG.api.ready() else []
 
 
 def custom_api_ready():
@@ -1852,7 +1858,7 @@ def chat():
         "task_route": "vision" if image else ai_task_route(messages),
         "request_kind": "chat",
         "provider": "unknown",
-        "model": "development-mock" if CFG.api.contract == "mock" else "custom",
+        "model": "development-mock" if CFG.api.contract == "mock" else (CFG.api.model if CFG.api.contract == "groq-v1" else "custom"),
         "used_search": bool(use_search),
         "used_image": bool(image),
         "fallback_used": False,
@@ -3334,7 +3340,7 @@ def usage_today():
 def public_config():
     whatsapp = f"https://wa.me/{CFG.whatsapp}" if CFG.whatsapp else ""
     modes = [{"id": k, "label": v["label"]} for k, v in MODES.items()]
-    return jsonify(chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
+    return jsonify(chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
                    features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),

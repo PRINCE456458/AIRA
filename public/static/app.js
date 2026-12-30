@@ -1931,6 +1931,11 @@
         notice.setAttribute("role","status");
         notice.textContent = "Development mock · No AI connected";
         form.before(notice);
+      } else if (cfg.chatProvider === "Groq" && cfg.chatModel) {
+        const notice = document.createElement("small");
+        notice.setAttribute("role","status");
+        notice.textContent = "Temporary Groq preview · " + cfg.chatModel;
+        form.before(notice);
       } else if (cfg.chatMode === "offline") {
         input.placeholder = "AI chat offline · API setup pending";
       }

@@ -46,6 +46,7 @@
             <select aria-label="Voice provider" class="dotProvider"><option value="browser">Browser voice</option><option value="cloud">ElevenLabs</option></select>
             <select aria-label="Playback speed" class="dotSpeed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select>
             <button data-do="test">Test mic</button>
+            <button data-do="testvoice">Test speaker</button>
             <audio hidden controls class="dotSample"></audio>
             <small class="dotHint" role="status"></small>
           </details>
@@ -84,7 +85,7 @@
     root.append(panel);
     const q=s=>panel.querySelector(s),btn=name=>q('[data-do="'+name+'"]');
     const status=q(".dotStatus"),log=q(".dotLog"),form=q("form"),input=q("input[type=text]"),lang=q("select");
-    let talking=false,open=true,mic=false,sound=false,recognizer,utterance,controller,timer,history=[];
+    let talking=false,open=true,mic=false,sound=false,recognizer,utterance,controller,timer,history=[],chatMode=null,speakerTest=false;
     const owner=window.AiraApp.state.user;
     const current=()=>open && root.contains(panel) && !root.hidden && window.AiraApp.state.user===owner;
     const cloudInput=q(".dotCloudInput");
@@ -198,6 +199,21 @@
     updateProvider();
     document.addEventListener("aira:update",updateProvider);
     provider.onchange=updateProvider;
+    window.AiraApp.config.then(result=>{
+      if(!current())return;
+      chatMode=result?.ok?result.data.chatMode||"configured":"unknown";
+      if(chatMode==="offline") {
+        q(".dotWelcome p").textContent="Chat API setup pending. Test your microphone and speaker in Voice settings.";
+        paint("AI replies unavailable until the chat API is connected.");
+      }
+    }).catch(()=>{chatMode="unknown";});
+    btn("testvoice").onclick=()=>{
+      if(talking||controller)return;
+      if(provider.value==="cloud"&&!confirm("Play a short synthetic ElevenLabs audio test? This uses API credits."))return;
+      stopDictation();clearTest();stopMic();stopAudio();mic=false;sound=true;speakerTest=true;
+      audioStatus("Speaker test · No AI answer generated");
+      say(lang.value==="hi-IN"?"नमस्ते, यह डॉट का स्पीकर टेस्ट है।":"Hello, this is a DOT speaker test.");
+    };
     function release(audio){
       if(!audio)return;
       audio.pause();
@@ -265,6 +281,7 @@
       btn("draft").disabled=!!controller||talking;
       btn("backup").hidden=!talking||!canCapture()||cloudInput.checked||mic||!!controller;
       btn("test").disabled=!!controller||!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+      btn("testvoice").disabled=!!controller||talking||(!voice&&provider.value!=="cloud");
       btn("dictate").disabled=!!controller;
       updateDraft();
     }
@@ -376,6 +393,7 @@
     }
     function ready(){
       if(!current())return;
+      if(speakerTest){speakerTest=false;sound=false;paint("Speaker test finished.");return;}
       if(talking)listen();else paint("");
     }
     const playback=q(".dotPlayback");
@@ -385,7 +403,7 @@
     }
     function speechFailed(){
       clearTimeout(voiceTimer);
-      sound=mic=false;
+      speakerTest=false;sound=mic=false;
       btn("replay").hidden=!lastSpeech;
       btn("cloudRetry").hidden=!lastSpeech||provider.hidden||provider.value==="cloud";
       paint("Audio could not start. Tap Play reply to retry.");
@@ -481,6 +499,7 @@
       const photo=spoken?"":image,reference=spoken?"":quote;
       if(!text&&photo)text="Describe this image.";
       if(!current()||controller||!text)return;
+      if(speakerTest){speakerTest=false;sound=false;}
       stopDictation();audioStatus("");idle=0;stopMic();stopAudio();
       if(!sample.hidden||recorder||btn("test").textContent==="Cancel test"){clearTest();updateProvider()}
       lastSpeech="";btn("replay").hidden=btn("cloudRetry").hidden=true;
@@ -516,7 +535,7 @@
           if(bottom)log.scrollTop=log.scrollHeight;
         }
         reply=reply.trim();
-        if(!reply||reply.startsWith("⚠"))throw Error(reply||"No reply received.");
+        if(!reply||reply.startsWith("⚠")||reply.includes("⚠ The answer was cut off:"))throw Error(reply.startsWith("⚠")?reply:"No complete AI reply received. Please retry.");
         clearTimeout(timer);controller=null;
         history=[...messages,{role:"assistant",content:reply}];
         body ||= line("DOT",reply);
@@ -536,6 +555,8 @@
     }
     function start(){
       if(!current()||talking||controller)return;
+      speakerTest=false;
+      if(chatMode==="offline")return paint("AI replies unavailable. Connect the chat API; you can test your mic and speaker in Voice settings.");
       if(!supported&&!canCapture())return paint("Voice input unavailable. Sign in to check ElevenLabs or use a browser with speech recognition.");
       if(!supported&&!cloudInput.checked&&!chooseCloud())return;
       if(!voice&&provider.value!=="cloud")return paint("Enable a voice provider in DOT settings to call.");

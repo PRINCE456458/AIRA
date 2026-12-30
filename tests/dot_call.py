@@ -69,6 +69,14 @@ def run(folder):
         assert not t.evaluate("!!window.listening")
         t.click("[data-do=more]")
         t.click(".dotSettings summary")
+        press("testvoice")
+        assert t.evaluate("!!window.spoken && !window.listening")
+        assert "speaker test" in t.evaluate("window.spoken.text")
+        t.evaluate("window.spoken.onend()")
+        t.get_by_text("Speaker test finished.",exact=True).wait_for()
+        assert not t.evaluate("!!window.listening")
+        t.click("[data-do=more]")
+        if not t.is_visible(".dotSettings [data-do=test]"): t.click(".dotSettings summary")
         press("test")
         t.wait_for_selector("audio.dotSample:visible",timeout=9000)
         duration=t.eval_on_selector("audio.dotSample","async a=>{await a.play();a.pause();return a.src}")
@@ -286,7 +294,14 @@ def run(folder):
             t.get_by_text("Listening…",exact=True).wait_for()
             press("end")
             assert not errors,errors
-        print("Dot call, memory and text mode passed")
+        # Offline preview must never start microphone capture while answer generation is unavailable.
+        with patch.object(A,"ai_provider_candidates",return_value=[]):
+            t.reload()
+            t.get_by_text("AI replies unavailable until the chat API is connected.",exact=True).wait_for()
+            press("start")
+            assert not t.evaluate("!!window.listening")
+            t.get_by_text("AI replies unavailable. Connect the chat API; you can test your mic and speaker in Voice settings.",exact=True).wait_for()
+        print("Dot call, memory, text mode, independent speaker test and offline guard passed")
         server.shutdown()
         b.close()
 

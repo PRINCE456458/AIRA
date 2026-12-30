@@ -67,10 +67,20 @@ async function run(){
         assert.equal((await page.locator('#chatToolsMenu summary').innerText()).trim(),'＋');
         assert(await page.locator('.chat-sky-scene').isVisible());
         assert.equal(await page.locator('.chat-cloudscape').evaluate(e=>getComputedStyle(e).animationName),'aira-sky-drift');
-        const tide=page.locator('.tide-front');
-        const beforeTide=await tide.evaluate(e=>getComputedStyle(e).transform);
-        await page.waitForTimeout(300);
-        assert.notEqual(await tide.evaluate(e=>getComputedStyle(e).transform),beforeTide,'water motion must advance');
+        // CI's serverless browser can throttle wall-clock animation frames. Verify
+        // the real animation is running and its keyframes interpolate at two times.
+        const wave=await page.locator('.tide-front').evaluate(e=>{
+          const animation=e.getAnimations()[0];
+          if(!animation)return null;
+          const initial=animation.playState;
+          animation.pause();animation.currentTime=0;
+          const first=getComputedStyle(e).transform;
+          animation.currentTime=4000;
+          const next=getComputedStyle(e).transform;
+          animation.play();
+          return {initial,first,next};
+        });
+        assert(wave && wave.initial==='running' && wave.first!==wave.next,'water motion must interpolate');
         await page.emulateMedia({reducedMotion:'reduce'});
         assert.equal(await page.locator('.chat-cloudscape').evaluate(e=>getComputedStyle(e).animationName),'none');
         await page.emulateMedia({reducedMotion:'no-preference'});

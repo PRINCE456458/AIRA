@@ -22,3 +22,8 @@ with tempfile.TemporaryDirectory() as folder:
 node tests/brain_context.cjs
 TZ=Asia/Kolkata node tests/day_intent.cjs
 uv run --no-project --with-requirements requirements.txt python tests/day_server.py
+# Only the owner-approved Groq restoration commit gets one tiny live synthetic
+# provider smoke. No real user data, secrets or raw provider output are logged.
+if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Restore Groq for protected AIRA voice preview" ] && [ "${AIRA_PREVIEW_GROQ:-}" = 1 ]; then
+  uv run --no-project --with-requirements requirements.txt python scripts/check_preview_providers.py
+fi

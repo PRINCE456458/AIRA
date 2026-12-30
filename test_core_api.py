@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import app as A
-from aira_core.contracts import Settings
+from aira_core.contracts import Settings, TurnRequest, GROQ_ENDPOINT, GroqV1, AIError
 from aira_core.engine import Engine, MOCK
 from aira_core.memory import excerpts
 from aira_core.tools import Access
@@ -205,6 +205,57 @@ class Integration(unittest.TestCase):
             self.assertEqual(preview.db_path, "/tmp/aira-core-preview.db")
         self.assertFalse(self.server.calls)
 
+
+class GroqPreview(unittest.TestCase):
+    def env(self):
+        return dict(VERCEL_ENV="preview",VERCEL_GIT_COMMIT_REF="dev/aira-workspace-20261229",
+                    AIRA_PREVIEW_GROQ="1",AI_BASE_URL="https://api.groq.com/openai/v1",
+                    AI_API_KEY="fixture-key",AI_MODEL="openai/gpt-oss-120b",
+                    TURSO_DATABASE_URL="libsql://fixture.invalid",TURSO_AUTH_TOKEN="fixture-db")
+
+    def test_scope_origin_and_model_fail_closed(self):
+        settings=Settings.groq_preview(self.env())
+        self.assertTrue(settings.ready())
+        self.assertEqual(settings.endpoint,GROQ_ENDPOINT)
+        self.assertEqual(settings.provider_name,"groq")
+        self.assertFalse(settings.allow_guest or settings.retry_safe)
+        self.assertNotIn("fixture-key",repr(settings))
+        for changed in (dict(VERCEL_ENV="production"),dict(VERCEL_GIT_COMMIT_REF="main"),
+                        dict(AIRA_PREVIEW_GROQ="0"),dict(AI_API_KEY=""),
+                        dict(AI_BASE_URL="https://api.groq.com.evil.invalid/openai/v1"),
+                        dict(AI_BASE_URL="https://api.groq.com/openai/v1?secret=x"),
+                        dict(AI_MODEL="groq/compound")):
+            self.assertFalse(Settings.groq_preview({**self.env(),**changed}).ready(),changed)
+        with patch.dict(os.environ,self.env(),clear=True):
+            cfg=A.Config();cfg.read()
+            self.assertTrue(cfg.api.ready())
+            self.assertFalse(cfg.turso_url or cfg.turso_token)
+            self.assertEqual(cfg.db_path,"/tmp/aira-core-preview.db")
+            self.assertLessEqual(cfg.user_per_day,20)
+
+    def test_groq_stream_and_reasoning_not_exposed(self):
+        env=self.env();cfg=Settings.groq_preview(env)
+        result=Mock(status_code=200,headers={"Content-Type":"text/event-stream"})
+        frames=[dict(choices=[dict(delta=dict(reasoning="private fixture reasoning"))]),
+                dict(choices=[dict(delta=dict(content="Namaste"))]),
+                dict(choices=[dict(delta={},finish_reason="stop")])]
+        result.iter_content.return_value=[b"".join(("data: "+json.dumps(item)+"\n\n").encode() for item in frames)+b"data: [DONE]\n\n"]
+        post=Mock(return_value=result);log=Mock();trace={}
+        turn=TurnRequest("Safe system",[{"role":"user","content":"Hello"}],4096,.2,"low")
+        out="".join(Engine(cfg,post=post,log=log).stream(turn,trace))
+        self.assertEqual(out,"Namaste")
+        self.assertEqual(trace["provider"],"groq")
+        self.assertEqual(post.call_args.args[0],GROQ_ENDPOINT)
+        self.assertFalse(post.call_args.kwargs["allow_redirects"])
+        request=post.call_args.kwargs["json"]
+        self.assertEqual(request["model"],env["AI_MODEL"])
+        self.assertEqual(request["max_completion_tokens"],2048)
+        self.assertEqual(request["reasoning_effort"],"low")
+        self.assertFalse(request["include_reasoning"])
+        self.assertNotIn("tools",request)
+        self.assertNotIn("fixture-key",str(log.mock_calls))
+        self.assertNotIn("private fixture reasoning",str(trace))
+        self.assertRaises(AIError,GroqV1().encode,turn,"groq/compound")
 
 class Policies(unittest.TestCase):
     def test_permissions(self):

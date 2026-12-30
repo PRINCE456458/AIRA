@@ -43,7 +43,7 @@ class Engine:
             return left
 
         remaining()
-        trace.update(provider="custom", fallback_used=False)
+        trace.update(provider=cfg.provider_name, fallback_used=False)
         if cfg.contract == "mock":
             trace.update(provider="development-mock", attempts=0)
             yield MOCK
@@ -151,7 +151,7 @@ class Engine:
             self.log(
                 "info",
                 "ai_provider_stream_complete",
-                provider="custom",
+                provider=cfg.provider_name,
                 outcome=outcome,
                 elapsed_ms=elapsed,
                 first_token_ms=first,
