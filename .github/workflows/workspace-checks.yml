@@ -32,7 +32,7 @@ jobs:
         run: |
           tmp=$(mktemp -d)
           env -i PATH="$PATH" HOME="$tmp" PASSWORD_LOGIN=1 AIRA_IGNORE_DOTENV=1 DB_PATH="$tmp/test.db" python -m unittest discover
-          env -i PATH="$PATH" HOME="$tmp" PASSWORD_LOGIN=1 AIRA_IGNORE_DOTENV=1 DB_PATH="$tmp/legacy.db" python -m unittest tests.test_account_delete_atomic tests.test_account_deletion_cleanup tests.test_auth_account_linking tests.test_ai_activity tests.test_integration_regression tests.test_chat_runtime tests.test_route_snapshot
+          env -i PATH="$PATH" HOME="$tmp" PASSWORD_LOGIN=1 AIRA_IGNORE_DOTENV=1 DB_PATH="$tmp/legacy.db" python -m unittest discover -s tests
       - name: Check local Chromium on mobile and desktop
         run: |
           npm install --ignore-scripts --no-audit --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1

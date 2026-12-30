@@ -86,7 +86,13 @@ async function test(browser, width) {
   await p.close();
 }
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.AIRA_CHROME||undefined});
-  try {for(const width of [350,390,1360])await test(browser,width);}
+  const launch = {executablePath:process.env.AIRA_CHROME || undefined};
+  if (process.env.AIRA_CI_BROWSER) {
+    const binary = (await import(require.resolve("@sparticuz/chromium"))).default;
+    launch.executablePath = await binary.executablePath();
+    launch.args = binary.args.filter(a => !["--disable-web-security", "--allow-running-insecure-content", "--single-process"].includes(a));
+  }
+  const browser=await chromium.launch(launch);
+  try {for(const width of process.env.AIRA_CI_BROWSER ? [390] : [350,390,1360])await test(browser,width);}
   finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -11,12 +11,14 @@ esac
 uv run --no-project --with-requirements requirements.txt python -c '
 import os, subprocess, sys, tempfile
 with tempfile.TemporaryDirectory() as folder:
-    env=dict(PATH=os.environ["PATH"], HOME=folder, DB_PATH=folder+"/tests.db", PASSWORD_LOGIN="1")
-    result=subprocess.run([sys.executable,"-m","unittest","discover"],env=env,capture_output=True,text=True)
-    for line in result.stderr.splitlines():
-        if line.startswith(("Ran ","FAIL:","ERROR:","FAILED ","OK","ModuleNotFoundError:")):
-            print("CORE_SUITE",line[:130])
-    sys.exit(result.returncode)'
+    for label, args in (("CORE_SUITE", []), ("REGRESSION_SUITE", ["-s", "tests"])):
+        env=dict(PATH=os.environ["PATH"], HOME=folder, DB_PATH=folder+"/"+label+".db", PASSWORD_LOGIN="1", AIRA_IGNORE_DOTENV="1")
+        result=subprocess.run([sys.executable,"-m","unittest","discover",*args],env=env,capture_output=True,text=True)
+        for line in result.stderr.splitlines():
+            if line.startswith(("Ran ","FAIL:","ERROR:","FAILED ","OK","ModuleNotFoundError:")):
+                print(label,line[:130])
+        if result.returncode:
+            sys.exit(result.returncode)'
 node tests/brain_context.cjs
 TZ=Asia/Kolkata node tests/day_intent.cjs
 uv run --no-project --with-requirements requirements.txt python tests/day_server.py

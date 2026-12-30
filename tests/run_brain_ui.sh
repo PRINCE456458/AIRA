@@ -20,4 +20,7 @@ if [ -n "${DAY_ORIGIN:-}" ]; then
     DAY_ORIGIN="$DAY_ORIGIN" node tests/home_phone.cjs
   env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
     DAY_ORIGIN="$DAY_ORIGIN" node tests/day_ui.cjs
+  # The My Day server already has three signups. Keep the real five-account limit.
+  env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+    AIRA_CI_BROWSER=1 DAY_ORIGIN="$DAY_ORIGIN" node tests/quiz_ui.cjs
 fi
