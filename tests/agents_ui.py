@@ -59,6 +59,21 @@ def run(folder):
             t.go_back()
             h.get_by_text('completed ›',exact=True).wait_for()
             assert not errors,errors
+            # Use the real UI and server approval endpoint with a synthetic web response.
+            # No public request is sent. The worker must wait for a scoped approval.
+            web_calls = []
+            A.web_search = lambda query: (web_calls.append(query) or [dict(title='Test evidence',url='https://example.org/report',body='Fixture source')])
+            A.features.ai_text = lambda *args,**kwargs: ('Browser test deliverable',None)
+            result = t.request.post(url+'/api/agents/t0/start',data={'rev':1,'goal':'Local approval test'})
+            assert result.ok, result.text()
+            rid=result.json()['id']
+            t.goto(url+'/agents/runs/'+rid+'#/agents')
+            h.get_by_text('Approval needed',exact=True).wait_for()
+            assert not web_calls, web_calls
+            click('Approve')
+            h.get_by_text('Browser test deliverable',exact=True).first.wait_for(timeout=10000)
+            assert web_calls == ['Local approval test'], web_calls
+            assert not errors,errors
             t.close()
         b.close()
 with tempfile.TemporaryDirectory() as folder:run(folder)

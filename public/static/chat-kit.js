@@ -563,7 +563,7 @@ function menu(){
  },a);
  for(const id of ["research","agent","builder","image"])button(id==="builder"?"Build site or game":labels[id],()=>select(id),a);
  const size=$("answerSize"),pick=size.cloneNode(true);pick.removeAttribute("id");pick.value=size.value;
- pick.onchange=()=>{size.value=pick.value;size.dispatchEvent(new Event("change"))};a.append(pick);
+ pick.onchange=()=>{size.value=pick.value;size.dispatchEvent(new Event("change"));close();$("input").focus()};a.append(pick);
  button("Voice conversation",()=>{
   if($("voiceInput").disabled)throw Error("Voice input is not supported here.");
   if(!$("speakReplies").checked)$("speakReplies").click();

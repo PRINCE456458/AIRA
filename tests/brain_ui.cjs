@@ -58,12 +58,18 @@ async function run(){
         const box=await mode.boundingBox();
         assert(box.x>=0 && box.x+box.width<=width+1 && box.y+box.height<=825,'Thinking selector outside screen');
         assert.equal(await page.locator('#chatProvider,option[value="cross"]').count(),0);
+        await page.locator('#chatToolsMenu summary').click();
+        await page.locator('.kit select[aria-label="Response style"]').selectOption('learn');
         await input.fill('Check my claim that 19 times 13 is 237.');
         await input.press('Enter');
         await page.getByText('[DEVELOPMENT MOCK] The answer is 247.',{exact:true}).last().waitFor();
         await page.locator("strong").filter({hasText:"Example"}).last().waitFor();
         assert(await page.getByText("<b>plain text</b>",{exact:false}).last().isVisible());
         assert.equal(captured.length,1);
+        assert.equal(captured[0].answer_size,'learn');
+        assert(!captured[0].search,'response style does not grant web access');
+        await page.locator('#chatToolsMenu summary').click();
+        await page.locator('.kit select[aria-label="Response style"]').selectOption('auto');
         assert.equal(legacyCalls,0);
         assert.equal(confirmations.length,0);
         assert(!('provider' in captured[0]) && !('model' in captured[0]));

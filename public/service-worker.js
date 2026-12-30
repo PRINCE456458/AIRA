@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v40-chat";
+const CACHE = "aira-shell-v42-agent-reply";
 const CORE_URLS = [
   "/static/home-phone.css?v=1",
   "/static/landing-page.js?v=pages-3",
@@ -69,7 +69,7 @@ const CORE_URLS = [
   "/static/purify.min.js?v=3.5.2",
   "/static/shield.js?v=1",
   "/static/app.js?v=chat-quality-1",
-  "/static/chat-kit.js?v=day1",
+  "/static/chat-kit.js?v=style2",
   "/static/tool-intelligence.js?v=search4",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=aira-tool-reliability-20261207",
@@ -91,7 +91,7 @@ const CORE_URLS = [
   "/static/code-lab.js?v=stage2",
   "/static/data-studio.js?v=aira-data-studio-20261213",
   "/static/agents.js?v=aira-openjarvis-activity-20261220",
-  "/static/dot-agents.js?v=1",
+  "/static/dot-agents.js?v=2-approval",
   "/static/lifesolver.js?v=20261203-tools",
   "/static/builder.js?v=aira-app-factory-save-20261208",
   "/static/repair-lab.js?v=20261205-1",

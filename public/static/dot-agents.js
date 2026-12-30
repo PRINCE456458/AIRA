@@ -320,7 +320,7 @@
       const path='/runs/'+id,r=await api(path);
       if(seq!==serial||owner!==K.user())return;
       const {steps,name}=r.body,i=r.outputs.length,s=r.status,live=['queued','running'].includes(s);
-      const action=(label,op)=>button(label,async()=>{await api(path+'/'+op,{});await watch(box,id,seq,preview)});
+      const action=(label,op)=>button(label,async()=>{const data=['approve','reject'].includes(op)?{approval_id:r.approval_id}:{};await api(path+'/'+op,data);await watch(box,id,seq,preview)});
       const progress=el('progress');progress.max=steps.length||1;progress.value=i;
       box.replaceChildren(panel(row(heading(name),el('small','daStatus',s)),text(r.goal),progress,note(i+' of '+steps.length+' steps'),
         ...steps.map((step,j)=>note((j<i?'✓ ':j===i?'→ ':'')+step.tool+' · '+step.instruction)),
@@ -333,7 +333,7 @@
           button('CSV',()=>location.assign('/api/agents'+path+'/download/csv')),
           button('ZIP',()=>location.assign('/api/agents'+path+'/download/zip')),
           button('Word',()=>K.makeFile('docx',title,answer)),button('Markdown',()=>K.download('result.md',answer,'text/markdown')),
-          button('Save to library',async()=>{await api(path+'/library',{});toast('Saved to library')}))));
+          button('Save to library',async()=>{const saved=await api(path+'/library',{});toast(saved.already_saved?'Already saved to library':'Saved to library')}))));
         const art=el('details'),prompt=input(answer.slice(0,500),'Describe your illustration',true),image=el('img');
         image.alt='Generated illustration';image.hidden=true;
         art.append(el('summary','','Create an illustration'),note('Review the prompt before sending it to your image provider. Uses image quota.'),prompt,

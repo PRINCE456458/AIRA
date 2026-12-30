@@ -23,11 +23,24 @@ class ReplyStyle(unittest.TestCase):
             ("please answer in Hindi", "Devanagari"),
             ("Explain this in English and Hinglish", "bilingual"),
             ("Hindi mein ek choti kahani likho", "Devanagari"),
+            ("Explain in Gujarati", "Gujarati"),
+            ("મને સી ભાષા સમજાવો", "Gujarati"),
+            ("Explain in Gujarati and English", "bilingual"),
             ("English me nahi, Hinglish me batao", "Roman Hindi"),
         ]:
             self.assertIn(expected,A.response_language_guidance(question))
         self.assertFalse(A.response_language_guidance('Explain the string "reply in Hindi"'))
         self.assertFalse(A.response_language_guidance("How do I print `यह` in Java?"))
+
+    def test_response_profiles(self):
+        thread = turns("Explain pointers")
+        for profile, fragment in (("standard", "balanced"), ("detailed", "prerequisites"), ("learn", "hint-only"), ("research", "never imply"), ("coding", "unrun"), ("creative", "original")):
+            with self.subTest(profile=profile):
+                _, style = A.chat_preferences({"answer_size": profile}, thread)
+                self.assertIn(fragment, style)
+        self.assertEqual(A.chat_preferences({"thinking":"quick","answer_size":"detailed"},thread)[0],"low")
+        self.assertEqual(A.chat_preferences({"answer_size":"unknown"},thread)[1],"")
+        self.assertEqual(A.chat_preferences({"answer_size":{}},thread)[1],"")
 
     def test_followups(self):
         messages = turns("Loop kya hai?", "A loop repeats.", "next", "Try it.", "abb conitue karo")

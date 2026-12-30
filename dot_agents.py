@@ -337,9 +337,15 @@ def getrun(c,u,rid):
     return dict(zip(('agent','rev','body','goal','status','outputs','events','created','updated','token','grade'),
         [json.loads(v) if i in (2,5,6) else v for i,v in enumerate(row)]),id=rid,uid=u)
 
+def approval_id(r):
+    # Bind the visible approval to the exact run, state transition and step.
+    return hashlib.sha256(f"{r['id']}:{r['token']}:{len(r['outputs'])}".encode()).hexdigest()
+
 @bp.get('/runs/<rid>')
 def inspect_run(rid):
     with A.db() as c: r=getrun(c,uid(),rid)
+    if r['status']=='approval':
+        r['approval_id']=approval_id(r)
     r.pop('token')
     return jsonify(r)
 
@@ -370,14 +376,26 @@ def control(rid,action):
             c.execute('DELETE FROM da_runs WHERE id=? AND uid=?',(rid,u))
             return jsonify(ok=True)
         if action=='library':
-            require(r['status']=='completed')
-            A.features._save_item(u,'note',r['goal'],r['outputs'][-1])
-            return jsonify(ok=True)
+            require(r['status']=='completed' and bool(r['outputs']),'Complete the task first.',409)
+            # A stable artifact key makes retried saves idempotent. Unlike the generic
+            # history saver, never silently evict an unrelated note at the quota limit.
+            item_id=hashlib.sha256(f'agent-result:{u}:{rid}'.encode()).hexdigest()[:16]
+            meta=dump({'agent_run_id':rid})
+            created=c.execute("""INSERT OR IGNORE INTO items(id,user_id,kind,title,body,meta,created)
+                SELECT ?,?,'note',?,?,?,? WHERE (SELECT count(*) FROM items WHERE user_id=? AND kind='note')<?""",
+                (item_id,u,r['goal'][:120],r['outputs'][-1],meta,now(),u,A.features.LIMITS['items_per_kind'])).rowcount
+            existing=one(c,'SELECT meta FROM items WHERE id=? AND user_id=? AND kind=\'note\'',item_id,u)
+            require(existing and existing[0]==meta,'Library is full or the artifact is unavailable. No notes were deleted.',409)
+            return jsonify(ok=True,id=item_id,already_saved=not bool(created))
         allowed={'pause':(['queued','running'],'paused'),'resume':(['paused'],'queued'),
                  'cancel':(['paused','approval','queued','running'],'cancelled'),
                  'retry':(['failed'],'queued'),'approve':(['approval'],'queued'),'reject':(['approval'],'cancelled')}
         require(action in allowed and r['status'] in allowed[action][0],'Invalid transition.',409)
         out=r['outputs']
+        if action in ('approve','reject'):
+            supplied=d.get('approval_id')
+            require(isinstance(supplied,str) and re.fullmatch(r'[0-9a-f]{64}',supplied) and hmac.compare_digest(supplied,approval_id(r)),
+                'Approval changed or is missing. Refresh the task and review it again.',409)
         if action=='approve':
             step=r['body']['steps'][len(out)]
             if step['tool']=='Approval': out.append('Checkpoint approved')
@@ -425,10 +443,15 @@ def advance(u,rid):
         step=b['steps'][i]
         tool=step['tool']
         message='Approved web query at step '+str(i)
-        if tool=='Approval' or (tool=='Web search' and not any(e['message']==message for e in r['events'])):
+        # An external query requires a new approval for each attempt. A previously
+        # started query consumes the approval, including on failure or interruption.
+        started='Started Web search at step '+str(i)
+        markers=[e['message'] for e in r['events'] if e['message'] in (message,started,'Started Web search')]
+        approved=bool(markers and markers[-1]==message)
+        if tool=='Approval' or (tool=='Web search' and not approved):
             transition(c,r,'approval','Approval needed · '+tool)
             return
-        transition(c,r,'running','Started '+tool)
+        transition(c,r,'running',started if tool=='Web search' else 'Started '+tool)
     try:
         with A.db() as c:
             if r['agent']!='preview':

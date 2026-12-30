@@ -59,6 +59,16 @@ def run(folder):
             print("passed", question, len(prompt))
             return messages
 
+        # Select actual response style controls in the tools menu, without adding permissions.
+        t.locator("#chatToolsMenu summary").click()
+        t.locator('.kit select[aria-label="Response style"]').select_option("learn")
+        ask("Explain pointers", "optional practice question")
+        t.locator("#chatToolsMenu summary").click()
+        t.locator('.kit select[aria-label="Response style"]').select_option("research")
+        ask("Explain what a primary source is", "never imply that search or verification occurred")
+        search.assert_not_called()
+        t.locator("#chatToolsMenu summary").click()
+        t.locator('.kit select[aria-label="Response style"]').select_option("auto")
         ask("Hi", "one friendly line")
         ask("Loop kaise kaam karta hai?", "natural Roman Hindi")
         history = ask("next", "established language")
@@ -66,7 +76,13 @@ def run(folder):
         ask("Website kaise banau?", "natural Roman Hindi")
         ask("Excel aur chart kya hai?", "natural Roman Hindi")
         ask("sirf hint do, solution mat dena", "one useful hint")
-        ask("12 x 8 sirf answer", "just the requested answer")
+        before=len(captured)
+        t.fill("#input", "12 x 8 sirf answer")
+        t.press("#input", "Enter")
+        t.locator(".msg.bot .bubble").filter(has_text="96").last.wait_for()
+        t.wait_for_selector("#send:not([hidden])", state="attached")
+        assert len(captured)==before, "Local verified arithmetic must not call the provider."
+
         ask("English me batao ki loop kya hai", "natural English")
         ask("rewrite this", "usable draft")
         ask("fix this code", "minimal correction")

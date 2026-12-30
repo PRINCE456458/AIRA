@@ -65,8 +65,10 @@ class Agents(unittest.TestCase):
         self.api('/'+a+'/save',dict(d,tools=['Generate']),status=403)
         path='/runs/'+self.api('/'+a+'/start',dict(goal='query',rev=1))['id']
         with patch.object(A,'web_search') as search:
-            for op in ('pause','resume','advance','reject','advance'):
+            for op in ('pause','resume','advance'):
                 self.api(path+'/'+op,{})
+            self.api(path+'/reject',{'approval_id':self.api(path)['approval_id']})
+            self.api(path+'/advance',{})
             search.assert_not_called()
             self.assertEqual(self.api(path)['status'],'cancelled')
 
@@ -89,7 +91,25 @@ class Agents(unittest.TestCase):
         with patch.object(A.features,'ai_text',return_value=('Tuesday',None)) as ai:
             self.api(path+'/advance',{})
             self.assertIn('plan.pdf',ai.call_args.args[2])
-            self.api(path+'/library',{})
+            first=self.api(path+'/library',{})
+            second=self.api(path+'/library',{})
+            self.assertEqual(first['id'],second['id'])
+            self.assertFalse(first['already_saved'])
+            self.assertTrue(second['already_saved'])
+            self.api(path+'/library',{},2,404)
+            with A.db() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM items WHERE user_id=1').fetchone()[0],1)
+
+    def test_agent_library_limit_never_deletes_notes(self):
+        rid=self.api('/t3/start',dict(rev=1,goal='Local note'))['id']
+        with patch.object(A.features,'ai_text',return_value=('Draft',None)):
+            self.api('/runs/'+rid+'/advance',{})
+        with A.db() as db:
+            db.execute("INSERT INTO items VALUES('0000000000000001',1,'note','Keep this','Existing work','{}',1)")
+        with patch.dict(A.features.LIMITS,items_per_kind=1):
+            self.api('/runs/'+rid+'/library',{},status=409)
+        with A.db() as db:
+            self.assertEqual(db.execute('SELECT title FROM items WHERE user_id=1').fetchall(),[('Keep this',)])
 
     def test_space_access_and_publishing(self):
         a,d=self.create()
@@ -110,13 +130,26 @@ class Agents(unittest.TestCase):
         with patch.object(A,'web_search',return_value=[]) as search:
             self.api(path+'/advance',{})
             search.assert_not_called()
-            self.api(path+'/approve',{})
+            approval=self.api(path)['approval_id']
+            self.api(path+'/approve',{},status=409)
+            self.api(path+'/approve',{'approval_id':'invalid-✓'},status=409)
+            self.api(path+'/reject',{'approval_id':'0'*64},status=409)
+            self.api(path+'/approve',{'approval_id':approval},2,404)
+            self.api(path+'/approve',{'approval_id':approval})
             self.api(path+'/advance',{})
             search.assert_called_once()
             self.assertEqual(self.api(path)['status'],'failed')
             self.api(path+'/retry',{})
             search.return_value=[dict(title='Evidence',url='https://example.org/report',body='Result')]
             self.api(path+'/advance',{})
+            self.assertEqual(self.api(path)['status'],'approval')
+            search.assert_called_once()
+            fresh=self.api(path)['approval_id']
+            self.assertNotEqual(fresh,approval)
+            self.api(path+'/approve',{'approval_id':approval},status=409)
+            self.api(path+'/approve',{'approval_id':fresh})
+            self.api(path+'/advance',{})
+            self.assertEqual(search.call_count,2)
             self.assertIn('Evidence',self.api(path)['outputs'][0])
 
     def test_inflight_cancel_and_parallel_run(self):
