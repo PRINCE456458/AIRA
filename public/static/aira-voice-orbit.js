@@ -13,7 +13,7 @@
   const links=[];for(let i=0;i<nodes.length;i++){const a=nodes[i];const near=nodes.map((b,j)=>({j,d:Math.hypot(a.x-b.x,a.y-b.y)})).filter(o=>o.j!==i&&o.d<.23).sort((a,b)=>a.d-b.d).slice(0,3);for(const b of near)if(b.j>i)links.push([i,b.j])}
   const heading=panel.querySelector(".orbitGreeting h1 em"),glyph=panel.querySelector(".orbitState"),caption=panel.querySelector(".orbitCaption"),motion=panel.querySelector("[data-do=motion]");
   function size(c){const r=c.getBoundingClientRect(),d=Math.min(1.65,Math.max(1,window.devicePixelRatio||1));const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return [w,h]}
-  function resize(){[sw,sh]=size(sky);[ow,oh]=size(orb);draw(t);start()}
+  function resize(){const [nsw,nsh]=size(sky),[now,noh]=size(orb),changed=nsw!==sw||nsh!==sh||now!==ow||noh!==oh;sw=nsw;sh=nsh;ow=now;oh=noh;if(changed)draw(t);start();return changed}
   const observer=new ResizeObserver(resize);observer.observe(sky);observer.observe(orb);
   function glow(c,x,y,r,stops){const g=c.createRadialGradient(x,y,0,x,y,r);for(const s of stops)g.addColorStop(s[0],s[1]);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
   function background(time){
@@ -66,7 +66,7 @@
   function draw(time){background(time);core(time)}
   function frame(now){raf=0;if(destroyed||paused||document.hidden||!panel.isConnected||panel.closest("#view-dot")?.hidden)return;if(now-last>=32){const dt=Math.min(.08,Math.max(.001,(now-last)/1000));last=now;t+=dt;if(now-levelAt>220)target=0;level+=(target-level)*.24;energy+=(clamp(level*3,0,1)-energy)*.12;draw(t)}raf=requestAnimationFrame(frame)}
   function start(){if(!raf&&!destroyed&&!paused&&!document.hidden&&panel.isConnected&&!panel.closest("#view-dot")?.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
-  function toggle(value){paused=value;panel.classList.toggle("orbitReduced",paused);motion.setAttribute("aria-pressed",String(paused));motion.title=paused?"Resume animation":"Pause animation";motion.textContent=paused?"Motion off":"Motion on";if(paused){cancelAnimationFrame(raf);raf=0;draw(t)}else start()}
+  function toggle(value){paused=value;panel.classList.toggle("orbitReduced",paused);motion.setAttribute("aria-pressed",String(paused));motion.title=paused?"Resume animation":"Pause animation";motion.textContent=paused?"Motion off":"Motion on";if(paused){cancelAnimationFrame(raf);raf=0;if(!resize())draw(t)}else{resize();start()}}
   function visibility(){if(document.hidden){cancelAnimationFrame(raf);raf=0}else start()}
   function point(e){px=clamp(e.clientX/Math.max(1,innerWidth)-.5,-.5,.5);py=clamp(e.clientY/Math.max(1,innerHeight)-.5,-.5,.5)}
   const changed=e=>toggle(e.matches);pref.addEventListener?.("change",changed);panel.addEventListener("pointermove",point);document.addEventListener("visibilitychange",visibility);

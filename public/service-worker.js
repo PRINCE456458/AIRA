@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v59-motion-cosmic";
+const CACHE = "aira-shell-v60-motion-cosmic-orbit";
 const CORE_URLS = [
   "/static/aira-motion-lab.css?v=2",
   "/static/aira-motion-lab.js?v=2",
@@ -130,7 +130,7 @@ const CORE_URLS = [
   "/static/aira-automation.css?v=1",
   "/static/aira-live-call.js?v=orbit-1",
   "/static/aira-live-worklet.js?v=1",
-  "/static/aira-voice-orbit.js?v=1",
+  "/static/aira-voice-orbit.js?v=2",
   "/static/dot-call.js?v=orbit-2",
   "/static/assistant-views.js?v=automation-1",
   "/static/more-registry.js?v=workspace-hub-20261231",

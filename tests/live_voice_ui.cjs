@@ -62,7 +62,12 @@ const endpoint="wss://generativelanguage.googleapis.com/ws/google.ai.generativel
    await page.setViewportSize({width,height:900});
    if(width===1360){
      await page.emulateMedia({reducedMotion:"reduce"});await page.waitForFunction(()=>document.querySelector(".dotOrbitActive").classList.contains("orbitReduced"));
-     const frozen=await snapshot();await page.waitForTimeout(220);assert.equal(await snapshot(),frozen);
+     // A resize may legitimately repaint a paused canvas. Wait for the real
+     // CSS/device-pixel dimensions and two stable layout frames first; the
+     // subsequent untouched frame must remain byte-for-byte identical.
+     await page.waitForFunction(()=>{const canvas=document.querySelector(".orbitOrb"),r=canvas.getBoundingClientRect(),d=Math.min(1.65,Math.max(1,devicePixelRatio||1));return canvas.width===Math.max(1,Math.round(r.width*d))&&canvas.height===Math.max(1,Math.round(r.height*d))});
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+     const frozen=await snapshot();await page.waitForTimeout(220);assert((await snapshot())===frozen,"reduced-motion orbit should not animate after layout settles");
      await page.emulateMedia({reducedMotion:"no-preference"});await page.waitForFunction(()=>!document.querySelector(".dotOrbitActive").classList.contains("orbitReduced"));
    }
 
