@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v56-dialog";
+const CACHE = "aira-shell-v57-orbit-viewport";
 const CORE_URLS = [
   "/static/aira-bowl.css?v=1",
   "/static/aira-bowl.js?v=1",
@@ -121,7 +121,7 @@ const CORE_URLS = [
   "/static/hologram.js?v=cyan1",
   "/static/jarvis-gestures.js?v=aira-hand-control-20261224-2",
   "/static/guardian.js",
-  "/static/dot-call.css?v=orbit-1",
+  "/static/dot-call.css?v=orbit-2",
   "/static/dot-memory.js",
   "/static/dot-listen.js?v=1",
   "/static/aira-automation.js?v=1",
@@ -129,7 +129,7 @@ const CORE_URLS = [
   "/static/aira-live-call.js?v=orbit-1",
   "/static/aira-live-worklet.js?v=1",
   "/static/aira-voice-orbit.js?v=1",
-  "/static/dot-call.js?v=orbit-1",
+  "/static/dot-call.js?v=orbit-2",
   "/static/assistant-views.js?v=automation-1",
   "/static/more-registry.js?v=workspace-hub-20261231",
   "/static/explore-catalog.js?v=workspace-hub-20261231",

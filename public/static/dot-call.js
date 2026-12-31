@@ -192,9 +192,11 @@
     function fitKeyboard(){
       const screen=window.visualViewport;
       if(!screen||!current()||screen.scale!==1)return;
-      root.style.setProperty("--dot-height",screen.height+"px");
+      // Guard against a delayed VisualViewport resize event and a stale prior height.
+      root.style.setProperty("--dot-height",Math.min(window.innerHeight,screen.height)+"px");
       root.style.setProperty("--dot-offset",screen.offsetTop+"px");
     }
+    window.addEventListener("resize",fitKeyboard);
     window.visualViewport?.addEventListener("resize",fitKeyboard);
     window.visualViewport?.addEventListener("scroll",fitKeyboard);
     requestAnimationFrame(fitKeyboard);
@@ -797,6 +799,7 @@
     document.addEventListener("visibilitychange",hide);document.addEventListener("aira:update",check);
     endPrevious=()=>{
       orbit?.destroy();resize.disconnect();
+      window.removeEventListener("resize",fitKeyboard);
       window.visualViewport?.removeEventListener("resize",fitKeyboard);
       window.visualViewport?.removeEventListener("scroll",fitKeyboard);
       window.removeEventListener("pageshow",resumePage);

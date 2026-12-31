@@ -43,9 +43,21 @@ const endpoint="wss://generativelanguage.googleapis.com/ws/google.ai.generativel
    await page.getByRole("button",{name:"Motion off",exact:true}).click();
    assert(await orbit.evaluate(el=>el.scrollWidth<=window.innerWidth+1));
    if(process.env.AIRA_AUTOMATION_SCREENSHOTS)await orbit.screenshot({path:process.env.AIRA_AUTOMATION_SCREENSHOTS+"-idle-"+width+".png"});
-   await page.setViewportSize({width,height:width===1360?768:640});
-   const startBox=await page.getByRole("button",{name:"Call DOT",exact:true}).boundingBox();
-   assert(startBox&&startBox.y>=0&&startBox.y+startBox.height<=(width===1360?768:640));
+   const shortHeight=width===1360?768:640;
+   await page.setViewportSize({width,height:shortHeight});
+   await page.waitForFunction(h=>innerHeight===h,shortHeight);
+   // Force the exact stale height that a deferred VisualViewport event can leave:
+   // CSS must keep the real call button within the actual reduced viewport.
+   const compact=await page.evaluate(h=>{
+     const root=document.getElementById("view-dot"),old=root.style.getPropertyValue("--dot-height");
+     root.style.setProperty("--dot-height","900px");
+     const r=root.querySelector('[data-do="start"]').getBoundingClientRect();
+     const fits=r.width>0&&r.height>0&&r.top>=-0.5&&r.bottom<=h+0.5;
+     if(old)root.style.setProperty("--dot-height",old);else root.style.removeProperty("--dot-height");
+     return {fits,top:r.top,bottom:r.bottom,viewport:h};
+   },shortHeight);
+   assert(compact.fits,JSON.stringify(compact));
+   await page.waitForFunction(h=>{const r=document.querySelector("#view-dot [data-do=start]").getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=-.5&&r.bottom<=h+.5},shortHeight);
    assert(await orbit.evaluate(el=>el.scrollWidth<=window.innerWidth+1));
    await page.setViewportSize({width,height:900});
    if(width===1360){
