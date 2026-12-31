@@ -1,7 +1,13 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<link rel="stylesheet" href="/static/chat-clean.css?v=model-symbols-1">
+<link rel="stylesheet" href="/static/chat-clean.css?v=text-chat-reliability-1">
+<link rel="stylesheet" href="/static/chat-v3-context.css?v=1">
+<link rel="stylesheet" href="/static/chat-v3-edits.css?v=1">
+<link rel="stylesheet" href="/static/chat-v3-evidence.css?v=1">
+<link rel="stylesheet" href="/static/chat-v3-compare.css?v=1">
+<link rel="stylesheet" href="/static/chat-v3-library.css?v=1">
+<link rel="stylesheet" href="/static/chat-v3-integration.css?v=1">
 <link rel="stylesheet" href="/static/conversation.css?v=2">
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
 <link rel="stylesheet" href="/static/dot-agents.css?v=agent-catalog-20261231">
@@ -758,7 +764,7 @@
         <div class="chat-composer-shell">
           <div class="controls" aria-label="Chat options">
             <label class="sr" for="mode">Mode</label>
-            <select id="mode" aria-label="Internal mode" tabindex="-1"></select><span class="chat-brand-chip" aria-label="AIRA assistant">AIRA</span>
+            <select id="mode" aria-label="Internal mode" tabindex="-1"></select><span class="chat-brand-chip" aria-label="AIRA assistant">AIRA</span><span id="chatTemporaryIndicator" hidden role="status">Temporary · not saved by AIRA; provider retention may differ</span>
             <div id="modelHubWrap" hidden><span class="sr">Chat model</span><select id="modelHub" aria-label="Chat model" title="Select a verified free text model"><option value="">AIRA default</option></select></div>
             <button id="kitMode" type="button" hidden></button>
             <details id="chatToolsMenu"><summary aria-label="Add chat tools" title="Add tools">＋</summary>
@@ -766,7 +772,12 @@
                 <small id="chatProviderNotice" hidden role="status"></small>
                 <button type="button" id="toolPhoto">▧ Add image</button>
                 <button type="button" id="toolFile">▤ Upload &amp; save</button>
+                <label for="chatSearchMode">Web search</label>
+                <select id="chatSearchMode" aria-label="Web search mode"><option value="auto">Auto (ask when needed)</option><option value="web">Web (permit search)</option><option value="off">Off (no web)</option></select>
+                <label for="chatThinkingPreset">Thinking mode</label>
+                <select id="chatThinkingPreset" aria-label="Thinking mode"><option value="quick">Fast</option><option value="auto">Balanced (adaptive)</option><option value="deep">Deep reasoning</option></select>
                 <label for="answerSize">Response style</label>
+                <div id="chatV3Tools"></div>
                 <select id="answerSize" aria-label="Response style"><option value="auto">Automatic</option><option value="short">Quick</option><option value="standard">Standard</option><option value="detailed">Detailed</option><option value="learn">Learn</option><option value="research">Research guidance</option><option value="coding">Coding</option><option value="creative">Creative</option></select>
               </div>
             </details>
@@ -795,7 +806,7 @@
         </div>
         <p class="note">
           <span class="composer-shortcut" aria-label="Keyboard shortcut">Enter to send · Shift + Enter for a new line</span>
-          <span id="left"></span><span id="chatInputLimitNotice" role="status" hidden></span>
+          <span id="left"></span><span id="chatPromptCounter" hidden></span><span id="chatInputLimitNotice" role="status" hidden></span>
           <span id="recoveryNotice" class="recovery-notice" role="status" aria-live="polite" hidden></span>
           AIRA can make mistakes. Check important information.
           <a href="/privacy">Privacy</a>
@@ -927,9 +938,11 @@
 <script defer src="/static/purify.min.js?v=3.5.2"></script>
 <script defer src="/static/auth-return.js?v=1"></script>
 <script defer src="/static/shield.js?v=return2"></script>
-<script defer src="/static/app.js?v=workspace-hub-20261231"></script>
-<script defer src="/static/model-picker.js?v=1"></script>
-<script defer src="/static/chat-kit.js?v=workspace-hub-20261231"></script>
+<script defer src="/static/chat-stream.js?v=1"></script>
+<script defer src="/static/chat-v3-runs.js?v=1"></script>
+<script defer src="/static/app.js?v=automation-1"></script>
+<script defer src="/static/model-picker.js?v=2"></script>
+<script defer src="/static/chat-kit.js?v=automation-1"></script>
 <script defer src="/static/tool-intelligence.js?v=clean-task1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>
 <script defer src="/static/kit.js?v=session-scan1"></script>
@@ -941,7 +954,7 @@
 <script defer src="/static/opportunity-tracker.js?v=session-scan1"></script>
 <script defer src="/static/knowledge-universe.js?v=aira-knowledge-universe-20261208"></script>
 <script defer src="/static/desktop-install.js?v=aira-sw-refresh-20261224-1"></script>
-<script defer src="/static/offline-workspace.js?v=quiz2-sky"></script>
+<script defer src="/static/offline-workspace.js?v=orbit-1"></script>
 <script defer src="/static/backup-center.js?v=aira-backup-center-20261213-2"></script>
 <script defer src="/static/cloud-sync.js?v=aira-cloud-sync-20261213-2"></script>
 <script defer src="/static/team-workspace.js?v=aira-team-workspace-20261208-2"></script>
@@ -950,9 +963,9 @@
 <script defer src="/static/sentinel.js?v=aira-sentinel-20261209"></script>
 <script defer src="/static/code-lab.js?v=stage2"></script>
 <script defer src="/static/data-studio.js?v=aira-data-studio-20261213"></script>
-<script defer src="/static/agents.js?v=aira-openjarvis-activity-20261220"></script>
+<script defer src="/static/agents.js?v=automation-1"></script>
 <script defer src="/static/agent-project-catalog.js?v=1"></script>
-<script defer src="/static/dot-agents.js?v=agent-catalog-20261231"></script>
+<script defer src="/static/dot-agents.js?v=automation-1"></script>
 <script defer src="/static/lifesolver.js?v=20261203-tools"></script>
 <script defer src="/static/builder.js?v=aira-app-factory-save-20261208"></script>
 <script defer src="/static/repair-lab.js?v=20261205-1"></script>
@@ -963,11 +976,15 @@
 
 <script defer src="/static/jarvis-gestures.js?v=aira-hand-control-20261224-2"></script>
 <script defer src="/static/guardian.js"></script>
-<link rel="stylesheet" href="/static/dot-call.css?v=handsfree7">
+<link rel="stylesheet" href="/static/dot-call.css?v=orbit-1">
+<link rel="stylesheet" href="/static/aira-automation.css?v=1">
 <script defer src="/static/dot-memory.js"></script>
 <script defer src="/static/dot-listen.js?v=1"></script>
-<script defer src="/static/dot-call.js?v=session-scan1"></script>
-<script defer src="/static/assistant-views.js?v=workspace-hub-20261231"></script>
+<script defer src="/static/aira-automation.js?v=1"></script>
+<script defer src="/static/aira-live-call.js?v=orbit-1"></script>
+<script defer src="/static/aira-voice-orbit.js?v=1"></script>
+<script defer src="/static/dot-call.js?v=orbit-1"></script>
+<script defer src="/static/assistant-views.js?v=automation-1"></script>
 <script defer src="/static/more-registry.js?v=workspace-hub-20261231"></script>
 <script defer src="/static/explore-catalog.js?v=workspace-hub-20261231"></script>
 <script defer src="/static/study-roadmap.js?v=workspace-hub-20261231"></script>
@@ -1009,7 +1026,14 @@
 <script defer src="/static/vision.js"></script>
 <script src="/static/cosmic-motion.js" defer></script>
 
-<script defer src="/static/chat-composer-tools.js?v=clean-reason1"></script>
+<script defer src="/static/chat-composer-tools.js?v=text-chat-1"></script>
+<script defer src="/static/chat-v3-context.js?v=1"></script>
+<script defer src="/static/chat-v3-edits.js?v=1"></script>
+<script defer src="/static/chat-v3-evidence.js?v=1"></script>
+<script defer src="/static/chat-v3-compare.js?v=1"></script>
+<script defer src="/static/chat-v3-library.js?v=1"></script>
+<script defer src="/static/chat-v3-localfiles.js?v=1"></script>
+<script defer src="/static/chat-v3-init.js?v=1"></script>
 
 
 <script defer src="/static/rail.js?v=workspace-hub-20261231"></script>

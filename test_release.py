@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch, MagicMock
 
 import app as A
-from aira_core import product, shield, study, vault, backup
+from aira_core import product, shield, study, vault, backup, chat_v3_context, chat_v3_library
 
 
 class Deployment(unittest.TestCase):
@@ -84,6 +84,13 @@ class Deployment(unittest.TestCase):
             self.assertEqual(r.json["category"],"database_schema_not_ready")
 
     def test_restored_legacy_database_accepts_only_complete_upgrade(self):
+        # Preserve the previous verified historical schema test unchanged,
+        # excluding the new V3 tables from its historical snapshot.
+        v3=chat_v3_context.SCHEMA+chat_v3_library.SCHEMA+A.automation.SCHEMA
+        with patch.object(A,"BASE_SQL",[sql for sql in A.BASE_SQL if sql not in v3]):
+            self.verify_historical_upgrade()
+
+    def verify_historical_upgrade(self):
         extra = shield.SCHEMA + product.SCHEMA + study.SCHEMA
         base = [sql for sql in A.BASE_SQL if sql not in extra]
         with tempfile.TemporaryDirectory() as d:
@@ -125,3 +132,55 @@ class Deployment(unittest.TestCase):
                         A.init_db()
                 with A.db() as db:
                     self.assertEqual(backup.inventory(db), before["inventory"])
+
+
+    def test_v3_schema_on_verified_local_copy_only(self):
+        with patch.object(A,"BASE_SQL",[sql for sql in A.BASE_SQL if sql not in A.automation.SCHEMA]):
+            self.verify_v3_schema()
+
+    def verify_v3_schema(self):
+        extra=chat_v3_context.SCHEMA+chat_v3_library.SCHEMA
+        old=[sql for sql in A.BASE_SQL if sql not in extra]
+        with tempfile.TemporaryDirectory() as d:
+            source,key,snapshot,restored=[Path(d)/x for x in ("base.db","key","snapshot.sealed","restored.db")]
+            with patch.multiple(A.CFG,db_path=str(source),turso_url="",turso_token=""):
+                with patch.object(A,"BASE_SQL",old),A.db() as conn:
+                    A.migrate(conn)
+                    conn.execute("INSERT OR REPLACE INTO meta VALUES('schema_v',?)",(A.schema_version(),))
+                    conn.execute("INSERT INTO users(id,email) VALUES(8,'v3fixture@example.invalid')")
+                vault.keygen(key);vault.seal(source,snapshot,key);vault.recover(snapshot,restored,key)
+                with patch.object(A.CFG,"db_path",str(restored)):
+                    with self.assertRaises(A.SchemaApprovalRequired):
+                        A.init_db()
+                    with A.db() as conn:
+                        conn.execute("BEGIN IMMEDIATE")
+                        for sql in extra:
+                            self.assertTrue(sql.startswith(("CREATE TABLE ","CREATE INDEX ")))
+                            conn.execute(sql)
+                        self.assertEqual(conn.execute("SELECT email FROM users WHERE id=8").fetchone()[0],"v3fixture@example.invalid")
+                        # Only this disposable restored local copy gets the marker
+                        # after the explicit test-only migration. No live marker edit.
+                        conn.execute("INSERT OR REPLACE INTO meta VALUES('schema_v',?)",(A.schema_version(),))
+                    with patch.object(A,"migrate") as automatic:
+                        A.init_db();automatic.assert_not_called()
+
+    def test_automation_schema_on_verified_local_v3_copy_only(self):
+        extra=A.automation.SCHEMA
+        old=[sql for sql in A.BASE_SQL if sql not in extra]
+        with tempfile.TemporaryDirectory() as d:
+            source,key,snapshot,restored=[Path(d)/x for x in ("v3.db","key","snapshot.sealed","restored.db")]
+            with patch.multiple(A.CFG,db_path=str(source),turso_url="",turso_token=""):
+                with patch.object(A,"BASE_SQL",old),A.db() as conn:
+                    A.migrate(conn)
+                    conn.execute("INSERT OR REPLACE INTO meta VALUES('schema_v',?)",(A.schema_version(),))
+                    conn.execute("INSERT INTO users(id,email) VALUES(9,'automationfixture@example.invalid')")
+                vault.keygen(key);vault.seal(source,snapshot,key);vault.recover(snapshot,restored,key)
+                with patch.object(A.CFG,"db_path",str(restored)):
+                    with self.assertRaises(A.SchemaApprovalRequired):A.init_db()
+                    with A.db() as conn:
+                        conn.execute("BEGIN IMMEDIATE")
+                        for sql in extra:conn.execute(sql)
+                        self.assertEqual(conn.execute("SELECT email FROM users WHERE id=9").fetchone()[0],"automationfixture@example.invalid")
+                        conn.execute("INSERT OR REPLACE INTO meta VALUES('schema_v',?)",(A.schema_version(),))
+                    with patch.object(A,"migrate") as automatic:
+                        A.init_db();automatic.assert_not_called()

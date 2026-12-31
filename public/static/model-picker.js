@@ -60,6 +60,7 @@
         b.setAttribute("aria-pressed",String(picked));
         const copy=node("span","mh-copy");const [title,...status]=o.textContent.split(" · ");
         copy.append(node("strong","",title),node("small","",brand(o)[0]+(status.length?" · "+status.join(" · "):"")));
+        if(o.dataset.context)copy.append(node("small","","Context "+Number(o.dataset.context).toLocaleString()+" tokens"+(o.dataset.output?" · max output "+Number(o.dataset.output).toLocaleString():"")+(o.dataset.reasoning?" · reasoning: "+o.dataset.reasoning:"")));
         b.append(icon(o),copy,node("span","mh-state",picked?"✓":b.disabled?"Unavailable":""));
         b.onclick=()=>{
           if(b.disabled||o.disabled||select.disabled||!select.contains(o))return;

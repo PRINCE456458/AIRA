@@ -1,0 +1,9 @@
+.v3-evidence-ledger,.v3-csv-revisions{border:1px solid var(--border,#64748b);border-radius:12px;padding:.7rem;margin:.5rem 0;overflow-wrap:anywhere;min-width:0}
+.v3-evidence-ledger summary,.v3-csv-revisions summary{cursor:pointer;font-weight:600}
+.v3-evidence-list{display:grid;gap:.5rem;min-width:0;margin:.55rem 0}
+.v3-evidence-card{border:1px solid var(--border,#94a3b8);padding:.6rem;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.v3-evidence-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;max-height:17rem;overflow:auto;font:inherit}
+.v3-evidence-card ul{overflow:auto;max-height:12rem}
+.v3-csv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:.6rem;min-width:0}
+.v3-csv-revisions textarea,.v3-csv-revisions select,.v3-csv-revisions input{max-width:100%;min-width:0}
+.v3-csv-revisions button{margin:.25rem .25rem .25rem 0;max-width:100%}

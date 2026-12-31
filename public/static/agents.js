@@ -89,7 +89,7 @@
     mount() {},
     async show(root) {
       root.replaceChildren();
-      pageHead(root, "AI Activity", "OpenJarvis-inspired trace explorer for your AIRA chat runs. Tracking is private, optional and stores technical metadata only.");
+      pageHead(root, "AI Activity", "Private trace explorer for your AIRA chat runs. Tracking is private, optional and stores technical metadata only.");
       if (!K.user()) return needLogin(root, "Log in to view AI Activity");
 
       const shell = el("section", "aira-activity");

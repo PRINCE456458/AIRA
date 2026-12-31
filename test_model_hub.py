@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 import tempfile
 import app as A
-from aira_core import model_hub
+from aira_core import model_hub, chat_context
 from aira_core.contracts import AIError, OPENROUTER_ENDPOINT
 
 FREE = "qwen/qwen3-32b:free"
@@ -37,6 +37,29 @@ class ModelHubTests(unittest.TestCase):
         self.assertEqual(model_hub.ModelHub.load({**env, "VERCEL_ENV": "production", "AIRA_MODEL_HUB_PRODUCTION_ALIAS_ENABLED": "1"}).key, "fixture-alias")
         self.assertEqual(model_hub.ModelHub.load({**env, "AIRA_OPENROUTER_API_KEY": "fixture-primary"}).key, "fixture-primary")
 
+    def test_selected_model_metadata_and_context_budget(self):
+        raw=row(FREE)
+        raw.update(context_length=10000,top_provider={"context_length":8000,"max_completion_tokens":1200},reasoning={"supported_efforts":["low","high","invalid"]},supported_parameters=["max_tokens","reasoning"])
+        metadata=model_hub.parse_catalog({"data":[raw]})[FREE]
+        self.assertEqual(metadata["context_length"],8000)
+        self.assertEqual(metadata["max_completion_tokens"],1200)
+        self.assertEqual(metadata["reasoning_efforts"],["low","high"])
+        last={"role":"user","content":"  नमस्ते 😀\n"*100}
+        turns=[{"role":"user","content":"a"*5000},{"role":"assistant","content":"b"*5000},last]
+        filtered,output,removed=chat_context.plan("Instructions",turns,2048,metadata)
+        self.assertEqual(removed,2);self.assertEqual(filtered,[last]);self.assertEqual(output,1200)
+        self.assertEqual(len(turns),3)
+        with self.assertRaises(AIError):
+            chat_context.plan("Instructions",turns,2048,metadata,keep_last=3)
+        with self.assertRaises(AIError):
+            chat_context.plan("Instructions",[{"role":"user","content":"😀"*4000}],2048,metadata)
+        turn=A.TurnRequest("Instruction",[last],output,.2,"high",supported_parameters=tuple(metadata["supported_parameters"]),reasoning_efforts=tuple(metadata["reasoning_efforts"]))
+        from aira_core.contracts import OpenRouterFreeV1
+        payload=OpenRouterFreeV1().encode(turn, FREE)
+        self.assertNotIn("temperature",payload)
+        self.assertEqual(payload["reasoning"],{"effort":"high","exclude":True})
+        self.assertEqual(payload["messages"][-1]["content"],last["content"])
+
     def test_paid_and_unverified_catalog_entries_never_enable(self):
         cases=[row(FREE),row(PAID,{"prompt":"0.00001","completion":"0"}),
                row("test/bad:free",{"prompt":"0","completion":"1"}),row("test/unknown:free",{"prompt":"0"}),
@@ -67,6 +90,23 @@ class ModelHubTests(unittest.TestCase):
             with patch.object(A.requests,"post",return_value=res) as post, self.assertRaises(AIError):
                 list(eng.stream(A.TurnRequest("System",[{"role":"user","content":"hello"}],100,.2)))
             post.assert_called_once()
+
+    def test_sanitized_usage_and_content_refusal(self):
+        from aira_core.contracts import CompletionRefused
+        hub=model_hub.ModelHub("fixture-key",get=MagicMock(return_value=cat_response([row(FREE)])))
+        engine=hub.engine(FREE,log=lambda *a,**kw:None)
+        resp=inference()
+        resp.iter_content.return_value=[b'data: {"model":"qwen/qwen3-32b","usage":{"prompt_tokens":12,"completion_tokens":2,"total_tokens":14,"private":"ignore"},"choices":[{"delta":{"content":"Hello"},"finish_reason":"stop"}]}\n']
+        trace={}
+        with patch.object(A.requests,"post",return_value=resp):
+            self.assertEqual("".join(engine.stream(A.TurnRequest("System",[{"role":"user","content":"hello"}],100,.2),trace)),"Hello")
+        self.assertEqual(trace["provider_usage"],{"prompt_tokens":12,"completion_tokens":2,"total_tokens":14})
+        resp=inference()
+        resp.iter_content.return_value=[b'data: {"model":"qwen/qwen3-32b","choices":[{"delta":{},"finish_reason":"content_filter"}]}\n']
+        trace={}
+        with patch.object(A.requests,"post",return_value=resp),self.assertRaises(CompletionRefused):
+            list(engine.stream(A.TurnRequest("System",[{"role":"user","content":"hello"}],100,.2),trace))
+        self.assertEqual(trace["outcome"],"refused")
 
     def test_catalog_failure_does_not_reuse_stale_price(self):
         clock=MagicMock(return_value=1)

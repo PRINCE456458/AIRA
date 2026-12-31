@@ -7,6 +7,15 @@ dlg.setAttribute("aria-labelledby","kitHeading");
 const header=el("header"),heading=el("h2","Chat tools"),body=el("div",undefined,"kitBody"),status=el("p","","kitStatus");
 heading.id="kitHeading";status.setAttribute("role","status");
 let cleanup=()=>{}, generation=0, tool="",study=false,currentId="",readme="";
+let v3Placements=[];
+function restoreV3Controls(){
+ for(const {node,parent,next} of v3Placements.reverse())if(parent.isConnected)parent.insertBefore(node,next?.parentNode===parent?next:null);
+ v3Placements=[];
+}
+function placeV3Controls(host){
+ const controls=[document.querySelector('label[for="chatSearchMode"]'),$("chatSearchMode"),document.querySelector('label[for="chatThinkingPreset"]'),$("chatThinkingPreset"),$("chatV3Tools")].filter(Boolean);
+ for(const node of controls){v3Placements.push({node,parent:node.parentNode,next:node.nextSibling});host.append(node)}
+}
 function note(t){status.textContent=t}
 function close(){dlg.close()}
 function button(label,fn,host=body){
@@ -15,7 +24,7 @@ function button(label,fn,host=body){
  host.append(b);return b;
 }
 function page(title){
- cleanup();cleanup=()=>{};generation++;
+ restoreV3Controls();cleanup();cleanup=()=>{};generation++;
  heading.textContent=title;body.replaceChildren();note("");
  if(!dlg.open)dlg.showModal();
  dlg.scrollTop=0;
@@ -45,7 +54,7 @@ function download(blob,name){
  setTimeout(()=>URL.revokeObjectURL(a.href),15000);
 }
 header.append(heading);button("Close",close,header);dlg.append(header,body,status);document.body.append(dlg);
-dlg.addEventListener("close",()=>{if(!dlg.open){cleanup();cleanup=()=>{};generation++;body.replaceChildren();note("")}});
+dlg.addEventListener("close",()=>{if(!dlg.open){restoreV3Controls();cleanup();cleanup=()=>{};generation++;body.replaceChildren();note("")}});
 const labels={research:"Deep research",image:"Create image",agent:"Agent plan",builder:"Build",chart:"Chart",xlsx:"Excel",pptx:"Slides",pdf:"PDF",docx:"Word"};
 
 let device="",pending=null,stats=[];
@@ -70,7 +79,7 @@ function skill(pair,index){
   const text=prompt.value.trim();
   if(!text||(!topic.value.trim()&&text.includes("{{topic}}")))throw Error("Complete your prompt and input.");
   const result=text.includes("{{topic}}")?text.replaceAll("{{topic}}",()=>topic.value.trim()):text+"\n"+topic.value.trim();
-  if(result.length>$("input").maxLength)throw Error("Shorten your input first.");
+  if([...result].length>(state().user?50000:24000))throw Error("Shorten your input first.");
   if(location.hash&&location.hash!=="#/chat")location.hash="#/chat";
   draft(result);
  });
@@ -157,8 +166,8 @@ function controlsPage(){
  button("Back to skills",station);
 }
 function memoryPage(){
- page("OpenJarvis memory");
- info("This is the memory of your local OpenJarvis service. Search results stay here unless you choose to move a passage into chat.");
+ page("Local assistant memory");
+ info("This is the memory of your local Local assistant service. Search results stay here unless you choose to move a passage into chat.");
  const input=field("Search or store a note","","area");input.maxLength=1500;
  const n=generation,g=group("Memory actions"),box=el("section");body.append(box);
  let serial=0;
@@ -174,14 +183,14 @@ function memoryPage(){
  },g);
  button("Store note",async()=>{
   if(!input.value.trim())throw Error("Enter a note first.");
-  if(!confirm("Store this note in OpenJarvis memory?"))return;
+  if(!confirm("Store this note in Local assistant memory?"))return;
   const r=await post("/api/device",{op:"remember",text:input.value});
-  if(n===generation)note(r.result.status==="stored"?"Saved by OpenJarvis.":"Check the local service for status.");
+  if(n===generation)note(r.result.status==="stored"?"Saved by Local assistant.":"Check the local service for status.");
  },g);
 }
 function digestPage(){
  page("Morning digest");
- info("Use the time zone configured in OpenJarvis. Daily runs require its scheduler and may access configured sources.");
+ info("Use the time zone configured in Local assistant. Daily runs require its scheduler and may access configured sources.");
  const time=field("Daily time","08:00","time");
  for(const enabled of [true,false])button(enabled?"Schedule daily":"Disable schedule",async()=>{
   if(!time.value)throw Error("Choose a time.");
@@ -193,7 +202,7 @@ function digestPage(){
  });
 }
 function speechPage(){
- page("OpenJarvis voice");
+ page("Local assistant voice");
  info("The text below goes to your configured speech service when you press Generate.");
  const text=field("Text to read",(app().transcript().at(-1)?.content||"").slice(0,1500),"area");text.maxLength=1500;
  const player=el("audio");player.controls=true;
@@ -208,8 +217,8 @@ function speechPage(){
 }
 function analysisPage(op){
  const audio=op==="transcribe",n=generation+1;
- page(audio?"Transcribe a recording":"OpenJarvis research");
- info(audio?"Choose a WAV clip up to 2 MB. Your OpenJarvis speech provider will process it.":"Research may use external search, models and your configured providers. Only the question below will be submitted.");
+ page(audio?"Transcribe a recording":"Local assistant research");
+ info(audio?"Choose a WAV clip up to 2 MB. Your Local assistant speech provider will process it.":"Research may use external search, models and your configured providers. Only the question below will be submitted.");
  const input=field(audio?"WAV file":"Question","",audio?"file":"area");
  if(audio)input.accept=".wav";else input.maxLength=1500;
  const go=button(audio?"Transcribe":"Start research",async()=>{
@@ -225,7 +234,7 @@ function analysisPage(op){
    payload.text=input.value;
   }
   if(n!==generation||!dlg.open)return;
-  go.disabled=true;note("Waiting for OpenJarvis…");
+  go.disabled=true;note("Waiting for Local assistant…");
   try{
    const {result}=await post("/api/device",payload);if(n!==generation)return;
    note("");page(audio?"Transcript":"Research report");
@@ -237,7 +246,7 @@ function analysisPage(op){
  });
 }
 async function reports(){
- page("OpenJarvis workspace");
+ page("Local assistant workspace");
  if(!isLocal()){info("Open the local AIRA workspace to use server tools.");button("Setup",devicePage);return}
  const n=generation;
  const config=await post("/api/native",{list:true});
@@ -250,13 +259,13 @@ async function reports(){
  button("Deep research",()=>analysisPage("research"),g);
  button("Model picker",devicePage,g);
  for(const route of ["dashboard","comparison"]){
-  const a=el("a",route==="dashboard"?"OpenJarvis dashboard ↗":"Compare models ↗");
+  const a=el("a",route==="dashboard"?"Local assistant dashboard ↗":"Compare models ↗");
   a.href="http://127.0.0.1:8000/"+route;a.target="_blank";a.rel="noopener noreferrer";g.append(a);
  }
  info("Reports can contain private local data. Open only on your own screen. Availability depends on your server modules and configuration.");
  const grid=group("Live reports");
  for(const op of config.reports)button(op,async()=>{
-  page(op);button("Back to workspace",reports);note("Reading OpenJarvis…");const token=generation;
+  page(op);button("Back to workspace",reports);note("Reading Local assistant…");const token=generation;
   const r=await post("/api/device",{op});if(token!==generation)return;
   note("");const data=JSON.stringify(r.result,null,2);
   if(op==="Today's digest"&&r.result?.text)body.append(el("p",r.result.text));
@@ -268,15 +277,15 @@ async function reports(){
 }
 
 function devicePage(){
- page("OpenJarvis on this computer");
+ page("Local assistant on this computer");
  if(isLocal())button("Server tools & reports",reports);
- info("Use a local AIRA checkout and an installed OpenJarvis with Ollama and a downloaded model. Run these commands in separate terminals.");
- const cmd=el("pre","jarvis serve --host 127.0.0.1 --port 8000 --engine ollama --agent simple\n\npython aira_local.py");
+ info("Use a local AIRA checkout and a compatible third-party local assistant service with a downloaded model. Start that service using its official setup instructions, then run this command separately.");
+ const cmd=el("pre","python aira_local.py");
  body.append(cmd);
- info("Run the second command from the AIRA folder with its Python dependencies installed. If your server requires authentication, set OPENJARVIS_API_KEY in the launcher environment.");
- info("Open http://127.0.0.1:5000/chat on that computer. OpenJarvis may use its own tools, memory or external providers. Review its settings before sending private information.");
+ info("Run the command from the AIRA folder with Python dependencies installed. Configure any required local-service authentication in the launcher environment according to the technical setup guide.");
+ info("Open http://127.0.0.1:5000/chat on that computer. Local assistant may use its own tools, memory or external providers. Review its settings before sending private information.");
  if(location.origin!=="http://127.0.0.1:5000"){
-  info("This hosted workspace cannot reach your laptop. Use Skills → OpenJarvis in the local workspace to select a model.");
+  info("This hosted workspace cannot reach your laptop. Use Skills → Local assistant in the local workspace to select a model.");
  }else if(device){
   info("Active model · "+device);
   button("End device session",()=>{if(state().busy)throw Error("Stop generation first.");app().toggleTemporary();close()});
@@ -285,7 +294,7 @@ function devicePage(){
    const n=generation;
    const data=await post("/api/device",{list:true});
    if(n!==generation)return;
-   if(!data.models?.length)throw Error("No models available. Check your OpenJarvis server.");
+   if(!data.models?.length)throw Error("No models available. Check your Local assistant server.");
    page("Select a model");info("Start a new temporary text chat. Your existing messages stay separate. Web search, file tools and automatic cloud retries are off for this session.");
    for(const model of data.models)button(model,()=>{
     if(state().busy||state().temporary)throw Error("Return to an idle regular chat first.");
@@ -327,7 +336,7 @@ function notebook(){
 }
 function station(){
  page("Skills");
- const devices=group("Assistant");button("Device controls",controlsPage,devices);button("OpenJarvis workspace",reports,devices);
+ const devices=group("Assistant");button("Device controls",controlsPage,devices);button("Local assistant workspace",reports,devices);
  const g=group("Choose a reusable prompt");
  for(const pair of presets)button(pair[0],()=>skill(pair,-1),g);
  const mine=group("My templates");
@@ -335,7 +344,7 @@ function station(){
  if(!state().temporary)button("＋ Create skill",()=>skill(null,-1),mine);
  const extras=group("Workspace");
  button("Local document",notebook,extras);
- button("OpenJarvis",devicePage,extras);
+ button("Local assistant",devicePage,extras);
  button("Session activity",activity,extras);
  button("Feedback",()=>{close();$("openFeedback").click()},extras);
 }
@@ -550,13 +559,14 @@ function menu(){
  page("Chat tools");
  button("Device controls",controlsPage);
  if(device){
-  info("Text chat via OpenJarvis · "+device);
+  info("Text chat via Local assistant · "+device);
   button("Local document",notebook);
   button("End device session",()=>{if(state().busy)throw Error("Stop generation first.");app().toggleTemporary();close()});
   return;
  }
  const s=state(),a=group("Ask & explore");
  if(window.AiraDay)button("My day",()=>{close();window.AiraDay.open()},a);
+ if(window.AiraAutomation && s.user && !s.temporary)button("Automation & apps",()=>{close();window.AiraAutomation.open()},a);
  button(study?"Leave study mode":"Study mode",()=>{study=!study;sync();close()},a);
  button($("searchOn").checked?"Turn off web search":"Search web",()=>{
   if(!s.features.search)throw Error("Web search is unavailable.");
@@ -578,6 +588,7 @@ function menu(){
  const c=group("Create from your next prompt");
  for(const id of ["pdf","docx","pptx","xlsx","chart"])button(labels[id],()=>{if(id!=="chart"){normal();account()}select(id)},c);
  button("Writing canvas",()=>canvas($("input").value||app().transcript().at(-1)?.content||""),c);
+ const v3=group("Text chat V3");placeV3Controls(v3);
  const d=group("Conversation");
  button("Search history",()=>{account();close();$("menuBtn").click();$("chatSearch").focus()},d);
  button("Share chat",share,d);button("Project",project,d);button("Reminder",schedule,d);button("Memory",saveNote,d);button("Custom instructions",settings,d);

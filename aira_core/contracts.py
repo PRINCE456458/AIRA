@@ -16,6 +16,10 @@ class CompletionLimited(AIError):
     """The configured provider reached a completion ceiling."""
 
 
+class CompletionRefused(AIError):
+    """The provider explicitly stopped for a content refusal."""
+
+
 @dataclass(frozen=True)
 class TurnRequest:
     system: str = field(repr=False)
@@ -24,12 +28,15 @@ class TurnRequest:
     temperature: float
     effort: str | None = None
     retry_empty: bool = False
+    supported_parameters: tuple | None = None
+    reasoning_efforts: tuple = ()
 
 
 @dataclass(frozen=True)
 class Event:
     text: str = ""
     done: bool = False
+    usage: dict | None = None
 
 
 class Contract(Protocol):
@@ -97,6 +104,12 @@ class ExampleV1:
                 return
             if not isinstance(data, dict) or data.get("error"):
                 raise AIError("API returned an invalid or failed response.")
+            usage = data.get("usage")
+            if isinstance(usage, dict):
+                counts = {key:usage[key] for key in ("prompt_tokens","completion_tokens","total_tokens")
+                          if type(usage.get(key)) is int and 0 <= usage[key] <= 10_000_000}
+                if counts:
+                    yield Event(usage=counts)
             if complete and isinstance(data.get("reply"), str):
                 yield Event(data["reply"], True)
                 return
@@ -117,6 +130,8 @@ class ExampleV1:
                 yield Event(text)
             if reason == "length":
                 raise CompletionLimited("The API reached its answer limit before completion.")
+            if reason in ("content_filter", "refusal"):
+                raise CompletionRefused("The model declined to complete this answer.")
             if reason not in (None, "stop"):
                 raise AIError("The API stopped before finishing its response.")
             if complete or reason == "stop":
@@ -153,6 +168,11 @@ class OpenRouterFreeV1(ExampleV1):
             raise AIError("Only verified free models are allowed.")
         payload = super().encode(turn, model)
         payload["max_tokens"] = min(8192, turn.limit)
+        if turn.supported_parameters is not None and "temperature" not in turn.supported_parameters:
+            payload.pop("temperature", None)
+        if (turn.supported_parameters and "reasoning" in turn.supported_parameters
+                and turn.effort in turn.reasoning_efforts):
+            payload["reasoning"] = {"effort": turn.effort, "exclude": True}
         # Price caps in USD per million tokens; no fallback model or plugins.
         payload["provider"] = {"allow_fallbacks": False, "data_collection": "deny",
                                "max_price": {"prompt": 0, "completion": 0, "request": 0}}

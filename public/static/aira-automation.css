@@ -1,0 +1,84 @@
+/* AIRA's airy command-center surface; no external assets or third-party fonts. */
+.automation-dialog{
+  --a-ink:#15334b;--a-muted:#46627a;--a-blue:#086da9;--a-line:#c3dff1;
+  width:min(920px,calc(100vw - 32px));max-height:89dvh;color:var(--a-ink);
+  border:1px solid #a3d2f1;border-radius:26px;padding:24px;overflow:auto;
+  background:radial-gradient(ellipse at 94% 4%,#b7e6ff8c,transparent 51%),radial-gradient(ellipse at 6% 10%,#d8fbffab,transparent 48%),linear-gradient(145deg,#f8fdff,#eaf5ff 62%,#e0f2ff);
+  box-shadow:0 32px 100px #113a6265,0 0 0 1px #fff9 inset;
+  font-family:inherit;scrollbar-color:#91bbd4 #eaf6ff;box-sizing:border-box;
+}
+.automation-dialog::backdrop{background:#0f355975;backdrop-filter:blur(7px)}
+.automation-dialog header,.automation-dialog nav,.automation-row,.automation-brand,.automation-card-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.automation-dialog header{justify-content:space-between;gap:16px;margin-bottom:12px}
+.automation-brand{gap:14px;min-width:0;flex-wrap:nowrap}
+.automation-mark{flex:0 0 54px;display:grid;place-items:center;width:54px;height:54px;color:#fff;font-weight:850;font-size:32px;letter-spacing:-.08em;border-radius:18px;
+  background:linear-gradient(145deg,#58c6ef,#126eb5 70%,#07558b);box-shadow:0 8px 18px #1c8fcf45,inset 0 1px #fff9;}
+.automation-title{min-width:0}.automation-dialog h2{font-size:clamp(1.35rem,3vw,2rem);letter-spacing:-.045em;line-height:1.08;margin:5px 0 0}
+.automation-dialog small{color:#366990;font-weight:750;letter-spacing:.09em;font-size:11px}
+.automation-dialog h3{font-size:1.2rem;letter-spacing:-.025em;margin:21px 0 11px;line-height:1.25}
+.automation-dialog p{color:var(--a-muted);line-height:1.6;overflow-wrap:anywhere;margin:8px 0 12px;font-size:.94rem}
+.automation-dialog nav{padding:6px;border:1px solid #d0e7f5;border-radius:15px;background:#ffffffa8;gap:4px;margin:18px 0}
+.automation-dialog nav button{flex:1 1 auto;border-color:transparent;background:transparent;border-radius:10px;color:#3d5f79;padding:11px 12px}
+.automation-dialog button,.automation-dialog select,.automation-dialog textarea,.automation-dialog input{
+ font:inherit;color:var(--a-ink);max-width:100%;border:1px solid var(--a-line);border-radius:12px;
+ background:#fff;padding:11px 13px;box-sizing:border-box
+}
+.automation-dialog button{cursor:pointer;font-weight:650;min-height:42px;transition:background .15s,border-color .15s,box-shadow .15s}
+.automation-dialog button:not(:disabled):hover{background:#e5f5ff;border-color:#85c3e8;box-shadow:0 3px 10px #1a7ab216}
+.automation-dialog button:focus-visible,.automation-dialog select:focus-visible,.automation-dialog textarea:focus-visible,.automation-dialog input:focus-visible{outline:3px solid #1597d7;outline-offset:2px}
+.automation-dialog button:disabled{opacity:.46;cursor:not-allowed}
+.automation-dialog button[aria-pressed=true],.automation-dialog .automation-primary{
+  background:linear-gradient(125deg,#0e7bb7,#115a9b);color:white;border-color:#17679c;box-shadow:0 4px 10px #17679c30
+}
+.automation-dialog button[aria-pressed=true]:hover,.automation-dialog .automation-primary:hover{background:#115a9b;color:white}
+.automation-hero{position:relative;border-radius:19px;border:1px solid #c2e4f9;padding:22px;background:radial-gradient(ellipse at 95% 10%,#c0f4ff9c,transparent 62%),linear-gradient(135deg,#fff,#e3f4ff);box-shadow:inset 0 1px 0 white,0 4px 16px #286b9b0a;overflow:hidden}
+.automation-hero::after{content:"";position:absolute;pointer-events:none;right:-15%;top:-80%;width:56%;height:210%;border-radius:45%;border:2px solid #6bc3ee25;box-shadow:0 14px 0 #54b6df14,0 26px 0 #6ccfdf18;animation:aira-flow 12s ease-in-out infinite alternate;z-index:0}
+.automation-hero>*{position:relative;z-index:1}.automation-hero h3{font-size:1.5rem;margin:7px 0;letter-spacing:-.04em}
+@keyframes aira-flow{from{transform:translate(-5%,9%) rotate(-12deg)}to{transform:translate(10%,-5%) rotate(14deg)}}
+.automation-dialog label{display:block;font-weight:650;font-size:.92rem;margin:12px 0}
+.automation-dialog label input,.automation-dialog label textarea,.automation-dialog select{display:block;width:100%;margin-top:7px}
+.automation-dialog textarea{resize:vertical;min-height:94px;background:#ffffffeb;line-height:1.5}
+.automation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:12px 0}
+.automation-card{background:#ffffffd8;padding:16px;margin:10px 0;border:1px solid #cbe2f1;border-radius:17px;box-shadow:0 4px 12px #366b9210;min-width:0;overflow-wrap:anywhere}
+.automation-grid .automation-card{margin:0}
+.automation-card-head{gap:11px;flex-wrap:nowrap;min-width:0}.automation-card-head strong{min-width:0}
+.automation-app-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;color:#166a9d;background:#e7f5fe;border:1px solid #cce6f9;border-radius:12px;font-size:21px;font-weight:800}
+.automation-app-icon[data-kind=gmail]{color:#c83832;background:#fff0ef;border-color:#f8d8d5}
+.automation-app-icon[data-kind=drive],.automation-app-icon[data-kind=sheets]{color:#157f53;background:#edf9ef;border-color:#cce8d9}
+.automation-app-icon[data-kind=calendar]{color:#1768bb;font-size:15px;background:#edf3ff}
+.automation-app-icon[data-kind=docs]{color:#1a64bd;background:#eaf4ff}
+.automation-badge{display:inline-flex;margin:9px 0 7px;border:1px solid #cfe2ee;border-radius:99px;padding:4px 9px;background:#f1f7fa;color:#466479;font-size:12px;font-weight:700;text-transform:capitalize;letter-spacing:.015em}
+.automation-badge[data-state=completed],.automation-badge[data-state=connected],.automation-badge[data-state=verified]{color:#176b4c;background:#e0f7eb;border-color:#b6e0cb}
+.automation-badge[data-state=review],.automation-badge[data-state=ready]{color:#0c5c99;background:#e5f3ff;border-color:#c0dff6}
+.automation-badge[data-state=failed],.automation-badge[data-state=uncertain]{color:#954022;background:#fff0e7;border-color:#f3d0b7}
+.automation-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:12px 0}
+.automation-stat{border:1px solid #cce4f2;border-radius:14px;background:#f9fdff;padding:14px}
+.automation-stat strong{display:block;font-size:1.6rem;line-height:1.05;color:#176aa3}.automation-stat small{display:block;margin-top:7px;letter-spacing:0}
+.automation-templates button{text-align:left;min-height:66px;background:linear-gradient(145deg,#fff,#eaf7ff)}
+.automation-step{border-left:4px solid #c2dceb}.automation-step[data-step-state=current]{border-left-color:#168ac5}.automation-step[data-step-state=verified]{border-left-color:#2d9770}
+.automation-summary progress{width:100%;height:8px;accent-color:#1180b7;display:block;border:0;border-radius:99px}
+.automation-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:225px;overflow:auto;padding:11px;background:#eff7fc;border:1px solid #dceef8;border-radius:11px;color:#173a54;font-size:12px;line-height:1.5}
+.automation-status{font-weight:650;color:#893d22!important;min-height:0}.automation-status:empty{display:none}
+@media(max-width:500px){
+ .automation-dialog{padding:14px;width:calc(100vw - 16px);max-height:92dvh;border-radius:20px}
+ .automation-dialog header{align-items:flex-start;gap:8px}.automation-mark{width:42px;height:42px;flex-basis:42px;font-size:24px;border-radius:14px}
+ .automation-brand{gap:8px}.automation-dialog header>button{font-size:12px;padding:7px 9px;min-height:36px}
+ .automation-dialog nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .automation-dialog nav button{font-size:12px;padding:8px 4px}.automation-grid{grid-template-columns:1fr;gap:9px}
+ .automation-hero{padding:15px}.automation-hero h3{font-size:1.3rem}.automation-card{padding:12px}
+ .automation-dialog button{font-size:13px}.automation-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.automation-hero::after{animation:none}.automation-dialog button{transition:none}}
+/* Keep this light-blue surface independent of legacy dark ChatKit form rules. */
+dialog.automation-dialog input,dialog.automation-dialog textarea,dialog.automation-dialog select{
+  background:#f9fdff!important;color:#15334b!important;border:1px solid #a9d3ec!important;
+  box-shadow:inset 0 1px 3px #2f608412!important;outline:0!important;caret-color:#0b74ac;
+}
+dialog.automation-dialog input::placeholder,dialog.automation-dialog textarea::placeholder{color:#698399!important}
+dialog.automation-dialog input:focus,dialog.automation-dialog textarea:focus,dialog.automation-dialog select:focus{
+  border-color:#1f92cb!important;outline:2px solid #7fd0f3!important;outline-offset:2px!important;box-shadow:0 0 0 3px #d5f2ff!important
+}
+
+.automation-dialog{scroll-padding-top:86px}
+.automation-dialog header{position:sticky;top:0;z-index:6;background:linear-gradient(115deg,#effcff,#dff3ff);border-radius:15px;padding:8px;margin:-5px -5px 12px;box-shadow:0 4px 12px #245b8410}
+@media(max-width:500px){.automation-dialog{scroll-padding-top:72px}.automation-dialog header{padding:6px;margin:-4px -4px 10px}}

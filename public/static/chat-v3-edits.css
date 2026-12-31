@@ -1,0 +1,17 @@
+.chat-v3-edits {min-width:0;max-width:100%;display:grid;gap:.45rem;margin:.5rem 0 .15rem;font-size:.82rem}
+.chat-v3-edits [hidden]{display:none!important}
+.chat-v3-edits button,.chat-v3-edits textarea,.chat-v3-edits select{font:inherit;color:inherit}
+.chat-v3-edits button{align-self:start;border:1px solid var(--line,#8398ac);border-radius:.65rem;padding:.45rem .65rem;background:transparent;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.chat-v3-edits button:disabled{opacity:.55;cursor:not-allowed}
+.chat-v3-edits .v3-edit-open,.chat-v3-edits>button{justify-self:start}
+.v3-edit-panel{min-width:0;width:100%;box-sizing:border-box;display:grid;gap:.5rem;border:1px solid var(--line,#8398ac);border-radius:.8rem;padding:.75rem}
+.v3-edit-panel textarea,.v3-edit-panel select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;background:transparent;border:1px solid var(--line,#8398ac);border-radius:.45rem;padding:.5rem}
+.v3-edit-panel select option{color:#142339;background:#fff}
+.v3-edit-source,.v3-edit-preview{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;max-height:15rem;overflow:auto;padding:.6rem;margin:0;border-radius:.4rem;border:1px solid var(--line,#8398ac)}
+.v3-edit-status{margin:0;overflow-wrap:anywhere}
+.v3-followups{display:flex;flex-wrap:wrap;gap:.4rem;min-width:0}
+.v3-followups button{max-width:100%;text-align:left}
+.msg.bot .md-table-wrap{max-width:100%;overflow-x:auto}
+.msg.bot .codeblock{min-width:0;max-width:100%}
+.msg.bot .codeblock pre{overflow-x:auto;max-width:100%;white-space:pre}
+.v3-math-source{display:inline-block;vertical-align:baseline;max-width:100%;box-sizing:border-box;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;border-radius:.25rem;padding:.15rem .25rem;background:rgba(100,130,165,.09)}

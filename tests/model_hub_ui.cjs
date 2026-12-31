@@ -23,7 +23,14 @@ const {chromium}=require('playwright-core');
     if(p==='/api/config')return route.fulfill({json:{chatMode:"configured",modelHubEnabled:configured,modelHubRequested:[{id:"openai/gpt-4o",label:"GPT-4o"},{id:"qwen/qwen3-32b",label:"Qwen3 32B"}],features:{},modes:[{id:"aira",label:"AIRA"}]}});
     if(p==='/api/me')return route.fulfill({json:{email:"fixture@example.invalid",id:1}});
     if(p==='/api/model-hub')return route.fulfill({json:{models:[{id:"qwen/qwen3-32b:free",label:"Qwen3 32B",status:"Free",enabled:true},{id:"openai/gpt-4o",label:"GPT-4o",status:"Not free-verified",enabled:false}]}});
-    if(p==='/api/chat'){sent.push(req.postDataJSON());assert.equal(req.headers()['x-aira-owner'],'1');return route.fulfill({contentType:'text/plain',headers:{'X-AIRA-Selected-Model':'qwen/qwen3-32b:free'},body:'Fixture selected model reply'});}
+    if(p==='/api/chat'){
+      const payload=req.postDataJSON();sent.push(payload);assert.equal(req.headers()['x-aira-owner'],'1');
+      assert.equal(req.headers()['accept'],'text/event-stream');
+      const last=payload.messages.at(-1).content,limited=last==='Generate partial sample',failed=last==='  Fail before streaming  ';
+      const reply=limited?'Fixture partial code':last.startsWith('Continue from the exact point')?'Fixture continuation reply':'Fixture selected model reply';
+      const terminal={status:failed?'failed':limited?'length_limited':'completed',context_omitted:0,...(failed?{message:'Fixture provider error'}:{})};
+      const stream=(failed?'':'event: delta\ndata: '+JSON.stringify({text:reply})+'\n\n')+'event: done\ndata: '+JSON.stringify(terminal)+'\n\n';
+      return route.fulfill({contentType:'text/event-stream',headers:{'X-AIRA-Selected-Model':'qwen/qwen3-32b:free'},body:stream});}
     if(p.startsWith('/api/'))return route.fulfill({json:{items:[],chats:[],projects:[],tasks:[],email:"fixture@example.invalid",id:1}});
     return route.abort();
    });
@@ -43,13 +50,28 @@ const {chromium}=require('playwright-core');
    assert.equal(await selector.inputValue(),'qwen/qwen3-32b:free');
    assert.equal(await trigger.locator('.mh-icon').textContent(),'Q');
    const box=await trigger.boundingBox();assert(box.x>=0&&box.x+box.width<=width+1,'model selector overflows');
-   await page.locator('#input').fill("Hello selected model");
+   await page.locator('#input').fill("  Hello selected model 😀\n  ");
    await page.locator('#send').click();
    await page.getByText('Fixture selected model reply',{exact:true}).waitFor();
    assert.equal(sent.length,1);
    assert.equal(sent[0].hub_model,"qwen/qwen3-32b:free");
+   assert.equal(sent[0].messages.at(-1).content,"  Hello selected model 😀\n  ");
    assert(!("provider" in sent[0])&&!('model' in sent[0]));
    if(width===1360){
+       await page.locator('#input').fill("Generate partial sample");
+       await page.locator('#send').click();
+       await page.getByRole('button',{name:'Continue generating',exact:true}).waitFor();
+       assert(await page.getByText('Fixture partial code',{exact:true}).isVisible());
+       await page.getByRole('button',{name:'Continue generating',exact:true}).click();
+       await page.getByText('Fixture continuation reply',{exact:true}).waitFor();
+       assert(sent.at(-1).messages.some(m=>m.role==='assistant'&&m.content==='Fixture partial code'));
+       assert.equal(sent.at(-1).continuation,true);
+       assert.equal(sent.at(-1).hub_model,"qwen/qwen3-32b:free");
+       await page.locator('#input').fill("  Fail before streaming  ");
+       await page.locator('#send').click();
+       await page.getByText('Fixture provider error',{exact:true}).waitFor();
+       assert.equal(await page.locator('#input').inputValue(),"  Fail before streaming  ");
+       assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("aira_chat_draft_v1")).text),"  Fail before streaming  ");
        await page.locator("#railAccount").click();
        await page.locator("#railAccountMenu").waitFor({state:"visible"});
        assert(await page.locator("#railAccountMenu").getByText("Settings",{exact:true}).isVisible());

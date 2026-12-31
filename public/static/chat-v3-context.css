@@ -1,0 +1,20 @@
+/* Private branch context panel; does not alter ordinary chat controls. */
+.chat-v3-context-button{font-size:12px!important;min-height:32px;white-space:nowrap}
+.chat-v3-context-button[aria-pressed=true]{color:#125c9a!important;background:#d7edff!important}
+.chat-v3-context-dialog{width:min(620px,calc(100vw - 24px));max-height:min(85dvh,850px);overflow:auto;padding:20px;border-radius:18px;border:1px solid var(--line,#cedeea);background:var(--card,#fff);color:var(--text,#243248);box-shadow:0 16px 45px #08264038}
+.chat-v3-context-dialog::backdrop{background:#14273880}
+.chat-v3-context-dialog .ctx-heading{position:sticky;top:-20px;z-index:1;background:inherit;display:flex;align-items:center;justify-content:space-between;padding:12px 0;gap:10px}
+.chat-v3-context-dialog .ctx-heading h2{font-size:21px;margin:0}
+.chat-v3-context-dialog .ctx-opt{display:flex;align-items:flex-start;gap:8px;margin:8px 0;font-size:13px}
+.chat-v3-context-dialog .ctx-opt input{width:auto;flex:0 0 auto}
+.chat-v3-context-dialog p{overflow-wrap:anywhere}
+.chat-v3-context-dialog .ctx-section,.chat-v3-context-dialog .ctx-receipt{display:grid;gap:8px;border-top:1px solid var(--line,#cedeea);padding:14px 0}
+.chat-v3-context-dialog h3{font-size:15px;margin:0}
+.chat-v3-context-dialog button{white-space:normal;text-align:left;max-width:100%;width:max-content}
+.chat-v3-context-dialog textarea,.chat-v3-context-dialog input:not([type=checkbox]),.chat-v3-context-dialog select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.chat-v3-context-dialog textarea{resize:vertical}
+.chat-v3-context-dialog .ctx-record{border-radius:10px;background:var(--surface,#f0f7ff);padding:10px;display:flex;flex-wrap:wrap;gap:6px}
+.chat-v3-context-dialog .ctx-record p{flex-basis:100%;white-space:pre-wrap;margin:0}
+html[data-theme=dark] .chat-v3-context-dialog{background:#192737;color:#e7f3ff;border-color:#3e5972}
+html[data-theme=dark] .chat-v3-context-dialog .ctx-record{background:#243a50}
+@media(max-width:560px){.chat-v3-context-dialog{padding:14px}.chat-v3-context-dialog .ctx-heading{top:-14px}}

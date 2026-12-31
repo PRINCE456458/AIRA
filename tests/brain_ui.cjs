@@ -104,7 +104,7 @@ async function run(){
         await input.press('Enter');
         await page.getByText('[DEVELOPMENT MOCK] The answer is 247.',{exact:true}).last().waitFor();
         await page.locator("strong").filter({hasText:"Example"}).last().waitFor();
-        assert(await page.getByText("<b>plain text</b>",{exact:false}).last().isVisible());
+        assert(await page.locator(".msg.bot .bubble").getByText("<b>plain text</b>",{exact:false}).last().isVisible());
         if(width===1360 && !process.env.AIRA_CI_BROWSER)await page.screenshot({path:'/tmp/aira-sky-chat.png'});
         assert(await page.locator('#chat .msg.bot').last().evaluate(e=>e.getBoundingClientRect().width<=981),'bot message too wide');
         if(width===1360)assert(await page.locator('#chat .msg.bot').last().evaluate(e=>e.getBoundingClientRect().width>=900),'desktop answer remains too narrow');

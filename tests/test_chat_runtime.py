@@ -2,6 +2,7 @@
 
 All provider, quota, identity and database-boundary calls are mocked. No live services or secrets are used.
 """
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -51,6 +52,35 @@ class ChatRuntimeTests(unittest.TestCase):
         self.assertEqual(response.headers.get("X-Messages-Left"), "39")
         self.reserve.assert_called_once()
         self.stream_ai.assert_called_once()
+
+    def test_text_stream_has_explicit_completion_and_preserves_literal_warning(self):
+        self.stream_ai.side_effect=lambda *a,**kw:iter(["⚠ literal user-visible text","\nsecond line"])
+        response=self.client.post("/api/chat",json=self.payload("Hello"),headers={"Accept":"text/event-stream"})
+        self.assertEqual(response.mimetype,"text/event-stream")
+        frames=response.get_data(as_text=True).strip().split("\n\n")
+        self.assertEqual([f.splitlines()[0] for f in frames],["event: delta","event: delta","event: done"])
+        self.assertEqual(json.loads(frames[0].splitlines()[1][6:])["text"],"⚠ literal user-visible text")
+        self.assertEqual(json.loads(frames[-1].splitlines()[1][6:])["status"],"completed")
+
+    def test_text_stream_reports_length_limit_without_polluting_partial_answer(self):
+        from aira_core.contracts import CompletionLimited
+        def limited(*a,**kw):
+            yield "partial code"
+            kw["trace_context"]["outcome"]="length_limited"
+            raise CompletionLimited("Output limit reached")
+        self.stream_ai.side_effect=limited
+        res=self.client.post("/api/chat",json=self.payload(),headers={"Accept":"text/event-stream"})
+        frames=res.get_data(as_text=True).strip().split("\n\n")
+        self.assertEqual(json.loads(frames[0].splitlines()[1][6:])["text"],"partial code")
+        self.assertEqual(json.loads(frames[-1].splitlines()[1][6:])["status"],"length_limited")
+        self.assertNotIn("The answer was cut off",res.get_data(as_text=True))
+
+    def test_continuation_never_omits_required_partial(self):
+        history=[{"role":"user","content":"a"*50000},{"role":"assistant","content":"b"*30000},{"role":"user","content":"Continue"}]
+        response=self.client.post("/api/chat",json={"messages":history,"continuation":True},headers={"Accept":"text/event-stream"})
+        self.assertEqual(response.status_code,400)
+        self.assertIn("partial answer",response.json["error"])
+        self.stream_ai.assert_not_called()
 
     def test_chat_falls_back_to_default_mode_for_non_string_mode(self):
         for invalid_mode in ([], {}, 42):

@@ -5,7 +5,6 @@
   const PREFS = "aira_prefs_v1";
   const DRAFT_STORE = "aira_chat_draft_v1";
   const PENDING_STORE = "aira_chat_pending_v1";
-  const KEEP = 40;
 
   const chat = $("#chat"), welcome = $("#welcome"), form = $("#form"), input = $("#input"), scrollBottom = $("#scrollBottom"), recoveryNotice = $("#recoveryNotice");
   const sendBtn = $("#send"), stopBtn = $("#stop"), leftEl = $("#left");
@@ -68,12 +67,16 @@
       if(typeof row.id!=="string"||typeof row.label!=="string")continue;
       const option=new Option(row.label+" · "+row.status,row.id);
       option.disabled=row.enabled!==true;
+      if(Number.isInteger(row.context_length))option.dataset.context=String(row.context_length);
+      if(Number.isInteger(row.max_completion_tokens))option.dataset.output=String(row.max_completion_tokens);
+      if(Array.isArray(row.reasoning_efforts))option.dataset.reasoning=row.reasoning_efforts.join(", ");
       (option.disabled?unavailable:active).append(option);
     }
     if(active.children.length)hubSelect.append(active);
     if(unavailable.children.length)hubSelect.append(unavailable);
     hubSelect.title="Free-tier limits apply. Selected text is sent to OpenRouter; paid fallback is off.";
   }
+  hubSelect?.addEventListener("change",()=>updateInputLimit());
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
   let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
@@ -105,6 +108,7 @@
       }else sessionBanner("AIRA could not check your session because the service is unavailable. Retry when connected.");
     })().finally(()=>{sessionProbe=null});return sessionProbe;
   }
+  const chatCharCount=text=>Array.from(String(text)).length;
   function chatInputMax(){return guestTrial&&!user?guestInputLimit:signedInputLimit}
   function showSendIssue(message,login=false){
     const n=$("#composerSendIssue");if(!n)return;
@@ -121,9 +125,16 @@
   $("#guestTrialLogin")?.addEventListener("click",keepGuestDraftForLogin);
   function updateInputLimit(){
     const n=$("#chatInputLimitNotice");if(!n)return;
-    const exceeds=input.value.length>chatInputMax();
+    const count=chatCharCount(input.value);
+    const counter=$("#chatPromptCounter");
+    if(counter){
+      counter.hidden=!count;counter.textContent=count.toLocaleString()+" / "+chatInputMax().toLocaleString()+" characters";
+      const capacity=Number(hubSelect?.selectedOptions[0]?.dataset.context);
+      if(count>0&&capacity>0&&typeof TextEncoder!=="undefined")counter.textContent+=" · prompt estimate "+(new TextEncoder().encode(input.value).length+32).toLocaleString()+" / "+capacity.toLocaleString()+" context tokens (excludes other context)";
+    }
+    const exceeds=count>chatInputMax();
     n.hidden=!exceeds;
-    if(exceeds)n.textContent="Prompt is "+input.value.length.toLocaleString()+" characters; limit "+chatInputMax().toLocaleString()+". Your text is intact. "+(guestTrial&&!user?"Sign in free for longer prompts.":"Split the request or attach a text file.");
+    if(exceeds)n.textContent="Prompt is "+chatCharCount(input.value).toLocaleString()+" characters; limit "+chatInputMax().toLocaleString()+". Your text is intact. "+(guestTrial&&!user?"Sign in free for longer prompts.":"Split the request or attach a text file.");
   }
   try { guestTrialUsed = localStorage.getItem("aira_guest_trial_used") === "1"; } catch (_) {}
   function showGuestTrialPrompt(used = false) {
@@ -204,7 +215,7 @@
   }
   function saveLocal() {
     if (temporary) return;
-    try { localStorage.setItem(STORE, JSON.stringify({ owner:user, id: chatId, mode: modeSel.value, project: chatProject, messages: messages.slice(-KEEP) })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ owner:user, id: chatId, mode: modeSel.value, project: chatProject, messages })); } catch (e) { if(recoveryNotice){recoveryNotice.hidden=false;recoveryNotice.textContent="Local storage is full or unavailable. Export your chat before closing this tab; remote sync will still be attempted."} }
   }
   function saveDraft() {
     if (temporary) return;
@@ -415,6 +426,7 @@
       const actions = row.querySelector(".message-actions");
       if (actions) actions.hidden = true;
       const follow=row.querySelector(".answer-follow-tools");if(follow)follow.hidden=true;
+      const suggestions=row.querySelector(".v3-followups");if(suggestions)suggestions.hidden=true;
     });
     if (busy || !messages.length || rows.length !== messages.length ||
         chat.querySelector(".msg:last-of-type[data-unsent]")) return;
@@ -423,6 +435,12 @@
       if(messages[i].role==="assistant"){
         const bubble=row.querySelector(".bubble");
         window.dotDiagrams?.(bubble);window.AiraRich?.(bubble);
+        if(messages[i].completion!=="failed" && ["aira","coder","study","write","research"].includes(modeSel.value)){
+          window.AiraChatV3Edits?.decorate(row,messages[i].content);
+          mountV3Edit(row,i);
+          const suggestions=row.querySelector(".v3-followups");
+          if(suggestions)suggestions.hidden=i!==messages.length-1||isStrictOutput(messages[i-1]?.content);
+        }
       }
       row.querySelectorAll(".turnVersions").forEach(v=>v.remove());
       const m=messages[i];
@@ -433,8 +451,8 @@
         button.textContent=forward?"Next answer →":"← Previous answer · "+(m.versions.length+1)+" versions";
         button.onclick=()=>{
           if(busy)return;
-          if(forward){m.versions.push(m.content);m.content=m.versions.shift()}
-          else{m.versions.unshift(m.content);m.content=m.versions.pop()}
+          if(forward){m.versions.push(m.content);delete m.run_id;m.content=m.versions.shift()}
+          else{m.versions.unshift(m.content);delete m.run_id;m.content=m.versions.pop()}
           showAll();saveLocal();saveRemote();messageRows()[i].scrollIntoView({block:"nearest"});
         };
         (row.querySelector(".kitActions")||row).append(button);
@@ -771,8 +789,9 @@
         if (userMessage.startsWith("(photo) ")) return;
         const request = lastRequest && lastRequest.text === userMessage
           ? { ...lastRequest }
-          : { text: userMessage, photo: null, mode: modeSel.value, search: searchOn.checked && features.search, projectId: chatProject };
-        request.versions=[...(messages[assistantIndex].versions||[]), messages[assistantIndex].content].slice(-5);
+          : { text: userMessage, photo: null, mode: modeSel.value, search: searchOn.checked && features.search, projectId: chatProject,hubModel:messages[assistantIndex].hubModel||null };
+        if((messages[assistantIndex].versions||[]).length>=5){showSendIssue("Five previous answer versions are saved. Export this conversation or start a new chat to preserve them.");return;}
+        request.versions=[...(messages[assistantIndex].versions||[]), messages[assistantIndex].content];
         request.savedTurn=messages[userIndex];
         if (assistantIndex !== messages.length - 1) return;
         ask(userMessage, request, userIndex);
@@ -800,7 +819,7 @@
         if (!prompt || busy) return;
         const draft = input.value;
         const next = draft ? draft + (draft.endsWith("\n") ? "" : "\n") + prompt : prompt;
-        if (next.length > chatInputMax()) { input.focus(); return; }
+        if (chatCharCount(next) > chatInputMax()) { input.focus(); return; }
         input.value = next;
         input.dispatchEvent(new Event("input", {bubbles:true}));
         input.focus();
@@ -829,6 +848,10 @@
           if (rate.disabled) return;
           const messageIndex = [...messageRows()].indexOf(row);
           if (messageIndex < 0) return;
+          if(temporary){rate.title="Feedback is not stored in Temporary Chat";return;}
+          if(window.AiraChatV3Library&&user&&messages[messageIndex]?.role==="assistant"){
+            window.AiraChatV3Library.feedback({chatId,index:messageIndex,content:messages[messageIndex].content,runId:messages[messageIndex].run_id,temporary,rating:Number(value)});return;
+          }
           ratingWrap.querySelectorAll("button").forEach((item) => { item.disabled = true; });
           const result = await api("/api/message-feedback", "POST", {
             temporary,
@@ -873,11 +896,30 @@
     b.onclick=()=>{const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="aira-answer.md";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
     row.appendChild(b);
   }
+  function showCompletion(row,m) {
+    if(!m?.completion||m.completion==="completed")return;
+    row.querySelector(".chat-completion-note")?.remove();
+    const badge=document.createElement("div");badge.className="chat-completion-note";
+    badge.textContent=m.completion==="length_limited"?"Answer limit reached. Your partial answer is saved.":m.completion==="refused"?"The model declined to complete the reply. Available text is saved.":"This answer is incomplete. Your partial text is saved.";
+    if(m.completion==="length_limited"&&messages.at(-1)===m){
+      const b=document.createElement("button");b.type="button";b.textContent="Continue generating";
+      b.onclick=()=>{
+        if(busy||messages.at(-1)!==m)return;
+        const mid=m.hubModel||"";
+        if(mid&&![...hubSelect.options].some(o=>o.value===mid&&!o.disabled)){showSendIssue("The original model is no longer available. Choose a verified alternative explicitly before continuing.");return;}
+        if(hubSelect){hubSelect.value=mid;hubSelect.dispatchEvent(new Event("change",{bubbles:true}));}
+        b.disabled=true;
+        void ask("Continue from the exact point where your last answer stopped. Do not repeat completed content.",null,null,true).finally(()=>{b.disabled=false});
+      };
+      badge.append(" ",b);
+    }
+    row.append(badge);
+  }
   function showAll() {
     window.AiraLive?.close();
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
     welcome.hidden = messages.length > 0;
-    messages.forEach((m) => addMessage(m.role, m.content));
+    messages.forEach((m) => {const bubble=addMessage(m.role,m.content);if(m.role==="assistant")showCompletion(bubble.parentElement,m);});
     refreshMessageActions();
     if (messages.length) scrollDown(true); else chat.scrollTop = 0;
     markCurrent();
@@ -929,7 +971,7 @@
   }
   input.addEventListener("input", () => {
     autosize();
-    if(input.value.length<=chatInputMax())showSendIssue("");
+    if(chatCharCount(input.value)<=chatInputMax())showSendIssue("");
     if(modeSel.value==="dot" && window.DotMemory?.matches(input.value))clearDraft();else saveDraft();
     document.dispatchEvent(new CustomEvent("aira:chat-typing", { detail: { typing: !!input.value.trim() } }));
   });
@@ -937,7 +979,8 @@
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
 
-  function notify() { document.dispatchEvent(new Event("aira:update")); }
+  function notify() {
+    const indicator=$("#chatTemporaryIndicator");if(indicator)indicator.hidden=!temporary; document.dispatchEvent(new Event("aira:update")); }
   function leftText(n) { leftEl.textContent = n + " messages left today."; notify(); }
 
   // ---------- modes, search toggle ----------
@@ -1036,6 +1079,8 @@
         let q = 0.82, url = canvas.toDataURL("image/jpeg", q);
         while (url.length > 1900000 && q > 0.3) { q -= 0.12; url = canvas.toDataURL("image/jpeg", q); }
         attached = url; thumb.src = url; thumbWrap.hidden = false;
+        window.AiraChatEvidence?.screenshotHint(thumbWrap,features.image&&!hubSelect?.value);
+        showSendIssue("Review the image before sending. Remove or crop visible passwords, API keys or other secrets.");
       };
       img.onerror = () => { alert("That picture could not be opened."); clearPhoto(); };
       img.src = reader.result;
@@ -1242,14 +1287,14 @@
   }
 
   // ---------- sending ----------
-  async function ask(text, retryRequest, replaceFrom) {
+  async function ask(text, retryRequest, replaceFrom, continueGenerating=false) {
     if (busy) return;
     if(sessionInvalid){showSendIssue("Your AIRA session could not be verified. Your draft is still here.",true);return;}
     const requestChatId = chatId;
     const requestOwner = user ? String(me.id ?? "unknown") : "guest";
     const isCurrentChat = () => chatId === requestChatId &&
       requestOwner === (user ? String(me.id ?? "unknown") : "guest");
-    text = String(text || "").trim();
+    text = String(text ?? "");
     const photo = retryRequest ? retryRequest.photo : attached;
     const documentFile = retryRequest ? retryRequest.documentFile : attachedDoc;
     if (retryRequest) {
@@ -1257,13 +1302,13 @@
       chatProject = retryRequest.projectId || null;
       updatePlaceholder();
     }
-    if (!text && !photo && !documentFile) return;
+    if (!text.trim() && !photo && !documentFile) return;
     const trial = guestTrial && !user;
-    if(text.length>chatInputMax()){updateInputLimit();showSendIssue("Not sent: "+text.length.toLocaleString()+" characters exceeds the "+chatInputMax().toLocaleString()+" limit. Your full draft is kept.",trial);input.focus();return;}
+    if(chatCharCount(text)>chatInputMax()){updateInputLimit();showSendIssue("Not sent: "+chatCharCount(text).toLocaleString()+" characters exceeds the "+chatInputMax().toLocaleString()+" limit. Your full draft is kept.",trial);input.focus();return;}
     if (trial && guestTrialUsed) { showGuestTrialPrompt();showSendIssue("Your first free guest reply is complete. This next message is still in your draft.",true);return; }
     if (trial && (photo || documentFile)) { alert("Log in free to attach files. Your first text chat is free."); return; }
     if (photo && documentFile) { alert("Attach either a photo or a document at a time."); return; }
-    if (!text && documentFile) text = "Summarize this document and list its key points.";
+    if (!text.trim() && documentFile) text = "Summarize this document and list its key points.";
     showSendIssue("");
     const detected = retryRequest ? null : inferChatIntent(text, photo);
     const isBuild = !asksForExplanation(text) && /\b(website|web site|web app|webpage|landing page|browser project|game|gaming app|canvas game|html5|portfolio site)\b/i.test(text)
@@ -1280,6 +1325,10 @@
       request.mode="builder"; request.previewSource=previewSource;
     }
     request.thinking = request.thinking || document.getElementById("reasoningMode")?.value || "auto";
+    request.answerStyle=request.answerStyle||window.AiraChatV3Compare?.getStyle?.()||undefined;
+    request.searchMode=request.searchMode||$("#chatSearchMode")?.value||"auto";
+    if(request.searchMode==="off")request.search=false;
+    if(request.searchMode==="web")request.search=!!features.search;
     request.answerSize = request.answerSize || document.getElementById("answerSize")?.value || "auto";
     request.autoImage = retryRequest ? !!retryRequest.autoImage : shouldAutoGenerateImage(text, photo);
     request.documentFile = documentFile || null;
@@ -1290,7 +1339,7 @@
       if(request.thinking==="auto")request.thinking="deep";
     }
     const device = trial ? null : window.ChatKit?.device;
-    if(device && (!temporary || photo || documentFile)){alert("OpenJarvis sessions support text only.");return;}
+    if(device && (!temporary || photo || documentFile)){alert("Local assistant sessions support text only.");return;}
     if(retryRequest?.device && retryRequest.device!==device){alert("Start a new session with this model first.");return;}
     request.device=device;
     const options = retryRequest ? {} : window.ChatKit?.options(text) || {};
@@ -1328,8 +1377,21 @@
       }
       if (isBuild) request.mode="builder";
     }
+    request.continuation=retryRequest?!!retryRequest.continuation:continueGenerating;
+    if(request.continuation){request.mode="aira";request.autoWorkflow=false;request.autoSpecialist=null;request.autoImage=false;request.tool=null;request.search=false;request.previewSource=null;request.readme=null;}
+    const filesOnly=/\b(?:only|solely)\s+(?:my|these|the|selected)\s+(?:pdfs?|files?|documents?|attachments?)\b|\bsirf\s+(?:mere|meri|ye)\s+(?:pdf|file|document)/i.test(text);
+    const strictOutput=isStrictOutput(text);
+    if(filesOnly||strictOutput||request.searchMode==="off"||/\b(?:no web|without (?:web|internet)|do not (?:search|browse)|bina (?:web|search))\b/i.test(text)){
+      request.search=false;request.autoWorkflow=false;
+      if(request.tool==="research"||filesOnly||strictOutput)request.tool=null;
+      if(request.autoSpecialist==="research"||filesOnly||strictOutput)request.autoSpecialist=null;
+      if(filesOnly||strictOutput)request.autoImage=false;
+    }
     request.hubModel=retryRequest?retryRequest.hubModel:(user&&!trial?hubSelect?.value||null:null);
     if(request.hubModel){
+      if(![...hubSelect.options].some(o=>o.value===request.hubModel&&!o.disabled)){
+        showSendIssue("The selected model is no longer verified free. Choose an available model before continuing.");return;
+      }
       if(!user || photo || request.device || request.autoImage || request.tool==="image" || request.tool==="agent" || request.tool==="research"){
         showSendIssue("This model handles text chat. Select AIRA default for images, device, agents or dedicated research.");return;
       }
@@ -1354,10 +1416,11 @@
         tail.remove();
       }
     }
+    if(!retryRequest)chat.querySelectorAll(".msg[data-unsent]").forEach(row=>row.remove());
     chat.querySelectorAll(".retry-response").forEach(button => button.remove());
     chat.querySelectorAll(".message-actions,.answer-follow-tools").forEach(actions => actions.hidden = true);
     const optionsForChat=window.Conversations?.options()||{};
-    const active = window.airaActiveThread?.(messages, text) ?? messages;
+    const active = request.continuation?messages:(window.airaActiveThread?.(messages, text) ?? messages);
     const history = active.slice();
     const previousDocs = temporary || !user ? [] : history.findLast(m=>m.docIds?.length)?.docIds || [];
     if((optionsForChat.numeric && !request.tool) || documentFile?.length>1 || (!documentFile && previousDocs.length && !request.tool && !photo && !request.autoImage)){
@@ -1371,13 +1434,14 @@
     messages.push(request.savedTurn || { role: "user", sent:Date.now(), content: shown });
     saveLocal();
     markPendingRequest();
-    if (!retryRequest) clearDraft();
+    if (!retryRequest) {clearDraft();window.AiraChatV3Compare?.resetStyle?.();}
     history.push({ role: "user", content: text });
     const sendList = history.slice(-24).map(({role, content}) => ({ role, content }));
     const contextSummary = window.airaOlderContext?.(history, text) || "";
     const userBubble = addMessage("user", shown, null, photo);
     const userRow = userBubble.parentElement;
     if (!retryRequest) { input.value = ""; autosize(); clearPhoto(); clearDocument(); }
+    else if(input.value===request.text){input.value="";autosize();clearDraft();}
     pinned = true;
 
     const bubble = addMessage("assistant", "");
@@ -1388,6 +1452,9 @@
       if (!isCurrentChat() || !chat.contains(botRow)) return;
       messages.length = historyLength;
       userRow.dataset.unsent = botRow.dataset.unsent = "true";
+      // A failed text request remains a recoverable draft across reload.
+      // Never overwrite new typing or attempt to persist photos/files.
+      if(!request.photo&&!request.documentFile&&!input.value){input.value=request.text;autosize();saveDraft();}
     }
     const offerRetry = (waitSeconds = 0) => {
       if (!isCurrentChat() || botRow.querySelector(".retry-response")) return;
@@ -1424,7 +1491,12 @@
     window.dispatchEvent(new CustomEvent("aira:task-status", { detail: { status: "running" } }));
     const requestController = new AbortController();
     controller = requestController;
-    let answer = "", frame = 0;
+    let answer = "", frame = 0, streamCompletion=null;
+    const runId=!trial&&user&&!temporary&&!request.device&&!photo&&!request.autoImage&&!["builder","repair","dot"].includes(request.mode)&&typeof window.AiraChatV3Events==="function"&&crypto.randomUUID?crypto.randomUUID():null;
+    let runConfirmed=false,runDispatched=false;
+    if(runId)requestController.signal.addEventListener("abort",()=>{
+      if(runDispatched)void window.AiraChatV3Runs?.stop(runId,requestOwner).catch(()=>{if(isCurrentChat())showSendIssue("Server Stop could not be confirmed. Partial text is kept; the provider may be winding down.");});
+    },{once:true});
     const elapsed=document.createElement("small"),startTime=performance.now();
     elapsed.className="talkElapsed";botRow.append(elapsed);
     let activity="Working";
@@ -1483,11 +1555,13 @@
         bubble.innerHTML = format(answer);
       } else {
       activity=request.search?"Web search requested":"Waiting for model";tick();
+      runDispatched=!!runId;
       const res = await fetch(trial ? "/api/chat/trial" : request.device ? "/api/device" : "/api/chat", {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", "X-Aira-Owner":requestOwner },
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", "X-Aira-Owner":requestOwner,
+          ...(!trial&&!request.device&&!photo&&!request.autoImage&&window.AiraChatEvents?{"Accept":"text/event-stream"}:{}) },
         signal: requestController.signal,
         body: JSON.stringify(trial ? {message:text} : {
           custom_assistant:window.AiraMore?.assistant(requestChatId), assistant:request.assistant, model: request.device || undefined, hub_model:request.hubModel||undefined, messages: sendList, mode: request.mode, search: request.search,
@@ -1496,7 +1570,8 @@
           document_ids:messages[historyLength]?.docIds || (photo || request.tool || request.autoImage ? [] : previousDocs),
           temporary, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
           preview_source: request.previewSource || undefined,
-          thinking: request.thinking, answer_size: request.answerSize,
+          thinking: request.thinking, answer_size: request.answerSize, answer_style:request.answerStyle, search_mode:request.searchMode,
+          v3_context:window.AiraV3Context?.enabled()===true, request_id:runId||undefined, continuation:request.continuation||undefined,
           context_summary: contextSummary || undefined,
           image: photo || undefined, project_id: request.projectId || undefined,
           auto_image: request.autoImage || undefined
@@ -1504,6 +1579,9 @@
       });
       const returnedModel=res.headers.get("X-AIRA-Selected-Model");
       if(request.hubModel&&res.ok&&returnedModel!==request.hubModel)throw new Error("Selected model could not be confirmed. Try again.");
+      const omitted=Number(res.headers.get("X-AIRA-History-Omitted")||0)+Math.max(0,history.length-sendList.length);
+      if(omitted>0&&res.ok){showSendIssue("Older conversation turns were omitted from the model context ("+omitted+"). Your saved chat was not shortened.");}
+      if(runId&&res.ok&&res.headers.get("X-AIRA-Run-ID")===runId)runConfirmed=true;
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!isCurrentChat()) return;
@@ -1541,7 +1619,6 @@
         return;
       }
       if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
-      const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
       // Keep the first token immediate. Coalesce expensive Markdown renders on phones.
       const mobile = matchMedia("(max-width: 759px)").matches;
@@ -1558,25 +1635,44 @@
         bubble.innerHTML = format(answer);
         scrollDown(false);
       }
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (!isCurrentChat()) { try { await reader.cancel(); } catch (_) {} return; }
-        if (done) break;
-        answer += decoder.decode(value, { stream: true });
-        if (!frame) frame = requestAnimationFrame(paintStream);
+      const onDelta=piece=>{if(!isCurrentChat()||requestController.signal.aborted)return;answer+=piece;if(!frame)frame=requestAnimationFrame(paintStream);};
+      if(runConfirmed){
+        const seqReader=new window.AiraChatV3Events(onDelta,runId,(kind,payload)=>{if(kind==="status"&&typeof payload.message==="string"){activity=payload.message;tick()}});
+        try{streamCompletion=await seqReader.consume(res,{signal:requestController.signal});}
+        catch(error){
+          if(requestController.signal.aborted||!isCurrentChat())throw error;
+          activity="Recovering missing stream events";tick();
+          // Exactly one recovery GET; never restart a model generation silently.
+          streamCompletion=await seqReader.recover(requestOwner,{signal:requestController.signal});
+        }
+      }else{
+        const reader=res.body.getReader();
+        const eventReader=res.headers.get("Content-Type")?.includes("text/event-stream")&&window.AiraChatEvents?
+          new window.AiraChatEvents(onDelta):null;
+        for (;;) {
+          const {value,done}=await reader.read();
+          if(!isCurrentChat()){try{await reader.cancel()}catch(_){}return}
+          if(done)break;
+          const decoded=decoder.decode(value,{stream:true});
+          if(eventReader)eventReader.push(decoded);else onDelta(decoded);
+        }
+        if(eventReader){eventReader.push(decoder.decode());streamCompletion=eventReader.finish();}
+        else onDelta(decoder.decode());
       }
       cancelAnimationFrame(frame);
-      answer += decoder.decode();
+      if(Number(streamCompletion?.context_omitted)>0)showSendIssue("Older turns were omitted to fit this model's estimated context. Your full history remains saved.");
+      if(streamCompletion?.context_records)window.AiraV3Context?.setReceipt({records:streamCompletion.context_records,omitted:streamCompletion.context_skipped||[]},requestChatId);
+      if(streamCompletion?.evidence)window.AiraChatEvidence?.renderLedger(botRow,streamCompletion.evidence);
       }
       if (!answer.trim()) {
         botRow.classList.add("error");
-        bubble.textContent = "AIRA returned an empty answer. Please try again.";
+        bubble.textContent = streamCompletion?.message || "AIRA returned an empty answer. Please try again.";
         markUnsent();
         offerRetry();
       } else {
         bubble.innerHTML = format(answer);
         scrollDown(false);
-        const complete = !answer.startsWith("⚠") && !answer.includes("\n\n⚠ The answer was cut off:");
+        const complete = streamCompletion?streamCompletion.status==="completed":!answer.startsWith("⚠")&&!answer.includes("\n\n⚠ The answer was cut off:");
         if (complete) attachPublishAction(botRow, answer, isCurrentChat() && !document.getElementById("view-chat").hidden);
         if (request.autoImage && complete) {
           const status = document.createElement("p");
@@ -1616,18 +1712,22 @@
             status.classList.add("error");
           }
         }
-        if (answer.startsWith("⚠")) {
+        if (!streamCompletion && answer.startsWith("⚠")) {
           botRow.classList.add("error");
           markUnsent();
           offerRetry();
         } else {
-          if (isCurrentChat()) messages.push({ role: "assistant", sent:Date.now(), content: answer, versions:request.versions });
+          if (isCurrentChat()) {
+            const turn={role:"assistant",sent:Date.now(),content:answer,versions:request.versions};
+            if(streamCompletion){turn.completion=streamCompletion.status;if(request.hubModel)turn.hubModel=request.hubModel;if(runConfirmed&&streamCompletion.run_id===runId)turn.run_id=runId;}
+            messages.push(turn);showCompletion(botRow,turn);
+          }
           taskSucceeded = complete;
           if (trial && complete) showGuestTrialPrompt(true);
           if(taskSucceeded && isCurrentChat()){addAnswerDownload(botRow,answer);window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
           if (!complete) {
             botRow.classList.add("error");
-            offerRetry();
+            if(streamCompletion?.status!=="length_limited")offerRetry();
           }
         }
       }
@@ -1635,9 +1735,8 @@
       if (!isCurrentChat()) return;
       if (error.name === "AbortError") {
         if (answer) {
-          answer += timedOut ? " (response timed out)" : " (stopped)";
           bubble.innerHTML = format(answer);
-          if (isCurrentChat()) messages.push({ role: "assistant", sent:Date.now(), content: answer, versions:request.versions });
+          if (isCurrentChat()){const turn={role:"assistant",sent:Date.now(),content:answer,versions:request.versions,completion:timedOut?"partial":"cancelled",hubModel:request.hubModel||undefined};messages.push(turn);showCompletion(botRow,turn);}
           if (timedOut) {
             botRow.classList.add("error");
             offerRetry();
@@ -1653,9 +1752,9 @@
       } else {
         botRow.classList.add("error");
         if (answer.trim()) {
-          const partial = answer + "\n\n⚠ Connection interrupted. This is a partial response; retry to get a complete answer.";
-          bubble.innerHTML = format(partial);
-          messages.push({ role: "assistant", content: partial, sent:Date.now(), versions:request.versions });
+          bubble.innerHTML = format(answer);
+          const turn={role:"assistant",content:answer,sent:Date.now(),versions:request.versions,completion:"partial",hubModel:request.hubModel||undefined};
+          messages.push(turn);showCompletion(botRow,turn);
         } else {
           markUnsent();
           bubble.textContent = !navigator.onLine
@@ -1684,9 +1783,9 @@
       if (isCurrentChat()) {
         saveLocal();const synced=saveRemote();refreshMessageActions();input.focus();notify();
         if(queued?.id===chatId){
-          const next=queued.text;
+          const next=queued.text,replaceAfterStop=queued.replaceAfterStop===true;
           queueClear();
-          if(taskSucceeded && !input.value && !attached && !attachedDoc){
+          if((taskSucceeded||replaceAfterStop) && !input.value && !attached && !attachedDoc){
             input.value=next;autosize();saveDraft();
             await synced;
             if(isCurrentChat() && !busy && input.value===next && !attached && !attachedDoc)form.requestSubmit();
@@ -1708,6 +1807,16 @@
       input.value="";input.dispatchEvent(new Event("input",{bubbles:true}));
     }catch(err){alert(err.message)}
     e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  // Explicit automation requests open a private review UI, never auto-execute.
+  form.addEventListener("submit",event=>{
+    if(!user || busy || temporary || attached || attachedDoc ||
+       !["aira","dot"].includes(modeSel.value) || window.ChatKit?.device ||
+       !window.AiraAutomation || !/^automation\s*[:：]/i.test(input.value.trim()))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const command=input.value.trim();
+    window.AiraAutomation.open(command);
   },true);
   // Handle organizer requests locally before search, provider and conversation history.
   form.addEventListener("submit",event=>{
@@ -1745,8 +1854,15 @@
       return;
     }
     if(!input.value.trim())return;
+    if(/^\s*(?:ruk(?:o)?|stop|wait|रुको|रुक)[, .!]+/i.test(input.value)&&!attached&&!attachedDoc){
+      if(confirm("Stop the current answer and send your new instruction as a separate request? This uses another chat allowance; partial text is kept.")){
+        queued={text:input.value,id:chatId,replaceAfterStop:true};queuedButton.textContent="Revised request queued · cancel";queuedButton.hidden=false;
+        input.value="";autosize();clearDraft();controller?.abort();
+      }
+      return;
+    }
     if(queued||attached||attachedDoc){alert("Queue one text message at a time.");return}
-    queued={text:input.value.trim(),id:chatId};
+    queued={text:input.value,id:chatId};
     queuedButton.textContent="Queued · "+queued.text.slice(0,55)+" · Cancel";
     queuedButton.hidden=false;input.value="";autosize();clearDraft();
   });
@@ -1928,6 +2044,7 @@
   function openDialog(d) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
   let me = {};   // what the server says about the logged-in person (name, picture, google, admin ...)
   function setUser(email, info) {
+    if(user!==email)window.AiraChatV3Edits?.clearUndo();
     if(user!==email&&temporary){temporary=false;beforeTemp=null;messages=[];chatId=newId();lastRequest=null;input.value="";showAll()}
     if (user !== email) { savedChats = []; chatFilter = null; }
     const changed=user!==email;
@@ -2197,8 +2314,103 @@
   }
   if (location.protocol === "file:") $("#nofile").classList.add("is-visible");
   // A small, read-only doorway for the dashboard (dashboard.js). It does not change how chat works.
+  function isStrictOutput(prompt){return /\b(?:only\s+(?:valid\s+)?json|json\s+only|sirf\s+(?:valid\s+)?json)\b|केवल\s+JSON|માત્ર\s+(?:માન્ય\s+)?JSON/i.test(prompt||"")}
+  function v3EditSnapshot(row,index){
+    const m=messages[index];if(!row.isConnected||!m||m.role!=="assistant")return null;
+    const count=(m.versions||[]).length;
+    return {accountId:user&&!sessionInvalid?String(me.id):null,chatId,index,content:m.content,revision:count+":"+m.content,busy,temporary,model:m.hubModel||"",latest:index===messages.length-1&&!isStrictOutput(messages[index-1]?.content)};
+  }
+  async function v3Revision(text,count){
+    const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+    return count+":"+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  async function v3EditRequest(selection,action,replacement,signal){
+    const m=messages[selection.index], owner=user?String(me.id):null;
+    if(owner!==selection.accountId||chatId!==selection.chatId||temporary||busy||!m||m.content!==selection.content)throw Error("Answer or account changed.");
+    const rev=await v3Revision(m.content,(m.versions||[]).length);
+    const payload={action,index:selection.index,revision:rev,start:selection.start,end:selection.end,selected:selection.selected,correction:selection.correction||"",replacement};
+    if(action==="undo")payload.original=replacement;
+    const response=await fetch("/api/chat-v3/edits/"+encodeURIComponent(chatId),{method:"POST",credentials:"same-origin",cache:"no-store",signal,headers:{"Content-Type":"application/json","X-Aira-Owner":owner},body:JSON.stringify(payload)});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||"Could not change this revision.");
+    if(user===null||String(me.id)!==owner||chatId!==selection.chatId||messages[selection.index]?.content!==selection.content)throw Error("Current chat changed.");
+    return data;
+  }
+  function mountV3Edit(row,index){
+    const edits=window.AiraChatV3Edits;
+    if(!edits||row.querySelector(".chat-v3-edits")||isStrictOutput(messages[index-1]?.content))return;
+    edits.mount(row,{
+      snapshot:()=>v3EditSnapshot(row,index),
+      draft:text=>{if(!busy){input.value=text;autosize();saveDraft();input.focus()}},
+      format,
+      preview:async(selection,signal)=>{
+        // Validate the immutable saved selection and ownership on the server;
+        // one explicit free text-only call, no history, file, search or tools.
+        const verified=await v3EditRequest(selection,"validate",undefined,signal);
+        const model=selection.model||hubSelect?.value;
+        if(!model||![...hubSelect.options].some(o=>o.value===model&&!o.disabled))throw Error("Choose a verified free text model for this preview.");
+        const res=await fetch("/api/chat",{method:"POST",credentials:"same-origin",cache:"no-store",signal,
+          headers:{"Content-Type":"application/json","Accept":"text/event-stream","X-Aira-Owner":selection.accountId},
+          body:JSON.stringify({mode:"aira",hub_model:model,temporary:true,messages:[{role:"user",content:verified.prompt}],use_history:false,use_memory:false,use_preferences:false,search:false,numeric_tools:false,document_ids:[],answer_size:"standard"})});
+        if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||"Replacement unavailable.");
+        if(res.headers.get("X-AIRA-Selected-Model")!==model)throw Error("Selected model could not be confirmed.");
+        const parser=new window.AiraChatEvents(piece=>answer+=piece),reader=res.body.getReader(),decoder=new TextDecoder();
+        let answer="";
+        try{for(;;){const {done,value}=await reader.read();if(done)break;parser.push(decoder.decode(value,{stream:true}));}parser.push(decoder.decode());
+          if(parser.finish().status!=="completed"||!answer.trim())throw Error("The replacement did not complete.");
+          return answer;
+        }finally{await reader.cancel().catch(()=>{});}
+      },
+      apply:async(selection,replacement)=>{
+        const data=await v3EditRequest(selection,"apply",replacement);
+        messages[index]=data.message;saveLocal();showAll();notify();
+        const fresh=messageRows()[index];return fresh?v3EditSnapshot(fresh,index):false;
+      },
+      undo:async record=>{
+        const s=v3EditSnapshot(row,index);if(!s||s.revision!==record.revision||s.content!==record.content)return false;
+        const data=await v3EditRequest(s,"undo",record.selection.content);
+        messages[index]=data.message;saveLocal();showAll();notify();return true;
+      }
+    });
+  }
+  function mountV3Controls(){
+    const host=$("#chatV3Tools");if(!host||host.dataset.ready)return;
+    host.dataset.ready="1";
+    window.AiraV3Context?.mount(host,{getState:()=>window.AiraApp.state,openSaved:id=>openSaved(id),refreshChats:loadList});
+    window.AiraChatV3Library?.mount(host);
+    window.AiraChatV3Compare?.mountPreferences(host);
+    const launch=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;host.appendChild(b)};
+    function showOverlay(title,fill){
+      $("#chatToolsMenu").open=false;
+      const d=document.createElement("dialog");d.className="chat-v3-overlay";const header=document.createElement("header"),h=document.createElement("h2"),close=document.createElement("button"),body=document.createElement("div");
+      h.textContent=title;close.type="button";close.textContent="Close";header.append(h,close);d.append(header,body);document.body.append(d);
+      let cleanup=fill(body,()=>d.open);const owner=user,original=chatId;
+      const guard=()=>{if(user!==owner||chatId!==original||location.hash&&location.hash!=="#/chat")d.close()};
+      close.onclick=()=>d.close();d.addEventListener("close",()=>{if(typeof cleanup==="function")cleanup();document.removeEventListener("aira:update",guard);d.remove()},{once:true});
+      document.addEventListener("aira:update",guard);d.showModal();
+    }
+    launch("Compare free models",()=>showOverlay("Compare models",(body,active)=>{
+      const snapshot=()=>({owner:user&&!sessionInvalid?String(me.id):null,chatId,temporary,prompt:input.value,messages:messages.map(({role,content})=>({role,content})),
+        style:window.AiraChatV3Compare.getStyle(),thinking:$("#reasoningMode")?.value,answerSize:$("#answerSize")?.value,
+        unsupported:busy||attached||attachedDoc||messages.some(m=>m.docIds?.length||m.content?.startsWith("(photo) "))||chatProject||window.AiraV3Context?.enabled()?"Comparison uses an idle plain-text chat without attachments, project or pins.":""});
+      const w=window.AiraChatV3Compare.mount(body,{getSnapshot:snapshot,active,accept:({snapshot:frozen,model,answer})=>{
+        try{
+          const current=window.AiraChatV3Compare.freezeSnapshot(snapshot());
+          if(JSON.stringify(current)!==JSON.stringify(frozen)||!answer.trim())return false;
+          messages.push({role:"user",content:frozen.prompt,sent:Date.now()},{role:"assistant",content:answer,sent:Date.now(),hubModel:model,completion:"completed"});
+          input.value="";autosize();clearDraft();window.AiraChatV3Compare.resetStyle();saveLocal();void saveRemote();showAll();notify();return true;
+        }catch{return false}
+      }});
+      return ()=>w?.close();
+    }));
+    launch("Selected CSV calculator",()=>showOverlay("Selected CSV calculator",body=>{window.AiraChatEvidence?.mountTableCalculator(body,{owner:()=>user?me.id:null,temporary:()=>temporary})}));
+    launch("Download answer files",()=>showOverlay("Local answer file versions",body=>window.AiraChatV3LocalFiles?.mount(body,{owner:()=>String(me.id||"guest")+":"+chatId,source:()=>{const m=messages.at(-1);return m?.role==="assistant"&&(!m.completion||m.completion==="completed")?{index:messages.length-1,content:m.content}:null}})));
+    launch("CSV file revisions",()=>showOverlay("Local downloadable file revisions",body=>{window.AiraChatEvidence?.mountFileRevisions(body,{owner:()=>user?String(me.id)+":"+chatId:temporary?"temporary:"+chatId:null,source:()=>{const m=messages.at(-1);return m?.role==="assistant"&&(!m.completion||m.completion==="completed")?m.content:"";}})}));
+    refreshMessageActions();
+  }
+
   window.AiraApp = {
-    asksForExplanation, formatReply:format, sessionIssue, loginForFeature,
+    asksForExplanation, formatReply:format, sessionIssue, loginForFeature, mountV3Controls,
     updateDisplayName(email, name) {
       if (user && email === user) {
         me.name = name;

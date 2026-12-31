@@ -133,3 +133,126 @@ html[data-theme=dark] #shell #view-dot:not([hidden]){--dot-bg:#171719;--dot-fg:#
 #shell #view-dot .dotVoice :is([data-do=backup],[data-do=cloudRetry],[data-do=replay])[hidden]{display:none!important}
 #shell #view-dot .dotVoice.calling .dotWelcome div{display:none}
 }
+
+/* Native call status and private, in-call review. No modal or forced screen navigation. */
+.dotVoice .dotLiveOption{display:grid;gap:5px;margin:8px 0;font-size:12px}
+.dotVoice .dotLiveOption select{width:100%}
+.dotVoice .dotLivePlan{border:1px solid #79b9df;border-left:4px solid #1785bf;border-radius:12px;margin:12px 12px 18px;padding:13px;background:#eff9ff;color:#153f5d;overflow-wrap:anywhere}
+.dotVoice .dotLivePlan[hidden]{display:none}
+.dotVoice .dotLivePlan small{font-size:10px;font-weight:750;letter-spacing:.09em;color:#287ba8}
+.dotVoice .dotLivePlan h3{margin:7px 0;font-size:17px}
+.dotVoice .dotLivePlan p{font-size:13px;color:#365c75}
+.dotVoice .dotLivePlan pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;max-height:180px;overflow:auto;background:#f9fdff;border:1px solid #c8e4f4;border-radius:8px;padding:9px;color:#183b53}
+.dotLivePlanActions{display:flex;flex-wrap:wrap;gap:7px}
+.dotLivePlanActions button{background:#fff!important;border:1px solid #9bc9e7!important;color:#215a81!important;border-radius:8px!important;padding:9px 11px;cursor:pointer;font-size:12px!important}
+.dotLivePlanActions button:first-child{background:#1277b1!important;color:#fff!important;border-color:#1277b1!important}
+.dotLivePlanActions button:disabled{opacity:.5;cursor:not-allowed}
+.dotVoice[data-live-state=speaking] .dotFace{box-shadow:0 0 0 8px #47b9e51f,0 0 28px #57c2ee75}
+.dotVoice[data-live-state=listening] .dotFace{box-shadow:0 0 0 7px #33b1c51c}
+
+/* Voice Orbit: a dedicated cinematic screen, scoped to the existing DOT route. */
+@layer navigation{
+#shell #view-dot:has(.dotOrbitActive):not([hidden]){
+ --dot-bg:#080d1b;--dot-fg:#edf6ff;--dot-soft:#18243a;--dot-muted:#9bacc5;--dot-border:#293952;--dot-blue:#70d8f0;
+ background:#050810!important;color:#edf6ff!important;
+}
+#shell #view-dot .dotOrbitActive{position:relative;isolation:isolate;overflow:hidden;background:transparent}
+#shell #view-dot .dotOrbitActive .orbitSky{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+#shell #view-dot .dotOrbitActive .dotHead{height:66px;align-items:center;justify-content:flex-start;padding:12px 24px;gap:14px;border-bottom:1px solid #d3e5ff0b}
+#shell #view-dot .dotOrbitActive .dotBack{position:static;min-width:40px!important;min-height:40px!important;border:1px solid #b4d4ff17!important;background:#0f1a2a66!important}
+#shell #view-dot .dotOrbitActive .dotIdentity{flex-direction:row!important;gap:10px!important}
+#shell #view-dot .dotOrbitActive .dotFace{width:12px!important;height:12px!important;background:radial-gradient(circle,#e7ffff 8%,#74ebfd 43%,#918cff 82%)!important;border-radius:50%;box-shadow:0 0 15px #6acfff80;animation:orbitPulse 3s ease-in-out infinite}
+#shell #view-dot .dotOrbitActive .dotFace:before,#shell #view-dot .dotOrbitActive .dotFace i{display:none}
+#shell #view-dot .dotOrbitActive .dotIdentity span:last-child{border:0;padding:0!important;letter-spacing:.25em;font-size:15px;font-weight:800;color:#c5f6ff}
+#shell #view-dot .dotOrbitActive .dotIdentity span:last-child svg{opacity:.55}
+#shell #view-dot .dotOrbitActive .dotTools{top:13px;right:23px;gap:8px;align-items:center}
+#shell #view-dot .dotOrbitActive .dotTools button{border:1px solid #c6e4ff16!important;background:#111d2eb0!important;min-height:38px!important;min-width:38px!important;color:#d4e8ff!important}
+#shell #view-dot .dotOrbitActive .dotTools .orbitMotion{padding:7px 12px!important;font-size:11px!important;letter-spacing:.04em!important}
+#shell #view-dot .dotOrbitActive .dotMenu,#shell #view-dot .dotOrbitActive .dotPlans{background:#0b1426f7;border:1px solid #45638a70;box-shadow:0 20px 50px #0009;backdrop-filter:blur(20px)}
+#shell #view-dot .dotOrbitActive .dotWelcome{display:none!important}
+#shell #view-dot .dotOrbitActive .dotFeed{display:grid;isolation:isolate;overflow:hidden}
+#shell #view-dot .dotOrbitActive .orbitStage{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;align-items:center;justify-items:center;min-height:0;padding:20px 22px 10px;transition:transform .5s ease,opacity .4s ease;pointer-events:none}
+#shell #view-dot .dotOrbitActive .orbitGreeting{text-align:center;z-index:1;animation:orbitEnter 1s both}
+#shell #view-dot .dotOrbitActive .orbitOverline{display:inline-flex;align-items:center;gap:9px;font:600 10px/1.5 Inter,system-ui,sans-serif;letter-spacing:.24em;color:#98d9ef}
+#shell #view-dot .dotOrbitActive .orbitOverline i{width:6px;height:6px;border-radius:50%;background:#79e4ec;box-shadow:0 0 14px #79e4ec;animation:orbitPulse 2s infinite}
+#shell #view-dot .dotOrbitActive .orbitGreeting h1{font-size:clamp(28px,4.1vw,58px)!important;letter-spacing:-.062em!important;line-height:1.08!important;margin:9px 0 5px!important;font-weight:580!important;color:#edf8ff!important;-webkit-text-fill-color:#edf8ff!important}
+#shell #view-dot .dotOrbitActive .orbitGreeting h1 em{font-style:normal;background:linear-gradient(100deg,#b8f7ff,#6bd9f5,#b5a2ff,#e6d2ff,#b8f7ff);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:orbitGradient 8s linear infinite}
+#shell #view-dot .dotOrbitActive .orbitGreeting p{font-size:clamp(11px,1.3vw,14px)!important;color:#a0b4d1!important;margin:5px 0!important}
+#shell #view-dot .dotOrbitActive .orbitBreak{display:none}
+#shell #view-dot .dotOrbitActive .orbitVisual{position:relative;width:min(100%,68vh,660px);height:100%;min-height:0;max-height:660px;display:grid;place-items:center;filter:drop-shadow(0 0 22px #2452a333);animation:orbitEnter 1.3s .1s both}
+#shell #view-dot .dotOrbitActive .orbitOrb{width:100%;height:100%;max-height:100%;display:block}
+#shell #view-dot .dotOrbitActive .orbitOvalLabel{position:absolute;top:47%;color:#9eb8df80;font:500 8px/1.3 ui-monospace,monospace;letter-spacing:.19em;writing-mode:vertical-rl}
+#shell #view-dot .dotOrbitActive .orbitOvalLeft{left:4%;transform:rotate(180deg)}
+#shell #view-dot .dotOrbitActive .orbitOvalRight{right:4%}
+#shell #view-dot .dotOrbitActive .orbitStatus{display:flex;align-items:center;gap:10px;justify-content:center;color:#7cdfed;letter-spacing:.28em;font-size:11px;font-weight:700;margin:1px 0 9px;animation:orbitEnter 1s .3s both}
+#shell #view-dot .dotOrbitActive .orbitSignal{height:17px;display:flex;align-items:center;gap:3px}
+#shell #view-dot .dotOrbitActive .orbitSignal i{display:block;width:2px;height:5px;background:#82eeff;border-radius:2px;box-shadow:0 0 8px #54cce9;animation:orbitWave 1.35s infinite ease-in-out;animation-delay:calc(var(--i,0)*-120ms)}
+#shell #view-dot .dotOrbitActive .orbitSignal i:nth-child(2){--i:1}#shell #view-dot .dotOrbitActive .orbitSignal i:nth-child(3){--i:2}#shell #view-dot .dotOrbitActive .orbitSignal i:nth-child(4){--i:3}#shell #view-dot .dotOrbitActive .orbitSignal i:nth-child(5){--i:4}
+#shell #view-dot .dotOrbitActive[data-orbit-state=idle] .orbitSignal i,#shell #view-dot .dotOrbitActive[data-orbit-state=muted] .orbitSignal i,#shell #view-dot .dotOrbitActive[data-orbit-state=ended] .orbitSignal i{animation:none;height:4px;opacity:.55}
+#shell #view-dot .dotOrbitActive[data-orbit-state=muted] .orbitStatus{color:#f1c283}
+#shell #view-dot .dotOrbitActive .orbitCaptionWrap{width:min(900px,94%);min-height:clamp(68px,11vh,100px);display:grid;place-items:center;text-align:center;margin-bottom:0}
+#shell #view-dot .dotOrbitActive .orbitCaption{margin:0!important;font-weight:600!important;line-height:1.25!important;letter-spacing:-.035em!important;font-size:clamp(17px,2.8vw,34px)!important;color:#e9f5ff!important;-webkit-text-fill-color:currentColor!important;overflow-wrap:anywhere;text-shadow:0 2px 22px #67bfff3a;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#shell #view-dot .dotOrbitActive .orbitCaption[data-role=user]{color:#9abbdc!important}
+#shell #view-dot .dotOrbitActive .orbitCaptionReveal{animation:orbitCaptionReveal .36s ease-out both}
+#shell #view-dot .dotOrbitActive .dotLog{position:absolute;right:18px;top:18px;bottom:18px;width:min(390px,36%);height:auto;padding:22px 18px;background:#0c1629ed;border:1px solid #8abfff30;border-radius:22px;box-shadow:0 20px 60px #0006;opacity:0;visibility:hidden;transform:translateX(20px);transition:opacity .3s,transform .35s;backdrop-filter:blur(15px);z-index:5;overflow:auto}
+#shell #view-dot .dotOrbitActive.orbitTranscriptOpen .dotLog{opacity:1;visibility:visible;transform:translateX(0)}
+#shell #view-dot .dotOrbitActive.orbitTranscriptOpen .orbitStage{transform:translateX(-16%) scale(.89);transform-origin:center}
+#shell #view-dot .dotOrbitActive .dotTurn{font-size:14px;max-width:100%;margin-bottom:14px}
+#shell #view-dot .dotOrbitActive .dotTurn>div{padding:11px 13px;border-radius:14px;background:#1e2b4380;border:1px solid #a8c9ff12}
+#shell #view-dot .dotOrbitActive .dotUser>div{background:#1c4569!important;color:#e7faff!important}
+#shell #view-dot .dotOrbitActive .dotReplyTools{position:static;transform:none;padding:0}
+#shell #view-dot .dotOrbitActive .dotFoot{width:min(790px,calc(100% - 36px));padding:3px 0 max(12px,env(safe-area-inset-bottom));z-index:4}
+#shell #view-dot .dotOrbitActive .orbitCallRow{display:flex;justify-content:center;gap:12px;margin:0 0 8px}
+#shell #view-dot .dotOrbitActive .orbitCallRow [data-do=start]{background:linear-gradient(120deg,#163e60,#135e79)!important;border:1px solid #7ee9f566!important;color:#f0fcff!important;box-shadow:0 0 26px #35c7eb20!important;padding:11px 24px!important;font-weight:650!important;font-size:14px!important;border-radius:999px!important}
+#shell #view-dot .dotOrbitActive .orbitCallRow [data-do=end]{padding:9px 22px!important;font-weight:600!important;font-size:13px!important;background:#8c304a!important;border:1px solid #f9a8bc3b!important}
+#shell #view-dot .dotOrbitActive .dotInfo{min-height:18px;color:#a5bfd7;gap:8px}
+#shell #view-dot .dotOrbitActive .dotInfo button{background:#16243b!important;border:1px solid #53698755!important;color:#dbebf9!important;font-size:12px!important;padding:6px 11px!important}
+#shell #view-dot .dotOrbitActive .dotStatus{font-size:11px}
+#shell #view-dot .dotOrbitActive .dotVoice form,#shell #view-dot .dotOrbitActive form{background:#101b2dcd!important;border:1px solid #3954709c!important;box-shadow:0 5px 32px #0004!important;border-radius:36px!important;padding:8px 10px!important}
+#shell #view-dot .dotOrbitActive form input[type=text]{color:#e7f7ff!important;font-size:15px!important}
+#shell #view-dot .dotOrbitActive form input::placeholder{color:#94a7c2!important;-webkit-text-fill-color:#94a7c2!important}
+#shell #view-dot .dotOrbitActive form [type=submit]{background:#6bd2e7!important;color:#0c2133!important}
+#shell #view-dot .dotOrbitActive .dotLivePlan{position:absolute;right:18px;top:18px;bottom:18px;width:min(430px,40%);margin:0;overflow:auto;z-index:7;background:#111e34f9;color:#ebf7ff;border:1px solid #5ca3c982;border-left:3px solid #6eddf2;box-shadow:0 12px 50px #0008}
+#shell #view-dot .dotOrbitActive:has(.dotLivePlan:not([hidden])) .orbitStage{transform:translateX(-18%) scale(.86)}
+#shell #view-dot .dotOrbitActive .dotLivePlan small{color:#79d7e9}
+#shell #view-dot .dotOrbitActive .dotLivePlan p{color:#b0c9df}
+#shell #view-dot .dotOrbitActive .dotLivePlan pre{background:#0a1424;border:1px solid #324968;color:#d8edfb}
+#shell #view-dot .dotOrbitActive .dotLivePlanActions button{border:1px solid #5eb9d955!important;background:#16394f!important;color:#e3faff!important}
+#shell #view-dot .dotOrbitActive.orbitReduced *{animation:none!important;transition:none!important}
+@media(max-width:760px){
+#shell #view-dot .dotOrbitActive .dotHead{height:56px;padding:8px 10px;gap:8px}
+#shell #view-dot .dotOrbitActive .dotBack{min-width:32px!important;min-height:32px!important;padding:6px!important}
+#shell #view-dot .dotOrbitActive .dotIdentity span:last-child{font-size:12px!important}
+#shell #view-dot .dotOrbitActive .dotTools{right:9px;top:10px;gap:4px}
+#shell #view-dot .dotOrbitActive .dotTools button{min-width:31px!important;min-height:31px!important;padding:5px!important}
+#shell #view-dot .dotOrbitActive .dotTools .orbitMotion{font-size:9px!important;padding:6px!important}
+#shell #view-dot .dotOrbitActive .orbitStage{padding:14px 12px 5px}
+#shell #view-dot .dotOrbitActive .orbitBreak{display:block}
+#shell #view-dot .dotOrbitActive .orbitGreeting h1{font-size:clamp(29px,7.8vw,44px)!important}
+#shell #view-dot .dotOrbitActive .orbitGreeting p{font-size:11px!important}
+#shell #view-dot .dotOrbitActive .orbitOverline{font-size:8px;letter-spacing:.17em}
+#shell #view-dot .dotOrbitActive .orbitVisual{width:100%;max-height:420px}
+#shell #view-dot .dotOrbitActive .orbitStatus{margin-bottom:4px;font-size:9px}
+#shell #view-dot .dotOrbitActive .orbitCaptionWrap{width:100%;min-height:56px}
+#shell #view-dot .dotOrbitActive .orbitCaption{font-size:19px!important}
+#shell #view-dot .dotOrbitActive .dotFoot{width:calc(100% - 22px)}
+#shell #view-dot .dotOrbitActive .dotLog,#shell #view-dot .dotOrbitActive .dotLivePlan{left:10px;right:10px;width:auto;top:30%;bottom:6px;border-radius:18px}
+#shell #view-dot .dotOrbitActive.orbitTranscriptOpen .orbitStage,#shell #view-dot .dotOrbitActive:has(.dotLivePlan:not([hidden])) .orbitStage{transform:translateY(-27%) scale(.69)}
+#shell #view-dot .dotOrbitActive .dotInfo{gap:4px}
+#shell #view-dot .dotOrbitActive .dotInfo button{padding:5px 8px!important;font-size:11px!important}
+#shell #view-dot .dotOrbitActive form{padding:5px 8px!important}
+}
+@media(max-height:560px){#shell #view-dot .dotOrbitActive .orbitGreeting p,#shell #view-dot .dotOrbitActive .orbitOverline{display:none}#shell #view-dot .dotOrbitActive .orbitGreeting h1{font-size:23px!important;margin:0!important}#shell #view-dot .dotOrbitActive .orbitStage{padding:3px 10px}#shell #view-dot .dotOrbitActive .orbitCaptionWrap{min-height:30px}#shell #view-dot .dotOrbitActive .orbitCaption{font-size:15px!important;-webkit-line-clamp:2}#shell #view-dot .dotOrbitActive .orbitStatus{margin:0;font-size:9px}}
+@media(prefers-reduced-motion:reduce){#shell #view-dot .dotOrbitActive *{animation:none!important;transition:none!important}}
+}
+@keyframes orbitPulse{0%,100%{opacity:.72;box-shadow:0 0 9px #62cbff55}50%{opacity:1;box-shadow:0 0 18px #9beeffb0}}
+@keyframes orbitEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes orbitGradient{to{background-position:250% 0}}
+@keyframes orbitWave{0%,100%{height:4px}45%{height:15px}65%{height:8px}}
+@keyframes orbitCaptionReveal{from{opacity:.32;transform:translateY(5px);filter:blur(1px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@layer navigation{
+#shell #view-dot .dotOrbitActive .orbitWord{display:inline-block;animation:orbitWordIn .4s var(--word-delay,0ms) ease-out both}
+#shell #view-dot .dotOrbitActive.orbitTranscriptOpen:not(.calling) .orbitCaptionWrap{visibility:hidden}
+#shell #view-dot .dotOrbitActive .orbitVisual{filter:drop-shadow(0 0 28px #2855a947)}
+}
+@keyframes orbitWordIn{from{opacity:.18;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}

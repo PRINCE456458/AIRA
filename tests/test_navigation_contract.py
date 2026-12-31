@@ -217,7 +217,7 @@ class NavigationContractTests(unittest.TestCase):
             )
             self.assertIsNotNone(asset)
             self.assertIn(asset.group(1), worker)
-        self.assertIn("aira-openjarvis-activity-20261220", INDEX)
+        self.assertIn("agents.js?v=automation-1", INDEX)
         self.assertIn("aira-interactive-simulation-20261220-3", INDEX)
         self.assertIn('VIEWS.activity = "AI Activity";', DASHBOARD)
         self.assertIn('["activity", "AI Activity"', DASHBOARD)

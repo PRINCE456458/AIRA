@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory() as folder:
         if result.returncode:
             sys.exit(result.returncode)'
 node tests/brain_context.cjs
+node tests/chat_stream_events.cjs
+node tests/chat_v3_runs.cjs
+node tests/chat_v3_localfiles.cjs
 TZ=Asia/Kolkata node tests/day_intent.cjs
 uv run --no-project --with-requirements requirements.txt python tests/day_server.py
 # Only the owner-approved Groq restoration commit gets one tiny live synthetic
@@ -31,6 +34,6 @@ if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Redesign AIRA sky glow and recover long
   uv run --no-project --with-requirements requirements.txt python scripts/check_long_prompt.py
 fi
 # One explicit free-only synthetic smoke on the owner-approved connection commit.
-if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Connect free Model Hub preview and add provider symbols" ] && [ "${AIRA_MODEL_HUB_ENABLED:-}" = 1 ]; then
+if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Improve text-chat reliability and complete streaming" ] && [ "${AIRA_MODEL_HUB_ENABLED:-}" = 1 ]; then
   uv run --no-project --with-requirements requirements.txt python scripts/check_preview_openrouter.py
 fi

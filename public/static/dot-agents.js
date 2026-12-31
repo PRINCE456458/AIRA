@@ -449,7 +449,7 @@
     const [p='discover',sub]=path();
     if(p==='classic')return legacy.show(root);
     const box=group('daStack'),main=group('daHub',group('daHeader',group('daInfo',el('h2','','Agents'),note('Create and manage AI agents that work for you.')),
-      row(button(layout==='Grid'?'☷ List':'⊞ Grid',()=>{layout=layout==='Grid'?'List':'Grid';render()}),link('Settings','settings'),button('+ Create agent',()=>{draft=null;go('create')},'daPrimary'))),
+      row(button(layout==='Grid'?'☷ List':'⊞ Grid',()=>{layout=layout==='Grid'?'List':'Grid';render()}),link('Settings','settings'),button('Automation & apps',()=>window.AiraAutomation?.open()),button('+ Create agent',()=>{draft=null;go('create')},'daPrimary'))),
       group('daTabs',...Object.entries(tabs).map(([k,v])=>link(v,k,p===k?'daSelected':''))),box);
     root.replaceChildren(main);box.append(note('Loading agents…'));
     try{

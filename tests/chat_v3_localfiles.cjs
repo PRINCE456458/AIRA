@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict");
+global.window={};
+require("../public/static/chat-v3-evidence.js");
+require("../public/static/chat-v3-localfiles.js");
+const f=window.AiraChatV3LocalFiles;
+const data='name,value\r\nA,80\r\nB,100';
+assert.equal(f.extract('```csv\n'+data+'\n```','csv'),data);
+assert.deepEqual(f.validate(data,'csv'),new TextEncoder().encode(data));
+assert.throws(()=>f.validate('name,value\nA,=SUM(1)','csv'),/formula/);
+assert.throws(()=>f.validate('{"invalid":}','json'));
+assert.equal(f.extract('```python\n  indent = 1\n```','py'),'  indent = 1');
+assert.throws(()=>f.extract('No code', 'py'));
+console.log("V3 local files: exact source bytes, invalid JSON, safe CSV, no fabricated source PASS");

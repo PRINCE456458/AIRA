@@ -1,0 +1,10 @@
+#chatV3Tools{display:grid;gap:6px;min-width:0}
+#chatV3Tools button{width:100%;max-width:100%;overflow-wrap:anywhere}
+.chat-v3-overlay{color:var(--ink,#17364e);background:var(--card,#f7fcff);border:1px solid var(--line,#c9e2f5);border-radius:17px;width:min(890px,calc(100vw - 20px));max-height:calc(100dvh - 28px);overflow:auto;padding:16px;box-sizing:border-box;margin:auto}
+.chat-v3-overlay::backdrop{background:#14314777;backdrop-filter:blur(2px)}
+.chat-v3-overlay>header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chat-v3-overlay h2{font-size:18px;margin:0;color:inherit}
+.chat-v3-overlay>header button{color:inherit;border:1px solid var(--line,#83a4be);background:transparent;border-radius:9px;padding:8px}
+.chat-v3-overlay>div{min-width:0;max-width:100%}
+.msg.bot .chat-v3-edits[hidden]{display:none!important}
+#chatTemporaryIndicator[hidden]{display:none!important}#chatTemporaryIndicator{max-width:100%;font-size:11px;color:inherit;padding:5px 9px;border:1px solid var(--line,#9bbad1);border-radius:10px;overflow-wrap:anywhere}

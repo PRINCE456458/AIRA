@@ -59,7 +59,7 @@
     ["Teams","Microsoft Teams integration","MT","popular",null],
     ["Outlook Email","Microsoft email integration","OE","popular",null],
     ["GitHub","Read public repository documentation","GH","available","#/apps"],
-    ["OpenJarvis","Local assistant and device permissions","OJ","available","device"],
+    ["Local assistant","Local assistant and device permissions","OJ","available","device"],
     ["Web research","Find sources and create a research report","WR","available","#/research"],
     ["Airtable","Flexible databases and tables","AT","new",null],
     ["Canva","Design and collaboration","CA","new",null],
@@ -72,6 +72,7 @@
     show(root) {
       root.replaceChildren();root.classList.add("aira-tools-refresh");
       pageHead(root,"Plugins","Discover integrations and reusable skills for your AIRA workspace.");
+      if(window.AiraAutomation && user()) root.append(button("Automation & apps","primary",()=>window.AiraAutomation.open()));
       const tabs=el("div","tool-tabs"),actions=el("div","tool-toolbar"),content=el("div","tool-stack");
       const search=input("search",{placeholder:"Search integrations or skills","aria-label":"Search integrations or skills",maxlength:100});
       const plugins=button("Plugins","ghost"),skills=button("Skills","ghost");

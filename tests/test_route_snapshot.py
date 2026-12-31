@@ -186,7 +186,7 @@ class WorkspaceRedirectRegressionTests(unittest.TestCase):
         response = self.client.get("/activity")
         self.assertEqual(response.status_code, 200)
         page = response.get_data(as_text=True)
-        self.assertIn('aira-openjarvis-activity-20261220', page)
+        self.assertIn('agents.js?v=automation-1', page)
         self.assertIn('route-entry.js?v=aira-activity-route-fix-20261220', page)
 
     def test_successful_google_callback_target_does_not_return_500(self):

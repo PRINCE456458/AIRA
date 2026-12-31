@@ -18,7 +18,9 @@
   }
   const reasoning = byId("reasoningMode"), deeper = byId("thinkDeeper");
   if (reasoning && deeper) {
-    function syncDeeper(){deeper.setAttribute("aria-pressed",String(reasoning.value==="deep"));}
+    const preset=byId("chatThinkingPreset");
+    function syncDeeper(){deeper.setAttribute("aria-pressed",String(reasoning.value==="deep"));if(preset)preset.value=reasoning.value;}
+    preset?.addEventListener("change",()=>{reasoning.value=preset.value;reasoning.dispatchEvent(new Event("change"));});
     deeper.addEventListener("click",()=>{reasoning.value=reasoning.value==="deep"?"auto":"deep";reasoning.dispatchEvent(new Event("change"));syncDeeper();});
     reasoning.addEventListener("change",syncDeeper);syncDeeper();
   }

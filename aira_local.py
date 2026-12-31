@@ -47,7 +47,7 @@ def local_request(path, payload=None):
             conn.request("POST", path, json.dumps(payload), headers)
         reply = conn.getresponse()
         if reply.status != 200:
-            raise ValueError("OpenJarvis returned HTTP %d" % reply.status)
+            raise ValueError("Local assistant returned HTTP %d" % reply.status)
         audio = path == WRITES["speak"]
         limit = 12000000 if audio else 2000000
         raw = reply.read(limit+1)
@@ -188,7 +188,7 @@ def run():
             if body.get("list") is True:
                 return jsonify(models=models)
             if body.get("model") not in models or body.get("temporary") is not True:
-                return jsonify(error="Choose an available OpenJarvis model in a new session."), 400
+                return jsonify(error="Choose an available local-service model in a new session."), 400
             messages, error = clean_messages(body)
             if error:
                 return jsonify(error=error), 400
@@ -198,7 +198,7 @@ def run():
             messages.insert(0,dict(role="system",content=instruction))
             return Response(exchange(body["model"],messages),mimetype="text/plain")
         except (HTTPException,OSError,RecursionError,KeyError,IndexError,AttributeError,TypeError,ValueError):
-            return jsonify(error="Check OpenJarvis, the model and OPENJARVIS_API_KEY. No cloud retry was made."), 502
+            return jsonify(error="Check the local assistant service, model and authentication. No cloud retry was made."), 502
 
     app.run(host="127.0.0.1", port=5000, debug=False, use_reloader=False)
 

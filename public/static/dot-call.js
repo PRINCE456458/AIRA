@@ -7,7 +7,7 @@
     back:"M20 12H4m7-7-7 7 7 7",right:"m9 6 6 6-6 6",plus:"M12 3v18M3 12h18",close:"m6 6 12 12M18 6 6 18",
     call:"M3 5l3-2q1-1 2 1l2 4q.5 1-1 2l-1 1q2 4 5 5l2-2q1-1 2 0l4 2q1 1 0 2l-2 3q-1 1-4 0Q5 17 3 8q-1-2 0-3Z",
     hang:"M2 14Q2 9 12 9t10 5v2h-5l-1-3q-4-1-8 0l-1 3H2Z",
-    list:"M11 6h10M11 12h10m-10 6h10M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+    caption:"M4 5h16v12H8l-4 3V5m3 4h10m-10 4h7",list:"M11 6h10M11 12h10m-10 6h10M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
     dots:"M5 12h.1m6.9 0h.1m6.9 0h.1",mic:"M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 1 0 14 0v-1m-7 8v3",
     send:"M12 21V3m-8 8 8-8 8 8",down:"M12 3v18m-8-8 8 8 8-8",reply:"M20 6v5q0 3-3 3H4m5-5-5 5 5 5",
     smile:"M21 12a9 9 0 1 1-9-9M8 14q4 5 8 0M9 9v1m6-1v1m4-8v6m-3-3h6"
@@ -20,12 +20,15 @@
     const panel=document.createElement("section");
     panel.className="dotVoice";
     panel.innerHTML=`
+      <canvas class="orbitSky" aria-hidden="true"></canvas>
       <header class="dotHead">
         <a href="#/chat" title="Back to AIRA" aria-label="Back to AIRA" class="dotBack">${glyph("back")}</a>
         <button class="dotIdentity" data-do="identity" aria-label="DOT options">
-          <span class="dotFace" aria-hidden="true"><i></i></span><span>Dot ${glyph("right")}</span>
+          <span class="dotFace" aria-hidden="true"><i></i></span><span>AIRA ${glyph("right")}</span>
         </button>
         <div class="dotTools">
+          <button type="button" class="orbitMotion" data-do="motion" aria-pressed="false">Motion on</button>
+          ${tool("transcript","Show transcript","caption")}
           ${tool("more","More options","dots")}
           ${tool("start","Call DOT","call")}
           ${tool("end","End call","hang",true)}
@@ -33,6 +36,7 @@
         </div>
         <div class="dotMenu" hidden>
           <button data-do="workspace">DOT workspace ↗</button>
+          <button data-do="automation">Automation &amp; apps</button>
           <button data-do="memory">Private memory</button>
           <button data-do="save" hidden>Save transcript</button>
           <button data-do="clear" hidden>Clear chat</button>
@@ -41,8 +45,10 @@
           <button data-do="sound">Voice off</button>
           <button data-do="draft">Dictate a draft</button>
           <details class="dotSettings"><summary>Voice settings &amp; mic test</summary>
-            <select aria-label="Voice language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी</option><option value="en-US">English · US</option></select>
+            <select aria-label="Voice language"><option value="en-IN">English · India</option><option value="hi-IN">हिन्दी</option><option value="gu-IN">ગુજરાતી</option><option value="en-US">English · US</option></select>
             <label class="dotCloudOption" hidden><input type="checkbox" class="dotCloudInput"> Send spoken turns to ElevenLabs for transcription. Uses API credits.</label>
+            <label class="dotLiveOption">Call engine <select aria-label="Call engine" class="dotEngine"><option value="turn">Turn-based browser / ElevenLabs</option><option value="native">AIRA Live · native audio</option></select></label>
+            <label class="dotLiveOption">Live voice <select aria-label="Live voice" class="dotLiveVoice"><option>Puck</option><option>Kore</option><option>Charon</option><option>Aoede</option></select></label>
             <select aria-label="Voice provider" class="dotProvider"><option value="browser">Browser voice</option><option value="cloud">ElevenLabs</option></select>
             <select aria-label="Playback speed" class="dotSpeed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select>
             <button data-do="test">Test mic</button>
@@ -55,14 +61,22 @@
         <div class="dotPlans" hidden></div>
       </header>
       <div class="dotFeed">
+        <section class="orbitStage" aria-label="AIRA Live voice experience">
+          <div class="orbitGreeting"><span class="orbitOverline"><i></i> AIRA · LIVE INTELLIGENCE</span><h1>Talk naturally.<br class="orbitBreak"> <em>I'm here.</em></h1><p>One conversation. A world of possibilities.</p></div>
+          <div class="orbitVisual" aria-hidden="true"><canvas class="orbitOrb"></canvas><span class="orbitOvalLabel orbitOvalLeft">AIRA SYSTEM / 01</span><span class="orbitOvalLabel orbitOvalRight">REALTIME AUDIO</span></div>
+          <div class="orbitStatus"><span class="orbitSignal"><i></i><i></i><i></i><i></i><i></i></span><span class="orbitState">STANDBY</span></div>
+          <div class="orbitCaptionWrap"><p class="orbitCaption" data-role="">Speak naturally. AIRA is ready when you are.</p></div>
+        </section>
         <div class="dotWelcome">
           <h2>Hi, I’m Dot.</h2>
           <p>Send a message or tap the mic to talk.</p>
           <div><button>Plan my day</button><button>Help me study</button><button>Brainstorm ideas</button></div>
         </div>
         <div class="dotLog" role="log" aria-label="DOT conversation"></div>
+        <section class="dotLivePlan" aria-label="In-call workflow review" hidden></section>
       </div>
       <div class="dotFoot">
+        <div class="orbitCallRow"></div>
         ${tool("jump","Jump to latest","down",true)}
         <div class="dotInfo">
           <time hidden>00:00</time><span class="dotStatus" role="status"></span>
@@ -85,8 +99,27 @@
     root.append(panel);
     const q=s=>panel.querySelector(s),btn=name=>q('[data-do="'+name+'"]');
     const status=q(".dotStatus"),log=q(".dotLog"),form=q("form"),input=q("input[type=text]"),lang=q("select");
+    let orbit=null;
+    if(window.AiraVoiceOrbit){
+      panel.classList.add("dotOrbitActive");
+      q(".orbitCallRow").append(btn("start"),btn("end"));
+      btn("start").append(document.createTextNode("Start live call"));
+      btn("end").append(document.createTextNode("End call"));
+      orbit=window.AiraVoiceOrbit.mount(panel);
+    }else{q(".orbitStage").hidden=true;q(".orbitSky").hidden=true;btn("motion").hidden=btn("transcript").hidden=true;}
+    function transcriptVisible(show){
+      panel.classList.toggle("orbitTranscriptOpen",show);
+      btn("transcript").setAttribute("aria-pressed",String(show));
+      btn("transcript").setAttribute("aria-label",show?"Hide transcript":"Show transcript");
+      btn("transcript").title=show?"Hide transcript":"Show transcript";
+    }
+    btn("transcript").onclick=()=>transcriptVisible(!panel.classList.contains("orbitTranscriptOpen"));
+
     let talking=false,open=true,mic=false,sound=false,recognizer,utterance,controller,timer,history=[],chatMode=null,speakerTest=false;
     const owner=window.AiraApp.state.user;
+    let nativeSession=null,nativePlan=null,nativeBusy=false,nativeUserBubble=null,nativeAssistantBubble=null,nativeRequest=null,nativeActionPending=false,nativeDefaultSet=false;
+    const engine=q(".dotEngine"),liveVoice=q(".dotLiveVoice"),livePlanEl=q(".dotLivePlan");
+    const nativeAvailable=()=>!!(owner&&window.AiraApp.state.features.dotLive&&window.AiraLiveVoice&&window.AudioContext&&window.AudioWorkletNode&&navigator.mediaDevices?.getUserMedia);
     const current=()=>open && root.contains(panel) && !root.hidden && window.AiraApp.state.user===owner;
     const cloudInput=q(".dotCloudInput");
     const canCapture=()=>!!(owner&&window.dotCapture&&AiraApp.state.features.dotListen);
@@ -188,7 +221,16 @@
     };
     function updateProvider(){
       q(".dotCloudOption").hidden=!canCapture();
-      btn("start").disabled=(!supported&&!canCapture())||!!controller;
+      const liveReady=nativeAvailable();
+      engine.querySelector('option[value="native"]').disabled=!liveReady;
+      if(!liveReady&&engine.value==="native")engine.value="turn";
+      if(liveReady&&!nativeDefaultSet){nativeDefaultSet=true;engine.value="native"}
+      if(orbit){const nativeMode=liveReady&&engine.value==="native";btn("start").lastChild.nodeValue=nativeMode?"Start live call":"Start voice call";q(".orbitOverline").lastChild.nodeValue=nativeMode?" AIRA · LIVE INTELLIGENCE":" AIRA · VOICE EXPERIENCE";}
+      liveVoice.disabled=!liveReady||talking;
+      engine.disabled=talking;
+      engine.title=liveReady?"Native audio uses Gemini Live.":"Native live voice needs owner configuration; turn-based voice is separate.";
+
+      btn("start").disabled=(!supported&&!canCapture()&&!nativeAvailable())||!!controller;
       provider.hidden=!(owner && window.AiraApp.state.features.dotVoice);
       if(provider.hidden)provider.value="browser";
       btn("sound").disabled=!voice&&provider.value!=="cloud";
@@ -198,13 +240,14 @@
     }
     updateProvider();
     document.addEventListener("aira:update",updateProvider);
-    provider.onchange=updateProvider;
+    provider.onchange=engine.onchange=updateProvider;
     window.AiraApp.config.then(result=>{
       if(!current())return;
       chatMode=result?.ok?result.data.chatMode||"configured":"unknown";
+      updateProvider();
       if(chatMode==="offline") {
-        q(".dotWelcome p").textContent="Chat API setup pending. Test your microphone and speaker in Voice settings.";
-        paint("AI replies unavailable until the chat API is connected.");
+        q(".dotWelcome p").textContent=nativeAvailable()?"Native live audio is available independently of text chat.":"Chat API setup pending. Use voice settings to check devices.";
+        if(!nativeAvailable())paint("Text AI unavailable. Native Live call setup is separate.");
       }
     }).catch(()=>{chatMode="unknown";});
     btn("testvoice").onclick=()=>{
@@ -266,20 +309,25 @@
     };
     speed.onchange=()=>{if(player)player.playbackRate=Number(speed.value)};
     function paint(text){
-      panel.classList.toggle("active",!!(recognizer||utterance||player));
+      panel.classList.toggle("active",!!(recognizer||utterance||player||nativeSession));
       status.textContent=text;
+      if(orbit){
+        const message=String(text||"").toLowerCase();
+        const nativeState=panel.dataset.liveState;
+        orbit.update(!talking?message.includes("ended")?"ended":"idle":nativeSession?(message.includes("voice muted")?"silent":message.includes("microphone muted")?"muted":message.includes("interrupt")?"interrupted":message.includes("executing")?"working":nativeState||"connecting"):message.includes("speak")?"speaking":message.includes("think")||message.includes("receiving")||message.includes("executing")?"working":!mic?"muted":"listening",text);
+      }
       btn("mic").textContent=mic?"Mute mic":"Enable mic";
       btn("sound").textContent=sound?"Voice on":"Voice off";
       btn("sound").title=sound?"Stop reading replies aloud":"Read each new reply aloud";
       btn("sound").setAttribute("aria-pressed",String(sound));
-      btn("skip").disabled=!controller&&!utterance&&!cloud&&!player;
+      btn("skip").disabled=!nativeSession&&!controller&&!utterance&&!cloud&&!player;
       btn("skip").hidden=btn("skip").disabled;
       btn("save").hidden=btn("clear").hidden=!log.childElementCount;
-      btn("start").disabled=(!supported&&!canCapture())||!!controller;
+      btn("start").disabled=(!supported&&!canCapture()&&!nativeAvailable())||!!controller;
       btn("speaker").textContent=sound?"Voice on":"Voice off";
       btn("speaker").setAttribute("aria-pressed",String(sound));
       btn("draft").disabled=!!controller||talking;
-      btn("backup").hidden=!talking||!canCapture()||cloudInput.checked||mic||!!controller;
+      btn("backup").hidden=!!nativeSession||!talking||!canCapture()||cloudInput.checked||mic||!!controller;
       btn("test").disabled=!!controller||!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
       btn("testvoice").disabled=!!controller||talking||(!voice&&provider.value!=="cloud");
       btn("dictate").disabled=!!controller;
@@ -306,15 +354,19 @@
       btn("start").hidden=active;
       btn("end").hidden=btn("mic").hidden=q(".dotInfo time").hidden=!active;
       btn("workspace").hidden=btn("memory").hidden=btn("account").hidden=btn("test").hidden=active;
-      lang.disabled=provider.disabled=cloudInput.disabled=active;
+      lang.disabled=provider.disabled=cloudInput.disabled=engine.disabled=liveVoice.disabled=active;
+      btn("automation").hidden=active;
+      btn("add").disabled=active&&!!nativeSession;
       btn("speaker").hidden=!active;
       q(".dotWelcome h2").textContent=active?"I’m listening":"Hi, I’m Dot.";
       q(".dotWelcome p").textContent=active?"Speak, then pause. I’ll answer aloud.":"Send a message or tap the mic to talk." ;
       if(active)input.blur();
       btn("dictate").hidden=active;
       panel.classList.toggle("calling",active);
+      if(active&&orbit){transcriptVisible(false);orbit.update("connecting")}else if(orbit&&log.childElementCount){transcriptVisible(true)}
     }
     function hangUp(){
+      if(nativeSession){nativeSession.stop("Live call ended.");return}
       clearInterval(clock);stopTurn();
       suspended=false;mic=sound=false;callMode(false);
       cloudInput.checked=false;
@@ -323,7 +375,7 @@
     }
     function end(){
       open=false;stopDictation();hangUp();clearTest();history=[];resetDraft();showMenu(null);
-      input.value="";log.replaceChildren();paint("");
+      input.value="";log.replaceChildren();orbit?.reset();transcriptVisible(false);paint("");
     }
     function resumeAfterSilence(){
       stopMic();
@@ -478,7 +530,7 @@
         const img=document.createElement("img");img.src=photo;img.alt="Photo sent to DOT";p.append(img);
         img.onload=scrollDown;
       }
-      p.append(body);log.append(p);scrollDown();
+      p.append(body);log.append(p);if(!talking&&orbit)transcriptVisible(true);orbit?.caption(name==="You"?"user":"assistant",text);scrollDown();
       return body;
     }
     function replyTools(body){
@@ -495,10 +547,122 @@
       };
       turn.append(actions);
     }
+    function nativeClock(){
+      started=Date.now();q(".dotInfo time").textContent="00:00";
+      clearInterval(clock);clock=setInterval(()=>{
+        const n=Math.floor((Date.now()-started)/1000);
+        q(".dotInfo time").textContent=[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,"0")).join(":");
+      },1000)
+    }
+    function liveTranscript(role,chunk){
+      if(!current()||!nativeSession)return;
+      let bubble=role==="user"?nativeUserBubble:nativeAssistantBubble;
+      if(role==="user"&&nativeAssistantBubble){nativeAssistantBubble=null;nativeUserBubble=null;bubble=null}
+      if(role==="assistant")nativeUserBubble=null;
+      if(!bubble){bubble=line(role==="user"?"You":"AIRA","");if(role==="user")nativeUserBubble=bubble;else nativeAssistantBubble=bubble}
+      const text=(bubble.textContent+chunk).slice(0,16000);bubble.textContent=text;bubble.parentElement.dataset.text=text;orbit?.caption(role,text);scrollDown();
+    }
+    async function liveRequest(path,data,signal){
+      const r=await fetch("/api/automation"+path,{method:"POST",credentials:"same-origin",cache:"no-store",
+        headers:{"Content-Type":"application/json","X-Aira-Owner":String(AiraApp.state.accountId)},body:JSON.stringify(data),signal});
+      const value=await r.json().catch(()=>null);
+      if(!r.ok||!value)throw Error(value?.error||"Action could not be verified.");
+      return value
+    }
+    function nEl(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}
+    function livePlanRender(){
+      livePlanEl.replaceChildren();livePlanEl.hidden=!nativePlan||!nativeSession;if(livePlanEl.hidden)return;
+      const plan=nativePlan;
+      livePlanEl.append(nEl("small","AIRA · IN-CALL REVIEW"),nEl("h3",plan.goal),nEl("p",plan.state+" · "+plan.cursor+" of "+plan.steps.length+" steps verified"));
+      if(plan.next_step){
+        const detail=nEl("pre",JSON.stringify(plan.next_step,null,2));livePlanEl.append(detail);
+      }
+      if(plan.approval_error)livePlanEl.append(nEl("p",plan.approval_error));
+      if(plan.results.length){const last=plan.results.at(-1);livePlanEl.append(nEl("p","Last action: "+(last.state||"unknown")),nEl("pre",JSON.stringify(last.result||last.error||{},null,2)))}
+      const actions=nEl("div",undefined,"dotLivePlanActions");
+      if(["review","ready"].includes(plan.state)){
+        const ok=nEl("button","Approve and execute this step");ok.type="button";ok.disabled=nativeBusy||!plan.approval_digest;
+        ok.onclick=()=>void executeLiveStep();actions.append(ok);
+        const cancel=nEl("button","Cancel remaining steps");cancel.type="button";cancel.disabled=nativeBusy;
+        cancel.onclick=()=>void cancelLivePlan();actions.append(cancel);
+      }
+      if(["completed","failed","cancelled","uncertain"].includes(plan.state)){
+        const done=nEl("button","Dismiss reviewed workflow");done.type="button";done.onclick=()=>{nativePlan=null;livePlanRender()};actions.append(done);
+      }
+      livePlanEl.append(actions);scrollDown()
+    }
+    async function draftLive(args,id,allowed){
+      if(!nativeSession||!allowed()||nativePlan||nativeBusy)return {status:"review_pending",message:"A reviewed workflow is already pending. No action executed."};
+      nativeBusy=true;const session=nativeSession,ac=new AbortController();nativeRequest=ac;
+      try{
+        const value=await liveRequest("/plans",{goal:args.goal,steps:args.steps},ac.signal);
+        if(nativeSession!==session||!allowed())return {status:"cancelled_or_pending_review",message:"No action executed. Check Activity for any review-only draft."};
+        nativePlan=value;livePlanRender();
+        return {status:"review_required",steps:value.steps.map(s=>({action:s.action})),message:"The exact workflow is displayed in the same call. Briefly describe the plan and ask the user to review it; no action has executed."};
+      }catch(e){return {status:"draft_unavailable",message:"The action details could not be validated. Ask the user for clarification. No external action ran."}}
+      finally{if(nativeRequest===ac){nativeRequest=null;nativeBusy=false}if(nativeSession===session)livePlanRender()}
+    }
+    async function executeLiveStep(){
+      const plan=nativePlan,session=nativeSession;
+      if(!session||!plan||nativeBusy||!["review","ready"].includes(plan.state)||!plan.approval_digest)return;
+      nativeBusy=true;nativeActionPending=true;const ac=new AbortController();nativeRequest=ac;livePlanRender();paint("Executing approved action…");session.verifiedNotice("The caller approved the exact displayed step. It is now being attempted. Do not say it succeeded until verified.");
+      try{
+        const value=await liveRequest("/plans/"+plan.id+"/execute",{digest:plan.digest,step_digest:plan.approval_digest,cursor:plan.cursor,approve:true},ac.signal);
+        if(nativeSession!==session||!current())return;
+        nativePlan=value;const last=value.results.at(-1);
+        // Only the verified status and generic outcome are shared with the free-tier voice provider.
+        // File contents, calendar entries, emails, raw results, identifiers and tokens remain local.
+        const message=last?.state==="completed"?"Action "+last.action+" completed and was verified by AIRA. "+(value.state==="completed"?"The reviewed workflow is complete.":"Another step is awaiting approval."):"The action was not verified. State: "+value.state+". Check the app review; do not report success.";
+        line("AIRA status",message);session.verifiedNotice(message);paint(message)
+      }catch(e){
+        if(nativeSession===session){paint("Action status not verified. Check Activity before retrying.");session.verifiedNotice("Action status not verified. The caller should check Activity before retrying.");nativePlan=null}
+      }finally{if(nativeRequest===ac){nativeRequest=null;nativeBusy=false;nativeActionPending=false}if(nativeSession===session)livePlanRender()}
+    }
+    async function cancelLivePlan(){
+      const plan=nativePlan,session=nativeSession;if(!plan||!session||nativeBusy)return;
+      nativeBusy=true;const ac=new AbortController();nativeRequest=ac;livePlanRender();
+      try{const value=await liveRequest("/plans/"+plan.id+"/cancel",{},ac.signal);if(nativeSession===session){nativePlan=value;session.verifiedNotice("Remaining workflow steps cancelled. Already created items were not deleted.")}}
+      catch{if(nativeSession===session)paint("Could not verify cancellation. Check Activity.")}
+      finally{if(nativeRequest===ac){nativeRequest=null;nativeBusy=false}if(nativeSession===session)livePlanRender()}
+    }
+    function startLive(){
+      if(!current()||talking||controller)return;
+      if(!nativeAvailable())return paint("Native live voice is not configured or unavailable in this browser.");
+      if(image||quote)return paint("Remove or send the current attachment before starting a live audio-only call.");
+      if(!confirm("Start a native audio call with Gemini Live? Your microphone audio and typed call messages are sent directly to Google. Its free tier may use content to improve its products. Do not share sensitive information. The call stops when you leave, hide the page, or after five minutes. No paid fallback. Continue?"))return;
+      stopDictation();stopTurn();clearTest();showMenu(null);settings.open=false;
+      nativePlan=null;nativeUserBubble=nativeAssistantBubble=null;nativeBusy=false;nativeActionPending=false;
+      mic=sound=true;callMode(true);nativeClock();
+      const language=lang.value==="hi-IN"?"hi":lang.value==="gu-IN"?"gu":lang.value==="en-US"?"en":"auto";
+      const session=new window.AiraLiveVoice.Session({
+        owner:AiraApp.state.accountId,voice:liveVoice.value,language,current,
+        meter:v=>orbit?.meter(v),
+        status:(message,state)=>{if(nativeSession===session&&current()){panel.dataset.liveState=state||"";paint(message)}},
+        connected:()=>{if(current())audioStatus("Native two-way audio · microphone active")},
+        userTranscript:chunk=>liveTranscript("user",chunk),assistantTranscript:chunk=>liveTranscript("assistant",chunk),
+        turnComplete:()=>{nativeUserBubble=nativeAssistantBubble=null},
+        interrupted:()=>{nativeAssistantBubble=null},
+        draft:draftLive,
+        ended:message=>{
+          if(nativeSession!==session)return;
+          nativeSession=null;nativeRequest?.abort();nativeRequest=null;nativePlan=null;nativeBusy=false;
+          const pending=nativeActionPending;nativeActionPending=false;clearInterval(clock);
+          mic=sound=false;delete panel.dataset.liveState;callMode(false);btn("add").disabled=false;livePlanRender();
+          if(current())paint(message+(pending?" An approved action may still be running. Check Activity.":""));
+        }
+      });
+      nativeSession=session;btn("add").disabled=true;paint("Starting native AIRA call…");void session.start();
+    }
     async function send(text,spoken=false){
       const photo=spoken?"":image,reference=spoken?"":quote;
       if(!text&&photo)text="Describe this image.";
       if(!current()||controller||!text)return;
+      if(nativeSession){
+        if(photo||reference)return paint("Native live calls are audio and text only. Remove the attachment first.");
+        if(!nativeSession.ready)return paint("Wait for the native call to connect.");
+        if(nativeSession.text(text)){line("You",text);if(!spoken){input.value="";resetDraft()}}
+        return;
+      }
       if(AiraApp.state.chatRequiresSignIn&&!AiraApp.state.user)return paint("Sign in to AIRA free to send DOT messages. Your draft is intact.");
       const requestOwner=AiraApp.state.user?String(AiraApp.state.accountId):"guest";
       if(speakerTest){speakerTest=false;sound=false;}
@@ -506,6 +670,10 @@
       if(!sample.hidden||recorder||btn("test").textContent==="Cancel test"){clearTest();updateProvider()}
       lastSpeech="";btn("replay").hidden=btn("cloudRetry").hidden=true;
       if(!spoken){input.value="";resetDraft();if(!talking)input.focus({preventScroll:true})}
+      if(!photo&&!reference&&window.AiraAutomation?.matches(text)&&owner){
+        mic=false;stopMic();line("You",text);paint("Automation review · Microphone paused");
+        window.AiraAutomation.open(text,report=>{if(current()){line("DOT",report);say(report)}});return;
+      }
       if(!photo&&!reference&&window.DotMemory.matches(text)){
         mic=false;paint("Private controls · Microphone paused");
         await window.DotMemory.open(text,history.filter(m=>m.role==="user").at(-1)?.content||"");
@@ -557,9 +725,10 @@
     }
     function start(){
       if(!current()||talking||controller)return;
+      if(engine.value==="native"){startLive();return}
       if(AiraApp.state.chatRequiresSignIn&&!AiraApp.state.user)return paint("Sign in to AIRA free before starting a DOT call.");
       speakerTest=false;
-      if(chatMode==="offline")return paint("AI replies unavailable. Connect the chat API; you can test your mic and speaker in Voice settings.");
+      if(chatMode==="offline"&&!(owner&&window.AiraAutomation))return paint("AI replies unavailable. Connect the chat API; you can test your mic and speaker in Voice settings.");
       if(!supported&&!canCapture())return paint("Voice input unavailable. Sign in to check ElevenLabs or use a browser with speech recognition.");
       if(!supported&&!cloudInput.checked&&!chooseCloud())return;
       if(!voice&&provider.value!=="cloud")return paint("Enable a voice provider in DOT settings to call.");
@@ -572,10 +741,18 @@
         q(".dotInfo time").textContent=[Math.floor(seconds/60),seconds%60].map(x=>String(x).padStart(2,"0")).join(":");
       },1000);
       sound=!!(voice||provider.value==="cloud");mic=true;
-      listen();
+      audioStatus("Turn-based voice · separate from native live audio");listen();
     }
     if(!supported)q(".dotWelcome p").textContent="Voice input needs a compatible browser and HTTPS or localhost. Text chat is available.";
     paint("");
+    const callbackURL=new URL(location.href);
+    const connectionOutcome=callbackURL.searchParams.get("automation");
+    if(connectionOutcome==="connected"||connectionOutcome==="failed"){
+      paint(connectionOutcome==="connected"?"App connection received. Open Automation & apps to check the connection.":"App connection was not verified. Open Automation & apps to retry.");
+      callbackURL.searchParams.delete("automation");
+      window.history.replaceState(window.history.state,"",callbackURL.pathname+callbackURL.search+callbackURL.hash);
+    }
+    btn("automation").onclick=()=>{stopTurn();mic=false;paint("Automation review · Microphone paused");window.AiraAutomation?.open("",report=>{if(current()){line("DOT",report);say(report)}})};
     btn("memory").onclick=()=>window.DotMemory.open("Show my memories");
     btn("workspace").onclick=()=>{
       if(AiraApp.state.busy)return alert("Stop the current answer first.");
@@ -595,17 +772,20 @@
     showMenu(null);
     btn("clear").onclick=()=>{
       if(!confirm("Clear this temporary conversation?"))return;
-      lastSpeech="";btn("replay").hidden=btn("cloudRetry").hidden=true;stopDictation();hangUp();audioStatus("");history=[];log.replaceChildren();input.value="";resetDraft();scrollDown();paint("");input.focus();
+      lastSpeech="";btn("replay").hidden=btn("cloudRetry").hidden=true;stopDictation();hangUp();audioStatus("");history=[];log.replaceChildren();orbit?.reset();transcriptVisible(false);input.value="";resetDraft();scrollDown();paint("");input.focus();
     };
-    btn("mic").onclick=()=>{idle=0;mic=!mic;if(mic&&suspended){sound=!mutedByUser;suspended=false;voice?.resume?.()}if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
-    btn("speaker").onclick=btn("sound").onclick=()=>{sound=!sound;mutedByUser=!sound;if(!sound)stopAudio();paint(controller?status.textContent:"");if(!controller&&!recognizer)ready()};
-    btn("skip").onclick=()=>{stopTurn();ready()};
+    btn("mic").onclick=()=>{if(nativeSession){mic=!mic;nativeSession.mute(!mic);paint(mic?"Listening…":"Microphone muted");return}idle=0;mic=!mic;if(mic&&suspended){sound=!mutedByUser;suspended=false;voice?.resume?.()}if(!mic)stopMic();paint(controller?"Dot is thinking…":utterance?"Dot is speaking…":"Mic off");listen()};
+    btn("speaker").onclick=btn("sound").onclick=()=>{if(nativeSession){sound=!sound;nativeSession.setSpeaker(sound);paint(sound?"Voice on":"Voice muted");return}sound=!sound;mutedByUser=!sound;if(!sound)stopAudio();paint(controller?status.textContent:"");if(!controller&&!recognizer)ready()};
+    btn("skip").onclick=()=>{if(nativeSession){nativeSession.interrupt();return}stopTurn();ready()};
     btn("end").onclick=hangUp;
     form.onsubmit=e=>{e.preventDefault();send(input.value.trim())};
     const check=()=>{if(open&&!current())end()};
     const watch=new MutationObserver(check);watch.observe(root,{attributes:true,childList:true});
+    const captionWatch=new MutationObserver(()=>{if(!orbit||nativeSession||!talking)return;const last=log.querySelector(".dotTurn:last-child");if(last)orbit.caption(last.classList.contains("dotUser")?"user":"assistant",last.dataset.text||last.lastElementChild.textContent)});
+    captionWatch.observe(log,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-text"]});
     const hide=()=>{
       if(!document.hidden)return;
+      if(nativeSession){nativeSession.stop("Call ended because the page is no longer visible.");return}
       clearTest();stopDictation();
       if(!open)return;
       suspended=talking;mic=sound=false;stopAudio();stopMic();
@@ -616,11 +796,11 @@
     window.addEventListener("hashchange",check);window.addEventListener("pagehide",end);
     document.addEventListener("visibilitychange",hide);document.addEventListener("aira:update",check);
     endPrevious=()=>{
-      resize.disconnect();
+      orbit?.destroy();resize.disconnect();
       window.visualViewport?.removeEventListener("resize",fitKeyboard);
       window.visualViewport?.removeEventListener("scroll",fitKeyboard);
       window.removeEventListener("pageshow",resumePage);
-      end();document.removeEventListener("aira:update",updateProvider);watch.disconnect();window.removeEventListener("hashchange",check);window.removeEventListener("pagehide",end);
+      end();document.removeEventListener("aira:update",updateProvider);watch.disconnect();captionWatch.disconnect();window.removeEventListener("hashchange",check);window.removeEventListener("pagehide",end);
       document.removeEventListener("visibilitychange",hide);document.removeEventListener("aira:update",check);
     };
   };

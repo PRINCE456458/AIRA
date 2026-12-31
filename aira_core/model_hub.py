@@ -12,6 +12,7 @@ import time
 
 import requests
 
+from .chat_context import positive_int
 from .contracts import Settings, OPENROUTER_ENDPOINT, AIError
 from .engine import Engine
 
@@ -79,8 +80,19 @@ def parse_catalog(raw):
         # Explicit :free variant plus zero pricing plus bounded generation
         # (max_tokens). Do not allow hidden model fallback or dynamic routers.
         free = mid.endswith(":free") and not mid.startswith("openrouter/") and _free(data.get("pricing"))
+        top = data.get("top_provider") if isinstance(data.get("top_provider"), dict) else {}
+        contexts = [n for n in (positive_int(data.get("context_length")), positive_int(top.get("context_length"))) if n]
+        reasoning = data.get("reasoning") if isinstance(data.get("reasoning"), dict) else {}
+        efforts = reasoning.get("supported_efforts")
+        efforts = [x for x in ("low","medium","high") if isinstance(efforts,list) and x in efforts]
+        tokenizer = architecture.get("tokenizer")
         rows[mid] = {"id": mid, "label": name[:150], "free": free,
-                     "enabled": free, "status": "Free" if free else "Paid or not free-verified"}
+                     "enabled": free, "status": "Free" if free else "Paid or not free-verified",
+                     "context_length": min(contexts) if contexts else None,
+                     "max_completion_tokens": positive_int(top.get("max_completion_tokens")),
+                     "supported_parameters": [x for x in ("max_tokens","temperature","reasoning","reasoning_effort") if x in params],
+                     "reasoning_efforts": efforts,
+                     "tokenizer": tokenizer[:60] if isinstance(tokenizer,str) else None}
     return rows
 
 

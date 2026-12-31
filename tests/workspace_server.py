@@ -7,7 +7,7 @@ from werkzeug.serving import make_server
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
-suites = ("quiz_ui", "personal_ui", "shield_ui", "brain_ui", "model_hub_ui", "workspace_tools_ui", "spaces_hub_ui", "smart_library_ui", "study_roadmap_ui", "files_insights_ui", "login_redesign", "image_studio_ui", "shopping_research_ui", "shopping_profile_ui", "task_templates_ui", "explore_canvas_ui", "day_ui", "home_phone")
+suites = ("quiz_ui", "personal_ui", "shield_ui", "brain_ui", "model_hub_ui", "workspace_tools_ui", "spaces_hub_ui", "smart_library_ui", "study_roadmap_ui", "files_insights_ui", "login_redesign", "image_studio_ui", "shopping_research_ui", "shopping_profile_ui", "task_templates_ui", "explore_canvas_ui", "day_ui", "home_phone", "chat_v3_context_ui", "automation_ui", "live_voice_ui")
 
 
 def run(name):
@@ -16,7 +16,7 @@ def run(name):
     with tempfile.TemporaryDirectory() as d:
         browser = {
             k: os.environ[k]
-            for k in ("PATH", "NODE_PATH", "AIRA_CHROME", "PLAYWRIGHT_BROWSERS_PATH", "AIRA_CI_BROWSER", "LD_LIBRARY_PATH", "TMPDIR")
+            for k in ("PATH", "NODE_PATH", "AIRA_CHROME", "PLAYWRIGHT_BROWSERS_PATH", "AIRA_CI_BROWSER", "AIRA_AUTOMATION_SCREENSHOTS", "AIRA_ORBIT_CAPTURE_DIR", "LD_LIBRARY_PATH", "TMPDIR")
             if os.getenv(k)
         }
         os.environ.clear()

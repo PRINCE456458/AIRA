@@ -201,6 +201,33 @@ class Integration(unittest.TestCase):
             loaded=self.client.get("/api/chats/0123456789abcdef",headers=self.auth)
             self.assertEqual(loaded.json["messages"][1]["content"],answer)
 
+    def test_exact_multilingual_text_lengths_provider_and_storage(self):
+        seed="  Hindi हिंदी Gujarati ગુજરાતી 👋\n    def f():\n        return 42\n"
+        for idx, length in enumerate((2001, 12000, 40000, 50000)):
+            question=(seed*((length//len(seed))+1))[:length-3]+" \n "
+            self.assertEqual(len(question),length)
+            with self.subTest(length=length), patch.object(A.CFG,"max_chars",50000):
+                reply=self.send(messages=[{"role":"user","content":question}],answer_size="coding")
+                self.assertEqual(reply.status_code,200)
+                reply.get_data()
+                self.assertEqual(self.server.calls[-1][2]["messages"][-1]["content"],question)
+                cid="abcdef%010x"%idx
+                saved=self.client.put("/api/chats/"+cid,headers=self.auth,json={"messages":[{"role":"user","content":question}],"title":"Exact prompt"})
+                self.assertEqual(saved.status_code,200)
+                self.assertEqual(self.client.get("/api/chats/"+cid,headers=self.auth).json["messages"][0]["content"],question)
+
+    def test_storage_rejects_oversized_history_without_overwriting_saved_chat(self):
+        cid="0123456789abcdef"
+        first={"role":"user","content":"Keep me"}
+        self.assertEqual(self.client.put("/api/chats/"+cid,headers=self.auth,json={"messages":[first]}).status_code,200)
+        bad=self.client.put("/api/chats/"+cid,headers=self.auth,json={"messages":[first]*201})
+        self.assertEqual(bad.status_code,400)
+        self.assertEqual(self.client.get("/api/chats/"+cid,headers=self.auth).json["messages"],[first])
+        answer={"role":"assistant","content":"new reply","versions":["  old reply\n"*3000]}
+        saved=self.client.put("/api/chats/"+cid,headers=self.auth,json={"messages":[first,answer]})
+        self.assertEqual(saved.status_code,200)
+        self.assertEqual(self.client.get("/api/chats/"+cid,headers=self.auth).json["messages"][1]["versions"],answer["versions"])
+
     def test_all_feature_read_routes_auth_and_page_navigation(self):
         public=["/api/auth/protection","/api/config","/api/me","/api/usage"]
         private=["/api/agents","/api/ai/activity","/api/billing","/api/calendar/events?from=2026-12-01&to=2026-12-31","/api/chat-search","/api/chats","/api/docs","/api/expenses","/api/expenses.csv","/api/items","/api/library/chats","/api/memories","/api/onboarding","/api/opportunities","/api/opportunities.csv","/api/pages","/api/personal","/api/projects","/api/security/devices","/api/security/status","/api/settings","/api/spaces","/api/study/topics","/api/tasks","/api/team/projects","/api/tracker","/api/workflows","/api/workspace-sync"]

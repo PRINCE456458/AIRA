@@ -7,7 +7,7 @@ import math
 import requests
 from dataclasses import replace
 from brain import retry_delay
-from .contracts import CONTRACTS, AIError, CompletionLimited
+from .contracts import CONTRACTS, AIError, CompletionLimited, CompletionRefused
 
 OFFLINE = "AIRA's custom API is not connected yet. Chat will be available after setup."
 MOCK = "[DEVELOPMENT MOCK — no AI called] "
@@ -89,6 +89,7 @@ class Engine:
                     remaining()
                     status = response.status_code
                     if status == 429:
+                        trace["transport_status"] = "rate_limited"
                         wait = retry_delay(response.headers.get("Retry-After", "3"))
                         with self.lock:
                             self.until = max(self.until, self.clock() + wait)
@@ -105,6 +106,7 @@ class Engine:
                     elif status in (502, 503, 504) and cfg.retry_safe and not attempt:
                         wait = retry_delay(response.headers.get("Retry-After", "1"))
                     elif status != 200:
+                        trace["transport_status"] = "provider_auth" if status in (401,403) else "provider_unavailable" if status>=500 else "provider_error"
                         raise AIError(
                             "API rejected the request. Check server configuration or try later."
                         )
@@ -114,6 +116,8 @@ class Engine:
                                   if cfg.contract == "openrouter-free-v1" else codec.decode(response))
                         for event in events:
                             remaining()
+                            if event.usage:
+                                trace["provider_usage"] = event.usage
                             if event.text:
                                 if first is None and not event.text.strip():
                                     leading=(leading+event.text)[-8192:]
@@ -141,11 +145,16 @@ class Engine:
                     if can_recover and not count and not attempt and remaining()>5:
                         payload=recovery();leading="";continue
                     raise
+                except CompletionRefused:
+                    trace["outcome"] = "refused"
+                    raise
                 except requests.ConnectTimeout:
+                    trace["transport_status"] = "timeout"
                     if count or attempt or not cfg.retry_safe:
                         raise AIError("The API connection timed out.") from None
                     wait = 1
                 except requests.Timeout:
+                    trace["transport_status"] = "timeout"
                     raise AIError("The API response timed out.") from None
                 finally:
                     if response is not None:
@@ -183,4 +192,5 @@ class Engine:
                 elapsed_ms=elapsed,
                 first_token_ms=first,
                 output_chars=count, empty_reply_retry=bool(trace.get("empty_reply_retry")),
+                provider_usage=trace.get("provider_usage"), transport_status=trace.get("transport_status"),
             )

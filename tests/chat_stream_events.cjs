@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+global.window={};require('../public/static/chat-stream.js');
+const chunks=[],parser=new window.AiraChatEvents(text=>chunks.push(text));
+const s='event: delta\ndata: '+JSON.stringify({text:'👋\n  code\n⚠ literal'})+'\n\nevent: done\ndata: {"status":"completed"}\n\n';
+for(const c of s)parser.push(c);
+assert.equal(chunks.join(''),'👋\n  code\n⚠ literal');
+assert.equal(parser.finish().status,'completed');
+const partial=new window.AiraChatEvents(()=>{});partial.push('event: delta\ndata: {"text":"partial"}\n\n');
+assert.throws(()=>partial.finish(),/completion event/);
+const limited=new window.AiraChatEvents(()=>{});limited.push('event: done\ndata: {"status":"length_limited"}\n\n');
+assert.equal(limited.finish().status,'length_limited');
+assert.throws(()=>limited.push('event: delta\ndata: {"text":"extra"}\n\n'),/terminal/);
+console.log('Chat SSE parser: split frames, exact Unicode, terminal result, incomplete stream and no post-terminal data PASS');

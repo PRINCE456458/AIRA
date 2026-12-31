@@ -1,0 +1,26 @@
+/* Dialogs for V3 text-chat templates, private feedback and measured quality. */
+.v3-library-dialog { width:min(740px,calc(100vw - 28px)); max-width:100%; max-height:88vh; overflow:auto; border:1px solid #c9deef; border-radius:20px; padding:clamp(17px,3vw,28px); background:#f8fcff; color:#20364a; box-shadow:0 20px 65px #163a5d35; }
+.v3-library-dialog::backdrop { background:#15355299; }
+.v3-library-head { justify-content:space-between; align-items:center; }
+.v3-library-head h2 { margin:0; font-size:24px; color:#173c62; }
+.v3-library-muted { color:#49657e; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.v3-library-body,.v3-library-editor,.v3-library-list { display:grid; gap:12px; min-width:0; }
+.v3-library-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.v3-library-row button,.v3-library-row select { min-height:42px; white-space:normal; }
+.v3-library-launch button { min-height:32px; padding:6px 9px; font-size:12px; }
+.v3-library-dialog input,.v3-library-dialog textarea,.v3-library-dialog select { min-width:0; max-width:100%; background:#fff; color:#20364a; border:1px solid #bcd4e8; border-radius:10px; padding:10px; }
+.v3-library-dialog textarea,.v3-library-dialog .field input { width:100%; }
+.v3-library-dialog button { color:#1d4c79; background:#eaf5ff; border:1px solid #bfdaf0; border-radius:10px; padding:9px 13px; font-size:13px; cursor:pointer; }
+.v3-library-dialog button.primary { color:#fff; background:#155eb2; border-color:#155eb2; }
+.v3-library-dialog button:disabled { opacity:.55; cursor:default; }
+.v3-library-dialog button:focus-visible,.v3-library-dialog textarea:focus-visible,.v3-library-dialog input:focus-visible,.v3-library-dialog select:focus-visible { outline:2px solid #1975d2; outline-offset:2px; }
+.v3-library-card,.v3-library-editor:not(:empty) { padding:14px; background:#fff; border:1px solid #d3e4f1; border-radius:13px; min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.v3-library-card h3,.v3-library-editor h3 { margin:0 0 6px; font-size:15px; color:#214e77; }
+.v3-library-card p { margin:6px 0; }
+.v3-library-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:10px; }
+.v3-library-number { font-size:18px; display:block; margin:6px 0; }
+.v3-library-badge { color:#145ca0; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+html[data-theme=dark] .v3-library-dialog,html[data-theme=dark] .v3-library-card,html[data-theme=dark] .v3-library-editor:not(:empty) { background:#192c41; color:#e5f1fb; border-color:#395776; }
+html[data-theme=dark] .v3-library-dialog :is(h2,h3,.v3-library-muted,.v3-library-badge) { color:#cce5fa; }
+html[data-theme=dark] .v3-library-dialog :is(input,textarea,select) { background:#233a51;color:#e5f1fb;border-color:#46637e; }
+@media(max-width:560px) { .v3-library-dialog { padding:16px; } .v3-library-row>* { max-width:100%; } .v3-library-dialog .v3-library-row select { width:100%; } }
