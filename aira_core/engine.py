@@ -110,7 +110,9 @@ class Engine:
                         )
                     else:
                         retry_no_text=False
-                        for event in codec.decode(response):
+                        events = (codec.decode_selected(response,cfg.model)
+                                  if cfg.contract == "openrouter-free-v1" else codec.decode(response))
+                        for event in events:
                             remaining()
                             if event.text:
                                 if first is None and not event.text.strip():

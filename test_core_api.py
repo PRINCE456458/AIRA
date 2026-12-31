@@ -311,6 +311,60 @@ class GroqPreview(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 A.isolated_preview_db({**env,**changed})
 
+    def test_invalid_preview_config_returns_controlled_503_without_database_access(self):
+        env={**self.env(), "VERCEL_URL":"preview-example.vercel.app",
+             "TURSO_DATABASE_URL":"libsql://prod-example.turso.io", "TURSO_AUTH_TOKEN":"fixture-prod",
+             "AIRA_PREVIEW_DB_ENABLED":"1", "AIRA_PREVIEW_TURSO_URL":"libsql://preview-example.turso.io",
+             "AIRA_PREVIEW_TURSO_TOKEN":"fixture-prod"}
+        base="https://preview-example.vercel.app"
+        with patch.dict(os.environ,env,clear=True), patch.object(A.diag,"log") as log:
+            cfg=A.Config()
+            cfg.read()
+            self.assertEqual(cfg.preview_db_error,"preview_and_production_token_match")
+            self.assertFalse(cfg.turso_url or cfg.turso_token)
+            self.assertNotIn("fixture-prod",str(log.call_args_list))
+            with patch.object(A,"CFG",cfg), patch.object(A,"store") as store, patch.object(A,"init_db") as init:
+                client=A.app.test_client()
+                self.assertEqual(client.get("/",base_url=base).status_code,200)
+                for route in ("/health","/chat","/spaces","/api/config","/api/chat","/api/login","/api/projects"):
+                    with self.subTest(route=route):
+                        response=client.get(route,base_url=base)
+                        self.assertEqual(response.status_code,503)
+                        self.assertIn("no-store",response.headers["Cache-Control"])
+                        self.assertNotIn("fixture-prod",response.get_data(as_text=True))
+                response=client.post("/api/login",base_url=base,headers={"Origin":base},
+                                     json={"email":"demo@example.invalid","password":"fixture-password"})
+                self.assertEqual(response.status_code,503)
+                self.assertEqual(response.json["category"],"preview_database_configuration")
+                with self.assertRaises(A.PreviewDatabaseConfigurationError): A.db()
+                store.assert_not_called()
+                init.assert_not_called()
+            self.assertNotIn("fixture-prod",str(log.call_args_list))
+
+    def test_preview_config_diagnostics_are_specific_and_secret_free(self):
+        env={**self.env(),"TURSO_DATABASE_URL":"libsql://prod-example.turso.io","TURSO_AUTH_TOKEN":"fixture-prod",
+             "AIRA_PREVIEW_DB_ENABLED":"1","AIRA_PREVIEW_TURSO_URL":"libsql://preview-example.turso.io",
+             "AIRA_PREVIEW_TURSO_TOKEN":"fixture-preview"}
+        changes=[
+            ({"AIRA_PREVIEW_TURSO_URL":"https://example.invalid/studio"},"preview_url_missing_or_invalid"),
+            ({"TURSO_DATABASE_URL":""},"production_url_missing_or_invalid"),
+            ({"AIRA_PREVIEW_TURSO_URL":"https://prod-example.turso.io/"},"preview_and_production_host_match"),
+            ({"AIRA_PREVIEW_TURSO_TOKEN":""},"preview_token_missing"),
+            ({"TURSO_AUTH_TOKEN":""},"production_token_missing"),
+            ({"AIRA_PREVIEW_TURSO_TOKEN":"fixture-prod"},"preview_and_production_token_match"),
+        ]
+        for overrides,reason in changes:
+            with self.subTest(reason=reason), self.assertRaises(A.PreviewDatabaseConfigurationError) as caught:
+                A.isolated_preview_db({**env,**overrides})
+            self.assertEqual(caught.exception.reason,reason)
+            self.assertNotIn("fixture-prod",str(caught.exception))
+            self.assertNotIn("fixture-preview",str(caught.exception))
+        with patch.dict(os.environ,env,clear=True):
+            cfg=A.Config();cfg.read()
+            self.assertIsNone(cfg.preview_db_error)
+            self.assertEqual(cfg.turso_url,env["AIRA_PREVIEW_TURSO_URL"])
+            self.assertEqual(A.diag.redact("fixture-preview"),"***")
+
     def test_groq_stream_and_reasoning_not_exposed(self):
         env=self.env();cfg=Settings.groq_preview(env)
         result=Mock(status_code=200,headers={"Content-Type":"text/event-stream"})

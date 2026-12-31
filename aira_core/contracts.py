@@ -88,7 +88,10 @@ class ExampleV1:
             raise AIError("The stream ended in a partial frame.")
 
     def decode(self, response):
-        for data, complete in self._frames(response):
+        yield from self._decode_frames(self._frames(response))
+
+    def _decode_frames(self, frames):
+        for data, complete in frames:
             if data is None and complete:
                 yield Event(done=True)
                 return
@@ -141,7 +144,39 @@ class GroqV1(ExampleV1):
         return payload
 
 
-CONTRACTS: dict[str, Contract] = {"example-v1": ExampleV1(), "groq-v1": GroqV1()}
+OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+
+
+class OpenRouterFreeV1(ExampleV1):
+    def encode(self, turn, model):
+        if not model.endswith(":free") or model.startswith("openrouter/"):
+            raise AIError("Only verified free models are allowed.")
+        payload = super().encode(turn, model)
+        payload["max_tokens"] = min(8192, turn.limit)
+        # Price caps in USD per million tokens; no fallback model or plugins.
+        payload["provider"] = {"allow_fallbacks": False, "data_collection": "deny",
+                               "max_price": {"prompt": 0, "completion": 0, "request": 0}}
+        return payload
+
+    def decode_selected(self, response, model):
+        expected = {model, model.removesuffix(":free")}
+        def checked():
+            confirmed = False
+            for data, complete in self._frames(response):
+                if isinstance(data, dict):
+                    reported = data.get("model")
+                    if reported is not None:
+                        if not isinstance(reported, str) or reported not in expected:
+                            raise AIError("The provider returned a different model. This answer was not accepted.")
+                        confirmed = True
+                    if data.get("choices") and not confirmed:
+                        raise AIError("The provider did not identify the selected model.")
+                yield data, complete
+        yield from self._decode_frames(checked())
+
+
+CONTRACTS: dict[str, Contract] = {"example-v1": ExampleV1(), "groq-v1": GroqV1(),
+                                  "openrouter-free-v1": OpenRouterFreeV1()}
 
 
 @dataclass(frozen=True)
@@ -189,11 +224,16 @@ class Settings:
 
     @property
     def provider_name(self):
-        return "groq" if self.contract == "groq-v1" else "custom"
+        return {"groq-v1": "groq", "openrouter-free-v1": "openrouter"}.get(self.contract, "custom")
 
     def ready(self):
         if self.contract == "mock":
             return self.development and not (self.key or self.endpoint)
+        if self.contract == "openrouter-free-v1":
+            if (self.endpoint != OPENROUTER_ENDPOINT or self.auth != "bearer"
+                    or not self.model.endswith(":free") or self.model.startswith("openrouter/")
+                    or self.allow_guest or self.retry_safe):
+                return False
         if self.contract == "groq-v1":
             if (self.endpoint != GROQ_ENDPOINT or self.auth != "bearer"
                     or self.model not in GROQ_TEXT_MODELS or self.allow_guest or self.retry_safe):

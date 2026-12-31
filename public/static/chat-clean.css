@@ -115,3 +115,9 @@ html[data-theme="light"] #shell #view-home :is(.card,.cc-panel,.cc-card,.focus-p
 }
 
 #sessionNotice[hidden]{display:none!important}#sessionNotice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 16px;background:#fff2d8;color:#674015;border-bottom:1px solid #e4c287;font-size:13px;line-height:1.5;z-index:5}#sessionNotice a{text-decoration:underline;font-weight:650;color:#174e78}#sessionNotice button{background:#fffdf7;border:1px solid #cfb68a;color:#674015;border-radius:8px;padding:5px 10px}
+
+/* Explicit model selector: independent of internal AIRA task routing. */
+#modelHubWrap[hidden]{display:none!important}
+#shell #view-chat #modelHubWrap{min-width:0;max-width:100%;flex:0 1 200px}
+#shell #view-chat #modelHub{display:block!important;max-width:100%!important;min-width:0!important;width:auto!important;min-height:38px!important;border-radius:20px!important;padding:6px 10px!important;font-size:12px!important;color:var(--ink,var(--text))!important;text-overflow:ellipsis}
+@media(max-width:500px){#shell #view-chat #modelHubWrap{flex:0 1 125px;max-width:125px}}

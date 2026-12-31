@@ -16,6 +16,8 @@ fs.createReadStream(process.argv[1]).pipe(zlib.createBrotliDecompress()).pipe(pr
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/brain_ui.cjs
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+  AIRA_CI_BROWSER=1 node tests/model_hub_ui.cjs
+env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/system_map.cjs
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/bowl_home.cjs

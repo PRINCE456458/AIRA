@@ -38,6 +38,32 @@
   let chatProject = null;     // id of the project this chat belongs to (logged-in only)
   let busy = false, controller = null, pinned = true, lastRequest = null;
   let sessionInvalid=false,sessionProbe=null;
+  let modelHubConfigured=false, hubRefresh=0;
+  const hubSelect=$("#modelHub"), hubWrap=$("#modelHubWrap");
+  async function refreshHub(){
+    if(!hubSelect||!hubWrap)return;
+    const version=++hubRefresh, owner=user;
+    hubSelect.replaceChildren(new Option("AIRA default",""));
+    hubWrap.hidden=!modelHubConfigured;
+    hubSelect.disabled=!owner||busy;
+    if(!modelHubConfigured||!owner)return;
+    hubSelect.title="Loading verified free models…";
+    const r=await api("/api/model-hub");
+    if(version!==hubRefresh||owner!==user)return;
+    if(!r.ok){hubSelect.title=r.data?.error||"Model catalog unavailable";const o=new Option("Model catalog unavailable","");o.disabled=true;hubSelect.append(o);return;}
+    const rows=Array.isArray(r.data?.models)?r.data.models:[];
+    const active=document.createElement("optgroup"), unavailable=document.createElement("optgroup");
+    active.label="OpenRouter · verified free";unavailable.label="Paid / unavailable requested models";
+    for(const row of rows){
+      if(typeof row.id!=="string"||typeof row.label!=="string")continue;
+      const option=new Option(row.label+" · "+row.status,row.id);
+      option.disabled=row.enabled!==true;
+      (option.disabled?unavailable:active).append(option);
+    }
+    if(active.children.length)hubSelect.append(active);
+    if(unavailable.children.length)hubSelect.append(unavailable);
+    hubSelect.title="Free-tier limits apply. Selected text is sent to OpenRouter; paid fallback is off.";
+  }
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
   let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
@@ -877,6 +903,7 @@
 
   function setBusy(flag) {
     busy = flag;
+    if(hubSelect)hubSelect.disabled=flag||!user;
     sendBtn.hidden = flag;
     stopBtn.hidden = !flag;
     document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
@@ -1291,6 +1318,13 @@
       }
       if (isBuild) request.mode="builder";
     }
+    request.hubModel=retryRequest?retryRequest.hubModel:(user&&!trial?hubSelect?.value||null:null);
+    if(request.hubModel){
+      if(!user || photo || request.device || request.autoImage || request.tool==="image" || request.tool==="agent" || request.tool==="research"){
+        showSendIssue("This model handles text chat. Select AIRA default for images, device, agents or dedicated research.");return;
+      }
+      request.autoWorkflow=false;request.autoSpecialist=null;
+    }
     if (trial) {
       request.mode="aira"; request.assistant=null; request.autoImage=false;
       request.autoWorkflow=false; request.autoSpecialist=null; request.tool=null;
@@ -1446,9 +1480,9 @@
         headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", "X-Aira-Owner":requestOwner },
         signal: requestController.signal,
         body: JSON.stringify(trial ? {message:text} : {
-          custom_assistant:window.AiraMore?.assistant(requestChatId), assistant:request.assistant, model: request.device || undefined, messages: sendList, mode: request.mode, search: request.search,
+          custom_assistant:window.AiraMore?.assistant(requestChatId), assistant:request.assistant, model: request.device || undefined, hub_model:request.hubModel||undefined, messages: sendList, mode: request.mode, search: request.search,
           chat_id:requestChatId,
-          numeric_tools:optionsForChat.numeric, use_memory: optionsForChat.memory, use_preferences: optionsForChat.preferences, use_history: optionsForChat.history,
+          numeric_tools:request.hubModel?false:optionsForChat.numeric, use_memory: optionsForChat.memory, use_preferences: optionsForChat.preferences, use_history: optionsForChat.history,
           document_ids:messages[historyLength]?.docIds || (photo || request.tool || request.autoImage ? [] : previousDocs),
           temporary, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
           preview_source: request.previewSource || undefined,
@@ -1458,6 +1492,8 @@
           auto_image: request.autoImage || undefined
         }),
       });
+      const returnedModel=res.headers.get("X-AIRA-Selected-Model");
+      if(request.hubModel&&res.ok&&returnedModel!==request.hubModel)throw new Error("Selected model could not be confirmed. Try again.");
       const left = res.headers.get("X-Messages-Left");
       if (left !== null) leftText(left);
       if (!isCurrentChat()) return;
@@ -1884,7 +1920,9 @@
   function setUser(email, info) {
     if(user!==email&&temporary){temporary=false;beforeTemp=null;messages=[];chatId=newId();lastRequest=null;input.value="";showAll()}
     if (user !== email) { savedChats = []; chatFilter = null; }
+    const changed=user!==email;
     user = email; sessionInvalid=false; me = email ? (info || {}) : {};
+    if(changed||hubSelect?.options.length===1)void refreshHub();
     showGuestTrialPrompt();updateInputLimit();
     if (docAttachBtn) docAttachBtn.hidden = !email;
     if (!email && attachedDoc) clearDocument();
@@ -2082,6 +2120,7 @@
       const cfg = cfgRes.data;
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
+      modelHubConfigured=cfg.modelHubEnabled===true;
       chatRequiresSignIn=cfg.chatRequiresSignIn===true;guestTrial = cfg.guestTrial === true;
       signedInputLimit=cfg.chatInputLimit||50000;guestInputLimit=cfg.guestInputLimit||24000;
       if (cfg.chatMode === "development-mock") {

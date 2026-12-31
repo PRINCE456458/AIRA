@@ -6,6 +6,7 @@ import stat
 
 NAMES = (
     "AIRA_API_KEY",
+    "AIRA_OPENROUTER_API_KEY",
     "TURSO_AUTH_TOKEN",
     "SESSION_SECRET",
     "GOOGLE_CLIENT_SECRET",

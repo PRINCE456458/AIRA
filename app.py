@@ -7,7 +7,7 @@ Read feedback:            python app.py feedback      (or open /admin on your we
 import ast
 import brain
 from aira_core import study, product, shield, uploads
-from aira_core import server_secrets
+from aira_core import server_secrets, model_hub
 from aira_core.tools import Access
 from aira_core.contracts import AIError, Settings, TurnRequest
 from aira_core.engine import Engine, OFFLINE as API_OFFLINE
@@ -387,6 +387,13 @@ def _int(name, default):
         return default
 
 
+class PreviewDatabaseConfigurationError(RuntimeError):
+    """Safe configuration reason codes only; never include connection values."""
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__("Preview database must be an explicit, separate Turso host with its own token.")
+
+
 def isolated_preview_db(env=None):
     """Explicitly opt in to a separate preview-only Turso host. Fail closed."""
     env=os.environ if env is None else env
@@ -407,9 +414,16 @@ def isolated_preview_db(env=None):
     uri,token=get("AIRA_PREVIEW_TURSO_URL"),get("AIRA_PREVIEW_TURSO_TOKEN")
     production_uri,production_token=get("TURSO_DATABASE_URL"),get("TURSO_AUTH_TOKEN")
     candidate,production=host(uri),host(production_uri)
-    if not (candidate and production and candidate!=production and token and production_token
-            and not hmac.compare_digest(token,production_token)):
-        raise RuntimeError("Preview database must be an explicit, separate Turso host with its own token.")
+    for valid, reason in (
+        (bool(candidate), "preview_url_missing_or_invalid"),
+        (bool(production), "production_url_missing_or_invalid"),
+        (candidate != production, "preview_and_production_host_match"),
+        (bool(token), "preview_token_missing"),
+        (bool(production_token), "production_token_missing"),
+        (not hmac.compare_digest(token.encode("utf-8"), production_token.encode("utf-8")), "preview_and_production_token_match"),
+    ):
+        if not valid:
+            raise PreviewDatabaseConfigurationError(reason)
     return uri,token
 
 
@@ -420,6 +434,7 @@ class Config:
         self.api = Settings.groq_preview() if preview else Settings.load()
         self.model = self.api.model
         self.engine = Engine(self.api, log=lambda *a, **k: diag.log(*a, **k))
+        self.model_hub = model_hub.ModelHub.load()
         self.site_name = e("SITE_NAME", "Aira")
         self.instagram = e("INSTAGRAM_URL")
         self.whatsapp = "".join(ch for ch in e("WHATSAPP_NUMBER") if ch.isdigit())
@@ -435,9 +450,17 @@ class Config:
         self.trust_proxy = e("TRUST_PROXY") == "1" or bool(os.environ.get("VERCEL"))
         self.turso_url = e("TURSO_DATABASE_URL")
         self.turso_token = e("TURSO_AUTH_TOKEN")
+        self.preview_db_error = None
         if preview:
-            self.turso_url, self.turso_token = isolated_preview_db()
             self.db_path = "/tmp/aira-core-preview.db"
+            # Never fall back to local SQLite or production when persistent
+            # preview storage was explicitly enabled but its isolation check fails.
+            try:
+                self.turso_url, self.turso_token = isolated_preview_db()
+            except PreviewDatabaseConfigurationError as error:
+                self.turso_url = self.turso_token = ""
+                self.preview_db_error = error.reason
+                diag.log("error", "preview_database_configuration_rejected", reason=error.reason)
         elif os.getenv("VERCEL_ENV") == "production" and not (self.turso_url and self.turso_token):
             raise RuntimeError("Production requires persistent database configuration.")
         self.vision_model = (self.model or "custom") if self.api.ready() and e("AIRA_API_VISION") == "1" else ""
@@ -469,6 +492,8 @@ _salt_cache = []
 
 
 def db():
+    if CFG.preview_db_error:
+        raise PreviewDatabaseConfigurationError(CFG.preview_db_error)
     return store(CFG).connect()
 
 
@@ -1741,14 +1766,28 @@ def guest_trial():
                     headers={"Cache-Control":"no-store", "X-Accel-Buffering":"no"})
 
 
+@app.get("/api/model-hub")
+def model_hub_catalog():
+    user, refusal = login_needed()
+    if refusal:
+        return refusal
+    if not CFG.model_hub.configured():
+        return jsonify(error="Model Hub is not configured."), 503
+    try:
+        return jsonify(models=CFG.model_hub.options())
+    except AIError as error:
+        return jsonify(error=str(error)), 503
+
+
 @app.post("/api/chat")
 def chat():
-    if not custom_api_ready():
-        return jsonify(error=API_OFFLINE), 503
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or any(k in data for k in (
             "api_key", "endpoint", "headers", "base_url", "system", "auth", "contract", "tools")):
         return jsonify(error="Invalid chat request."), 400
+    hub_requested = "hub_model" in data
+    if not hub_requested and not custom_api_ready():
+        return jsonify(error=API_OFFLINE), 503
     for key in ("temporary","use_history","use_memory","use_preferences","search","numeric_tools","dot_voice"):
         if key in data and type(data[key]) is not bool:
             return jsonify(error="Invalid chat preference."), 400
@@ -1773,12 +1812,22 @@ def chat():
     use_search = search_requested and search_available()
 
     user = current_user()
-    if CFG.api.contract and not user and (shield.production() or not CFG.api.allow_guest):
+    if not user and (hub_requested or (CFG.api.contract and (shield.production() or not CFG.api.allow_guest))):
         return jsonify(error="Sign in to use chat."), 401
     expected = request.headers.get("X-Aira-Owner")
     if expected is not None and expected != (str(user[0]) if user else "guest"):
         return jsonify(error="Account changed. Refresh before sending."), 409
-    retry = CFG.engine.cooldown()
+    chosen_engine = None
+    if hub_requested:
+        if image or data.get("dot_voice") or data.get("numeric_tools") or data.get("auto_image"):
+            return jsonify(error="Select AIRA default for images, DOT voice or numeric tools. Model Hub currently handles text chat."), 400
+        if not CFG.model_hub.configured():
+            return jsonify(error="Model Hub is not configured."), 503
+        try:
+            chosen_engine = CFG.model_hub.engine(data["hub_model"], log=diag.log)
+        except AIError as error:
+            return jsonify(error=str(error)), 400
+    retry = (chosen_engine or CFG.engine).cooldown()
     if retry:
         return jsonify(error="API busy. Try again shortly.",retry_after=retry),429,{"Retry-After":str(retry)}
     project = None
@@ -1846,7 +1895,7 @@ def chat():
     brain_on = (mode_id in ("aira","study","dot") and not image and not dot_call
                 and not data.get("auto_image") and not data.get("custom_assistant")
                 and os.getenv("AIRA_BRAIN_V2","1")!="0")
-    verified = brain.arithmetic(question) if brain_on and not (numeric or search_requested or data.get("document_ids") or project) else None
+    verified = brain.arithmetic(question) if brain_on and not (hub_requested or numeric or search_requested or data.get("document_ids") or project) else None
     if brain_on:
         route = ai_task_route(messages)
         tasks = brain.requirements(question)
@@ -1953,7 +2002,7 @@ def chat():
         "task_route": "vision" if image else ai_task_route(messages),
         "request_kind": "chat",
         "provider": "unknown",
-        "model": "development-mock" if CFG.api.contract == "mock" else (CFG.api.model if CFG.api.contract == "groq-v1" else "custom"),
+        "model": chosen_engine.settings.model if chosen_engine else ("development-mock" if CFG.api.contract == "mock" else (CFG.api.model if CFG.api.contract == "groq-v1" else "custom")),
         "used_search": bool(use_search),
         "used_image": bool(image),
         "fallback_used": False,
@@ -2020,6 +2069,9 @@ def chat():
                     started = True
 
             def completion(extra=""):
+                if chosen_engine:
+                    selected_turn = TurnRequest(system_full + extra, messages, tokens, ai_task_temperature(messages), effort)
+                    return product.metered(sys.modules[__name__],user[0],mode_id,selected_turn,trace_context,None,engine=chosen_engine)
                 return stream_ai(messages, system_full + extra, model, tokens,
                                  trace_context=trace_context, effort=effort, account=user[0] if user else None, feature=mode_id)
 
@@ -2080,6 +2132,8 @@ def chat():
                 features.record_ai_trace(user[0], trace_context)
 
     headers = {"X-Messages-Left": str(left), "Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    if chosen_engine:
+        headers["X-AIRA-Selected-Model"] = chosen_engine.settings.model
     return Response(generate(), mimetype="text/plain", headers=headers)
 
 
@@ -2208,6 +2262,12 @@ def unexpected(error):
     if isinstance(error, HTTPException):
         return error
     ref = getattr(g, "rid", None) or secrets.token_hex(4)
+    if isinstance(error, PreviewDatabaseConfigurationError):
+        diag.log("error", "preview_database_unavailable", reason=error.reason, ref=ref)
+        message = "Preview database configuration is invalid. The owner must configure a separate preview database before sign-in."
+        if request.path.startswith("/api/") or request.path.startswith("/auth/") or request.path == "/health":
+            return jsonify(error=message, category="preview_database_configuration", error_id=ref), 503, {"Cache-Control":"no-store"}
+        return Response(message, status=503, mimetype="text/plain", headers={"Cache-Control":"no-store"})
     category = diag.classify(error)
     # Keep only coarse request metadata in the structured logs.
     diag.log("error", "request_failed", ref=ref, method=request.method, route=request.endpoint,
@@ -3437,7 +3497,7 @@ def usage_today():
 def public_config():
     whatsapp = f"https://wa.me/{CFG.whatsapp}" if CFG.whatsapp else ""
     modes = [{"id": k, "label": v["label"]} for k, v in MODES.items()]
-    return jsonify(chatRequiresSignIn=bool(CFG.api.contract and CFG.api.contract!="mock"),previewSessionStorage=("persistent" if CFG.turso_url else "temporary") if os.getenv("VERCEL_ENV")=="preview" else None,guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
+    return jsonify(modelHubEnabled=CFG.model_hub.configured(),chatRequiresSignIn=bool(CFG.api.contract and CFG.api.contract!="mock"),previewSessionStorage=("persistent" if CFG.turso_url else "temporary") if os.getenv("VERCEL_ENV")=="preview" else None,guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
                    features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
@@ -3642,6 +3702,8 @@ def status_page():
 
 @app.get("/health")
 def health():
+    if CFG.preview_db_error:
+        raise PreviewDatabaseConfigurationError(CFG.preview_db_error)
     return jsonify(ok=True)
 
 
@@ -3745,6 +3807,8 @@ _ready = []
 
 def ensure_db():
     """Create the tables the first time they are needed (so a database problem gives a clear message, not a crash)."""
+    if CFG.preview_db_error:
+        raise PreviewDatabaseConfigurationError(CFG.preview_db_error)
     if not _ready:
         init_db()
         _ready.append(True)

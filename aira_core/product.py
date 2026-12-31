@@ -113,12 +113,15 @@ def rough(n):
     return (n + 3) // 4
 
 
-def metered(A, uid, name, turn, trace, cancel):
+def metered(A, uid, name, turn, trace, cancel, engine=None):
     """One reservation per logical call. Distinguish retries, cancellations and mocks."""
-    if not uid or not A.CFG.api.ready():
-        yield from A.CFG.engine.stream(turn, trace, cancel)
+    settings = engine.settings if engine is not None else A.CFG.api
+    engine = engine or A.CFG.engine
+    if not uid or not settings.ready():
+        yield from engine.stream(turn, trace, cancel)
         return
-    is_mock = A.CFG.api.contract == "mock"
+    is_mock = settings.contract == "mock"
+    is_free = settings.contract == "openrouter-free-v1"
     key = (uid, A.today(), name, "mock" if is_mock else "custom")
     with A.db() as c:
         cap = limits(A, c, uid)["daily_calls"]
@@ -146,7 +149,7 @@ def metered(A, uid, name, turn, trace, cancel):
             vision = True
             chars += sum(len(part.get("text", "")) for part in x)
     try:
-        for piece in A.CFG.engine.stream(turn, trace, cancel):
+        for piece in engine.stream(turn, trace, cancel):
             length += len(piece)
             yield piece
         failed = 0
@@ -166,6 +169,8 @@ def metered(A, uid, name, turn, trace, cancel):
             os.getenv("AIRA_" + k + "_PAISE_PER_MILLION", "")
             for k in ("INPUT", "OUTPUT")
         ]
+        if is_free:
+            rates = ["0", "0"]
         known = (
             all(v.isascii() and v.isdecimal() and len(v) <= 8 for v in rates)
             and not vision
