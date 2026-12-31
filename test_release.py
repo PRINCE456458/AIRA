@@ -1,5 +1,6 @@
 """Deployment checks run against isolated local SQLite and Flask requests only."""
 import os
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -69,6 +70,54 @@ class Deployment(unittest.TestCase):
             with self.assertRaisesRegex(A.SchemaApprovalRequired,"approved schema"):
                 A.init_db()
             migration.assert_not_called()
+
+    def test_fresh_preview_only_mints_marker_on_empty_db_and_preserves_users(self):
+        with sqlite3.connect(":memory:") as conn, patch.object(A,"db",return_value=conn), \
+                patch.object(A.CFG,"preview_db_fresh_only",True), \
+                patch.object(A.CFG,"turso_url","libsql://preview-fresh.turso.io"), patch.object(A,"_salt_cache",[]):
+            A.init_db()
+            info=A._schema_info(conn)
+            self.assertEqual(info["schema_v"],A.schema_version())
+            self.assertTrue(info["preview_db_marker"].startswith("aira-preview-fresh-v1:"))
+            conn.execute("INSERT INTO users(email,pw) VALUES(?,?)",("fixture@example.invalid","fixture"))
+            with patch.object(A,"migrate") as migration:
+                A.init_db()
+                migration.assert_not_called()
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0],1)
+            with patch.object(A.CFG,"turso_url","libsql://different-fresh.turso.io"), \
+                    patch.object(A,"migrate") as migration, patch.object(A,"cleanup") as cleanup:
+                with self.assertRaises(A.PreviewDatabaseConfigurationError):
+                    A.init_db()
+                migration.assert_not_called();cleanup.assert_not_called()
+
+    def test_fresh_preview_rejects_even_current_schema_if_no_preview_marker(self):
+        with sqlite3.connect(":memory:") as conn, patch.object(A,"db",return_value=conn), \
+                patch.object(A.CFG,"preview_db_fresh_only",True), \
+                patch.object(A.CFG,"turso_url","libsql://preview-fresh.turso.io"), patch.object(A,"_salt_cache",[]):
+            A.migrate(conn)
+            conn.execute("INSERT INTO meta VALUES ('schema_v',?)",(A.schema_version(),))
+            conn.execute("INSERT INTO users(email,pw) VALUES(?,?)",("old-fixture@example.invalid","fixture"))
+            conn.commit()
+            before=conn.execute("SELECT key,value FROM meta ORDER BY key").fetchall()
+            with patch.object(A,"migrate") as migration,patch.object(A,"cleanup") as cleanup:
+                with self.assertRaises(A.PreviewDatabaseConfigurationError) as caught:
+                    A.init_db()
+                self.assertEqual(caught.exception.reason,"fresh_preview_unmarked_database")
+                migration.assert_not_called();cleanup.assert_not_called()
+            self.assertEqual(before,conn.execute("SELECT key,value FROM meta ORDER BY key").fetchall())
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0],1)
+
+    def test_fresh_preview_does_not_touch_arbitrary_nonempty_db(self):
+        with sqlite3.connect(":memory:") as conn, patch.object(A,"db",return_value=conn), \
+                patch.object(A.CFG,"preview_db_fresh_only",True), \
+                patch.object(A.CFG,"turso_url","libsql://preview-fresh.turso.io"), patch.object(A.time,"sleep"):
+            conn.execute("CREATE TABLE private_test(x TEXT)");conn.execute("INSERT INTO private_test VALUES ('keep')");conn.commit()
+            with patch.object(A,"migrate") as migration,patch.object(A,"cleanup") as cleanup:
+                with self.assertRaises(A.PreviewDatabaseConfigurationError):
+                    A.init_db()
+                migration.assert_not_called();cleanup.assert_not_called()
+            self.assertEqual(conn.execute("SELECT x FROM private_test").fetchone(),("keep",))
+            self.assertEqual(conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),[("private_test",)])
 
     def test_schema_blocked_routes_return_safe_503_and_favicon_is_available(self):
         c=A.app.test_client()

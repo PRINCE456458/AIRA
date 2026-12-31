@@ -415,6 +415,18 @@ def isolated_preview_db(env=None):
     uri,token=get("AIRA_PREVIEW_TURSO_URL"),get("AIRA_PREVIEW_TURSO_TOKEN")
     production_uri,production_token=get("TURSO_DATABASE_URL"),get("TURSO_AUTH_TOKEN")
     candidate,production=host(uri),host(production_uri)
+    # Fresh-only is an explicit owner-selected mode for the approved branch.
+    # Production credentials must be absent from this runtime. init_db separately
+    # refuses any nonempty database lacking a marker minted on a pristine DB.
+    if get("AIRA_PREVIEW_DB_FRESH_ONLY")=="1":
+        for valid, reason in (
+            (bool(candidate), "preview_url_missing_or_invalid"),
+            (bool(token), "preview_token_missing"),
+            (not production_uri and not production_token, "fresh_preview_production_credentials_present"),
+        ):
+            if not valid:
+                raise PreviewDatabaseConfigurationError(reason)
+        return uri,token
     for valid, reason in (
         (bool(candidate), "preview_url_missing_or_invalid"),
         (bool(production), "production_url_missing_or_invalid"),
@@ -452,12 +464,14 @@ class Config:
         self.turso_url = e("TURSO_DATABASE_URL")
         self.turso_token = e("TURSO_AUTH_TOKEN")
         self.preview_db_error = None
+        self.preview_db_fresh_only = False
         if preview:
             self.db_path = "/tmp/aira-core-preview.db"
             # Never fall back to local SQLite or production when persistent
             # preview storage was explicitly enabled but its isolation check fails.
             try:
                 self.turso_url, self.turso_token = isolated_preview_db()
+                self.preview_db_fresh_only = bool(self.turso_url and e("AIRA_PREVIEW_DB_FRESH_ONLY")=="1")
             except PreviewDatabaseConfigurationError as error:
                 self.turso_url = self.turso_token = ""
                 self.preview_db_error = error.reason
@@ -602,7 +616,7 @@ class SchemaApprovalRequired(RuntimeError):
 
 def _schema_info(conn):
     try:
-        return dict(conn.execute("SELECT key, value FROM meta WHERE key IN ('schema_v', 'workspace_schema_v', 'cleanup_ts', 'salt')").fetchall())
+        return dict(conn.execute("SELECT key, value FROM meta WHERE key IN ('schema_v', 'workspace_schema_v', 'cleanup_ts', 'salt', 'preview_db_marker')").fetchall())
     except Exception as error:
         if "no such table" not in str(error).lower():
             raise
@@ -624,6 +638,29 @@ def init_db():
     with db() as conn:
         info = _schema_info(conn)
         version = schema_version()
+        preview_marker = None
+        if CFG.preview_db_fresh_only:
+            # Never bless an already-initialized database just because its schema
+            # matches. A pristine separate Preview receives a host-bound marker.
+            h = (urlsplit(CFG.turso_url).hostname or "").rstrip(".").lower()
+            preview_marker = "aira-preview-fresh-v1:" + hashlib.sha256(h.encode("utf-8")).hexdigest()
+            if info.get("preview_db_marker") != preview_marker:
+                existing = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' LIMIT 1"
+                ).fetchone()
+                if existing:
+                    # A concurrent cold start may be initializing this exact clean
+                    # DB. Wait only for a valid marker; never update an unmarked DB.
+                    if not info.get("schema_v") and not info.get("preview_db_marker"):
+                        for delay in (0.2, 0.6, 1.2):
+                            time.sleep(delay)
+                            info = _schema_info(conn)
+                            if info.get("preview_db_marker") or info.get("schema_v"):
+                                break
+                    if info.get("preview_db_marker") != preview_marker:
+                        raise PreviewDatabaseConfigurationError("fresh_preview_unmarked_database")
+                elif info:
+                    raise PreviewDatabaseConfigurationError("fresh_preview_unmarked_database")
         if not _schema_current(info, version):
             existing = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                                     "AND name NOT LIKE 'sqlite_%' LIMIT 1").fetchone()
@@ -645,11 +682,16 @@ def init_db():
             else:
                 diag.log("info", "schema_upgrade", old=info.get("schema_v") or "none", new=version)
                 migrate(conn)
-                conn.execute("INSERT OR REPLACE INTO meta VALUES ('schema_v', ?)", (version,))
+                writes = [("INSERT OR REPLACE INTO meta VALUES ('schema_v', ?)", (version,))]
+                if preview_marker:
+                    writes.append(("INSERT OR REPLACE INTO meta VALUES ('preview_db_marker', ?)", (preview_marker,)))
+                batch(conn, writes)
                 cleanup(conn, now)
                 info = _schema_info(conn)
         elif now - float(info.get("cleanup_ts") or 0) > CLEANUP_EVERY:
             cleanup(conn, now)
+        if preview_marker and info.get("preview_db_marker") != preview_marker:
+            raise PreviewDatabaseConfigurationError("fresh_preview_unmarked_database")
         if info.get("salt") and not _salt_cache:
             _salt_cache.append(info["salt"])
 

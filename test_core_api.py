@@ -338,6 +338,30 @@ class GroqPreview(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 A.isolated_preview_db({**env,**changed})
 
+    def test_fresh_only_preview_requires_no_production_credentials(self):
+        env={**self.env(),"AIRA_PREVIEW_DB_ENABLED":"1","AIRA_PREVIEW_DB_FRESH_ONLY":"1",
+             "AIRA_PREVIEW_TURSO_URL":"libsql://preview-fresh.turso.io","AIRA_PREVIEW_TURSO_TOKEN":"fixture-preview"}
+        env.pop("TURSO_DATABASE_URL",None);env.pop("TURSO_AUTH_TOKEN",None)
+        self.assertEqual(A.isolated_preview_db(env),("libsql://preview-fresh.turso.io","fixture-preview"))
+        with patch.dict(os.environ,env,clear=True):
+            cfg=A.Config();cfg.read()
+            self.assertTrue(cfg.preview_db_fresh_only)
+            self.assertIsNone(cfg.preview_db_error)
+        for extra in ({"TURSO_DATABASE_URL":"libsql://prod-fixture.turso.io"},
+                      {"TURSO_AUTH_TOKEN":"fixture-prod"}):
+            with self.assertRaises(A.PreviewDatabaseConfigurationError) as caught:
+                A.isolated_preview_db({**env,**extra})
+            self.assertEqual(caught.exception.reason,"fresh_preview_production_credentials_present")
+        for extra in ({"AIRA_PREVIEW_TURSO_URL":"https://example.invalid"},
+                      {"AIRA_PREVIEW_TURSO_TOKEN":""}):
+            with self.assertRaises(A.PreviewDatabaseConfigurationError):
+                A.isolated_preview_db({**env,**extra})
+        self.assertEqual(A.isolated_preview_db({**env,"VERCEL_ENV":"production"}),("",""))
+        self.assertEqual(A.isolated_preview_db({**env,"VERCEL_GIT_COMMIT_REF":"main"}),("",""))
+        with self.assertRaises(A.PreviewDatabaseConfigurationError) as caught:
+            A.isolated_preview_db({**env,"AIRA_PREVIEW_DB_FRESH_ONLY":"0"})
+        self.assertEqual(caught.exception.reason,"production_url_missing_or_invalid")
+
     def test_invalid_preview_config_returns_controlled_503_without_database_access(self):
         env={**self.env(), "VERCEL_URL":"preview-example.vercel.app",
              "TURSO_DATABASE_URL":"libsql://prod-example.turso.io", "TURSO_AUTH_TOKEN":"fixture-prod",
