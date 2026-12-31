@@ -3,7 +3,9 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
 const origin=process.env.SPACE_TEST_ORIGIN;
 if(!origin||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error("Use isolated workspace server");
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.AIRA_CHROME||undefined,args:["--no-sandbox"]});
+let opts={executablePath:process.env.AIRA_CHROME||undefined,args:["--no-sandbox"]};
+if(process.env.AIRA_CI_BROWSER){const binary=(await import(require.resolve("@sparticuz/chromium"))).default;opts={executablePath:await binary.executablePath(),args:binary.args.filter(a=>!["--disable-web-security","--allow-running-insecure-content","--single-process"].includes(a))}}
+const browser=await chromium.launch(opts);
 try{
 for(const width of [1360,820,390,360]){
  const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});

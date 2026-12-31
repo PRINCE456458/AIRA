@@ -66,6 +66,17 @@ async function run(){
         for (const hidden of ['#mode','#searchWrap','#openCommand','#openFeedback']) assert(!await page.locator(hidden).isVisible(), hidden+' must be hidden in chat');
         assert(await page.locator('.chat-brand-chip').isVisible());
         assert.equal((await page.locator('#chatToolsMenu summary').innerText()).trim(),'＋');
+        // New default is user-requested cosmic dark; preserve the complete prior
+        // sky/water test in the optional light theme, without waiving either.
+        const stars=page.locator('#aira-cosmic-stars');
+        assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+        assert(await stars.isVisible());
+        assert(!await page.locator('.chat-sky-scene').isVisible());
+        const starFrame=await stars.evaluate(e=>e.toDataURL());
+        await page.waitForFunction(before=>document.getElementById('aira-cosmic-stars').toDataURL()!==before,starFrame);
+        await page.locator('#themeToggle').click();
+        assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+        assert(!await stars.isVisible());
         assert(await page.locator('.chat-sky-scene').isVisible());
         assert.equal(await page.locator('.chat-cloudscape').evaluate(e=>getComputedStyle(e).animationName),'aira-sky-drift');
         // CI's serverless browser can throttle wall-clock animation frames. Verify
@@ -87,6 +98,7 @@ async function run(){
         await page.emulateMedia({reducedMotion:'no-preference'});
         await page.locator('#themeToggle').click();
         assert(!await page.locator('.chat-sky-scene').isVisible(),'sky animation must be light-theme only');
+        assert(await stars.isVisible(),'cosmic stars must return on dark theme');
         await page.locator('#themeToggle').click();
         assert(await page.locator('.chat-sky-scene').isVisible());
         await page.locator('#talkMenu').click();
@@ -224,7 +236,9 @@ async function run(){
         assert(await page.locator("#view-home").evaluate(e=>getComputedStyle(e).backgroundImage.includes("linear-gradient")));
         await page.locator("#themeToggle").click();
         assert(!await page.locator("#view-home").evaluate(e=>getComputedStyle(e).backgroundImage.includes("rgb(234, 247, 255)")));
+        assert(await stars.isVisible(),'dashboard must share cosmic sky when dark');
         await page.locator("#themeToggle").click();
+        assert(!await stars.isVisible());
         console.log('CUSTOM_UI PASS',width,'compact actions, wide chat, long code, guest trial and dashboard');
       } catch(e) {
         console.error('CUSTOM_UI FAIL',width,e.message.slice(0,175),'dialogs',confirmations,'API calls',captured.length,'errors',errors.slice(0,3));

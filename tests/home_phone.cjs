@@ -23,7 +23,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(origin));
       });
 for(const [width,height] of [[1440,900],[1024,768],[760,800],[384,745],[320,568],[350,690],[360,640],[375,667],[390,844],[430,932],[540,720],[759,900],[667,375]]){
 if(dir==='base'&&width<760)continue;
-await p.setViewportSize({width,height});await p.goto(origin+'/');
+await p.setViewportSize({width,height});await p.goto(origin+'/classic');
 const box=()=>p.evaluate(()=>Object.fromEntries(['.site-nav','.logo','.nav-actions','.phone-menu','#hero','.story','#intro','#launch','.coming-soon-hero','.rail','.rail>a','.controls','#motion','#cosmos','h1'].map(s=>{const a=document.querySelector(s)?.getBoundingClientRect();return [s,a&&[a.x,a.y,a.right,a.bottom].map(Math.round)]})));
 if(width>=760){let data=JSON.stringify(await box());if(dir==='base')before[width]=data;else assert.equal(data,before[width]);continue}
 await p.locator('.phone-menu').click();assert.equal(await p.locator('#phone-links a:visible').count(),8);await p.keyboard.press('Escape');assert(await p.locator('#phone-links').isHidden());

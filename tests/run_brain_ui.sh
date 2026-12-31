@@ -26,10 +26,14 @@ for suite in image_studio_ui shopping_research_ui shopping_profile_ui task_templ
 done
 # Separate empty databases avoid consuming another suite's daily signup cap.
 if [ -n "${AIRA_PYTHON:-}" ]; then
-  for suite in spaces_hub_ui smart_library_ui study_roadmap_ui files_insights_ui login_redesign chat_v3_context_ui automation_ui live_voice_ui; do
+  for suite in spaces_hub_ui smart_library_ui study_roadmap_ui files_insights_ui login_redesign chat_v3_context_ui automation_ui live_voice_ui cosmic_ui; do
     env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
       AIRA_CI_BROWSER=1 "$AIRA_PYTHON" tests/workspace_server.py "$suite"
   done
+  # The actual original homepage, including the low-graphics path, must open
+  # in the serverless browser. GPU paths are separately tested locally.
+  env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+    AIRA_CI_BROWSER=1 AIRA_MOTION_TARGETS=768,360 "$AIRA_PYTHON" tests/workspace_server.py motion_lab_ui
 fi
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/system_map.cjs
