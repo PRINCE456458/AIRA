@@ -33,7 +33,7 @@
       build(box,result.data.value,save,active);
     }};
   }
-  page("personalization","Choose how AIRA responds in your regular chats.","profile",(box,data,save)=>{
+  page("personalization","Choose how AIRA responds in your regular chats.","profile",(box,data,save,active)=>{
     const controls={nickname:text("Nickname",80),occupation:text("Occupation",120),about:textarea(3,{maxlength:800}),
       language:text("Auto, English, Hindi, Hinglish…",50),
       personality:select(["Default","Friendly","Professional","Creative","Direct","Socratic","Technical","Candid","Efficient","Teacher"]),
@@ -43,6 +43,7 @@
     Object.entries(controls).forEach(([key,c],i)=>{if(data?.[key])c.value=data[key];box.append(field(names[i],c))});
     box.append(row(action("Save preferences",()=>save(Object.fromEntries(Object.entries(controls).map(([k,c])=>[k,c.value.trim()]))),"primary"),
       link("Manage memory","#/memory"),action("Reset",async()=>{if(await save({}))V.personalization.show(box.parentElement)})));
+    window.AiraShoppingProfile?.mount(box,active);
   });
 
   const sessionKey=id=>"aira.gpt."+K.user()+"."+id;
@@ -54,7 +55,43 @@
     location.hash="#/chat";app.prefillInput(prompt||"");
     if(custom)toast("Using "+custom.name+" in this tab");
   }
-  page("gpts","Choose a specialist or build a private assistant for this tab.","assistants",(box,data,save)=>{
+  function exploreTasks(root){
+    const groups=window.AiraExploreCatalog||[];
+    const shell=el("section","explore-task-catalog"),search=input("search",{"aria-label":"Search Explore GPT tasks",placeholder:"Search 45 tasks…",maxlength:120}),category=select(["All categories",...groups.map(g=>g[0])]),grid=el("div","explore-task-groups"),count=el("p","muted small");
+    category.setAttribute("aria-label","Filter task category");
+    function openTask(prompt){
+      if(app.state.busy)return toast("Finish or stop the current chat first.",true);
+      const old=document.getElementById("input")?.value?.trim();
+      if(old && !confirm("Replace your unsent chat draft with this starter?"))return;
+      start(prompt);
+    }
+    function render(){
+      grid.replaceChildren();let found=0;
+      const query=search.value.toLowerCase().trim();
+      for(const [name,glyph,items] of groups){
+        if(category.value!=="All categories"&&category.value!==name)continue;
+        const section=el("section","explore-task-category"),cards=el("div","explore-task-grid");
+        for(const [title,prompt] of items){
+          if(query&&!((title+" "+name+" "+prompt).toLowerCase().includes(query)))continue;
+          found++;
+          const c=card(title,prompt);
+          c.classList.add("explore-task-card");
+          c.prepend(el("span","explore-task-icon",glyph));
+          c.append(action("Use in AIRA chat",()=>openTask(prompt),"primary"));
+          cards.append(c);
+        }
+        if(cards.children.length){section.append(el("h3","",glyph+"  "+name),cards);grid.append(section)}
+      }
+      count.textContent=found+" tasks found";
+      if(!found)grid.append(K.empty("No matching tasks. Try another search."));
+    }
+    search.oninput=render;category.onchange=render;
+    const hero=el("div","explore-task-hero");
+    hero.append(el("span","tool-addon-state","ONE AIRA · MANY WORKFLOWS"),el("h2","","What do you want to work on?"),el("p","muted","Choose a starter, review the prompt, then send it in AIRA chat. No extra model or assistant is created."));
+    shell.append(hero,row(search,category),count,grid);
+    root.append(shell);render();
+  }
+  page("gpts","Explore useful task starters for one AIRA chat.","assistants",(box,data,save)=>{
     let list=data||[];
     const search=text("Search assistants"),editor=el("div"),cards=el("div","moreCards");
     const templates=[["Writing coach","Revise a draft while preserving my voice. Ask for the draft."],
@@ -84,8 +121,15 @@
       }
       if(!cards.childElementCount)cards.append(K.empty("No matching assistants."));
     }
-    search.oninput=render;box.append(row(search,action("Create GPT",()=>edit(),"primary")),editor,cards);render();
+    search.oninput=render;
+    exploreTasks(box);
+    const legacy=el("details","explore-saved-manager");legacy.append(el("summary","","Previously saved custom GPTs · optional"),el("p","muted small","Existing private GPTs remain available. Explore task cards above do not create custom assistants."),row(search,action("Create GPT",()=>edit(),"primary")),editor,cards);box.append(legacy);render();
   });
+  const privateExplore=V.gpts.show;
+  V.gpts.show=async function(root){
+    if(K.user())return privateExplore(root);
+    root.replaceChildren();K.pageHead(root,"Explore GPTs","Explore task starters for AIRA.");exploreTasks(root);
+  };
 
   async function model(prompt,study,signal){
     const current=app.state;
@@ -112,10 +156,33 @@
     },"primary"),stop=action("Stop",()=>controller.abort());
     stop.hidden=true;return row(go,stop,status);
   }
-  page("canvas","Write alongside a live preview. Select a passage to revise it.","canvas",(box,data,save)=>{
+  page("canvas","Write, map ideas, plan prototypes and preview drafts in one workspace.","canvas",(box,data,save,active)=>{
     const title=text("Untitled",160),mode=select(["Markdown","HTML","Plain text"],data?.mode||"Markdown");
     const body=textarea(18,{maxlength:100000,"aria-label":"Draft"}),preview=el("div","morePreview"),proposal=el("div"),instruction=text("How should AIRA revise it?",300);
     title.value=data?.title||"";body.value=data?.body||"";
+    const conceptPanel=el("div","canvas-concept-panel"),progress=el("p","muted small"),conceptTree=el("div","canvas-outline-tree");
+    conceptTree.setAttribute("aria-label","Concept map from Canvas notes");
+    function renderConcept(){
+      conceptTree.replaceChildren();
+      const lines=body.value.split("\n"),checks=lines.filter(v=>/^\s*[-*]\s+\[[ xX]\]/.test(v));
+      progress.textContent=checks.length?checks.filter(x=>/\[[xX]\]/.test(x)).length+" of "+checks.length+" checklist items completed":"Add Markdown checklists to track progress.";
+      if(mode.value!=="Markdown"){conceptTree.append(el("p","muted","Switch to Markdown to visualize headings and nested lists."));return;}
+      const stack=[{depth:-1,node:conceptTree}];let currentHeading=0,shown=0,skipped=false;
+      for(const line of lines){
+        const h=line.match(/^(#{1,6})\s+(.+)/),b=line.match(/^(\s*)[-*+]\s+(.+)/);
+        if(!h&&!b)continue;
+        let depth,label;
+        if(h){currentHeading=h[1].length;depth=currentHeading-1;label=h[2]}
+        else{depth=currentHeading+Math.min(16,Math.floor(b[1].replace(/\t/g,"  ").length/2));label=b[2]}
+        if(shown>=300){skipped=true;break}
+        while(stack.length>1&&stack.at(-1).depth>=depth)stack.pop();
+        const node=el("details","canvas-concept-node");node.open=depth<3;
+        const summary=el("summary","",label.slice(0,400));node.append(summary);
+        stack.at(-1).node.append(node);stack.push({depth,node});shown++;
+      }
+      if(!shown)conceptTree.append(el("p","muted","Start with a heading and nested bullet points. Your outline appears here."));
+      if(skipped)conceptTree.append(el("p","muted","Showing the first 300 outline nodes; the full draft remains intact."));
+    }
     function render(){
       preview.replaceChildren();
       if(mode.value==="HTML"){
@@ -124,6 +191,7 @@
         preview.append(iframe);
       }else if(mode.value==="Markdown")preview.innerHTML=app.formatReply(body.value);
       else preview.append(el("pre","",body.value));
+      renderConcept();
     }
     const undo=[],redo=[];
     function replace(v){body.value=v;render();proposal.replaceChildren()}
@@ -143,13 +211,50 @@
     });
     body.oninput=()=>{redo.length=0;render()};mode.onchange=render;
     const split=el("div","moreSplit");split.append(body,preview);
-    box.append(row(title,mode,action("Save draft",()=>save({body:body.value,title:title.value,mode:mode.value}),"primary"),
+    const idea=textarea(3,{maxlength:1800,placeholder:"Describe your app, project or concept","aria-label":"Canvas idea"});
+    const nodeText=text("New concept node",240),nodeDepth=select(["1","2","3","4","5","6","7","8"]);
+    nodeDepth.setAttribute("aria-label","Concept indentation");
+    const appPlan=el("section","canvas-idea-panel");
+    appPlan.append(el("h3","","Idea to launch"),el("p","muted","Turn an idea into a structured plan, or send an editable brief to AIRA. Drafts are not deployed apps."),idea);
+    const actions=[
+      ["Validate idea","Evaluate the user problem, customer personas, alternatives, assumptions and evidence. Propose practical validation experiments. Do not invent market research."],
+      ["Roadmap & tech stack","Create a phased roadmap, suggested technology stack, tradeoffs, security requirements and measurable acceptance criteria."],
+      ["MVP plan","Split the idea into a small first release, user flow, core features, test plan and optional later improvements."],
+      ["Bug fix & expand","Ask for the exact error/reproduction or desired feature. Propose a targeted fix, verification steps and migration/compatibility risks."],
+      ["Prototype in chat","Create a complete runnable prototype using the existing AIRA builder workflow. Do not claim it is deployed or externally tested."],
+      ["Launch readiness","Review QA, user data privacy, backups, auth, performance, accessibility and staged deployment; list blockers and required approvals."]];
+    const actionsRow=el("div","canvas-idea-actions");
+    const launchDraft=(instruction)=>{
+      if(!active()||app.state.busy)return toast("Finish the current chat first.",true);
+      const value=idea.value.trim()||title.value.trim();
+      if(!value)return toast("Describe your idea first.",true);
+      if(document.getElementById("input")?.value?.trim()&&!confirm("Replace your unsent chat draft with this starter?"))return;
+      start(instruction+"\n\nMy idea: "+value+"\n\nAsk before external or destructive actions.");
+    };
+    for(const [label,instruction] of actions)actionsRow.append(action(label,()=>launchDraft(instruction)));
+    const makePlan=action("Add roadmap template to draft",()=>{
+      if(!idea.value.trim())return toast("Describe your idea first.",true);
+      if(mode.value!=="Markdown")return toast("Choose Markdown first; the existing draft is unchanged.",true);
+      const scaffold="# "+idea.value.trim().replace(/\n+/g," ").slice(0,240)+"\n\n## Problem and users\n- Who needs this?\n- What problem is worth solving?\n\n## MVP\n- [ ] Define user journey\n- [ ] Choose stack and data model\n- [ ] Implement core flow\n\n## Validation\n- [ ] Test with real users\n- [ ] Review security and accessibility\n\n## Launch\n- [ ] Review backups and deployment gates\n- [ ] Confirm release approval";
+      if(body.value.length+scaffold.length>100000)return toast("Draft is too large; export or shorten it first.",true);
+      undo.push(body.value);redo.length=0;replace(body.value+(body.value.trim()?"\n\n":"")+scaffold);
+    },"primary");
+    appPlan.append(actionsRow,makePlan);
+    conceptPanel.append(el("h3","","Concept map & progress"),progress,conceptTree,row(nodeText,nodeDepth,action("Add concept node",()=>{
+      if(mode.value!=="Markdown")return toast("Use Markdown for concept mapping.",true);
+      const label=nodeText.value.trim();
+      if(!label)return toast("Enter a concept.",true);
+      const line=" ".repeat((Number(nodeDepth.value)-1)*2)+"- "+label.replace(/\n/g," ");
+      if(body.value.length+line.length>100000)return toast("Draft is too large.",true);
+      undo.push(body.value);redo.length=0;replace(body.value+(body.value?"\n":"")+line);nodeText.value="";
+    })));
+    box.append(appPlan,row(title,mode,action("Save draft",()=>save({body:body.value,title:title.value,mode:mode.value}),"primary"),
       action("Undo edit",()=>{if(undo.length){redo.push(body.value);replace(undo.pop())}}),
       action("Redo edit",()=>{if(redo.length){undo.push(body.value);replace(redo.pop())}}),
       action("Export",()=>K.download((title.value||"draft")+({"Markdown":".md","HTML":".html","Plain text":".txt"})[mode.value],body.value))),
-      split,instruction,revise,proposal);render();
+      split,conceptPanel,instruction,revise,proposal);render();
   });
-  page("study","Choose a lesson or practice format.",null,box=>{
+  page("study","Choose a lesson or practice format.",null,(box,_data,_save,active)=>{
     const topic=text("Topic or question",600),level=select(["Beginner","Intermediate","Advanced"]),language=text("Language",50),
       kind=select(["Lesson","Hints only","Quiz","Flashcards","Mock test"]),out=el("div");
     const prompt=()=>{
@@ -166,8 +271,9 @@
       if(!out.childElementCount)out.innerHTML=app.formatReply(answer);
       out.append(action("Continue in chat",()=>start(("Continue tutoring me on "+topic.value+"\n"+answer).slice(0,1900))));
     },true),row(link("Study plan","#/planner"),link("Learn from a file","#/docs")),out);
+    window.AiraDevRoadmap?.mount(box,active);
   });
-  page("shopping","Compare web sources and save links. Confirm price and stock with the seller.","wishlist",(box,data,save)=>{
+  page("shopping","Compare web sources and save links. Confirm price and stock with the seller.","wishlist",(box,data,save,active)=>{
     let saved=data||[];
     const q=text("Product or category",70),budget=text("Budget and currency",30),brand=text("Brand",30),region=text("Location",30);
     const results=el("div"),list=el("div");
@@ -186,6 +292,7 @@
       if(!saved.length)list.append(K.empty("Saved product links will appear here."));
       for(const s of saved)source(s,list,true);
     }
+    window.AiraShoppingResearch?.mount(box,{active,saveLink:async s=>{const next=saved.filter(v=>v.url!==s.url);next.unshift(s);if(await save(next)){saved=next;render();return true;}return false;}});
     if(K.features().search===false)box.append(K.empty("Web search needs server configuration."));
     const go=action("Compare products",()=>K.busy(go,"Searching…",async()=>{
       if(!q.value.trim())return toast("Enter a product.",true);
@@ -233,10 +340,10 @@
     tasks:[["Reminders","#/reminders"],["Calendar","#/calendar"],["Space schedules","/spaces"]],
     library:[["Uploaded files","#/docs"],["Space files","/spaces"]],
     settings:[["Personalization","#/personalization"],["Subscription","#/pro"],["Memory","#/memory"]],
-    codelab:[["Website builder","#/builder"],["Public repositories","#/apps"]]
+    codelab:[]
   };
   function enhance(id,root){
-    if(!shortcuts[id]||!K.user()||root.querySelector(".moreLinks"))return;
+    if(!shortcuts[id]?.length||!K.user()||root.querySelector(".moreLinks"))return;
     const links=row(...shortcuts[id].map(([name,url])=>link(name,url)));
     links.classList.add("moreLinks");root.querySelector(".head")?.after(links);
   }

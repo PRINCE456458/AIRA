@@ -1,0 +1,30 @@
+/* AIRA Study: developer roadmap, scoped to its own component. */
+#shell .aira-dev-roadmap{--dev-paper:#fff;--dev-muted:#50657c;--dev-ink:#19354d;--dev-line:#d6e4f0;--dev-wash:#f0f7ff;--dev-accent:#236ab0;display:grid;gap:14px;min-width:0;margin:22px 0 10px;padding-top:20px;border-top:1px solid var(--dev-line);color:var(--dev-ink)}
+#shell .dev-roadmap-hero{padding:clamp(20px,4vw,32px);background:linear-gradient(130deg,#d8edff,#f1f7ff 75%);border-radius:20px;border:1px solid #cde4f9}
+#shell .dev-roadmap-eyebrow{font-size:11px;letter-spacing:.075em;font-weight:750;color:var(--dev-accent)}
+#shell .dev-roadmap-hero h2{margin:10px 0 8px;color:#143d6e!important;font-size:clamp(25px,4vw,36px)!important;line-height:1.15}
+#shell .dev-roadmap-hero p{margin:0;color:#3f6484!important;line-height:1.5;max-width:620px}
+#shell .dev-roadmap-head{display:grid;grid-template-columns:minmax(0,auto) minmax(80px,1fr) auto;gap:12px;align-items:center;padding:8px 0}
+#shell .dev-roadmap-head progress{width:100%;accent-color:var(--dev-accent)}
+#shell .dev-roadmap-head strong{font-size:14px;color:var(--dev-ink)}
+#shell .dev-roadmap-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#shell .dev-roadmap-stage{background:var(--dev-paper)!important;border:1px solid var(--dev-line)!important;border-radius:14px;min-width:0;padding:0!important}
+#shell .dev-roadmap-stage summary{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:13px;min-width:0}
+#shell .dev-roadmap-stage summary::-webkit-details-marker{display:none}
+#shell .dev-roadmap-stage summary::after{content:none!important}
+#shell .dev-roadmap-num{background:var(--dev-wash);color:var(--dev-accent);display:grid;place-items:center;width:38px;height:38px;border-radius:10px;font-size:14px;font-weight:750}
+#shell .dev-roadmap-title{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#shell .dev-roadmap-title strong{font-size:14px;color:var(--dev-ink)!important}
+#shell .dev-roadmap-title small,#shell .dev-roadmap-tip{font-size:12px;color:var(--dev-muted)!important}
+#shell .dev-roadmap-badge{background:var(--dev-wash);color:var(--dev-accent);border-radius:10px;font-size:11px;padding:6px 9px;white-space:nowrap}
+#shell .dev-roadmap-body{padding:15px;border-top:1px solid var(--dev-line);color:var(--dev-ink);overflow-wrap:anywhere}
+#shell .dev-roadmap-body ul{padding:0 0 0 20px;margin:0 0 12px;line-height:1.55;font-size:14px;color:var(--dev-ink)}
+#shell .dev-roadmap-body li{margin:6px 0}
+#shell .dev-roadmap-body h4{margin:14px 0 6px}
+#shell .dev-roadmap-body p{line-height:1.5;margin:6px 0}
+#shell .dev-roadmap-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#shell .dev-roadmap-actions button{font-size:13px!important;white-space:normal}
+html[data-theme=dark] #shell .aira-dev-roadmap{--dev-paper:#202d3d;--dev-muted:#aec5dd;--dev-ink:#e6f3ff;--dev-line:#425975;--dev-wash:#293f56;--dev-accent:#8dc9ff}
+html[data-theme=dark] #shell .dev-roadmap-hero{background:linear-gradient(140deg,#24425f,#15243a);border-color:#405d7c}
+html[data-theme=dark] #shell .dev-roadmap-hero h2,html[data-theme=dark] #shell .dev-roadmap-hero p{color:#e4f2ff!important}
+@media(max-width:560px){#shell .dev-roadmap-head{grid-template-columns:1fr auto}#shell .dev-roadmap-head progress{grid-row:2;grid-column:1/-1}#shell .dev-roadmap-stage summary{grid-template-columns:32px minmax(0,1fr);gap:8px}#shell .dev-roadmap-num{width:32px;height:32px}#shell .dev-roadmap-badge{grid-column:2;justify-self:start}}

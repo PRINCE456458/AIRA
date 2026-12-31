@@ -107,6 +107,8 @@
     $("signupTab").classList.toggle("active", isSignup);
     $("loginTab").setAttribute("aria-selected", String(!isSignup));
     $("signupTab").setAttribute("aria-selected", String(isSignup));
+    $("loginTab").tabIndex = isSignup ? -1 : 0;
+    $("signupTab").tabIndex = isSignup ? 0 : -1;
     passwordForm.hidden = isSignup;
     signupForm.hidden = !isSignup;
     $("authHeading").textContent = isSignup ? "Create your account" : "Welcome back";
@@ -122,6 +124,14 @@
 
   document.querySelectorAll("[data-auth-tab]").forEach((button) => {
     button.addEventListener("click", () => setAuthTab(button.dataset.authTab));
+    if (button.dataset.authTab === "signup") button.tabIndex = -1;
+    button.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? "login" : event.key === "End" ? "signup" : button.dataset.authTab === "login" ? "signup" : "login";
+      setAuthTab(next);
+      $(next + "Tab").focus();
+    });
   });
 
   document.querySelectorAll("[data-password-toggle]").forEach((button) => {
@@ -260,7 +270,7 @@
   const params = new URLSearchParams(location.search);
   const authError = params.get("auth_error");
   if (authError) {
-    say(message, ({
+    say($("accountNotice"), ({
       not_configured: "Google sign-in is not configured yet.",
       denied: "Google sign-in was cancelled.",
       state: "The sign-in expired. Please try again.",
@@ -272,6 +282,6 @@
     })[authError] || "Sign-in could not be completed.", true);
   }
   if (params.get("notice") === "signed-out-all") {
-    say(message, "All active sessions have been signed out.", false);
+    say($("accountNotice"), "All active sessions have been signed out.", false);
   }
 })();

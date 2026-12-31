@@ -1,4 +1,5 @@
 import {editor,convert,saveAs,decode} from './editors.js';
+import {workspaceUI} from './hub.js';
 const {icons,csv}=window.spDeps;
 const $=s=>document.querySelector(s),body=document.body,header=$('header'),nav=$('nav'),main=$('main'),aside=$('aside'),dialog=$('dialog'),popup=$('#menu');
 const kinds={Page:'FileText',Document:'BookOpen',Sheet:'Table2',Slides:'Presentation',Canvas:'Palette',Folder:'Folder',Link:'Link',File:'File',Chat:'MessageCircle'};
@@ -60,6 +61,9 @@ async function request(url,data,signal){
  const value=await r.json().catch(()=>({error:'Unexpected server response'}));
  if(!r.ok){const e=Error(value.error||'Request failed');e.status=r.status;throw e}return value
 }
+const hub=workspaceUI({E,B,I,A,input,select,row,small,icon,empty,modal,menu,request,create,spaceForm,openSpace,openItem,fileMenu,toast,canEdit,member,stamp,when,
+ space:()=>s,user:()=>user,prefs:()=>prefs,setPref,error,refresh:()=>showMain(),lost:()=>sessionLost,sessionLost:()=>{sessionLost=true;showSessionPanel(true)},
+ openTrash:()=>goLibrary('Trash'),closeDialog:()=>dialog.close(),upload:()=>$('#uploads').click(),moreMenu:newMenu,newChat:()=>{chat='';draft=[];side('AI');aside.querySelector('textarea')?.focus()}});
 function assign(next){s=next;files=next.items}
 async function change(op,d={}){
  const id=s.id;
@@ -151,7 +155,7 @@ async function openSpace(id,file=''){
  if(!/^[a-f0-9]{20}$/.test(id))throw Error('Invalid Space link.');
  const result=await request(api+'/'+id);
  const listing=await request(api);if(sequence!==switching)return;await flush();user=listing;assign(result.space);prefs=result.prefs;size=result.size;
- folder=current=filter=library=chat='';draft=[];tab='AI';sort='Last modified';
+ folder=current=filter=library=chat='';draft=[];tab='AI';sort='Last modified';hub.reset();
  if(file&&files[file]&&!files[file].trash){if(files[file].kind==='Folder')folder=file;else if(files[file].kind==='Chat')chat=file;else current=file}
  if(current)folder=files[current].parent;
  route(id,file);render();presence();
@@ -167,8 +171,8 @@ function render(){
  for(const id of [s.owner,...Object.keys(s.members)].slice(0,3)){
   const a=E('span','avatar desktop',member(+id).slice(0,1).toUpperCase());a.dataset.id=id;a.title=member(+id);header.append(a)
  }
- header.append(B('Share',share,'Users','desktop'),I('Search','Search space',()=>search()));
- if(canEdit())header.append(B('New',newMenu,'Plus','primary'));
+ header.append(B('Share',share,'Users','desktop'),I('Search','Search all items',async()=>{await browse();hub.state.tab='All';showMain();main.querySelector('.hub-search')?.focus()}),I('Bell','Notifications',hub.notifications));
+ header.append(B('Create',hub.createMenu,'Plus','primary'));
  header.append(I('Ellipsis','Space menu',spaceMenu),I('PanelRight','Toggle assistant',()=>toggle('Right')));
  navigation();showMain();assistant()
 }
@@ -176,7 +180,7 @@ function renderHead(){header.querySelector('[aria-label="Favorite space"]').clas
 function navigation(){
  const back=A('AIRA Chat','/chat#/chat','ArrowLeft');back.className='wide';
  const find=B('Search',()=>search(),'Search','wide');find.append(E('span','kbd','⌘ K'));
- nav.replaceChildren(back,E('hr'),find,B('New space',()=>spaceForm(),'Plus','wide'));
+ nav.replaceChildren(back,E('hr'),B('Workspace',()=>browse(),'LayoutGrid','wide'),find,B('New space',()=>spaceForm(),'Plus','wide'));
  for(const [name,ic] of [['All spaces','LayoutGrid'],['Personal','Folder'],['Shared with me','Users'],['Favorites','Star'],['Recently opened','Clock'],['Archived','Archive'],['Trash','Trash2']])
   nav.append(B(name,()=>goLibrary(name),ic,'wide '+(library===name?'active':'')));
  const all=details('Spaces');
@@ -203,10 +207,10 @@ function navigation(){
  nav.append(tree,history,E('hr'),tasks,B('Check connections',checkConnections,'Mic','wide'),B('Settings',()=>spaceForm(s),'Settings','wide'),B('Switch theme',toggleTheme,'Moon','wide'))
 }
 async function goLibrary(name){await flush();current=folder=filter='';library=name;user=await request(api);closeSides();render()}
-async function browse(where='',kind=''){await flush();current=library='';folder=where;filter=kind;route(s.id,where);closeSides();render()}
+async function browse(where='',kind=''){await flush();current=library='';folder=where;filter=kind;hub.reset();route(s.id,where);closeSides();render()}
 function empty(title,note,ic='FolderOpen'){return E('div','empty',icon(ic,32),E('h2','',title),E('span','',note))}
 function showMain(){
- main.replaceChildren();main.scrollTop=0;activeEditor=null;
+ hub.cancel();main.replaceChildren();main.scrollTop=0;activeEditor=null;
  if(current&&files[current]){
   const x=files[current];
   const origin=s.id,editing=current;
@@ -239,15 +243,18 @@ function showMain(){
  if(!folder&&!filter){
   if(s.cover){const img=E('img','cover');img.src=s.cover;img.alt='';main.prepend(img)}
   const title=E('h1','',s.name);if(owner()){title.title='Edit space';title.onclick=()=>spaceForm(s)}
-  center.append(E('div','hero',E('span','emoji',s.icon),title),E('p','desc',s.description),composer(true));
+  center.append(E('div','hub-kicker','AIRA WORKSPACE'),E('div','hero',E('span','emoji',s.icon),title),E('p','desc',s.description||'Your work, ideas and files in one place.'));
   if(canEdit()){
    const quick=E('div','quick');
    for(const k of ['Page','Sheet','Slides','Canvas'])quick.append(B('',()=>create(k),'',''));
    [...quick.children].forEach((b,i)=>{const k=['Page','Sheet','Slides','Canvas'][i];b.append(tint(k),k)});
-   center.append(h('Create'),quick)
+   center.append(hub.templateSection(),E('div','row space',h('Create in '+s.name)),quick)
   }
+  center.append(composer(true));
   const pins=Object.values(files).filter(x=>x.pin&&!x.trash);
   if(pins.length){center.append(h('Pinned'));listItems(center,pins)}
+  center.append(hub.view());
+  return
  }else center.append(E('div','hero',I('ArrowLeft','Go back',()=>browse(files[folder]?.parent||'')),E('h1','',filter?labels[filter]:files[folder]?.name)));
  const controls=E('div','row tabbar',h(filter?'All items':folder?'Folder contents':prefs.all?'All files':'Recent files'),E('div','grow'));
  if(!filter&&!folder)controls.append(B(prefs.all?'Recent':'View all',()=>{setPref('all',!prefs.all);showMain()}));
@@ -707,6 +714,7 @@ async function runAI(prompt,out='',edit=false){
 function toggleTheme(){document.documentElement.classList.toggle('dark');localStorage.setItem('aira-space-theme',document.documentElement.classList.contains('dark')?'dark':'light')}
 if((localStorage.getItem('aira-space-theme')|| (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark')document.documentElement.classList.add('dark');
 function showSessionPanel(recovering=false){
+  hub.cancel();
   const prior=user?.me,priorEmail=sessionEmail;
   const panel=empty('Sign in to open Spaces','Your AIRA session could not be verified. Private Spaces remain protected.','Folder');
   const login=A('Sign in to AIRA','/login?next=/spaces','ArrowRight');

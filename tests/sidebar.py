@@ -44,8 +44,8 @@ def run(folder):
                     t.click("#sideBtn")
             sidebar()
             t.wait_for_selector("#railHistory button")
-            assert t.locator("#railMain a").all_text_contents()==["DOT","Spaces","Business","Agents"]
-            assert t.locator("#railMain a").evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==["#/dot","/spaces","/tracker","#/agents"]
+            assert t.locator("#railMain a").all_text_contents()==["DOT","Spaces","Business","Agents","Plugins"]
+            assert t.locator("#railMain a").evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==["#/dot","/spaces","/tracker","#/agents","#/plugins"]
             for path in ("/spaces","/tracker"):
                 assert t.request.get(url+path).ok
             t.wait_for_selector("#railProjects a")
@@ -64,13 +64,13 @@ def run(folder):
             assert t.evaluate("document.activeElement.hash")=="#/library"
             t.keyboard.press("Escape")
             assert not t.is_visible("#railPopup")
-            for view in ["image","library","apps","research","codelab","gpts","tasks","canvas","study","shopping","agents","docs","dot","personalization","settings"]:
+            for view in ["image","library","apps","research","codelab","gpts","tasks","canvas","study","shopping","agents","files","dot","personalization","settings"]:
                 sidebar()
                 if view not in ("dot","agents"):
                     t.click("#railMore")
                     box=t.locator("#railPopup").bounding_box()
                     assert box["x"]>=0 and box["x"]+box["width"]<=width+1
-                    assert t.locator("#railExtra a").all_text_contents()==["Images","Library","Apps","Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Files","Plugins","Sites","Scheduled","Maps","Personalization","Settings"]
+                    assert t.locator("#railExtra a").all_text_contents()==["Images","Library","Apps","Deep research","Codex","Explore GPTs","Tasks","Canvas","Study and learn","Shopping research","Files","Sites","Scheduled","Maps","Personalization","Settings"]
                     if view=="research":
                         t.wait_for_timeout(240)
                         t.screenshot(path=f"/tmp/nav{width}.png")
@@ -95,7 +95,7 @@ def run(folder):
                         t.get_by_text("Save preferences",exact=True).last.click()
                     assert result.value.ok
                 if view=="canvas":
-                    t.fill("#view-canvas textarea","**My draft**")
+                    t.fill("#view-canvas .moreSplit textarea","**My draft**")
                     t.wait_for_selector(".morePreview strong")
                     with t.expect_response(lambda r:r.url.endswith("/more/canvas") and r.request.method=="PUT") as result:
                         t.locator("#view-canvas").get_by_text("Save draft",exact=True).click()

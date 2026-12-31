@@ -24,7 +24,7 @@ def run():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             subprocess.run(["sh", "tests/run_brain_ui.sh"], check=True,
-                           env=dict(PATH=path, HOME=folder, DAY_ORIGIN=f"http://127.0.0.1:{server.server_port}"))
+                           env=dict(PATH=path, HOME=folder, AIRA_PYTHON=sys.executable, DAY_ORIGIN=f"http://127.0.0.1:{server.server_port}"))
         finally:
             server.shutdown()
             server.server_close()

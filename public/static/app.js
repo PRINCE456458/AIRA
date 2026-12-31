@@ -38,15 +38,25 @@
   let chatProject = null;     // id of the project this chat belongs to (logged-in only)
   let busy = false, controller = null, pinned = true, lastRequest = null;
   let sessionInvalid=false,sessionProbe=null;
-  let modelHubConfigured=false, hubRefresh=0;
+  let modelHubConfigured=false, hubRefresh=0, hubRequested=[];
   const hubSelect=$("#modelHub"), hubWrap=$("#modelHubWrap");
   async function refreshHub(){
     if(!hubSelect||!hubWrap)return;
     const version=++hubRefresh, owner=user;
     hubSelect.replaceChildren(new Option("AIRA default",""));
-    hubWrap.hidden=!modelHubConfigured;
-    hubSelect.disabled=!owner||busy;
-    if(!modelHubConfigured||!owner)return;
+    hubWrap.hidden=!modelHubConfigured&&!hubRequested.length;
+    hubSelect.disabled=busy;
+    if(!modelHubConfigured||!owner){
+      const group=document.createElement("optgroup");
+      group.label=owner?"Setup required · unavailable":"Sign in to select a model";
+      for(const row of hubRequested){
+        if(typeof row.id!=="string"||typeof row.label!=="string")continue;
+        const o=new Option(row.label+" · Not connected",row.id);o.disabled=true;group.append(o);
+      }
+      if(group.children.length)hubSelect.append(group);
+      hubSelect.title=owner?"OpenRouter not connected. This list is not live.":"Sign in to choose a connected free model.";
+      return;
+    }
     hubSelect.title="Loading verified free models…";
     const r=await api("/api/model-hub");
     if(version!==hubRefresh||owner!==user)return;
@@ -903,7 +913,7 @@
 
   function setBusy(flag) {
     busy = flag;
-    if(hubSelect)hubSelect.disabled=flag||!user;
+    if(hubSelect)hubSelect.disabled=flag;
     sendBtn.hidden = flag;
     stopBtn.hidden = !flag;
     document.dispatchEvent(new CustomEvent("aira:chat-busy", { detail: { busy: !!flag } }));
@@ -2121,6 +2131,7 @@
       perDay = cfg.perDay || perDay; userPerDay = cfg.userPerDay || userPerDay;
       features = cfg.features || features;
       modelHubConfigured=cfg.modelHubEnabled===true;
+      hubRequested=Array.isArray(cfg.modelHubRequested)?cfg.modelHubRequested:[];
       chatRequiresSignIn=cfg.chatRequiresSignIn===true;guestTrial = cfg.guestTrial === true;
       signedInputLimit=cfg.chatInputLimit||50000;guestInputLimit=cfg.guestInputLimit||24000;
       if (cfg.chatMode === "development-mock") {

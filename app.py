@@ -35,6 +35,7 @@ import secrets
 import sqlite3
 import sys
 import time
+import threading
 from aira_core.storage import store
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -595,34 +596,62 @@ def migrate(conn):
         WHERE CASE WHEN json_valid(data) THEN length(trim(json_extract(data,'$.name')))>0 ELSE 0 END)""")
 
 
+class SchemaApprovalRequired(RuntimeError):
+    """Do not mutate a database with an unknown or unapproved schema."""
+
+
+def _schema_info(conn):
+    try:
+        return dict(conn.execute("SELECT key, value FROM meta WHERE key IN ('schema_v', 'workspace_schema_v', 'cleanup_ts', 'salt')").fetchall())
+    except Exception as error:
+        if "no such table" not in str(error).lower():
+            raise
+        return {}
+
+
+def _schema_current(info, version):
+    return (info.get("schema_v") == version or
+            (info.get("schema_v") == "d41ffe2e443f" and
+             info.get("workspace_schema_v") == version == "2ee46c0b9477"))
+
+
 def init_db():
-    """One database round trip when everything is already up to date (was about twenty), so cold starts are fast."""
+    """Read existing schema; initialize only empty databases. A concurrent
+    serverless cold start may see tables before the first initializer's marker.
+    Wait briefly for the exact approved marker, never migrate existing data.
+    """
     now = time.time()
     with db() as conn:
-        info = {}
-        try:
-            info = dict(conn.execute("SELECT key, value FROM meta WHERE key IN ('schema_v', 'workspace_schema_v', 'cleanup_ts', 'salt')").fetchall())
-        except Exception as error:
-            if "no such table" not in str(error).lower():
-                raise
-        if info.get("salt") and not _salt_cache:
-            _salt_cache.append(info["salt"])
+        info = _schema_info(conn)
         version = schema_version()
-        # Older live instances rewrite schema_v on a mismatch. Preserve their
-        # version and require the separate marker from the approved upgrade.
-        upgraded = (info.get("schema_v") == "d41ffe2e443f"
-                    and info.get("workspace_schema_v") == version == "2ee46c0b9477")
-        if info.get("schema_v") != version and not upgraded:
+        if not _schema_current(info, version):
             existing = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                                     "AND name NOT LIKE 'sqlite_%' LIMIT 1").fetchone()
             if existing:
-                raise RuntimeError("Existing database needs an approved schema upgrade. No migration ran.")
-            diag.log("info", "schema_upgrade", old=info.get("schema_v") or "none", new=version)
-            migrate(conn)
-            conn.execute("INSERT OR REPLACE INTO meta VALUES ('schema_v', ?)", (version,))
-            cleanup(conn, now)
+                # Re-read after the table check to avoid a time-of-check race.
+                # Only a fresh isolated Preview with no prior version is allowed
+                # a bounded wait. Never resume partially initialized databases
+                # or approve an existing schema merely because tables exist.
+                info = _schema_info(conn)
+                if (not _schema_current(info, version) and not info.get("schema_v")
+                        and os.environ.get("VERCEL_ENV") == "preview" and CFG.turso_url):
+                    for delay in (0.2, 0.6, 1.2):
+                        time.sleep(delay)
+                        info = _schema_info(conn)
+                        if _schema_current(info, version) or info.get("schema_v"):
+                            break
+                if not _schema_current(info, version):
+                    raise SchemaApprovalRequired("Existing database needs an approved schema upgrade. No migration ran.")
+            else:
+                diag.log("info", "schema_upgrade", old=info.get("schema_v") or "none", new=version)
+                migrate(conn)
+                conn.execute("INSERT OR REPLACE INTO meta VALUES ('schema_v', ?)", (version,))
+                cleanup(conn, now)
+                info = _schema_info(conn)
         elif now - float(info.get("cleanup_ts") or 0) > CLEANUP_EVERY:
             cleanup(conn, now)
+        if info.get("salt") and not _salt_cache:
+            _salt_cache.append(info["salt"])
 
 
 def salt():
@@ -2268,6 +2297,12 @@ def unexpected(error):
         if request.path.startswith("/api/") or request.path.startswith("/auth/") or request.path == "/health":
             return jsonify(error=message, category="preview_database_configuration", error_id=ref), 503, {"Cache-Control":"no-store"}
         return Response(message, status=503, mimetype="text/plain", headers={"Cache-Control":"no-store"})
+    if isinstance(error, SchemaApprovalRequired):
+        diag.log("error", "database_schema_not_ready", reason="approved_schema_marker_missing", ref=ref)
+        message = "AIRA database is not ready. Retry shortly; if this persists, the owner must verify the database schema."
+        if request.path.startswith(("/api/", "/auth/")) or request.path == "/health":
+            return jsonify(error=message, category="database_schema_not_ready", error_id=ref), 503, {"Cache-Control":"no-store", "Retry-After":"3"}
+        return Response(message, status=503, mimetype="text/plain", headers={"Cache-Control":"no-store","Retry-After":"3"})
     category = diag.classify(error)
     # Keep only coarse request metadata in the structured logs.
     diag.log("error", "request_failed", ref=ref, method=request.method, route=request.endpoint,
@@ -3497,7 +3532,7 @@ def usage_today():
 def public_config():
     whatsapp = f"https://wa.me/{CFG.whatsapp}" if CFG.whatsapp else ""
     modes = [{"id": k, "label": v["label"]} for k, v in MODES.items()]
-    return jsonify(modelHubEnabled=CFG.model_hub.configured(),chatRequiresSignIn=bool(CFG.api.contract and CFG.api.contract!="mock"),previewSessionStorage=("persistent" if CFG.turso_url else "temporary") if os.getenv("VERCEL_ENV")=="preview" else None,guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
+    return jsonify(modelHubEnabled=CFG.model_hub.configured(),modelHubRequested=[{"id":mid or name,"label":name} for name,mid in model_hub.REQUESTED],chatRequiresSignIn=bool(CFG.api.contract and CFG.api.contract!="mock"),previewSessionStorage=("persistent" if CFG.turso_url else "temporary") if os.getenv("VERCEL_ENV")=="preview" else None,guestTrial=guest_trial_enabled(),chatInputLimit=CFG.max_chars,guestInputLimit=min(8000,CFG.max_chars),chatMode=("development-mock" if CFG.api.contract=="mock" else "configured") if custom_api_ready() else "offline",chatProvider="Groq" if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,chatModel=CFG.api.model if CFG.api.contract=="groq-v1" and CFG.api.ready() else None,name=CFG.site_name, instagram=CFG.instagram, whatsapp=whatsapp, perDay=CFG.per_day,
                    userPerDay=CFG.user_per_day, maxProjects=CFG.max_projects, modes=modes,
                    googleEnabled=auth_google.enabled(), passwordLogin=auth_google.password_login_enabled(),
                    features={"dotListen": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()), "dotVoice": bool(dot_voice_config()), "search": search_available(), "searchRules": SEARCH_RULES, "image": bool(CFG.vision_model),
@@ -3578,7 +3613,8 @@ TOOL_ROUTES = {
     "tasks": "tasks", "reminders": "reminders", "expenses": "expenses",
     "library": "library", "memory": "memory", "toolbox": "toolbox",
     "vision": "vision", "activity": "activity", "hologram": "hologram", "guardian": "guardian",
-    "settings": "settings", "backup": "backup", "cloudsync": "cloudsync", "calendar": "calendar", "opportunities": "opportunities", "pro": "pro", "help": "help"
+    "settings": "settings", "plugins": "plugins", "maps": "maps", "codelab": "codelab", "personalization": "personalization",
+    "backup": "backup", "cloudsync": "cloudsync", "calendar": "calendar", "opportunities": "opportunities", "pro": "pro", "help": "help"
 }
 
 
@@ -3596,6 +3632,11 @@ def tool_page(tool_path):
     elif len(parts) > 1:
         return Response("Page not found", status=404, mimetype="text/plain")
     return _dashboard_response(TOOL_ROUTES[parts[0]], parts[1] if len(parts) > 1 else "")
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(STATIC_DIR, "apple-touch-icon.png", mimetype="image/png")
 
 
 @app.get("/welcome")
@@ -3803,6 +3844,7 @@ site_publisher.register(sys.modules[__name__])
 site_workspace.register(sys.modules[__name__])
 
 _ready = []
+_ready_lock = threading.Lock()
 
 
 def ensure_db():
@@ -3810,8 +3852,10 @@ def ensure_db():
     if CFG.preview_db_error:
         raise PreviewDatabaseConfigurationError(CFG.preview_db_error)
     if not _ready:
-        init_db()
-        _ready.append(True)
+        with _ready_lock:
+            if not _ready:
+                init_db()
+                _ready.append(True)
 
 
 @app.before_request
@@ -3845,7 +3889,7 @@ def prepare():
             except ValueError:
                 return jsonify(error="Request origin could not be verified."), 403
 
-    if request.path not in ("/", "/privacy", "/health", "/status") and not request.path.startswith("/static/"):
+    if request.path not in ("/", "/privacy", "/health", "/status", "/favicon.ico") and not request.path.startswith("/static/"):
         ensure_db()
     if request.endpoint in ("study","study_quiz","simulate","dashboard","import_cards","tutor"):
         if request.method!="GET" and too_many("workspace:"+who_is(),100,60):

@@ -40,6 +40,15 @@ class MoreTools(unittest.TestCase):
         self.assertIn('Hinglish', A.more_tools.context(A,1,None))
         self.assertEqual('', A.more_tools.context(A,2,'a'*36))
 
+    def test_additive_sidebar_layout_version_is_private(self):
+        path='/api/more/rail'
+        value={'layout':4,'pinned':['dot','team','business','agents','plugins'],'hidden':[],'recent':[]}
+        self.assertEqual(self.c.put(path,headers=self.auth,json={'value':value}).status_code,200)
+        self.assertEqual(self.c.get(path,headers=self.auth).json['value'],value)
+        self.assertIsNone(self.c.get(path,headers={'Authorization':'Bearer 2'}).json['value'])
+        value['layout']=5
+        self.assertEqual(self.c.put(path,headers=self.auth,json={'value':value}).status_code,400)
+
     def test_invalid_data(self):
         for section, value in [('wishlist',[{'title':'test','url':'javascript:alert()'}]),
                                ('profile', {'admin':True}),('profile',{'nickname':'x'*81}),

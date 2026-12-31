@@ -1,0 +1,45 @@
+/* One calm AIRA workspace palette; animated layers never intercept input. */
+html[data-theme="light"] #shell .main{background:#e8f6ff;color:#18344b}
+html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat){
+ position:relative;isolation:isolate;
+ background:radial-gradient(ellipse at 17% 0%,#f9fdff 0%,transparent 43%),linear-gradient(135deg,#edf9ff,#d9effb 65%,#eaf9fb);
+ color:#18344b;min-height:100%;
+}
+html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat)::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.48;
+ background:radial-gradient(ellipse at 70% 25%,#fff9,transparent 45%),repeating-radial-gradient(ellipse 120% 75% at 48% 70%,#c1e6f838 0px,#c1e6f838 3px,transparent 10px,transparent 50px);
+ background-size:125% 125%,140% 140%;animation:aira-workspace-water 25s ease-in-out infinite alternate;
+}
+html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat) :is(.card,.tool-addon,.smart-card,.settings-card,.explore-task-card){
+ background:rgba(249,253,255,.94);border-color:#c6dff0;color:#18344b;box-shadow:0 4px 16px #32638b0c
+}
+html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat) :is(.muted,.small,.tool-addon-state){color:#496c83}
+html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat) :is(input:not([type=checkbox]),select,textarea){
+ background:#f8fcff;color:#18344b;border-color:#b6d5e9
+}
+@keyframes aira-workspace-water{0%{background-position:0% 0%,0% 25%}100%{background-position:85% 25%,80% 50%}}
+@media(prefers-reduced-motion:reduce){html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat)::before{animation:none}}
+@media(max-width:600px){html[data-theme="light"] #shell .main .view.page-wrap:not(#view-chat)::before{animation:none;opacity:.32}}
+.explore-task-catalog{display:grid;gap:14px;min-width:0}
+.explore-task-hero{border-radius:20px;padding:20px;background:linear-gradient(125deg,#f0fbff,#c9e9fb);color:#18344b;border:1px solid #bee1f4}
+.explore-task-hero h2{font-size:clamp(21px,3vw,32px);margin:9px 0}
+.explore-task-catalog .row{flex-wrap:wrap}
+.explore-task-catalog input[type="search"]{min-width:min(245px,100%);flex:1}
+.explore-task-groups{display:grid;gap:18px}
+.explore-task-category h3{margin:0 0 10px;font-size:16px}
+.explore-task-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.explore-task-card{min-width:0;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.explore-task-card p{font-size:13px;line-height:1.55;flex:1}
+.explore-task-card button{align-self:flex-start}
+.explore-task-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#d9efff;font-size:18px}
+.explore-saved-manager{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+.explore-saved-manager summary{cursor:pointer;font-weight:600}
+html[data-theme=dark] .explore-task-hero{background:#203143;color:#e8f6ff;border-color:#3a536b}
+.canvas-idea-panel,.canvas-concept-panel{padding:16px;border:1px solid var(--line,#bedcee);border-radius:16px;margin:14px 0;background:var(--panel,#f8fcff)}
+.canvas-idea-panel h3,.canvas-concept-panel h3{margin:0 0 8px}
+.canvas-idea-panel textarea{width:100%;box-sizing:border-box}
+.canvas-idea-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.canvas-outline-tree{max-height:440px;overflow:auto;padding:10px;border-radius:12px;background:#dbeefa55}
+.canvas-concept-node{margin-left:12px;padding-left:10px;border-left:1px solid #8eacc2;overflow-wrap:anywhere}
+.canvas-outline-tree>.canvas-concept-node{margin-left:0}
+.canvas-concept-node summary{padding:6px;cursor:pointer;font-size:13px;line-height:1.4}

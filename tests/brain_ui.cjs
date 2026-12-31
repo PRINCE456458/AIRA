@@ -194,7 +194,7 @@ async function run(){
         assert.deepEqual(errors,[]);
         assert.equal(confirmations.length,0);
         trialEnabled=true;
-        await page.reload();
+        await page.reload({waitUntil:'domcontentloaded',timeout:15000});
         await page.locator('#chatProviderNotice').waitFor({state:'attached'});
         await page.waitForFunction(()=>document.getElementById('chatProviderNotice').textContent.includes('fixture-model'));
         assert(!await page.locator('#chatProviderNotice').isVisible(),'provider label should not appear above composer');
@@ -216,7 +216,7 @@ async function run(){
         assert.equal(trialCalls.length,1);
         assert(await page.locator('#composerSendIssue').isVisible());
         assert.equal(await input.inputValue(),"Next question");
-        await page.reload();
+        await page.reload({waitUntil:'domcontentloaded',timeout:15000});
         await page.locator('#guestTrialPrompt').waitFor();
         assert.deepEqual(errors,[]);
         await page.evaluate(()=>location.hash="#/home");

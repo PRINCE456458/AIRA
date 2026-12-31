@@ -18,6 +18,20 @@ env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOM
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/model_hub_ui.cjs
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+  AIRA_CI_BROWSER=1 node tests/workspace_tools_ui.cjs
+# New independent browser fixtures, all offline.
+for suite in image_studio_ui shopping_research_ui shopping_profile_ui task_templates_ui explore_canvas_ui; do
+  env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+    AIRA_CI_BROWSER=1 node "tests/$suite.cjs"
+done
+# Separate empty databases avoid consuming another suite's daily signup cap.
+if [ -n "${AIRA_PYTHON:-}" ]; then
+  for suite in spaces_hub_ui smart_library_ui study_roadmap_ui files_insights_ui login_redesign; do
+    env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
+      AIRA_CI_BROWSER=1 "$AIRA_PYTHON" tests/workspace_server.py "$suite"
+  done
+fi
+env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/system_map.cjs
 env -i PATH="$PATH" LD_LIBRARY_PATH="$libs/lib:$libs/al2023/lib:$libs/lib64" HOME="$tmp" TMPDIR="$tmp" NODE_PATH="$tmp/node_modules" \
   AIRA_CI_BROWSER=1 node tests/bowl_home.cjs

@@ -36,6 +36,7 @@ def run(folder):
         assert t.request.post(url+"/api/signup",data={"email":"more+test@example.org","password":"Browser123!"}).ok
         assert t.request.put(url+"/api/more/profile",data={"value":{"language":"Hinglish"}}).ok
         t.goto(url+"/chat#/gpts")
+        t.locator(".explore-saved-manager summary").click()
         t.get_by_text("Create GPT",exact=True).click()
         t.fill('#view-gpts input[placeholder="Name"]',"Studio")
         t.fill("#view-gpts textarea","Review as a watercolor artist")

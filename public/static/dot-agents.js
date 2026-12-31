@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const K=window.AiraKit, V=window.AiraViews, legacy=V.agents, {el,toast}=K;
-  const tabs={'discover':'Discover','my-agents':'My agents',workspace:'Workspace agents',shared:'Shared with me',favorites:'Favorites',running:'Running',scheduled:'Scheduled',activity:'Activity'};
+  const tabs={'discover':'Discover','project-catalog':'AI project catalog','my-agents':'My agents',workspace:'Workspace agents',shared:'Shared with me',favorites:'Favorites',running:'Running',scheduled:'Scheduled',activity:'Activity'};
   const active=['running','queued','paused','approval'];
   const heading=t=>el('h3','',t), note=t=>el('p','',t), text=t=>el('div','daText',t);
   function group(cls,...nodes){const n=el('div',cls);n.append(...nodes.filter(Boolean));return n}
@@ -85,8 +85,72 @@
     return note((cache.worker?'Worker last seen · '+when(cache.worker):'No continuous worker detected.')+
       (cache.daily?' Daily check · '+when(cache.daily):' Daily check pending.')+' The daily sweep is approximate. For hourly or time-sensitive runs, keep the continuous worker online.');
   }
+  // The uploaded MIT directory is descriptive metadata, never executable integrations.
+  // All outbound links are explicit clicks; creating a draft does not run or save it.
+  function projectCatalog(box){
+    const records=Array.isArray(window.AiraAgentProjectCatalog)?window.AiraAgentProjectCatalog:[];
+    const categories=[...new Set(records.flatMap(a=>a.categories))].sort();
+    const search=input('','Search AI projects by name or capability');
+    search.type='search';
+    const category=select(['All categories',...categories],'All categories');
+    category.setAttribute('aria-label','Project category');
+    const sort=select(['Name A–Z','Name Z–A'],'Name A–Z');
+    sort.setAttribute('aria-label','Project sort order');
+    const count=note('');count.setAttribute('aria-live','polite');
+    const list=group('daStack'),size=12;
+    let index=0;
+    function repository(url,label){
+      try{
+        const u=new URL(url);
+        if(u.protocol!=='https:'||!['github.com','gitlab.com','codeberg.org'].includes(u.hostname)||u.username||u.password||u.port||!/^\/[\w.-]+\/[\w.-]+\/?$/.test(u.pathname))return note('Source link unavailable');
+        const a=el('a','daCatalogLink',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;
+      }catch{return note('Source link unavailable')}
+    }
+    function prepare(a){
+      // Keep third-party descriptions out of the executable instructions.
+      // A user can edit this original AIRA workflow before explicitly saving/running.
+      draft={name:('AIRA · '+a.name).slice(0,70),category:(a.categories[0]||'Research').slice(0,40),
+        description:('Independent AIRA workflow inspired by '+a.name+'; not a connected external project.').slice(0,300),
+        instructions:'Help the user plan and evaluate a task. Clarify requirements, explain limitations, and propose a practical workflow. Do not claim access to any external project or tool unless it is actually connected in AIRA.',
+        tools:['Generate'],steps:[{tool:'Generate',instruction:'Create a practical, accurate response to the user’s goal; state limitations.'}],docs:[]};
+      go('create');
+    }
+    function paint(){
+      const q=search.value.trim().toLowerCase();
+      const matching=records.filter(a=>(category.value==='All categories'||a.categories.includes(category.value))&&
+        (a.name+' '+a.description+' '+a.categories.join(' ')).toLowerCase().includes(q))
+        .sort((a,b)=>sort.value==='Name Z–A'?b.name.localeCompare(a.name):a.name.localeCompare(b.name));
+      const pages=Math.max(1,Math.ceil(matching.length/size));
+      index=Math.min(index,pages-1);
+      count.textContent=matching.length+' of '+records.length+' projects · Page '+(index+1)+' of '+pages;
+      list.replaceChildren();
+      if(!matching.length){list.append(panel(note('No projects match your search.')));return}
+      const cards=matching.slice(index*size,(index+1)*size).map(a=>{
+        const item=group('daPanel daCard daCatalogCard',
+          row(group('daInfo',el('strong','',a.name),note('External project · Not connected'))),
+          note(a.description),group('daCatalogTags',...a.categories.map(c=>el('span','',c))),
+          row(repository(a.url,'View repository ↗'),button('Draft AIRA workflow',()=>prepare(a))));
+        return item;
+      });
+      list.append(group(layout==='Grid'?'daGrid':'daList',...cards));
+      const previous=button('Previous page',()=>{index--;paint()}),next=button('Next page',()=>{index++;paint()});
+      // Native disabled state is retained by using direct listeners for pagination.
+      previous.onclick=()=>{if(index>0){index--;paint()}};
+      next.onclick=()=>{if(index+1<pages){index++;paint()}};
+      previous.disabled=index===0;next.disabled=index+1>=pages;
+      list.append(row(previous,next));
+    }
+    search.oninput=category.onchange=sort.onchange=()=>{index=0;paint()};
+    const source=repository('https://github.com/slavakurilyak/awesome-ai-agents','Awesome AI Agents · MIT ↗');
+    box.append(panel(heading('AI project catalog'),note(records.length+' unique projects from the imported directory. Browse agents, frameworks, memory, evaluation, MCP and other AI resources. These projects are not installed or connected to AIRA.'),
+      note('Open a source repository or create an independent, editable AIRA workflow draft. Nothing is downloaded, executed, or sent to a provider automatically.'),source,
+      el('small','','Catalog attribution: Copyright © 2024 Slava Kurilyak. Source snapshot supplied by the owner. Individual project terms and availability may differ.')),
+      group('daFilters',search,category,sort),count,list);
+    paint();
+  }
   function browse(box,p){
     const {agents,runs,jobs}=cache;
+    if(p==='project-catalog'){projectCatalog(box);return}
     if(p==='settings'){
       box.append(panel(heading('Connections'),workerNote(),note(cache.semantic?'Optional semantic document search configured':'Document search · Keywords. Set SPACE_EMBEDDINGS_KEY to enable optional semantic ranking.'),note('Model · '+(cache.ai?'AIRA provider configured':'Configure a text provider in AIRA server settings')),
         note('Search · '+(cache.web?'Available':'Install ddgs on the server')),note('Schedules · Run python agent_worker.py on an always-on host with the same database and provider settings.'),
@@ -134,6 +198,15 @@
       if(list.length>12||page)results.append(row(page&&button('Previous',()=>{page--;paint()}),note('Page '+(page+1)),(page+1)*12<list.length&&button('Next',()=>{page++;paint()})));
     }
     search.oninput=category.onchange=sort.onchange=()=>{page=0;paint()};
+    if(p==='discover'){
+      const starters=agents.filter(a=>a.role==='Template').slice(0,3);
+      const intro=group('tool-agent-copy',el('small','','AIRA AGENTS'),el('h3','','Start with a proven workflow'),note('Choose an existing agent template and customize its instructions, tools and approval steps before running it.'),row(primary('Browse templates',()=>go('templates')),link('Explore AI project catalog','project-catalog')));
+      const picks=group('tool-agent-picks',...starters.map(a=>{
+        const b=button('',()=>go(a.id),'tool-agent-choice');
+        b.append(avatar(a),group('daInfo',el('strong','',a.name),note(a.category+' · Template')));return b;
+      }));
+      box.append(group('tool-agent-hero',intro,picks));
+    }
     box.append(group('daFilters',search,category,sort),results);paint();
   }
   function spacePicker(){

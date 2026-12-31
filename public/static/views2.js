@@ -101,8 +101,139 @@
     root.append(add, listCard);
     load();
   }
-  V.tasks = { mount() {}, show(root) { root.replaceChildren(); taskList(root, "task"); } };
-  V.reminders = { mount() {}, show(root) { root.replaceChildren(); taskList(root, "reminder"); } };
+  // Curated briefs are starting points, not installed or published applications.
+  const taskTemplates = [
+    ["Productivity & Business", "Finance Tracker Dashboard", "₹", "Track income, expenses, budgets and monthly balances.", "Build a private dashboard for manual income and expenses in INR, category budgets, monthly summary and CSV export. Use clear sample data, no bank connection. Include date/category filters and validation.", [["Open Expenses", "#/expenses"]]],
+    ["Productivity & Business", "Sales Pipeline Dashboard", "↗", "Visualize opportunities, stages and expected revenue.", "Design a sales dashboard with prospect name, deal value, owner, stage, expected close date, filters and totals. Show editable example stages and a pipeline board. Do not send email or import contacts automatically.", [["Open Business", "/tracker"]]],
+    ["Productivity & Business", "Team Capacity Planner", "▥", "Plan workloads, availability and assignments.", "Design a team capacity planner with editable people, weekly hours, projects, task assignments and available capacity; highlight overloads and allow CSV export. Keep data private and avoid invented team members.", [["Open Spaces", "/spaces"]]],
+    ["Productivity & Business", "Support Metrics Dashboard", "◉", "Understand support volume and response performance.", "Design a support metrics dashboard with manual ticket records, created/resolved timestamps, priority, first response and resolution metrics. Include filters, definitions and empty state. Do not connect to external support systems.", []],
+    ["Productivity & Business", "Invoice Generator", "▤", "Prepare line-item invoices and printable estimates.", "Design an invoice generator with editable seller/client fields, invoice number/date, item quantity, rate, discounts, configurable tax and printable PDF layout. Validate totals; no payment, tax filing, or automatic delivery.", []],
+    ["Productivity & Business", "Time Tracker", "◷", "Log work sessions and summarize hours.", "Design a personal time tracker with start, pause, stop, manual edit, project tags, weekly totals and CSV export. Store timestamps clearly and avoid background tracking without consent.", []],
+    ["Productivity & Business", "Meeting Cost Calculator", "=", "Estimate meeting time and cost from editable rates.", "Design a calculator for participant roles or hourly rates, meeting duration, currency and recurring frequency. Explain the calculation, validate numbers and display estimated cost, not actual payroll.", []],
+    ["Productivity & Business", "QR Code Generator", "▦", "Design a tool for generating QR codes from safe inputs.", "Build a QR-code generator for text and HTTPS URLs using a maintained local library. Preview the decoded destination, allow PNG or SVG download, validate input size, and never visit URLs or collect analytics automatically.", []],
+    ["Booking & Scheduling", "Appointment Scheduler", "▣", "Plan appointment slots and avoid conflicts.", "Design an appointment scheduling prototype with services, duration, date/time, timezone, availability, overlap checks, reservation status and cancellation UI. Use sample slots; do not book actual appointments or send notifications.", [["Open Calendar", "#/calendar"]]],
+    ["Booking & Scheduling", "Class Registration System", "✎", "Organize courses, seats and enrolment requests.", "Design a class registration prototype with class name, timetable, seat count, registration and waitlist workflows, student privacy and admin view. Use synthetic entries, no automatic enrollment or external email.", [["Open Study", "#/study"]]],
+    ["Booking & Scheduling", "Event Registration Portal", "◇", "Create a registration concept for events and attendees.", "Design an event registration prototype with agenda, date and venue, capacity, registration form, confirmation preview and accessibility. Collect only essential fields and do not publish, charge, or email attendees.", [["Open Calendar", "#/calendar"]]],
+    ["Booking & Scheduling", "Property Viewing Booker", "⌂", "Prepare viewing slots and appointment requests.", "Design a property viewing prototype with listing cards, date/time options, timezone, visitor request and pending confirmation. Use fictional property data; never contact agents, make bookings or disclose private addresses automatically.", [["Open Calendar", "#/calendar"]]],
+    ["Personal & Lifestyle", "Mood Tracker", "☀", "Record moods and reflect on personal patterns.", "Design a private mood journal with optional notes, daily mood scale, timeline, calendar and simple trends. Allow export and delete; use sample data and avoid diagnosis or health guarantees.", []],
+    ["Personal & Lifestyle", "Book Reading Tracker", "▱", "Track your reading list, progress and notes.", "Design a personal reading tracker with title, author, genre, progress pages, status, rating and notes. Include search, reading goals and export; use sample books and no automatic purchase.", []],
+    ["Personal & Lifestyle", "RSS Feed Reader", "≋", "Plan a reader for subscribed feeds.", "Design a feed reader prototype with subscription list, unread/read filters, search and article cards. Use mock feeds initially; if real fetching is added, enforce safe HTTPS URLs, SSRF protection, size and timeout limits, and render untrusted content as text.", []],
+    ["Personal & Lifestyle", "Study Flashcards", "▧", "Create question-and-answer cards for revision.", "Design flashcards with decks, question/answer pairs, practice, reveal, easy/hard feedback, progress and spaced-review suggestions. Include sample topics and import/export with local validation.", [["Open Study", "#/study"], ["Study Planner", "#/planner"]]],
+    ["Website & Branding", "SaaS Landing Page", "✦", "Outline a professional product launch page.", "Build a responsive SaaS landing page concept with original hero, product features, proof placeholders clearly labeled, pricing examples, FAQ, accessible navigation and contact CTA. No fabricated testimonials, analytics, publishing or live payment.", [["Open Sites", "#/builder"]]],
+    ["Website & Branding", "Portfolio Website", "◫", "Present projects and skills in a personal site.", "Build a responsive portfolio website concept with profile, project cards, skill sections, accessible contact information placeholders and refined visual design. Use only supplied or clearly marked sample content, no fake claims or publishing.", [["Open Sites", "#/builder"]]],
+    ["Website & Branding", "Nonprofit Organization Site", "♡", "Design a community-focused information website.", "Build a nonprofit site concept with mission, programs, impact placeholders, volunteer information and accessible contact form preview. No fabricated impact figures, no donation/payment collection or automatic publishing.", [["Open Sites", "#/builder"]]],
+    ["Website & Branding", "Business Services Website", "▰", "Plan service offerings and an enquiry experience.", "Build a responsive service business site concept with service cards, process, contact enquiry preview and clearly marked sample content. Do not publish, collect personal information or send enquiries automatically.", [["Open Sites", "#/builder"]]]
+  ];
+
+  function taskTemplateGallery(root, owner) {
+    const gallery=el("section","task-template-gallery aira-tools-refresh"), banner=el("div","task-template-hero");
+    gallery.setAttribute("aria-label","Task app templates");
+    banner.append(el("span","task-template-kicker","IDEA STARTERS · 20 TEMPLATES"),el("h2","","Turn ideas into your next project"),el("p","","Browse practical app and website briefs, open existing AIRA tools, or review a brief in Chat before asking AIRA to help build it."));
+    const toolbar=el("div","task-template-toolbar"), search=input("search",{placeholder:"Search templates…","aria-label":"Search task templates",maxlength:120});
+    const categories=["All templates",...new Set(taskTemplates.map(t=>t[0]))];
+    const filter=select(categories.map(value=>[value,value]),"All templates");filter.setAttribute("aria-label","Filter template category");
+    toolbar.append(search,filter);
+    const count=el("p","task-template-count");count.setAttribute("role","status");
+    const results=el("div","task-template-results");
+    gallery.append(banner,toolbar,count,results);
+    function openBrief(template) {
+      if(K.user()!==owner||!gallery.isConnected)return;
+      const [,title,,desc,brief]=template;
+      const dialog=el("dialog","task-template-dialog");
+      const heading=el("h2","",title);heading.id="taskTemplateBriefTitle";dialog.setAttribute("aria-labelledby",heading.id);
+      const draft=textarea(7,{maxlength:12000,"aria-label":"Review template brief"});
+      draft.value="Project brief: "+title+"\n\n"+brief+"\n\nFirst propose a feasible implementation and ask me to review it. Clearly distinguish a prototype from anything deployed or connected. Do not run external actions, publish, make bookings, take payments, or transmit data without my explicit approval.";
+      const note=el("p","task-template-note","This is an editable starting brief. Nothing is generated, booked or published by opening it.");
+      const err=status(), row=el("div","row left");
+      const open=button("Open in Chat","primary",()=>{
+        const text=draft.value.trim(), app=window.AiraApp;
+        if(K.user()!==owner||!gallery.isConnected||!app?.prefillInput){dialog.close();return;}
+        if(!text){say(err,"Enter a brief first.",true);return;}
+        if(app.state.busy){say(err,"A chat request is running. Wait until it finishes before opening this brief.",true);return;}
+        const existing=document.querySelector("#input");
+        if(existing?.value.trim()&&!confirm("Replace the current unsent chat draft with this brief?"))return;
+        dialog.close();location.hash="#/chat";app.prefillInput(text);existing?.dispatchEvent(new Event("input",{bubbles:true}));
+      });
+      row.append(open,button("Copy brief","ghost",()=>K.copy(draft.value)),button("Close","ghost",()=>dialog.close()));
+      dialog.append(heading,el("p","muted",desc),note,draft,row,err);
+      dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+      gallery.append(dialog);dialog.showModal();
+    }
+    function draw() {
+      results.replaceChildren();
+      const q=search.value.trim().toLowerCase();
+      const shown=taskTemplates.filter(t=>(filter.value==="All templates"||t[0]===filter.value)&&[t[0],t[1],t[3]].join(" ").toLowerCase().includes(q));
+      count.textContent=shown.length+" of "+taskTemplates.length+" templates";
+      for(const category of categories.slice(1)){
+        const records=shown.filter(t=>t[0]===category);if(!records.length)continue;
+        const group=el("section","task-template-group"), title=el("h3","",category), grid=el("div","task-template-grid");group.append(title,grid);
+        for(const template of records){
+          const [,name,icon,description,,links]=template,c=el("article","task-template-card");
+          const badge=el("span","task-template-icon",icon);badge.setAttribute("aria-hidden","true");
+          const actions=el("div","task-template-actions"), start=button("Start brief","primary",()=>openBrief(template));start.setAttribute("aria-label","Start brief: "+name);
+          actions.append(start);
+          for(const [label,href] of links){const a=el("a","task-template-link",label);a.href=href;actions.append(a);}
+          c.append(badge,el("h4","",name),el("p","",description),actions);grid.append(c);
+        }
+        results.append(group);
+      }
+      if(!shown.length)results.append(empty("No templates match your search."));
+    }
+    search.addEventListener("input",draw);filter.addEventListener("change",draw);draw();root.append(gallery);
+  }
+
+  V.tasks = { mount() {}, show(root) { root.replaceChildren(); const owner=K.user();taskList(root, "task");if(owner)taskTemplateGallery(root,owner); } };
+  V.reminders = {
+    mount() {},
+    show(root) {
+      root.replaceChildren();root.classList.add("aira-tools-refresh");
+      pageHead(root,"Scheduled","Organize reminders and open your scheduled agent runs.");
+      const owner=K.user();if(!owner)return needLogin(root,"Log in to use Scheduled");
+      const options=el("div","tool-toolbar"),search=input("search",{placeholder:"Search scheduled items","aria-label":"Search scheduled items",maxlength:120});
+      const create=button("+ Add","primary"),agentLink=el("a","ghost linkbtn","Agent schedules");agentLink.href="/agents/scheduled#/agents";
+      options.append(search,create,agentLink);
+      const form=card("Add a reminder");form.hidden=true;
+      const title=input("text",{maxlength:120,placeholder:"Reminder title"}),due=input("datetime-local"),priority=select([["0","Low"],["1","Normal"],["2","High"]],"1");
+      due.value=nowLocal();const msg=status(),save=button("Save reminder","primary"),cancel=button("Cancel","ghost",()=>{form.hidden=true}),fields=el("div","fieldrow");
+      fields.append(field("Name",title),field("When",due),field("Priority",priority));form.append(fields,save,cancel,msg);
+      create.onclick=()=>{form.hidden=false;title.focus()};
+      const filter=select([["all","All"],["open","Scheduled"],["done","Completed"]],"all");filter.setAttribute("aria-label","Filter scheduled items");options.append(filter);
+      const summary=el("p","muted small","Reminders alert while AIRA is open. Scheduled agents are managed in Agent schedules and need a configured worker.");
+      const body=card();body.classList.add("tool-schedule");let records=[],active=()=>K.user()===owner&&root.contains(body);
+      function draw(){
+        if(!active())return;body.replaceChildren();
+        const q=search.value.trim().toLowerCase();
+        const items=records.filter(t=>t.kind==="reminder"&&t.title.toLowerCase().includes(q)&&(filter.value==="all"||(filter.value==="done")===!!t.done))
+          .sort((a,b)=>(a.due||"z").localeCompare(b.due||"z"));
+        const table=el("div","tool-schedule-table"),head=el("div","tool-schedule-row tool-schedule-head");
+        for(const label of ["Task","Next run","Completed","Status","Actions"])head.append(el("span","",label));table.append(head);
+        for(const t of items){
+          const row=el("div","tool-schedule-row");
+          const next=t.done?"—":t.due?t.due.replace("T"," "):"Not set";
+          const state=t.done?"Completed":t.due&&t.due<=nowLocal()?"Due":"Scheduled";
+          row.append(el("strong","",t.title),el("span","",next),el("span","",t.done?"Yes":"No"),el("small","tool-state",state));
+          const controls=el("div","tool-row-actions");
+          const patch=async(data)=>{if(!active())return;const r=await call("/api/tasks/"+t.id,"PATCH",data);if(!active())return;if(!r.ok)return toast(r.data.error||"Update failed.",true);load()};
+          controls.append(button(t.done?"Reopen":"Complete","ghost",()=>patch({done:!t.done})),
+            button("Edit","ghost",()=>{const v=window.prompt("Reminder name",t.title);if(v&&v.trim()!==t.title)patch({title:v.trim().slice(0,120)})}),
+            button("Delete","ghost danger",async()=>{if(!active()||!confirm("Delete this reminder?"))return;const r=await call("/api/tasks/"+t.id,"DELETE");if(!active())return;if(!r.ok)return toast(r.data.error||"Could not delete.",true);load()}));
+          row.append(controls);table.append(row);
+        }
+        body.append(table);
+        if(!items.length)body.append(empty(q?"No matching scheduled items.":"No scheduled reminders yet."));
+      }
+      async function load(){const r=await call("/api/tasks");if(!active())return;if(!r.ok){body.replaceChildren(empty(r.data.error||"Could not load scheduled items."),button("Retry","ghost",load));return}records=r.data.tasks||[];draw();window.AiraReminders?.refresh?.(records)}
+      save.onclick=()=>busy(save,"Saving…",async()=>{
+        if(!title.value.trim()||!due.value)return say(msg,"Enter a title and date.",true);
+        if(!active())return;
+        const r=await call("/api/tasks","POST",{kind:"reminder",title:title.value.trim(),due:due.value,priority:Number(priority.value)});
+        if(!active())return;if(!r.ok)return say(msg,r.data.error||"Could not create reminder.",true);
+        title.value="";form.hidden=true;toast("Reminder added.");load();
+      });
+      search.oninput=draw;filter.onchange=draw;
+      root.append(options,summary,form,body);load();
+    }
+  };
 
   // Alerts for due reminders while the site is open (a website cannot ring when it is closed).
   const alerted = new Set();

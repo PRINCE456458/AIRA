@@ -98,3 +98,15 @@ html[data-theme="dark"] #shell .page-wrap :is(input,textarea)::placeholder{color
 @layer navigation{
 html[data-theme="dark"] #shell #viewTitle,html[data-theme="dark"] #shell .page-wrap :is(h1,h2,h3,h4,input,textarea,select,.field>span,.morePreview,.muted,.libitem b){-webkit-text-fill-color:currentColor!important}
 }
+
+/* Account workspace menu: actual links; no implied connected integrations. */
+#railAccountMenu{position:fixed;inset:auto;margin:0;width:min(280px,calc(100vw - 16px));box-sizing:border-box;padding:8px;background:var(--panel,var(--surface,#fff));color:var(--text,#19344b);border:1px solid var(--line,#bcd6ea);border-radius:16px;box-shadow:0 10px 36px #18344b25;max-height:calc(100dvh - 16px);overflow:auto;z-index:95}
+#railAccountMenu[hidden]{display:none!important}
+.rail-account-heading{display:flex;gap:10px;align-items:center;padding:10px 8px 13px;border-bottom:1px solid var(--line,#bcd6ea)}
+#railMenuInitial{height:36px;width:36px;display:grid;place-items:center;border-radius:50%;background:#2695c5;color:white;font-weight:700;flex:none}
+.rail-account-heading b,.rail-account-heading small{display:block;overflow-wrap:anywhere}
+.rail-account-heading small,.rail-account-link small{font-size:11px;color:var(--muted,#53738b)}
+#railAccountMenu .rail-account-link{display:block;width:100%;box-sizing:border-box;background:transparent;color:inherit;border:none;border-radius:9px;padding:9px 10px;text-align:left;font:inherit;text-decoration:none;cursor:pointer}
+.rail-account-link small{display:block;margin-top:3px}
+#railAccountMenu .rail-account-link:is(:hover,:focus-visible){background:#5daed31c;outline:1px solid #5daed3}
+html[data-theme=dark] #railAccountMenu{background:#202c39;color:#edf5fa}

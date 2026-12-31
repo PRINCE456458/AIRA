@@ -17,7 +17,7 @@
   }
   const features=window.AiraFeatures, byId=id=>features.find(f=>f.id===id);
   const ids=placement=>features.filter(f=>f.placement===placement).map(f=>f.id);
-  const defaults=()=>({layout:3,pinned:ids("pinned"),hidden:ids("hidden"),recent:[]});
+  const defaults=()=>({layout:4,pinned:ids("pinned"),hidden:ids("hidden"),recent:[]});
   let prefs=defaults(), owner, ready=false, queue=Promise.resolve(), drag;
   const guestKey="aira.guest.rail.v3";
   async function sync(){
@@ -38,6 +38,7 @@
         prefs.pinned=value.pinned.filter(byId);
         prefs.hidden=value.hidden.filter(byId);
         if(value.layout===2 && !prefs.hidden.includes("agents") && !prefs.pinned.includes("agents"))prefs.pinned.push("agents");
+        if(value.layout<4 && !prefs.hidden.includes("plugins") && !prefs.pinned.includes("plugins"))prefs.pinned.push("plugins");
       }else{
         // Replace the former defaults once. Keep other deliberate pins and hides.
         const former=["image","library","apps","dot","team","business","agents"];
@@ -194,7 +195,36 @@
     }
   });
   $("newChat").addEventListener("click",()=>{dismiss();location.hash="#/chat"});
-  $("railAccount").onclick=()=>{dismiss();$("accountBtn").click()};
+  const accountTrigger=$("railAccount"),accountMenu=$("railAccountMenu");
+  const accountNative=typeof accountMenu?.showPopover==="function";
+  if(accountMenu&&!accountNative)accountMenu.hidden=true;
+  const accountOpen=()=>accountMenu&&(accountNative?accountMenu.matches(":popover-open"):!accountMenu.hidden);
+  function closeAccount(restore=false){
+    if(!accountOpen())return;
+    if(accountNative)accountMenu.hidePopover();else accountMenu.hidden=true;
+    accountTrigger.setAttribute("aria-expanded","false");
+    if(restore)accountTrigger.focus({preventScroll:true});
+  }
+  function openAccount(){
+    if(!accountMenu||!app.state.user){dismiss();$("accountBtn").click();return}
+    if(accountOpen()){closeAccount(true);return}
+    close();
+    $("railMenuName").textContent=(app.state.profile.name||"Your")+" workspace";
+    $("railMenuInitial").textContent=Array.from(app.state.profile.name||"A")[0].toUpperCase();
+    if(accountNative)accountMenu.showPopover();else accountMenu.hidden=false;
+    const b=accountTrigger.getBoundingClientRect();
+    accountMenu.style.left=Math.max(8,Math.min(b.left,window.innerWidth-accountMenu.offsetWidth-8))+"px";
+    accountMenu.style.top=Math.max(8,b.top-accountMenu.offsetHeight-8)+"px";
+    accountTrigger.setAttribute("aria-expanded","true");
+    accountMenu.querySelector("a,button")?.focus({preventScroll:true});
+  }
+  $("railAccount").onclick=openAccount;
+  accountMenu?.addEventListener("click",e=>{if(e.target.closest("a")){closeAccount();dismiss()}});
+  $("railProfileAction")?.addEventListener("click",()=>{closeAccount();dismiss();$("accountBtn").click()});
+  $("railLogoutAction")?.addEventListener("click",()=>{closeAccount();dismiss();$("accountBtn").click();$("logoutBtn").click()});
+  document.addEventListener("pointerdown",e=>{if(accountOpen()&&!accountMenu.contains(e.target)&&!accountTrigger.contains(e.target))closeAccount()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&accountOpen()){e.preventDefault();closeAccount(true)}});
+  window.addEventListener("resize",()=>closeAccount());
   $("railAdd").onclick=()=>{dismiss();$(app.state.user?"projNew":"accountBtn").click()};
   $("railAll").onclick=()=>{dismiss();location.hash="#/chat";$("menuBtn").click()};
   $("railSearch").onclick=()=>{
@@ -254,6 +284,7 @@
   function refresh(){
     sync();
     const s=app.state, name=s.profile.name||"Guest";
+    if(!s.user)closeAccount();
     $("railName").textContent=name;$("railInitial").textContent=Array.from(name)[0].toUpperCase();
     $("railAccount").title=s.user?"Account settings":"Log in";
     historyList();projectList();

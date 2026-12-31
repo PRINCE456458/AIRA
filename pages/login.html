@@ -1,32 +1,40 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="stylesheet" href="/static/ember.css?v=1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FAF6EE">
+<meta name="theme-color" content="#E4F4FF">
 <title>Log in or sign up — AIRA</title>
 <meta name="description" content="Sign in or create your AIRA personal AI workspace account.">
 <link rel="icon" type="image/svg+xml" href="/static/ember.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/login.css?v=aira-auth-complete-20261208">
-<link rel="stylesheet" href="/static/aira-cream-theme.css?v=aira-cream-design-system-20261220-2">
-<link rel="stylesheet" href="/static/type.css">
+<link rel="stylesheet" href="/static/login.css?v=aira-login-sky-20261231">
 </head>
 <body>
-<canvas id="loom" width="600" height="600" aria-hidden="true"></canvas>
-<script defer src="/static/atlas.js?v=ember"></script><script defer src="/static/loom.js"></script>
 <main class="auth-layout">
+  <header class="auth-header">
   <button id="themeToggle" class="auth-theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme" data-testid="theme-toggle-button">☾</button>
   <a class="auth-brand" href="/" aria-label="AIRA home">
     <img src="/static/ember.svg" alt="" width="38" height="38">
     <span>AIRA<small>YOUR PERSONAL AI WORKSPACE</small></span>
   </a>
+  </header>
+  <aside class="auth-story" aria-labelledby="storyTitle">
+    <div class="story-grid" aria-hidden="true"></div>
+    <div class="story-content">
+      <span class="story-kicker"><span></span> YOUR INTELLIGENCE. YOUR SPACE.</span>
+      <h2 id="storyTitle">Your next <br>big idea <br><em>starts here.</em></h2>
+      <p>Think, create and organize in one personal AI workspace.</p>
+    </div>
+    <div class="story-art" aria-hidden="true">
+      <div class="art-orbit art-orbit-one"></div><div class="art-orbit art-orbit-two"></div><div class="art-orbit art-orbit-three"></div>
+      <div class="art-core"><span></span></div>
+      <div class="art-tag tag-chat"><span>✦</span> Chat</div><div class="art-tag tag-create"><span>◇</span> Create</div><div class="art-tag tag-space"><span>▤</span> Workspace</div>
+    </div>
+    <div class="story-caption"><span>01 / AIRA WORKSPACE</span><span>Made for what’s next.</span></div>
+  </aside>
 
   <section class="auth-card" aria-labelledby="authHeading">
-    <div class="auth-eyebrow">WELCOME TO AIRA</div>
+    <div class="auth-eyebrow"><span></span> WELCOME TO AIRA</div>
     <h1 id="authHeading">Welcome back</h1>
     <p id="authIntro" class="auth-intro">Log in to continue to your workspace.</p>
 
@@ -40,9 +48,10 @@
       <span>Continue with Google</span>
     </a>
 
+    <p id="accountNotice" class="auth-message account-notice" role="status" aria-live="polite"></p>
     <div class="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
 
-    <form id="passwordForm" novalidate>
+    <form id="passwordForm" role="tabpanel" aria-labelledby="loginTab" novalidate>
       <label for="passwordEmail">Email address</label>
       <input id="passwordEmail" name="email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" required>
       <label for="password">Password</label>
@@ -54,7 +63,7 @@
       <button class="auth-primary" type="submit">Log in</button>
     </form>
 
-    <form id="signupForm" hidden novalidate>
+    <form id="signupForm" role="tabpanel" aria-labelledby="signupTab" hidden novalidate>
       <label for="signupEmail">Email address</label>
       <input id="signupEmail" name="email" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" required>
       <label for="signupPassword">Create password</label>
@@ -92,13 +101,14 @@
 
     <div id="turnstileWidget" class="turnstile-widget" hidden></div>
     <p id="securityStatus" class="security-status" role="status" aria-live="polite"></p>
+    <a class="auth-guest" href="/chat#/home">Explore AIRA as a guest <span aria-hidden="true">↗</span></a>
     <p class="auth-legal">By continuing, you agree to use AIRA responsibly. Sign-in security checks help protect your account.</p>
   </section>
   <footer class="auth-bottom"><a href="/">← Back to AIRA</a><a href="/privacy">Privacy</a><span>Secure sign-in</span></footer>
 </main>
 <script src="/static/auth-return.js?v=1"></script>
 <script src="/static/shield.js?v=return2"></script>
-<script src="/static/login.js?v=session3"></script>
+<script src="/static/login.js?v=sky-auth-20261231"></script>
 <script defer src="/static/aira-theme.js?v=aira-cream-design-system-20261220"></script>
 </body>
 </html>

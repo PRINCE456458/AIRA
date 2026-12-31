@@ -80,9 +80,9 @@ function skill(pair,index){
    const list=savedSkills();if(!name.value.trim()||!prompt.value.trim())throw Error("Add a name and a template.");
    if(index<0&&list.length>=30)throw Error("Up to 30 templates per profile.");
    list[index>=0?index:list.length]=[name.value.trim(),prompt.value.trim()];
-   localStorage.setItem(key(),JSON.stringify(list));station();
+   localStorage.setItem(key(),JSON.stringify(list));document.dispatchEvent(new Event("aira:skills-changed"));station();
   });
-  if(index>=0)button("Remove saved skill",()=>{if(confirm("Remove this saved template?")){const list=savedSkills();list.splice(index,1);localStorage.setItem(key(),JSON.stringify(list));station()}});
+  if(index>=0)button("Remove saved skill",()=>{if(confirm("Remove this saved template?")){const list=savedSkills();list.splice(index,1);localStorage.setItem(key(),JSON.stringify(list));document.dispatchEvent(new Event("aira:skills-changed"));station()}});
  }
 }
 function activity(){
@@ -591,5 +591,9 @@ $("kitMode").onclick=()=>{
 document.addEventListener("aira:update",sync);
 document.addEventListener("aira:route",()=>{if(dlg.open)close()});
 window.addEventListener("pagehide",()=>{cleanup();generation++;close()});
-window.ChatKit={select,controlsPage,devicePage,deepResearch:()=>analysisPage("research"),options,decorate,begin,askDevice,get device(){return device},get hasSelection(){return !!(tool||readme||study)}};sync();
+window.ChatKit={select,controlsPage,devicePage,deepResearch:()=>analysisPage("research"),options,decorate,begin,askDevice,
+ skillCatalog:()=>[...savedSkills().map(([name,prompt],index)=>({name,prompt,index,saved:true})),...presets.map(([name,prompt],index)=>({name,prompt,index,saved:false}))],
+ openSkill:(index,saved)=>{const pair=(saved?savedSkills():presets)[index];if(pair)skill(pair,saved?index:-1)},
+ createSkill:()=>skill(null,-1),
+ get device(){return device},get hasSelection(){return !!(tool||readme||study)}};sync();
 })();

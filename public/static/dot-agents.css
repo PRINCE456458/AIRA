@@ -68,3 +68,9 @@ html[data-theme=dark] #shell #view-agents .daHub{--paper:#262626;--ink:#f5f5f5;-
 #shell #view-agents .daHub .daTabs button.daSelected{font-weight:650!important}
 #shell #view-agents .daHub .daCard summary{padding:8px 12px!important}
 }
+@layer navigation {
+  #shell #view-agents .daHub .daCatalogTags{display:flex;flex-wrap:wrap;gap:6px}
+  #shell #view-agents .daHub .daCatalogTags span{font-size:11px;color:var(--dim);background:var(--wash);border:1px solid var(--line);border-radius:999px;padding:3px 8px}
+  #shell #view-agents .daHub .daCatalogLink{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:5px 0}
+  #shell #view-agents .daHub button:disabled{opacity:.45;cursor:not-allowed}
+}

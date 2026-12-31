@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 import app as A
 from aira_core import product, shield, study, vault, backup
@@ -53,6 +53,35 @@ class Deployment(unittest.TestCase):
             self.assertEqual(client.get("/", base_url="http://aira-prod-test.vercel.app").status_code, 503)
             self.assertEqual(client.get("/", base_url="https://unknown.vercel.app").status_code, 503)
             self.assertEqual(client.get("/health", base_url="https://live.example.org").status_code, 200)
+
+    def test_concurrent_preview_initializer_never_migrates_existing_database(self):
+        version=A.schema_version()
+        ctx=MagicMock();conn=ctx.__enter__.return_value
+        conn.execute.return_value.fetchone.return_value=(1,)
+        current={"schema_v":version,"salt":"fixture-salt"}
+        with patch.dict(os.environ,VERCEL_ENV="preview"), patch.object(A.CFG,"turso_url","libsql://preview-fixture.turso.io"), patch.object(A,"db",return_value=ctx), patch.object(A,"_schema_info",side_effect=[{}, {}, {}, current]), patch.object(A,"migrate") as migration, patch.object(A,"cleanup") as cleanup, patch.object(A.time,"sleep") as sleep, patch.object(A,"_salt_cache",[]):
+            A.init_db()
+            self.assertEqual(A._salt_cache,["fixture-salt"])
+            migration.assert_not_called()
+            cleanup.assert_not_called()
+            self.assertEqual(sleep.call_count,2)
+        with patch.dict(os.environ,VERCEL_ENV="preview"), patch.object(A.CFG,"turso_url","libsql://preview-fixture.turso.io"), patch.object(A,"db",return_value=ctx), patch.object(A,"_schema_info",return_value={}), patch.object(A,"migrate") as migration, patch.object(A.time,"sleep"):
+            with self.assertRaisesRegex(A.SchemaApprovalRequired,"approved schema"):
+                A.init_db()
+            migration.assert_not_called()
+
+    def test_schema_blocked_routes_return_safe_503_and_favicon_is_available(self):
+        c=A.app.test_client()
+        with patch.object(A,"ensure_db",side_effect=A.SchemaApprovalRequired("private detail")) as guard:
+            self.assertEqual(c.get("/favicon.ico").status_code,200)
+            guard.assert_not_called()
+            r=c.get("/chat")
+            self.assertEqual(r.status_code,503)
+            self.assertNotIn("private detail",r.get_data(as_text=True))
+            self.assertEqual(r.headers["Retry-After"],"3")
+            r=c.get("/api/config")
+            self.assertEqual(r.status_code,503)
+            self.assertEqual(r.json["category"],"database_schema_not_ready")
 
     def test_restored_legacy_database_accepts_only_complete_upgrade(self):
         extra = shield.SCHEMA + product.SCHEMA + study.SCHEMA

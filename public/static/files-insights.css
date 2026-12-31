@@ -1,0 +1,12 @@
+/* Scoped to Files workspace; preserves existing creator styling. */
+.fi-workspace {display:grid;gap:1rem;margin-top:1.2rem;min-width:0;}
+.fi-workspace .fi-grid {display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));min-width:0;}
+.fi-workspace .fi-list,.fi-workspace .fi-preview,.fi-workspace .fi-review {display:grid;gap:.75rem;min-width:0;}
+.fi-workspace .fi-item,.fi-workspace .fi-preview-card {border:1px solid var(--border,#94a3b8);border-radius:12px;padding:.8rem;min-width:0;overflow-wrap:anywhere;}
+.fi-workspace .fi-choice {display:flex;align-items:center;gap:.65rem;min-width:0;overflow-wrap:anywhere;}
+.fi-workspace .fi-choice input {width:1.2rem;height:1.2rem;flex:none;accent-color:#0284c7;}
+.fi-workspace .fi-links,.fi-workspace .fi-action-row {display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin:.6rem 0;}
+.fi-workspace .fi-link {text-decoration:underline;overflow-wrap:anywhere;}
+.fi-workspace pre {white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;max-height:20rem;overflow:auto;font:inherit;line-height:1.5;}
+.fi-workspace .fi-output,.fi-workspace input,.fi-workspace textarea,.fi-workspace select {min-width:0;max-width:100%;}
+.fi-workspace .fi-review textarea {width:100%;}
