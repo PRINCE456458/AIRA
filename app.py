@@ -2620,11 +2620,12 @@ def verify_turnstile(data):
             "https://challenges.cloudflare.com/turnstile/v0/siteverify",
             data={"secret": secret_key, "response": token, "remoteip": request.remote_addr or ""},
             timeout=(3, 6),
+            allow_redirects=False,
         )
         result = reply.json() if reply.status_code == 200 else {}
     except (requests.exceptions.RequestException, ValueError):
         return "Security check is temporarily unavailable. Please try again."
-    if not result.get("success"):
+    if not isinstance(result, dict) or result.get("success") is not True:
         return "Security check expired or failed. Please complete it again."
     return None
 
@@ -3867,11 +3868,21 @@ def _public_page(slug=""):
 
 @app.get("/")
 def index():
-    """Original AIRA system-map candidate is only selected on its protected preview branch."""
-    if (os.getenv("VERCEL_ENV") == "preview"
-            and os.getenv("VERCEL_GIT_COMMIT_REF") == "dev/aira-workspace-20261229"):
-        return send_from_directory(STATIC_DIR, "aira-bowl.html", max_age=0)
+    """AIRA Motion Lab is the responsive original homepage; the classic experience remains available."""
+    with open(os.path.join(STATIC_DIR, "aira-motion-lab.html"), encoding="utf-8") as source:
+        page = source.read()
+    return Response(page.replace("__ORIGIN__", html_escape(request.url_root.rstrip("/"))), mimetype="text/html")
+
+
+@app.get("/classic")
+def classic_home():
+    """Preserve the prior landing experience and all of its navigation."""
     return _public_page()
+
+
+@app.get("/experience/bowl")
+def bowl_home():
+    return send_from_directory(STATIC_DIR, "aira-bowl.html", max_age=0)
 
 
 @app.get("/experience")
@@ -4095,7 +4106,7 @@ def safety_headers(response):
     # The public 3D landing page intentionally loads a pinned Three.js build
     # and Google Fonts. Keep these exceptions limited to the two landing routes;
     # the authenticated workspace retains the stricter self-only policy.
-    if request.path in ("/", "/welcome"):
+    if request.path in ("/classic", "/welcome"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "img-src 'self' data: https://*.googleusercontent.com; "
@@ -4191,7 +4202,11 @@ def prepare():
             except ValueError:
                 return jsonify(error="Request origin could not be verified."), 403
 
-    if request.path not in ("/", "/privacy", "/health", "/status", "/favicon.ico") and not request.path.startswith("/static/"):
+    public_read = request.method in ("GET", "HEAD") and (
+        request.path in ("/classic", "/welcome", "/experience/bowl", "/coming-soon", "/experience")
+        or request.path.strip("/") in PUBLIC_PAGES
+    )
+    if not public_read and request.path not in ("/", "/privacy", "/health", "/status", "/favicon.ico") and not request.path.startswith("/static/"):
         ensure_db()
     if request.endpoint in ("study","study_quiz","simulate","dashboard","import_cards","tutor"):
         if request.method!="GET" and too_many("workspace:"+who_is(),100,60):

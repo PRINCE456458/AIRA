@@ -36,7 +36,7 @@ class ComingSoonIntegration(unittest.TestCase):
 
     def test_homepage_motion_is_versioned_and_has_independent_fallback(self):
         client=A.app.test_client()
-        html=client.get("/").get_data(as_text=True)
+        html=client.get("/classic").get_data(as_text=True)
         self.assertIn('class="hero-energy"',html)
         self.assertIn('id="motion" aria-pressed="false"',html)
         worker=(ROOT/"public"/"service-worker.js").read_text()

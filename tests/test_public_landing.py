@@ -25,8 +25,8 @@ class PublicLandingTests(unittest.TestCase):
         self.assertNotIn("__ORIGIN__", html)
         return html
 
-    def test_public_root_still_serves_the_existing_landing_page(self):
-        home = self.page()
+    def test_classic_still_serves_the_existing_landing_page(self):
+        home = self.page("classic")
         self.assertIn('id="hero"', home)
         self.assertIn('aria-label="Primary navigation"', home)
         self.assertIn('href="/login"', home)
@@ -91,7 +91,7 @@ class PublicLandingTests(unittest.TestCase):
         self.assertIn('querySelector(".card:not([hidden])")', THREE_JS)
 
     def test_three_d_landing_and_new_interactions_are_loaded(self):
-        home = self.page()
+        home = self.page("classic")
         for element in ("cosmos", "prev", "next", "position", "motion"):
             self.assertIn(f'id="{element}"', home)
         for asset in (

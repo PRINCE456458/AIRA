@@ -41,15 +41,20 @@ class Event:
 
 class Contract(Protocol):
     def encode(self, turn: TurnRequest, model: str) -> dict: ...
-    def decode(self, response) -> Iterator[Event]: ...
+    def decode(self, response, checkpoint=None) -> Iterator[Event]: ...
 
 
 MAX_BYTES = 2 * 1024 * 1024
+MAX_FRAME_BYTES = 262144
 
 
-def bounded_bytes(response):
+def bounded_bytes(response, checkpoint=None):
     total = 0
     for chunk in response.iter_content(chunk_size=1024):
+        # Heartbeats, incomplete frames and ordinary JSON may not produce an
+        # Event for a long time. Enforce the caller's budget at the byte boundary.
+        if checkpoint:
+            checkpoint()
         total += len(chunk)
         if total > MAX_BYTES:
             raise AIError("API response exceeded the size limit.")
@@ -70,20 +75,22 @@ class ExampleV1:
             payload["model"] = model
         return payload
 
-    def _frames(self, response):
+    def _frames(self, response, checkpoint=None):
         kind = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
         if kind == "application/json":
-            yield json.loads(b"".join(bounded_bytes(response))), True
+            yield json.loads(b"".join(bounded_bytes(response, checkpoint))), True
             return
         if kind != "text/event-stream":
             raise AIError("Unsupported API response type.")
         pending = b""
-        for block in bounded_bytes(response):
+        for block in bounded_bytes(response, checkpoint):
             lines = (pending + block).split(b"\n")
             pending = lines.pop()
-            if len(pending) > 262144:
+            if len(pending) > MAX_FRAME_BYTES:
                 raise AIError("Stream frame too large.")
             for line in lines:
+                if len(line) > MAX_FRAME_BYTES:
+                    raise AIError("Stream frame too large.")
                 if line.startswith(b"data:"):
                     value = line[5:].strip()
                     if value == b"[DONE]":
@@ -94,8 +101,8 @@ class ExampleV1:
         if pending.strip():
             raise AIError("The stream ended in a partial frame.")
 
-    def decode(self, response):
-        yield from self._decode_frames(self._frames(response))
+    def decode(self, response, checkpoint=None):
+        yield from self._decode_frames(self._frames(response, checkpoint))
 
     def _decode_frames(self, frames):
         for data, complete in frames:
@@ -116,13 +123,19 @@ class ExampleV1:
             choices = data.get("choices")
             if not choices and "usage" in data:
                 continue
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise AIError("API returned an invalid answer frame.")
             choice = choices[0]
             reason = choice.get("finish_reason")
             part = choice.get("message" if complete else "delta") or {}
+            if not isinstance(part, dict):
+                raise AIError("Invalid API content.")
             text = part.get("content") or ""
             if isinstance(text, list):
+                if any(isinstance(p, dict) and "text" in p and not isinstance(p["text"], str) for p in text):
+                    raise AIError("Invalid API content.")
                 text = "".join(
-                    p["text"] for p in text if isinstance(p, dict) and "text" in p
+                    p["text"] for p in text if isinstance(p, dict) and isinstance(p.get("text"), str)
                 )
             if not isinstance(text, str):
                 raise AIError("Invalid API content.")
@@ -178,11 +191,11 @@ class OpenRouterFreeV1(ExampleV1):
                                "max_price": {"prompt": 0, "completion": 0, "request": 0}}
         return payload
 
-    def decode_selected(self, response, model):
+    def decode_selected(self, response, model, checkpoint=None):
         expected = {model, model.removesuffix(":free")}
         def checked():
             confirmed = False
-            for data, complete in self._frames(response):
+            for data, complete in self._frames(response, checkpoint):
                 if isinstance(data, dict):
                     reported = data.get("model")
                     if reported is not None:

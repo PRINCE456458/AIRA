@@ -69,6 +69,15 @@ class Security(unittest.TestCase):
         self.assertEqual(self.c.get("/api/personal", headers=self.one).status_code, 401)
         self.assertEqual(self.c.get("/api/personal", headers=self.two).status_code, 200)
 
+    def test_turnstile_malformed_siteverify_fails_closed(self):
+        with patch.dict(os.environ, TURNSTILE_SITE_KEY="fixture-site", TURNSTILE_SECRET_KEY="fixture-secret"):
+            for payload in ([], None, "success", {"success":"false"}, {"success":1}, {"success":False}):
+                with self.subTest(payload=payload), patch.object(A.requests, "post", return_value=Mock(status_code=200, json=Mock(return_value=payload))) as post:
+                    r = self.c.post("/api/login", json={"email":"fixture1@example.org", "password":"fixture-pass", "turnstile_token":"fixture-token"})
+                    self.assertEqual(r.status_code, 403)
+                    self.assertIn("Security check expired or failed", r.json["error"])
+                    self.assertFalse(post.call_args.kwargs["allow_redirects"])
+
     def test_device_revocation_is_scoped(self):
         with A.db() as c:
             c.execute(

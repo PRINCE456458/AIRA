@@ -40,6 +40,7 @@ class Engine:
                 raise AIError("Generation cancelled.")
             left = start + self.budget - self.clock()
             if left <= 0:
+                trace["transport_status"] = "timeout"
                 raise AIError("The response timed out. Try again.")
             return left
 
@@ -112,8 +113,8 @@ class Engine:
                         )
                     else:
                         retry_no_text=False
-                        events = (codec.decode_selected(response,cfg.model)
-                                  if cfg.contract == "openrouter-free-v1" else codec.decode(response))
+                        events = (codec.decode_selected(response,cfg.model,remaining)
+                                  if cfg.contract == "openrouter-free-v1" else codec.decode(response,remaining))
                         for event in events:
                             remaining()
                             if event.usage:
@@ -156,9 +157,19 @@ class Engine:
                 except requests.Timeout:
                     trace["transport_status"] = "timeout"
                     raise AIError("The API response timed out.") from None
+                except requests.ConnectionError:
+                    # requests wraps some streaming read errors in ConnectionError.
+                    # Never replay a potentially billed generation after a disconnect.
+                    trace["transport_status"] = "connection_lost"
+                    raise AIError("The API connection was interrupted. Try again.") from None
                 finally:
                     if response is not None:
-                        response.close()
+                        try:
+                            response.close()
+                        except Exception:
+                            # Cleanup must not convert an already completed response
+                            # into an apparently failed one or mask the true error.
+                            self.log("warning", "ai_provider_response_close_failed", provider=cfg.provider_name)
                 if wait > 5 or wait >= remaining():
                     raise AIError("API is temporarily unavailable. Try again later.")
                 cancel.wait(wait)

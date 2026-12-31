@@ -106,6 +106,73 @@ class ChatRetry(unittest.TestCase):
             list(self.run_stream(r))
         r.close.assert_called_once()
 
+    def test_sse_heartbeat_and_partial_frame_obey_deadline(self):
+        for heartbeat in (b":keepalive\n\n", b'data: {"choices":['):
+            with self.subTest(heartbeat=heartbeat):
+                self.now = 0
+                r = response(mime="text/event-stream")
+                def slow(**kw):
+                    self.now += 51
+                    yield heartbeat
+                r.iter_content.side_effect = slow
+                trace = {}
+                self.post.side_effect = [r]
+                with self.assertRaisesRegex(AIError, "timed out"):
+                    list(self.engine.stream(TURN, trace, self.cancel))
+                self.assertEqual(trace["transport_status"], "timeout")
+                r.close.assert_called_once()
+
+    def test_cancel_between_raw_stream_frames(self):
+        r = response(mime="text/event-stream")
+        def frames(**kw):
+            yield b":heartbeat\n"
+            self.cancel.set()
+            yield b":heartbeat\n"
+        r.iter_content.side_effect = frames
+        with self.assertRaisesRegex(AIError, "cancelled"):
+            list(self.run_stream(r))
+        r.close.assert_called_once()
+
+    def test_oversize_frame_terminated_in_same_chunk_is_rejected(self):
+        r = response(mime="text/event-stream", body=b": "+b"a"*262144+b"\n"+b"data: [DONE]\n")
+        with self.assertRaisesRegex(AIError, "frame too large"):
+            list(self.run_stream(r))
+        r.close.assert_called_once()
+
+    def test_malformed_answer_does_not_leak_provider_payload(self):
+        for body in (b'{"choices": {"private":"upstream"}}',
+                     b'{"choices":[{"message":"private"}]}',
+                     b'{"choices":[{"message":{"content":[{"text":1234}]}}]}'):
+            with self.subTest(body=body):
+                r = response(body=body)
+                with self.assertRaisesRegex(AIError, "invalid answer frame|Invalid API content") as error:
+                    list(self.run_stream(r))
+                self.assertNotIn("private", str(error.exception))
+                r.close.assert_called_once()
+
+    def test_disconnect_after_text_does_not_replay(self):
+        r = response(mime="text/event-stream")
+        def frames(**kw):
+            yield b'data: {"choices":[{"delta":{"content":"one"}}]}\n'
+            raise requests.ConnectionError("raw private upstream payload")
+        r.iter_content.side_effect = frames
+        trace = {}
+        self.post.side_effect = [r]
+        it = self.engine.stream(TURN, trace, self.cancel)
+        self.assertEqual(next(it), "one")
+        with self.assertRaisesRegex(AIError, "connection was interrupted") as error:
+            next(it)
+        self.assertNotIn("private", str(error.exception))
+        self.assertEqual(trace["transport_status"], "connection_lost")
+        self.post.assert_called_once()
+        r.close.assert_called_once()
+
+    def test_cleanup_failure_does_not_discard_completed_answer(self):
+        r = response()
+        r.close.side_effect = RuntimeError("private cleanup error")
+        self.assertEqual(list(self.run_stream(r)), ["ok"])
+        self.engine.log.assert_any_call("warning", "ai_provider_response_close_failed", provider="custom")
+
     def test_dev_only(self):
         env = {"AIRA_API_CONTRACT": "mock", "AIRA_ENV": "development"}
         self.assertFalse(Settings.load(dict(env, VERCEL="1")).ready())

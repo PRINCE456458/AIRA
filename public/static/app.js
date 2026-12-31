@@ -1440,6 +1440,7 @@
     const contextSummary = window.airaOlderContext?.(history, text) || "";
     const userBubble = addMessage("user", shown, null, photo);
     const userRow = userBubble.parentElement;
+    if(!retryRequest&&!request.continuation)window.AiraCosmicMotion?.message(userRow);
     if (!retryRequest) { input.value = ""; autosize(); clearPhoto(); clearDocument(); }
     else if(input.value===request.text){input.value="";autosize();clearDraft();}
     pinned = true;

@@ -1,7 +1,9 @@
 "use strict";
 
-const CACHE = "aira-shell-v57-orbit-viewport";
+const CACHE = "aira-shell-v59-motion-cosmic";
 const CORE_URLS = [
+  "/static/aira-motion-lab.css?v=2",
+  "/static/aira-motion-lab.js?v=2",
   "/static/aira-bowl.css?v=1",
   "/static/aira-bowl.js?v=1",
   "/static/fonts/aira-inter-tight.woff2",
@@ -72,7 +74,7 @@ const CORE_URLS = [
   "/static/shopping-research.css?v=workspace-hub-20261231",
   "/static/files-insights.css?v=workspace-hub-20261231",
   "/static/workspace-unified.css?v=workspace-hub-20261231",
-  "/static/aira-theme.js?v=aira-atelier-theme-20261225-1",
+  "/static/aira-theme.js?v=cosmic-1",
   "/static/route-entry.js?v=aira-activity-route-fix-20261220",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
   "/static/project-examples.js?v=1",
@@ -86,7 +88,7 @@ const CORE_URLS = [
   "/static/shield.js?v=return2",
   "/static/chat-stream.js?v=1",
   "/static/chat-v3-runs.js?v=1",
-  "/static/app.js?v=automation-1",
+  "/static/app.js?v=cosmic-1",
   "/static/model-picker.js?v=2",
   "/static/chat-kit.js?v=automation-1",
   "/static/tool-intelligence.js?v=clean-task1",
@@ -145,6 +147,8 @@ const CORE_URLS = [
   "/static/aira-workspace-cream.css?v=aira-motion-20261224-1",
   "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3",
   "/static/chat-answer.css?v=1",
+  "/static/aira-cosmic-theme.css?v=1",
+  "/static/aira-cosmic-motion.js?v=1",
   "/static/workflow-engine.js?v=dot1",
   "/static/command-center.js?v=clean1",
   "/static/workspace-os.js?v=20261203-1",
