@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<link rel="stylesheet" href="/static/chat-clean.css?v=sky-water5">
+<link rel="stylesheet" href="/static/chat-clean.css?v=model-symbols-1">
 <link rel="stylesheet" href="/static/conversation.css?v=2">
 <link rel="stylesheet" href="/static/aira-avatar-3d.css?v=cyan1">
 <link rel="stylesheet" href="/static/dot-agents.css?v=agent-catalog-20261231">
@@ -759,7 +759,7 @@
           <div class="controls" aria-label="Chat options">
             <label class="sr" for="mode">Mode</label>
             <select id="mode" aria-label="Internal mode" tabindex="-1"></select><span class="chat-brand-chip" aria-label="AIRA assistant">AIRA</span>
-            <label id="modelHubWrap" hidden><span class="sr">Chat model</span><select id="modelHub" aria-label="Chat model" title="Select a verified free text model"><option value="">AIRA default</option></select></label>
+            <div id="modelHubWrap" hidden><span class="sr">Chat model</span><select id="modelHub" aria-label="Chat model" title="Select a verified free text model"><option value="">AIRA default</option></select></div>
             <button id="kitMode" type="button" hidden></button>
             <details id="chatToolsMenu"><summary aria-label="Add chat tools" title="Add tools">＋</summary>
               <div class="aira-tools-menu">
@@ -928,6 +928,7 @@
 <script defer src="/static/auth-return.js?v=1"></script>
 <script defer src="/static/shield.js?v=return2"></script>
 <script defer src="/static/app.js?v=workspace-hub-20261231"></script>
+<script defer src="/static/model-picker.js?v=1"></script>
 <script defer src="/static/chat-kit.js?v=workspace-hub-20261231"></script>
 <script defer src="/static/tool-intelligence.js?v=clean-task1"></script>
 <script defer src="/static/chat-avatar.js?v=20261205-1"></script>

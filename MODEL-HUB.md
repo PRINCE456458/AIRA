@@ -11,7 +11,7 @@ adapters; they are not part of this text pilot.
 2. In the existing AIRA Vercel project, set these server-only variables for the
    protected Preview branch `dev/aira-workspace-20261229`:
    - `AIRA_MODEL_HUB_ENABLED=1`
-   - `AIRA_OPENROUTER_API_KEY`: sensitive, value entered directly in Vercel.
+   - `AIRA_OPENROUTER_API_KEY`: sensitive, value entered directly in Vercel. The existing `AIRA_API_OPENROUTER` alias works in Preview. Production alias support additionally requires a deliberate, separately approved `AIRA_MODEL_HUB_PRODUCTION_ALIAS_ENABLED=1` in Production; never enable it before release approval.
 3. Do not enable paid provider fallbacks or add credits just for this pilot.
    Redeploy Preview and sign in to AIRA. Existing Preview DB isolation remains
    mandatory when persistent preview storage is enabled.

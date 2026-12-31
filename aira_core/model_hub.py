@@ -98,7 +98,15 @@ class ModelHub:
     def load(cls, env=None):
         env = os.environ if env is None else env
         enabled = env.get("AIRA_MODEL_HUB_ENABLED", "").strip() == "1"
-        return cls(env.get("AIRA_OPENROUTER_API_KEY", "").strip() if enabled else "")
+        key = env.get("AIRA_OPENROUTER_API_KEY", "").strip()
+        # Preserve the owner's existing sensitive Preview setting without ever
+        # using its production-scoped counterpart without a separate explicit
+        # production opt-in. The canonical key wins; paid restrictions remain.
+        target = env.get("VERCEL_ENV", "").strip()
+        production_alias_opt_in = env.get("AIRA_MODEL_HUB_PRODUCTION_ALIAS_ENABLED", "").strip() == "1"
+        if not key and (target == "preview" or (target == "production" and production_alias_opt_in)):
+            key = env.get("AIRA_API_OPENROUTER", "").strip()
+        return cls(key if enabled else "")
 
     def configured(self):
         return bool(self.key and len(self.key) <= 512 and not re.search(r"[\s\x00-\x1f\x7f]", self.key))

@@ -27,6 +27,16 @@ def inference():
 
 
 class ModelHubTests(unittest.TestCase):
+    def test_preview_alias_requires_separate_production_opt_in(self):
+        env = {"AIRA_API_OPENROUTER": "fixture-alias", "VERCEL_ENV": "preview"}
+        self.assertFalse(model_hub.ModelHub.load(env).configured())
+        env["AIRA_MODEL_HUB_ENABLED"] = "1"
+        self.assertEqual(model_hub.ModelHub.load(env).key, "fixture-alias")
+        for target in ("production", "development", ""):
+            self.assertFalse(model_hub.ModelHub.load({**env, "VERCEL_ENV": target}).configured())
+        self.assertEqual(model_hub.ModelHub.load({**env, "VERCEL_ENV": "production", "AIRA_MODEL_HUB_PRODUCTION_ALIAS_ENABLED": "1"}).key, "fixture-alias")
+        self.assertEqual(model_hub.ModelHub.load({**env, "AIRA_OPENROUTER_API_KEY": "fixture-primary"}).key, "fixture-primary")
+
     def test_paid_and_unverified_catalog_entries_never_enable(self):
         cases=[row(FREE),row(PAID,{"prompt":"0.00001","completion":"0"}),
                row("test/bad:free",{"prompt":"0","completion":"1"}),row("test/unknown:free",{"prompt":"0"}),

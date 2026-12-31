@@ -30,3 +30,7 @@ fi
 if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Redesign AIRA sky glow and recover long chat" ] && [ "${AIRA_PREVIEW_GROQ:-}" = 1 ]; then
   uv run --no-project --with-requirements requirements.txt python scripts/check_long_prompt.py
 fi
+# One explicit free-only synthetic smoke on the owner-approved connection commit.
+if [ "${VERCEL_GIT_COMMIT_MESSAGE:-}" = "Connect free Model Hub preview and add provider symbols" ] && [ "${AIRA_MODEL_HUB_ENABLED:-}" = 1 ]; then
+  uv run --no-project --with-requirements requirements.txt python scripts/check_preview_openrouter.py
+fi

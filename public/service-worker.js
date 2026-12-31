@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v50-agent-catalog";
+const CACHE = "aira-shell-v51-model-symbols";
 const CORE_URLS = [
   "/static/aira-bowl.css?v=1",
   "/static/aira-bowl.js?v=1",
@@ -21,7 +21,7 @@ const CORE_URLS = [
   "/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2",
   "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
   "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
-  "/static/chat-clean.css?v=sky-water5",
+  "/static/chat-clean.css?v=model-symbols-1",
   "/static/conversation.css?v=2",
   "/static/aira-avatar-3d.css?v=cyan1",
   "/static/dot-agents.css?v=agent-catalog-20261231",
@@ -79,6 +79,7 @@ const CORE_URLS = [
   "/static/auth-return.js?v=1",
   "/static/shield.js?v=return2",
   "/static/app.js?v=workspace-hub-20261231",
+  "/static/model-picker.js?v=1",
   "/static/chat-kit.js?v=workspace-hub-20261231",
   "/static/tool-intelligence.js?v=clean-task1",
   "/static/chat-avatar.js?v=20261205-1",
