@@ -11,19 +11,29 @@
   function unavailable(){K.toast("Use a signed-in regular chat. Templates, feedback and quality history are unavailable in Temporary Chat.",true)}
   function openDialog(title,description){
     const owner=identity();if(!owner){unavailable();return null}
-    current?.close();
-    const d=el("dialog","v3-library-dialog");current=d;
+    current?.dismiss();
+    const d=el("dialog","v3-library-dialog");
     const h=el("h2","",title);h.id="v3LibraryHeading";d.setAttribute("aria-labelledby",h.id);
-    const close=control("Close",()=>d.close());
+    const close=control("Close",()=>dismiss());
     const head=row(h,close);head.classList.add("v3-library-head");
     const body=el("div","v3-library-body");
     d.append(head,el("p","v3-library-muted",description),body);
-    const active=()=>d.open&&d.isConnected&&identity()===owner;
-    const onState=()=>{if(!active()&&d.open)d.close()};
-    d.addEventListener("close",()=>{document.removeEventListener("aira:update",onState);d.remove();if(current===d)current=null},{once:true});
+    let disposed=false;
+    const active=()=>!disposed&&d.open&&d.isConnected&&identity()===owner;
+    function dismiss(){
+      if(disposed)return;disposed=true;
+      document.removeEventListener("aira:update",onState);
+      if(d.open)d.close();
+      d.remove();if(current?.d===d)current=null;
+    }
+    const onState=()=>{if(!active())dismiss()};
+    // Native close events can be deferred until the next animation frame. Remove
+    // the previous dialog synchronously before opening a replacement.
+    d.addEventListener("close",dismiss,{once:true});
+    d.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
     document.addEventListener("aira:update",onState);
-    document.body.append(d);d.showModal();
-    return {d,body,active};
+    document.body.append(d);current={d,dismiss};d.showModal();
+    return {d,body,active,dismiss};
   }
   function fillDraft(dialog,value){
     if(!dialog.active())return false;
@@ -31,7 +41,7 @@
     if(!value.trim()){K.toast("Enter a prompt first.",true);return false}
     const existing=document.querySelector("#input");
     if(existing?.value.trim()&&!confirm("Replace the current unsent draft?"))return false;
-    dialog.d.close();location.hash="#/chat";app().prefillInput(value);existing?.dispatchEvent(new Event("input",{bubbles:true}));return true;
+    dialog.dismiss();location.hash="#/chat";app().prefillInput(value);existing?.dispatchEvent(new Event("input",{bubbles:true}));return true;
   }
   async function templates(){
     const dialog=openDialog("Prompt templates","Private saved prompts. Variables are filled as plain text, and nothing is sent until you review and send a chat draft.");

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v55-orbit";
+const CACHE = "aira-shell-v56-dialog";
 const CORE_URLS = [
   "/static/aira-bowl.css?v=1",
   "/static/aira-bowl.js?v=1",
@@ -176,7 +176,7 @@ const CORE_URLS = [
   "/static/chat-v3-edits.js?v=1",
   "/static/chat-v3-evidence.js?v=1",
   "/static/chat-v3-compare.js?v=1",
-  "/static/chat-v3-library.js?v=1",
+  "/static/chat-v3-library.js?v=2",
   "/static/chat-v3-localfiles.js?v=1",
   "/static/chat-v3-init.js?v=1",
   "/static/rail.js?v=workspace-hub-20261231",
