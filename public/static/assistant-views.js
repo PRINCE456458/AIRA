@@ -70,7 +70,7 @@
   ];
   V.plugins = {
     show(root) {
-      root.replaceChildren();root.classList.add("aira-tools-refresh");
+      root.replaceChildren();root.classList.add("aira-tools-refresh","aira-app-directory-view");
       pageHead(root,"Plugins","Discover integrations and reusable skills for your AIRA workspace.");
       if(window.AiraAutomation && user()) root.append(button("Automation & apps","primary",()=>window.AiraAutomation.open()));
       const tabs=el("div","tool-tabs"),actions=el("div","tool-toolbar"),content=el("div","tool-stack");
@@ -81,6 +81,7 @@
       let tab="plugins";
       function entry(name,description,glyph,action,status){
         const item=el("article","tool-addon"),icon=el("span","tool-addon-icon",glyph),info=el("div","tool-addon-copy");
+        const mark=window.AiraBrandIcons?.create(name);if(mark)icon.replaceChildren(mark);
         icon.setAttribute("aria-hidden","true");info.append(el("strong","",name),el("span","muted small",description),el("small","tool-addon-state",status));
         item.append(icon,info,action);return item;
       }

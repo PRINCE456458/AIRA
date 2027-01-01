@@ -7,7 +7,7 @@ from werkzeug.serving import make_server
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
-suites = ("quiz_ui", "personal_ui", "shield_ui", "brain_ui", "model_hub_ui", "workspace_tools_ui", "spaces_hub_ui", "smart_library_ui", "study_roadmap_ui", "files_insights_ui", "login_redesign", "image_studio_ui", "shopping_research_ui", "shopping_profile_ui", "task_templates_ui", "explore_canvas_ui", "day_ui", "home_phone", "chat_v3_context_ui", "automation_ui", "live_voice_ui", "cosmic_ui", "motion_lab_ui")
+suites = ("quiz_ui", "personal_ui", "shield_ui", "brain_ui", "model_hub_ui", "workspace_tools_ui", "spaces_hub_ui", "smart_library_ui", "study_roadmap_ui", "files_insights_ui", "login_redesign", "image_studio_ui", "shopping_research_ui", "shopping_profile_ui", "task_templates_ui", "explore_canvas_ui", "day_ui", "home_phone", "chat_v3_context_ui", "automation_ui", "live_voice_ui", "cosmic_ui", "motion_lab_ui", "cinematic_home_ui", "cinematic_workspace_ui")
 
 
 def run(name):

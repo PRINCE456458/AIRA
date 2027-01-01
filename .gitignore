@@ -17,3 +17,7 @@ README*.txt
 *.bundle
 node_modules/
 .venv/
+
+# Generated cinematic hero bundle
+/cinematic/node_modules
+/public/static/cinematic/

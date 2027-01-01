@@ -66,9 +66,11 @@ async function run(){
         for (const hidden of ['#mode','#searchWrap','#openCommand','#openFeedback']) assert(!await page.locator(hidden).isVisible(), hidden+' must be hidden in chat');
         assert(await page.locator('.chat-brand-chip').isVisible());
         assert.equal((await page.locator('#chatToolsMenu summary').innerText()).trim(),'＋');
-        // New default is user-requested cosmic dark; preserve the complete prior
+        // New default is cinematic light; preserve the complete prior
         // sky/water test in the optional light theme, without waiving either.
         const stars=page.locator('#aira-cosmic-stars');
+        assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+        await page.locator('#themeToggle').click();
         assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
         assert(await stars.isVisible());
         assert(!await page.locator('.chat-sky-scene').isVisible());
@@ -233,7 +235,7 @@ async function run(){
         assert.deepEqual(errors,[]);
         await page.evaluate(()=>location.hash="#/home");
         await page.locator("#view-home").waitFor();
-        assert(await page.locator("#view-home").evaluate(e=>getComputedStyle(e).backgroundImage.includes("linear-gradient")));
+        assert(await page.locator("#view-home").evaluate(e=>getComputedStyle(document.body,"::before").backgroundImage.includes("aira-valley-poster")));
         await page.locator("#themeToggle").click();
         assert(!await page.locator("#view-home").evaluate(e=>getComputedStyle(e).backgroundImage.includes("rgb(234, 247, 255)")));
         assert(await stars.isVisible(),'dashboard must share cosmic sky when dark');

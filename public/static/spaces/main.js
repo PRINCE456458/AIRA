@@ -711,8 +711,8 @@ async function runAI(prompt,out='',edit=false){
   if(aiRequest===c){aiRequest=null;if(target===s?.id){navigation();assistant();if(!current)showMain()}}
  }
 }
-function toggleTheme(){const r=document.documentElement;r.classList.toggle('dark');r.dataset.theme=r.classList.contains('dark')?'dark':'light';localStorage.setItem('aira-space-theme',r.dataset.theme)}
-{const r=document.documentElement;let mode='dark';try{mode=localStorage.getItem('aira-space-theme')||localStorage.getItem('aira_cosmic_theme_preference_v1')||'dark'}catch{}r.classList.toggle('dark',mode==='dark');r.dataset.theme=mode==='light'?'light':'dark'}
+function toggleTheme(){const r=document.documentElement;r.classList.toggle('dark');r.dataset.theme=r.classList.contains('dark')?'dark':'light';localStorage.setItem('aira_cinematic_theme_preference_v1',r.dataset.theme)}
+{const r=document.documentElement;let mode='light';try{mode=localStorage.getItem('aira_cinematic_theme_preference_v1')||'light'}catch{}r.classList.toggle('dark',mode==='dark');r.dataset.theme=mode==='light'?'light':'dark'}
 function showSessionPanel(recovering=false){
   hub.cancel();
   const prior=user?.me,priorEmail=sessionEmail;

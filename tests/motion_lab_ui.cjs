@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
  if(req.headers.range){const m=/bytes=(\d+)-(\d*)/.exec(req.headers.range);if(m){const start=Number(m[1]),end=m[2]?Math.min(Number(m[2]),size-1):size-1;res.writeHead(206,{"Content-Range":`bytes ${start}-${end}/${size}`,"Content-Length":end-start+1,"Accept-Ranges":"bytes"});return fs.createReadStream(file,{start,end}).pipe(res)}}res.setHeader("Content-Length",size);fs.createReadStream(file).pipe(res)});
  const external=process.env.SPACE_TEST_ORIGIN;
  if(external&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(external))throw Error("Expected local isolated Flask server");
- if(!external)await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin=external||"http://127.0.0.1:"+server.address().port;
+ if(!external)await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin=external||"http://127.0.0.1:"+server.address().port;const home=external?origin+"/experience/motion-lab":origin;
  const gpuArgs=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--enable-webgl"];
  let opts={executablePath:process.env.AIRA_CHROME||undefined,args:gpuArgs};
  if(process.env.AIRA_CI_BROWSER){const binary=(await import(require.resolve("@sparticuz/chromium"))).default;opts={executablePath:await binary.executablePath(),args:binary.args.filter(a=>!["--disable-web-security","--allow-running-insecure-content","--single-process"].includes(a))}}
@@ -15,7 +15,7 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
  for(const [width,height,fallback] of [[1360,900,false],[820,1180,false],[768,1024,true],[390,850,false],[360,640,true]].filter(([w])=>!process.env.AIRA_MOTION_TARGETS||process.env.AIRA_MOTION_TARGETS.split(",").includes(String(w)))){
   const page=await browser.newPage({viewport:{width,height},serviceWorkers:"block"}),errors=[];page.on("pageerror",e=>errors.push(e.message));
   if(fallback)await page.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...args){if(t==="webgl2")return null;return g.call(this,t,...args)}});
-  await page.goto(origin);await page.waitForFunction(()=>["gpu","canvas"].includes(document.body.dataset.renderer));const mode=await page.locator("body").getAttribute("data-renderer");if(fallback)assert.equal(mode,"canvas");if(mode==="gpu")assert.equal(await page.locator("body").getAttribute("data-points"),String(width<=760?16384:width<=1100?65536:262144));
+  await page.goto(home);await page.waitForFunction(()=>["gpu","canvas"].includes(document.body.dataset.renderer));const mode=await page.locator("body").getAttribute("data-renderer");if(fallback)assert.equal(mode,"canvas");if(mode==="gpu")assert.equal(await page.locator("body").getAttribute("data-points"),String(width<=760?16384:width<=1100?65536:262144));
   assert.equal(await page.locator("body").getAttribute("data-motion"),"playing");
   await page.waitForFunction(n=>Number(document.body.dataset.frame)>n,process.env.AIRA_CI_BROWSER?10:200,{timeout:30000});
   const f1=await page.locator("body").getAttribute("data-frame");await page.mouse.move(width*.6,height*.52);await page.mouse.move(width*.72,height*.34,{steps:8});await page.waitForTimeout(300);assert.notEqual(f1,await page.locator("body").getAttribute("data-frame"));
@@ -36,7 +36,7 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
   HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==="webgl2"||type==="2d")return null;return original.call(this,type,...args)};
  });
  await blocked.route("**/static/motion-lab/*",route=>route.abort());
- await blocked.goto(origin);
+ await blocked.goto(home);
  await blocked.waitForFunction(()=>document.body.dataset.renderer==="static"&&document.body.dataset.motion==="playing");
  assert.equal(await blocked.locator(".thumb.media-fallback").count(),4);
  assert.equal(await blocked.evaluate(()=>getComputedStyle(document.body,"::before").animationPlayState),"running");
@@ -51,7 +51,7 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
  await blocked.close();
  const restored=await browser.newPage({viewport:{width:390,height:850},serviceWorkers:"block"});
  await restored.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==="webgl2")return null;return original.call(this,type,...args)}});
- await restored.goto(origin);await restored.waitForFunction(()=>Number(document.body.dataset.frame)>100);
+ await restored.goto(home);await restored.waitForFunction(()=>Number(document.body.dataset.frame)>100);
  await restored.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true})));
  const saved=await restored.locator("body").getAttribute("data-frame");await restored.waitForTimeout(200);assert.equal(await restored.locator("body").getAttribute("data-frame"),saved);
  await restored.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));

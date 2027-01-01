@@ -1,0 +1,6 @@
+/* Locally hosted font files shared with the signed-in workspace. */
+@font-face{font-family:"Instrument Serif";src:url("/static/fonts/cinematic/instrument-serif.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("/static/fonts/cinematic/instrument-serif-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Inter;src:url("/static/fonts/cinematic/inter-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url("/static/fonts/cinematic/inter-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url("/static/fonts/cinematic/inter-600.woff2") format("woff2");font-weight:600;font-display:swap}

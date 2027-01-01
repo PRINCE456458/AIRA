@@ -10,7 +10,7 @@ class MotionHomeTests(TestCase):
     def test_motion_home_and_classic_preserve_public_navigation(self):
         c = A.app.test_client()
         with patch.object(A, "ensure_db", side_effect=AssertionError("public reads must not initialize a database")):
-            r=c.get("/")
+            r=c.get("/experience/motion-lab")
             self.assertEqual(r.status_code,200)
             self.assertIn("default-src 'self'",r.headers["Content-Security-Policy"])
             self.assertNotIn("cdn.jsdelivr.net",r.headers["Content-Security-Policy"])

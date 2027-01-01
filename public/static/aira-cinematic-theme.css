@@ -1,0 +1,200 @@
+/* AIRA cinematic light workspace: presentation only. Existing dark mode remains. */
+@font-face{font-family:AIRA Inter;src:url("/static/fonts/cinematic/inter-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:AIRA Inter;src:url("/static/fonts/cinematic/inter-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:AIRA Inter;src:url("/static/fonts/cinematic/inter-600.woff2") format("woff2");font-weight:600 800;font-display:swap}
+@font-face{font-family:AIRA Serif;src:url("/static/fonts/cinematic/instrument-serif.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:AIRA Serif;src:url("/static/fonts/cinematic/instrument-serif-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+html[data-aira-cinematic="1"][data-theme="light"]{
+ color-scheme:light!important;
+ --font-sans:"AIRA Inter",Inter,system-ui,sans-serif!important;
+ --font-heading:"AIRA Serif",Georgia,serif!important;
+ --bg:#fff!important;--surface:#fff!important;--surface-2:#f6f6f4!important;--panel:#fff!important;
+ --text:#191919!important;--text-muted:#666b67!important;--muted:#666b67!important;--border:#e3e6e0!important;--line:#e3e6e0!important;
+ --primary:#111!important;--primary-hover:#393939!important;--accent:#111!important;--accent2:#111!important;--accent-hover:#393939!important;--accent-text:#fff!important;
+ --user:#f1f2ef!important;--user-text:#181818!important;--bot:#fff!important;--code:#f5f6f3!important;--code-text:#222!important;--shadow:0 5px 19px #1823190a!important;--glow:0 0 0 3px #858e7e22!important;
+ background:#fff!important;color:#191919!important;
+}
+html[data-aira-cinematic="1"][data-theme="light"] body{background:#fff!important;color:#191919!important;font-family:"AIRA Inter",Inter,system-ui,sans-serif!important}
+
+/* The scene is decorative only. Motion is independent of browser video autoplay;
+   the same artwork is used by login/home without exposing source data. */
+html[data-aira-cinematic="1"][data-theme="light"] body::before{
+ content:"";position:fixed;inset:auto -2% 0;z-index:0;height:62vh;pointer-events:none;
+ background:linear-gradient(180deg,#fff 0%,#ffffff10 39%,#ffffff35 72%,#fff 100%),url("/static/aira-valley-poster.webp") center 76%/cover no-repeat;
+ opacity:.33;transform-origin:50% 80%;animation:aira-valley-breathe 17s ease-in-out infinite alternate;
+}
+@keyframes aira-valley-breathe{from{transform:scale(1) translateX(-.2%)}to{transform:scale(1.04) translateX(.25%)}}
+html[data-aira-cinematic="1"][data-theme="light"] #shell{position:relative;z-index:1;background:transparent!important;background-color:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .main,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .view,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap,
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat,
+html[data-aira-cinematic="1"][data-theme="light"] #shell #chat,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .chat-area,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .chat-scroll{
+ background:transparent!important;background-color:transparent!important;color:#191919!important;
+}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .main .view.page-wrap:not(#view-chat)::before{display:none!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .sidebar,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .topbar{background:#fffffff4!important;color:#191919!important;border-color:#e3e6e0!important;box-shadow:none!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .sidebar :is(.side-foot,.side-recents,.side-quick-links){background:transparent!important;color:#222!important;border-color:#e3e6e0!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.side-brand strong,.side-link,.side-label,.view-title,.topbar h1,.side-profile-copy strong){color:#1a1a1a!important;-webkit-text-fill-color:#1a1a1a!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .side-nav .nav-item{color:#222!important;background:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .side-nav .nav-item:hover,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .side-nav .nav-item.active{background:#f0f1ee!important;color:#111!important;border-color:#e3e6e0!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .welcome h2,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .cc-topline h2{
+ font-family:"AIRA Serif",Georgia,serif!important;font-size:clamp(42px,6vw,70px)!important;font-weight:400!important;letter-spacing:-.035em!important;line-height:1.04!important;color:#111!important;-webkit-text-fill-color:#111!important;
+}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap :is(h1,h2,h3,h4),html[data-aira-cinematic="1"][data-theme="light"] #shell .muted,
+html[data-aira-cinematic="1"][data-theme="light"] #shell .small{color:#2b2b2b!important;-webkit-text-fill-color:currentColor}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.muted,.small,.tool-addon-state){color:#666b67!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .view:not(#view-dot):not(#view-hologram) :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.section-card,.settings-card,.explore-task-card,.aira-hub-card,.smart-card){
+ background:#ffffffee!important;border-color:#e3e6e0!important;color:#191919!important;box-shadow:0 2px 10px #18231906!important;
+}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .view:not(#view-dot):not(#view-hologram) :is(.cc-hero,.home-hero,.study-hero,.explore-task-hero,.task-template-hero,.smart-hero,.tool-composer,.builder-hero,.life-hero,.shopping-profile,.dev-roadmap-hero){
+ background:#ffffffed!important;color:#1b1b1b!important;border-color:#e0e4dc!important;box-shadow:none!important;
+}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .aira-tools-refresh{
+ --tool-paper:rgba(255,255,255,.93);--tool-wash:#f6f6f4;--tool-ink:#171717;--tool-dim:#666b67;--tool-line:#e1e6de;--tool-blue:#252525;
+}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .aira-app-directory-view .aira-plugin-card{background:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .aira-app-directory-view .aira-plugin-open{background:transparent!important;color:#202020!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.chat-composer-shell,.composer,.chatbar,.chat-input-wrap){background:#ffffffec!important;color:#202020!important;border-color:#dfe3dc!important;box-shadow:0 8px 28px #1a24150a!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.msg,.bubble){color:#202020!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat .msg.assistant .bubble{background:transparent!important;color:#202020!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#ffffffed!important;color:#191919!important;border-color:#dfe3dc!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.primary,.cc-primary,.auth-primary,#send){background:#151515!important;color:#fff!important;border-color:#151515!important;box-shadow:none!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.primary,.cc-primary,#send):hover{background:#363636!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot:has(.dotOrbitActive){background:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive{background:#f9fbf8dc!important}
+/* Preserve the real voice canvas and motion; its drawing uses a light palette. */
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive :is(.dotHead,.dotTools button){background:#fffffff0!important;color:#232323!important;border-color:#e4e6e0!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive .orbitGreeting h1{color:#171717!important;-webkit-text-fill-color:#171717!important;font-family:"AIRA Serif",Georgia,serif!important;font-weight:400!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive .orbitGreeting h1 em{background:none!important;color:#6f6f6f!important;-webkit-text-fill-color:#6f6f6f!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive :is(.orbitGreeting p,.orbitOverline,.orbitStatus,.orbitCaption,.dotIdentity){color:#363a36!important;-webkit-text-fill-color:currentColor!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive .orbitSky{opacity:.17}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActive .orbitOrb{filter:brightness(.83) saturate(.58)}
+/* Standalone Spaces and Business, same neutral language without changing their data or editors. */
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] body{--bg:#fff;--panel:#fff;--ink:#181818;--muted:#686b66;--line:#e1e5dc;--accent:#222}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] :is(#layout,body.workspace main){position:relative;z-index:1;background:transparent!important;color:#191919!important}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] :is(body>header,body>aside,#layout>nav,#layout>aside){position:relative;z-index:2;background:#fffffff2!important;color:#191919!important;border-color:#e1e5dc!important}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] #layout>main{background:transparent!important;color:#191919!important}
+/* Login is an editorial split layout: no blue hero card, no fake security cues. */
+html[data-aira-cinematic="1"][data-theme="light"] .auth-layout{position:relative;z-index:1;background:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-story{background:linear-gradient(180deg,#fff 0%,#fff9 30%,#fff0 63%,#fff 100%),url("/static/aira-valley-poster.webp") center bottom/cover no-repeat;color:#191919;border:0;border-radius:0}
+html[data-aira-cinematic="1"][data-theme="light"] .story-grid,
+html[data-aira-cinematic="1"][data-theme="light"] .story-art{visibility:hidden}
+html[data-aira-cinematic="1"][data-theme="light"] .story-content h2{font-family:"AIRA Serif",Georgia,serif;font-weight:400;letter-spacing:-.04em;color:#111}
+html[data-aira-cinematic="1"][data-theme="light"] .story-content h2 em{font-style:italic;color:#666;font-weight:400}
+html[data-aira-cinematic="1"][data-theme="light"] .story-content p,html[data-aira-cinematic="1"][data-theme="light"] .story-caption{color:#555}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-card{background:#fffffff7;border-color:#e5e5df;box-shadow:0 12px 40px #2028200c}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-card h1{font-family:"AIRA Serif",Georgia,serif;font-weight:400;letter-spacing:-.025em;font-size:38px;color:#111}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-primary{background:#111!important;color:#fff!important;border-color:#111!important;border-radius:999px}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-tabs,html[data-aira-cinematic="1"][data-theme="light"] .google-button,html[data-aira-cinematic="1"][data-theme="light"] .auth-guest{background:#fff!important;color:#222!important;border-color:#e1e5dc!important}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-tab.active{color:#111!important;box-shadow:none!important;border-color:#e1e5dc!important}
+html[data-aira-cinematic="1"][data-theme="light"] .story-kicker span,html[data-aira-cinematic="1"][data-theme="light"] .auth-eyebrow span{background:#111;box-shadow:none}
+html[data-aira-cinematic="1"][data-theme="light"] dialog.automation-dialog{--a-ink:#171717;--a-muted:#5e605b;--a-blue:#222;--a-line:#e0e4dc;background:#fff;border-color:#e1e5dc;color:#171717;box-shadow:0 22px 70px #141c122d}
+html[data-aira-cinematic="1"][data-theme="light"] dialog.automation-dialog :is(header,nav,.automation-card,.automation-hero,.automation-stat){background:#f8f9f6;color:#171717;border-color:#e1e5dc;box-shadow:none}
+html[data-aira-cinematic="1"][data-theme="light"] dialog.automation-dialog .automation-primary{background:#111;color:white;border-color:#111}
+html[data-aira-cinematic="1"][data-theme="light"] dialog.automation-dialog :is(input,textarea,select){background:#fff!important;color:#171717!important;border-color:#e1e5dc!important;box-shadow:none!important}
+@media(max-width:825px){
+ html[data-aira-cinematic="1"][data-theme="light"] body::before{opacity:.24;height:60vh}
+ html[data-aira-cinematic="1"][data-theme="light"] .auth-story{background:linear-gradient(180deg,#fff,#ffffff9e 90%),url("/static/aira-valley-poster.webp") center 68%/cover no-repeat;padding:19px}
+ html[data-aira-cinematic="1"][data-theme="light"] .auth-story .story-art{display:none}
+ html[data-aira-cinematic="1"][data-theme="light"] .story-content h2{font-size:35px!important}
+}
+@media(prefers-reduced-motion:reduce){html[data-aira-cinematic="1"][data-theme="light"] body::before{animation:none!important}}
+/* Public feature and information pages use the same white editorial identity;
+   /classic intentionally preserves the prior landing experience. */
+html[data-cinematic-public="1"]{
+ --bg:#fff;--bg-soft:#f7f8f5;--panel:#fff;--panel-2:#f5f6f3;--line:#e1e5dd;--line-strong:#d7dcd3;
+ --text:#171717;--muted:#666b67;--muted-2:#777;--accent:#111;--accent-light:#333;--accent-wash:#f5f6f3;
+}
+html[data-cinematic-public="1"] .site-nav{background:#fffffff5!important;border-color:#e1e5dd!important;box-shadow:none!important}
+html[data-cinematic-public="1"] .site-nav .logo{font-family:"AIRA Serif",Georgia,serif!important;color:#151515!important}
+html[data-cinematic-public="1"] .site-nav :is(.page-links a,.sign-in-link){color:#474747!important}
+html[data-cinematic-public="1"] .site-nav .logo-mark{background:#111!important;color:white!important}
+html[data-cinematic-public="1"] .public-page{position:relative;z-index:1;background:transparent!important;color:#171717!important}
+html[data-cinematic-public="1"] .public-page :is(.section-block,.page-container){background:transparent!important;color:#171717!important;border-color:#e1e5dd!important}
+html[data-cinematic-public="1"] .public-page .section-heading :is(h1,h2){font-family:"AIRA Serif",Georgia,serif!important;color:#111!important;font-weight:400!important}
+html[data-cinematic-public="1"] .public-page .section-heading :is(h1,h2) span{background:none!important;color:#676b67!important;-webkit-text-fill-color:#676b67!important}
+html[data-cinematic-public="1"] .public-page :is(p,.eyebrow,small){color:#606460!important}
+html[data-cinematic-public="1"] .public-page :is(.capability-card,.tool-group,.tool-card,.feature-card,.pricing-card,.faq-item,.step-card,.download-card,.review-card){background:#fffffff1!important;color:#202020!important;border-color:#e1e5dd!important;box-shadow:none!important}
+html[data-cinematic-public="1"] .public-page :is(h3,h4,a){color:#222!important}
+html[data-cinematic-public="1"] :is(.button,.button-primary){background:#111!important;color:#fff!important;box-shadow:none!important;border-color:#111!important;border-radius:999px!important}
+html[data-cinematic-public="1"] .button-secondary{background:white!important;color:#111!important;border-color:#deded8!important}
+html[data-cinematic-public="1"] :is(.site-footer,.footer){position:relative;z-index:1;background:#fff!important;color:#333!important;border-color:#e1e5dd!important}
+html[data-cinematic-public="1"] :is(.site-footer,.footer) a{color:#555!important}
+/* The auth image is one continuous landscape, not two cropped duplicate pictures. */
+html[data-aira-cinematic="1"][data-theme="light"] body:has(.auth-layout)::before{opacity:.66;height:68vh}
+html[data-aira-cinematic="1"][data-theme="light"] .auth-story{background:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] .aira-cosmic-burst{filter:drop-shadow(0 0 2px #b4c29d)}
+
+/* Important declarations in earlier cascade layers outrank unlayered important
+   declarations. Load cinematic first in the workspace, so old blue/ember
+   palettes cannot paint over the new scene. Dark/legacy layers are untouched. */
+@layer cinematic {
+html[data-aira-cinematic="1"][data-theme="light"] :is(body,#shell,#sidebar,.main,.kit){
+ --paper:#fff!important;--card:#fff!important;--ink:#1b1c1a!important;--sub:#646862!important;--tint:#eff1ed!important;--edge:#e1e4de!important;--blue:#252925!important;--soft:#f7f8f5!important;--hot:#333!important;--action:#191919!important;
+ --bg:#fff!important;--surface:#fff!important;--surface-2:#f6f6f4!important;--panel:#fff!important;--text:#1b1c1a!important;--muted:#646862!important;--line:#e1e4de!important;--primary:#151515!important;--accent:#151515!important;--accent2:#151515!important;
+ --rail-bg:#fff!important;--rail-panel:#fff!important;--rail-ink:#1b1c1a!important;--rail-hover:#eff1ed!important;--rail-muted:#646862!important;--rail-line:#e1e4de!important;
+ color:#191919!important;font-family:"AIRA Inter",Inter,system-ui,sans-serif!important;
+}
+html[data-aira-cinematic="1"][data-theme="light"] body{background:#fff!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell,
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.main,.view,.page-wrap,#view-chat,#chat,.chatbar,.chat-scroll,#welcome,.bottom){background:transparent!important;color:#191919!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell :is(.sidebar,.topbar){background:#fffffff2!important;color:#222!important;border-color:#e1e4de!important;box-shadow:none!important}
+html[data-aira-cinematic="1"][data-theme="light"] #sidebar :is(.railRow,.railHeading,.railBottom,.railGroup){background:transparent!important;color:#252525!important;border-color:#e1e4de!important}
+html[data-aira-cinematic="1"][data-theme="light"] #sidebar .railRow:hover{background:#f0f2ed!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #chatGreeting{font-family:"AIRA Serif",Georgia,serif!important;font-size:clamp(37px,5.5vw,68px)!important;font-weight:400!important;letter-spacing:-.035em!important;line-height:1.04!important;color:#111!important;-webkit-text-fill-color:#111!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #chatGreetingSub{color:#595e56!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat .chat-sky-scene{background:transparent!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat :is(.chat-cloudscape,.chat-waterlight){opacity:.10!important;filter:grayscale(1)}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat .chat-tide{opacity:.075!important;filter:grayscale(1)}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #airaKnot{background:radial-gradient(ellipse,#d5dcd242,transparent 70%)!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #airaKnot canvas{filter:grayscale(.75) saturate(.45)!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat .chat-composer-shell{background:#ffffffed!important;border-color:#dce0d8!important;box-shadow:0 10px 30px #23331b10!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat :is(#voiceInput,#thinkDeeper,#chatToolsMenu summary,.mh-trigger){background:#f1f3ef!important;color:#252925!important;border-color:#e1e4de!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #thinkDeeper[aria-pressed=true]{background:#252925!important;color:white!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #form #send,
+html[data-aira-cinematic="1"][data-theme="light"] #shell #accountBtn{background:#151515!important;color:#fff!important;border-color:#151515!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #chips .chip{background:#ffffffdd!important;border-color:#e0e4dc!important;color:#252925!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #chat .msg.bot>.bubble{background:rgba(255,255,255,.8)!important;color:#191919!important;border-color:transparent!important;box-shadow:none!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-chat #chat .msg.user>.bubble{background:#eff1ed!important;color:#202020!important;border-color:#e0e3dc!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell #view-home :is(.card,.cc-panel,.cc-card,.focus-panel,.analytics-panel){background:#ffffffee!important;color:#191919!important;border-color:#e1e4de!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .view:not(#view-dot):not(#view-hologram) :is(.card,.panel,.tool-card,.workspace-card,.agent-card,.section-card,.settings-card,.explore-task-card,.aira-hub-card,.smart-card){background:#ffffffee!important;color:#191919!important;border-color:#e1e4de!important;box-shadow:0 2px 10px #18231906!important}
+}
+@layer cinematic {
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap :is(.page-head,.pagehead){background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap :is(.page-head,.pagehead) :is(h1,h2){font-family:"AIRA Serif",Georgia,serif!important;font-size:clamp(30px,3.3vw,44px)!important;font-weight:400!important;letter-spacing:-.025em!important;line-height:1.1!important;color:#161616!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap .tool-advanced{background:#f7f8f5!important;border-color:#e0e3dc!important;color:#252525!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap .tool-advanced summary{color:#222!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap .card>h3{font-family:"AIRA Inter",Inter,sans-serif!important;font-weight:500!important;font-size:17px!important;color:#242424!important}
+}
+@layer cinematic {
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap .card.head{background:transparent!important;border:none!important;box-shadow:none!important;padding-inline:0!important}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .page-wrap .card.head h3{font-family:"AIRA Serif",Georgia,serif!important;font-size:clamp(30px,3.3vw,44px)!important;font-weight:400!important;line-height:1.1!important;letter-spacing:-.025em!important;color:#151515!important}
+}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .aira-app-directory-view{--directory-soft:#626760;--directory-line:#dce0d8}
+html[data-aira-cinematic="1"][data-theme="light"] #shell .aira-app-directory-view :is(.aira-plugin-state,.aira-plugin-help,.aira-plugin-status,.aira-plugin-permissions small){color:#575d56!important}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="spaces"]{
+ --bg:#fff;--ink:#242624;--soft:#f7f8f5;--line:#e1e4de;--mute:#646862;--hover:#eff1ed;--active:#e9ede6;--accent:#252925;--button:#171717;--on:#fff;--shadow:0 8px 30px #26331f12;
+}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="spaces"] #layout main h1{font-family:"AIRA Serif",Georgia,serif;font-size:clamp(30px,3.5vw,44px);font-weight:400;letter-spacing:-.025em}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="spaces"] :is(button.primary,.send){background:#171717!important;color:white!important}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="spaces"] :is(.active,[aria-pressed=true]){background:#e9ede6!important;color:#252925!important}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="tracker"]{--green:#252925;--line:#e1e4de}
+/* Existing integration catalog: visual-only treatment. Connections and actions
+   remain exactly as before; no new engine or database tables are included. */
+html[data-theme] #shell .aira-app-directory-view .tool-stack>.card{padding:4px 0 18px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html[data-theme] #shell .aira-app-directory-view .tool-addon{grid-template-columns:34px minmax(0,1fr) auto!important;padding:16px 0!important;border:0!important;border-bottom:1px solid var(--line,#ddd)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;gap:13px!important}
+html[data-theme] #shell .aira-app-directory-view .tool-addon-icon{background:transparent!important;border:none!important;border-radius:0!important;color:inherit!important;width:32px!important;height:32px!important;display:grid;place-items:center}
+html[data-theme] #shell .aira-app-directory-view :is(svg,img).aira-brand-icon{width:26px;height:26px;object-fit:contain}
+html[data-theme="light"] #shell .aira-app-directory-view img.aira-brand-icon{filter:brightness(0)}
+html[data-theme="dark"] #shell .aira-app-directory-view img.aira-brand-icon{filter:brightness(0) invert(1)}
+html[data-theme] #shell .aira-app-directory-view .tool-tabs{background:transparent!important;border:none!important;border-bottom:1px solid var(--line,#ddd)!important;border-radius:0!important}
+html[data-theme] #shell .aira-app-directory-view .tool-tabs button{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-theme] #shell .aira-app-directory-view .tool-tabs button[aria-pressed=true]{border-bottom:2px solid currentColor!important}
+html[data-theme] #shell .aira-app-directory-view .tool-addon .ghost{background:transparent!important;border:0!important;border-bottom:1px solid var(--line,#ddd)!important;border-radius:0!important;box-shadow:none!important}
+@media(max-width:560px){html[data-theme] #shell .aira-app-directory-view .tool-addon{grid-template-columns:28px minmax(0,1fr) auto!important;gap:8px!important}html[data-theme] #shell .aira-app-directory-view .tool-addon-icon{width:28px!important;height:28px!important}}

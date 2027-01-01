@@ -1,7 +1,17 @@
 "use strict";
 
-const CACHE = "aira-shell-v61-auto-motion";
+const CACHE = "aira-shell-v64-cinematic-home";
 const CORE_URLS = [
+  "/static/aira-valley-poster.webp",
+  "/static/fonts/cinematic/instrument-serif.woff2",
+  "/static/fonts/cinematic/instrument-serif-italic.woff2",
+  "/static/fonts/cinematic/inter-400.woff2",
+  "/static/fonts/cinematic/inter-500.woff2",
+  "/static/fonts/cinematic/inter-600.woff2",
+  "/static/plugin-brands/canva.svg",
+  "/static/plugin-brands/slack.svg",
+  "/static/plugin-brands/teams.svg",
+  "/static/plugin-brands/outlook.svg",
   "/static/aira-motion-lab.css?v=3",
   "/static/aira-motion-lab.js?v=3",
   "/static/aira-bowl.css?v=1",
@@ -24,6 +34,7 @@ const CORE_URLS = [
   "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
   "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
   "/static/aira-live-worklet.js?v=1",
+  "/static/aira-cinematic-theme.css?v=4",
   "/static/aira-cosmic-theme.css?v=2",
   "/static/chat-clean.css?v=text-chat-reliability-1",
   "/static/chat-v3-context.css?v=1",
@@ -76,7 +87,7 @@ const CORE_URLS = [
   "/static/shopping-research.css?v=workspace-hub-20261231",
   "/static/files-insights.css?v=workspace-hub-20261231",
   "/static/workspace-unified.css?v=workspace-hub-20261231",
-  "/static/aira-theme.js?v=cosmic-1",
+  "/static/aira-theme.js?v=cinematic-1",
   "/static/route-entry.js?v=aira-activity-route-fix-20261220",
   "/static/mobile-viewport.js?v=aira-mobile-viewport-20261214-1",
   "/static/project-examples.js?v=1",
@@ -130,10 +141,11 @@ const CORE_URLS = [
   "/static/dot-memory.js",
   "/static/dot-listen.js?v=1",
   "/static/aira-automation.js?v=1",
+  "/static/aira-brand-icons.js?v=1",
   "/static/aira-live-call.js?v=orbit-1",
   "/static/aira-voice-orbit.js?v=2",
   "/static/dot-call.js?v=orbit-2",
-  "/static/assistant-views.js?v=automation-1",
+  "/static/assistant-views.js?v=cinematic-directory-1",
   "/static/more-registry.js?v=workspace-hub-20261231",
   "/static/explore-catalog.js?v=workspace-hub-20261231",
   "/static/study-roadmap.js?v=workspace-hub-20261231",
@@ -148,7 +160,7 @@ const CORE_URLS = [
   "/static/aira-workspace-cream.css?v=aira-motion-20261224-1",
   "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3",
   "/static/chat-answer.css?v=1",
-  "/static/aira-cosmic-motion.js?v=2",
+  "/static/aira-cosmic-motion.js?v=3",
   "/static/workflow-engine.js?v=dot1",
   "/static/command-center.js?v=clean1",
   "/static/workspace-os.js?v=20261203-1",
@@ -208,6 +220,15 @@ async function cacheOne(cache, url) {
 async function refreshCore() {
   const cache = await caches.open(CACHE);
   const results = await Promise.all(CORE_URLS.map(url => cacheOne(cache, url)));
+  // Vite emits fingerprinted bundles. Cache only same-origin generated
+  // hero JS/CSS referenced by the cached landing page; source-only installs
+  // continue using the original Motion Lab without additional requirements.
+  const home = await cache.match("/");
+  if (home) {
+    const html = await home.text();
+    const paths = [...new Set(html.match(/\/static\/cinematic\/assets\/[a-zA-Z0-9_.-]+\.(?:js|css)/g) || [])];
+    await Promise.all(paths.map(url => cacheOne(cache, url)));
+  }
   return {
     cachedAssets: results.filter(Boolean).length,
     expectedAssets: CORE_URLS.length,
@@ -258,7 +279,7 @@ self.addEventListener("message", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || request.headers.has("Range")) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 

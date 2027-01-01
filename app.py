@@ -3861,6 +3861,8 @@ def _public_page(slug=""):
         end = page.index('</main>', start)
         page = (page[:start] + '<main id="main" class="public-page">' + content + page[end:])
         page = page.replace("AIRA — Your personal AI workspace", title + " — AIRA")
+        page = page.replace('<html lang="en">', '<html lang="en" data-theme="light" data-aira-cinematic="1" data-cinematic-public="1">', 1)
+        page = page.replace("</head>", '<link rel="stylesheet" href="/static/aira-cinematic-theme.css?v=4"></head>', 1)
         page = page.replace('href="/' + slug + '"', 'aria-current="page" href="/' + slug + '"')
         page = page.replace('content="__ORIGIN__/"', 'content="__ORIGIN__/' + slug + '"')
     return Response(page.replace("__ORIGIN__", html_escape(request.url_root.rstrip("/"))), mimetype="text/html")
@@ -3868,7 +3870,18 @@ def _public_page(slug=""):
 
 @app.get("/")
 def index():
-    """AIRA Motion Lab is the responsive original homepage; the classic experience remains available."""
+    """The cinematic AIRA landing hero; preserve the previous public experience."""
+    file = os.path.join(STATIC_DIR, "cinematic", "index.html")
+    if not os.path.isfile(file):
+        return motion_lab_home()
+    with open(file, encoding="utf-8") as source:
+        page = source.read()
+    return Response(page.replace("__ORIGIN__", html_escape(request.url_root.rstrip("/"))), mimetype="text/html")
+
+
+@app.get("/experience/motion-lab")
+def motion_lab_home():
+    """The prior original GPU particle homepage remains accessible."""
     with open(os.path.join(STATIC_DIR, "aira-motion-lab.html"), encoding="utf-8") as source:
         page = source.read()
     return Response(page.replace("__ORIGIN__", html_escape(request.url_root.rstrip("/"))), mimetype="text/html")
@@ -4203,7 +4216,7 @@ def prepare():
                 return jsonify(error="Request origin could not be verified."), 403
 
     public_read = request.method in ("GET", "HEAD") and (
-        request.path in ("/classic", "/welcome", "/experience/bowl", "/coming-soon", "/experience")
+        request.path in ("/classic", "/welcome", "/experience/bowl", "/coming-soon", "/experience", "/experience/motion-lab")
         or request.path.strip("/") in PUBLIC_PAGES
     )
     if not public_read and request.path not in ("/", "/privacy", "/health", "/status", "/favicon.ico") and not request.path.startswith("/static/"):

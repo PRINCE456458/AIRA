@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 sh scripts/build_coming_soon.sh
+sh scripts/build_cinematic_home.sh
 node scripts/test_home_motion.cjs
 [ "${VERCEL_ENV:-}" = preview ] || exit 0
 case "${VERCEL_GIT_COMMIT_REF:-}" in

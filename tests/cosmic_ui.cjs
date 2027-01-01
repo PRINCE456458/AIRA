@@ -14,6 +14,9 @@ for(const width of [1360,820,390,360]){
  await page.route("**/api/config",async route=>{const r=await route.fetch();const cfg=await r.json();cfg.chatMode="development-mock";cfg.chatProvider=null;await route.fulfill({status:r.status(),json:cfg})});
  let chatCalls=0;await page.route("**/api/chat",async route=>{chatCalls++;await route.fulfill({contentType:"text/plain",body:"[FIXTURE] Stars are ready. This is a local test reply."})});
  await page.goto(origin+"/chat#/chat");await page.waitForFunction(()=>window.AiraApp?.state?.user&&window.AiraCosmicMotion);
+ assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.body,"::before").animationName),"aira-valley-breathe");
+ await page.locator("#themeToggle").click();
  assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
  const stars=page.locator("#aira-cosmic-stars");assert(await stars.isVisible());const before=await stars.evaluate(el=>el.toDataURL());await page.waitForTimeout(220);assert.notEqual(await stars.evaluate(el=>el.toDataURL()),before);
  const input=page.locator("#input");await input.fill("Explain cosmic stars");await page.locator("#send").click();
