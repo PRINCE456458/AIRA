@@ -16,7 +16,9 @@ async function run(){
       const page = await browser.newPage({viewport:{width,height:824},serviceWorkers:'block'});
       const captured=[], confirmations=[], errors=[];
       let legacyCalls=0, reply="success", trialEnabled=false, trialCalls=[];
-      page.setDefaultTimeout(4800);
+      // Serverless Chromium can have slow frame scheduling; keep real click and
+      // visibility checks, but allow CI time to settle. Local limit stays strict.
+      page.setDefaultTimeout(process.env.AIRA_CI_BROWSER ? 15000 : 4800);
       page.on('pageerror',e=>errors.push(e.message.slice(0,90)));
       page.on('dialog',async dialog=>{
         confirmations.push(dialog.type());

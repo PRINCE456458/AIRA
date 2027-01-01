@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v65-cinematic-drawers";
+const CACHE = "aira-shell-v66-cinematic-scroll";
 const CORE_URLS = [
   "/static/aira-valley-poster.webp",
   "/static/fonts/cinematic/instrument-serif.woff2",
@@ -101,7 +101,7 @@ const CORE_URLS = [
   "/static/shield.js?v=return2",
   "/static/chat-stream.js?v=1",
   "/static/chat-v3-runs.js?v=1",
-  "/static/app.js?v=cosmic-1",
+  "/static/app.js?v=cinematic-scroll-2",
   "/static/model-picker.js?v=2",
   "/static/chat-kit.js?v=automation-1",
   "/static/tool-intelligence.js?v=clean-task1",

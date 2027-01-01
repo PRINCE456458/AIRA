@@ -412,7 +412,9 @@
   }
 
   // ---------- drawing ----------
-  function scrollDown(force) { if (force || pinned) chat.scrollTop = chat.scrollHeight; }
+  // Streaming/re-render scroll must settle immediately, even when the theme uses
+  // smooth scrolling. The explicit "Scroll to bottom" control can still animate.
+  function scrollDown(force) { if (force || pinned) chat.scrollTo({top:chat.scrollHeight,behavior:"instant"}); }
   chat.addEventListener("scroll", () => { pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; });
 
   // Unsent pairs have no transcript index and must never be sent to the model.
@@ -1782,7 +1784,7 @@
         alert("No new answer received. Previous answer restored.");
       }
       if (isCurrentChat()) {
-        saveLocal();const synced=saveRemote();refreshMessageActions();input.focus();notify();
+        saveLocal();const synced=saveRemote();refreshMessageActions();input.focus({preventScroll:true});notify();
         if(queued?.id===chatId){
           const next=queued.text,replaceAfterStop=queued.replaceAfterStop===true;
           queueClear();
