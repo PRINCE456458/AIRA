@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2f4a"><meta name="description" content="AIRA is your personal AI workspace. Explore a real-time ocean and open AIRA.">
+<title>AIRA — Beyond the ordinary</title>
+<link rel="stylesheet" href="/static/ocean/ocean.css">
+<link rel="icon" href="/static/apple-touch-icon.png" type="image/png">
+<script type="module" src="/static/ocean/ocean.js"></script>
+</head>
+<body>
+<div id="scene" aria-hidden="true"><canvas id="sea" tabindex="-1"></canvas><canvas id="fallback"></canvas></div>
+<div id="shade" aria-hidden="true"></div>
+<header id="nav">
+<a href="/" class="mark" aria-label="AIRA Home">AIRA<span>.</span></a>
+<nav aria-label="Main navigation"><a href="/features">Features</a><a href="/coming-soon" title="AIRA 2.0 — Coming Soon">AIRA 2.0</a><a href="/pricing">Pricing</a><a href="/chat">Open AIRA ↗</a></nav><details id="menu"><summary>Menu</summary><div><a href="/features">Features</a><a href="/coming-soon">AIRA 2.0 — Coming Soon</a><a href="/pricing">Pricing</a><a href="/experience/cinematic">Cinematic view</a><a href="/chat">Open AIRA</a></div></details>
+</header>
+<main id="hero">
+<div class="intro"><div class="eyebrow"><span class="live-dot"></span> AIRA · LIVE 3D EXPERIENCE</div><p>One workspace.<br>Limitless possibility.</p><small>Intelligence in motion.</small></div>
+<div class="action">
+<h1>Beyond<br><em>the ordinary.</em></h1>
+<div class="controls"><a class="primary" href="/chat">Open AIRA <span aria-hidden="true">↗</span></a><button id="ride" class="secondary" type="button">Ride the wave <span aria-hidden="true">▷</span></button></div>
+</div>
+</main>
+<button id="back" type="button" hidden>← Back to AIRA</button><div id="hint" hidden><span>← → Steer</span><span>↑ Throttle</span><span>Drag on touch</span></div>
+<div class="motion-controls"><button id="motion" type="button" aria-pressed="false">Pause motion</button><span id="renderer" role="status">Live ocean</span></div>
+<noscript><p class="notice">The animation needs JavaScript. You can still <a href="/chat">open AIRA</a>.</p></noscript>
+</body></html>

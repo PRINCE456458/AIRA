@@ -3869,8 +3869,24 @@ def _public_page(slug=""):
 
 
 @app.get("/")
+@app.get("/experience/ocean")
 def index():
-    """The cinematic AIRA landing hero; preserve the previous public experience."""
+    """AIRA ocean experience; retain previous landing experiences separately."""
+    file = os.path.join(STATIC_DIR, "ocean", "index.html")
+    if not os.path.isfile(file):
+        return cinematic_home()
+    with open(file, encoding="utf-8") as source:
+        page = source.read()
+    return Response(page, mimetype="text/html", headers={
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; "
+        "style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; "
+        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    })
+
+
+@app.get("/experience/cinematic")
+def cinematic_home():
+    """The previous cinematic AIRA landing hero remains accessible."""
     file = os.path.join(STATIC_DIR, "cinematic", "index.html")
     if not os.path.isfile(file):
         return motion_lab_home()
@@ -4216,7 +4232,7 @@ def prepare():
                 return jsonify(error="Request origin could not be verified."), 403
 
     public_read = request.method in ("GET", "HEAD") and (
-        request.path in ("/classic", "/welcome", "/experience/bowl", "/coming-soon", "/experience", "/experience/motion-lab")
+        request.path in ("/classic", "/welcome", "/experience/bowl", "/coming-soon", "/experience", "/experience/motion-lab", "/experience/ocean", "/experience/cinematic")
         or request.path.strip("/") in PUBLIC_PAGES
     )
     if not public_read and request.path not in ("/", "/privacy", "/health", "/status", "/favicon.ico") and not request.path.startswith("/static/"):

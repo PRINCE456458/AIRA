@@ -10,7 +10,7 @@ try{
 for(const [width,height] of [[1360,850],[820,1180],[390,850],[360,640]]){
  const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block"}),page=await context.newPage(),errors=[];
  page.on("pageerror",e=>errors.push(e.message));
- await page.goto(origin+"/");await page.getByRole("heading",{name:"Beyond questions, discover possibility."}).waitFor();
+ await page.goto(origin+"/experience/cinematic");await page.getByRole("heading",{name:"Beyond questions, discover possibility."}).waitFor();
  const scene=page.locator("#landscape"),video=page.locator("#bg");
  await page.waitForFunction(()=>document.querySelector("#landscape")?.dataset.motion==="video"&&document.querySelector("#bg").currentTime>.65,{},{timeout:20000});
  const first=await video.evaluate(v=>v.currentTime);await page.waitForFunction(t=>document.querySelector("#bg").currentTime>t+.15,first);
@@ -30,7 +30,7 @@ for(const [width,height] of [[1360,850],[820,1180],[390,850],[360,640]]){
 }
 const c=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:"block"});
 await c.addInitScript(()=>{HTMLMediaElement.prototype.play=function(){return Promise.reject(new Error("autoplay denied"))}});
-const p=await c.newPage();await p.goto(origin+"/");await p.waitForFunction(()=>document.querySelector("#landscape").dataset.motion==="fallback");
+const p=await c.newPage();await p.goto(origin+"/experience/cinematic");await p.waitForFunction(()=>document.querySelector("#landscape").dataset.motion==="fallback");
 assert.equal(await p.locator(".landscape-poster").evaluate(e=>getComputedStyle(e).animationName),"landscape-drift");
 await p.goto(origin+"/experience/motion-lab");assert((await p.title()).includes("AIRA"));await c.close();
 console.log("CINEMATIC AUTOMATIC CSS FALLBACK PASS; original Motion Lab retained");

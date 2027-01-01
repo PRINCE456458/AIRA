@@ -1,7 +1,12 @@
 "use strict";
 
-const CACHE = "aira-shell-v66-cinematic-scroll";
+const CACHE = "aira-shell-v67-ocean-motion";
 const CORE_URLS = [
+  "/static/ocean/ocean.css",
+  "/static/ocean/ocean.js",
+  "/static/ocean/mona.woff2",
+  "/static/ocean/rider.glb",
+  "/static/ocean/craft.glb",
   "/static/aira-valley-poster.webp",
   "/static/fonts/cinematic/instrument-serif.woff2",
   "/static/fonts/cinematic/instrument-serif-italic.woff2",

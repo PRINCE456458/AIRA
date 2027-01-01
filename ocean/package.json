@@ -1,0 +1,15 @@
+{
+  "name": "aira-ocean-home",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2020 --legal-comments=linked --outfile=../public/static/ocean/ocean.js && node normalize-build.cjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
