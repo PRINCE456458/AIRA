@@ -5,6 +5,7 @@
  if(!shell||root.dataset.airaCosmic!=="1")return;
  const canvas=document.createElement("canvas");canvas.id="aira-cosmic-stars";canvas.setAttribute("aria-hidden","true");document.body.prepend(canvas);
  let ctx=null;try{ctx=canvas.getContext("2d")}catch{}
+ if(!ctx)canvas.classList.add("aira-css-stars");
  const preference=matchMedia("(prefers-reduced-motion: reduce)"),rng=(()=>{let n=7867;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}})();
  const stars=Array.from({length:190},()=>({x:rng(),y:rng(),size:.35+rng()*1.25,z:rng(),phase:rng()*Math.PI*2}));
  let w=1,h=1,frame=0,last=0,t=0,activeView="",pointerX=0,pointerY=0,bursts=0;
@@ -21,7 +22,7 @@
   }
  }
  function tick(now){frame=0;if(!enabled()||voiceOrbit())return;if(now-last>=33){t+=Math.min(.055,(now-last)/1000);last=now;draw(t)}frame=requestAnimationFrame(tick)}
- function sync(){const show=cosmic()&&!voiceOrbit();canvas.hidden=!show;cancelAnimationFrame(frame);frame=0;if(show){draw(t);if(enabled()){last=performance.now();frame=requestAnimationFrame(tick)}}}
+ function sync(){const show=cosmic()&&!voiceOrbit();canvas.hidden=!show;canvas.classList.toggle("aira-css-stars-paused",!enabled()||!show);cancelAnimationFrame(frame);frame=0;if(show){draw(t);if(enabled()&&ctx){last=performance.now();frame=requestAnimationFrame(tick)}}}
  function burst(anchor,kind="message"){if(!enabled()||voiceOrbit()||!anchor?.isConnected)return;const rect=anchor.getBoundingClientRect();let x=Math.min(w-10,Math.max(10,rect.left+rect.width*.78)),y=Math.min(h-10,Math.max(10,rect.top+Math.min(rect.height/2,25)));
   if(rect.bottom<0||rect.top>h){const send=document.querySelector("#view-chat #send")?.getBoundingClientRect();if(send){x=send.left+send.width/2;y=send.top+send.height/2}}
   const n=w<600?13:22;for(let i=0;i<n;i++){if(bursts>=44)break;const el=document.createElement("i"),a=Math.PI*2*rng(),d=35+Math.pow(rng(),.65)*(kind==="message"?115:45);bursts++;el.className="aira-cosmic-burst";el.dataset.kind=kind;el.setAttribute("aria-hidden","true");const vals={"--star-x":x+"px","--star-y":y+"px","--star-size":(3+rng()*5)+"px","--star-dx":Math.cos(a)*d+"px","--star-dy":(Math.sin(a)*d-23)+"px","--star-duration":(530+rng()*480)+"ms","--star-color":["#caf0ff","#8fcaff","#c7b7ff","#ffffff"][Math.floor(rng()*4)]};for(const [k,v] of Object.entries(vals))el.style.setProperty(k,v);let done=false;const remove=()=>{if(done)return;done=true;el.remove();bursts--};el.addEventListener("animationend",remove,{once:true});document.body.append(el);setTimeout(remove,1200)}
@@ -32,5 +33,6 @@
  window.addEventListener("pointermove",e=>{if(enabled()){pointerX=e.clientX/Math.max(1,w)-.5;pointerY=e.clientY/Math.max(1,h)-.5}},{passive:true});
  preference.addEventListener?.("change",sync);const obs=new MutationObserver(sync);obs.observe(root,{attributes:true,attributeFilter:["data-theme"]});
  size();currentView();sync();
- window.addEventListener("pagehide",()=>{cancelAnimationFrame(frame);frame=0;obs.disconnect()},{once:true});
+ window.addEventListener("pagehide",e=>{cancelAnimationFrame(frame);frame=0;if(!e.persisted)obs.disconnect()});
+ window.addEventListener("pageshow",e=>{if(e.persisted){size();sync()}});
 })();

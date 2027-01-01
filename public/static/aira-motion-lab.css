@@ -30,3 +30,16 @@
 .site-links{margin:12px 0 0;border-top:1px solid #34303e;padding-top:9px;pointer-events:auto}.site-links summary{cursor:pointer;color:#c2b3ef;font-size:11px;min-height:25px;display:list-item}.site-links nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px}.site-links nav a{font-size:10px;line-height:1.4;margin:5px 0;overflow-wrap:anywhere}.site-links summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 body[data-renderer="static"] #bg{background:radial-gradient(ellipse at 53% 45%,transparent 13%,#1a1427 20%,#c8b8f4aa 26%,#51406a 30%,#100d19 35%,transparent 41%)}
+
+/* Independent CSS motion: works without GPU, Canvas, or video autoplay. */
+body::before{content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,#26223c 22%,#d6c9ff99 25%,#7c69a955 29%,#08060e 36%,transparent 43%);animation:aira-compatible-drift 14s ease-in-out infinite alternate}
+body[data-renderer="gpu"]::before,body[data-renderer="canvas"]::before{display:none}
+body[data-renderer="static"] #bg{visibility:hidden}
+@keyframes aira-compatible-drift{from{transform:rotate(-11deg) scale(.92,1.04)}to{transform:rotate(9deg) scale(1.09,.96)}}
+.thumb.media-fallback video{visibility:hidden}
+.thumb.media-fallback::before{content:"";position:absolute;inset:-35%;background:repeating-radial-gradient(ellipse at center,#100d1d 0 6px,#9682e366 8px,#332649 11px,transparent 15px);animation:aira-compatible-drift 8s ease-in-out infinite alternate}
+.card:nth-child(2) .thumb.media-fallback::before{animation-duration:11s;filter:hue-rotate(28deg)}
+.card:nth-child(3) .thumb.media-fallback::before{animation-duration:9s;filter:hue-rotate(-30deg)}
+.card:nth-child(4) .thumb.media-fallback::before{animation-duration:12s;filter:hue-rotate(65deg)}
+body[data-motion="paused"]::before,body[data-motion="paused"] .thumb.media-fallback::before{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){body:not([data-motion="playing"])::before,body:not([data-motion="playing"]) .thumb.media-fallback::before{animation-play-state:paused}}

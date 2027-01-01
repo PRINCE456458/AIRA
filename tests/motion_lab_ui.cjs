@@ -27,5 +27,50 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
   await page.emulateMedia({reducedMotion:"reduce"});assert.equal(await page.locator("body").getAttribute("data-motion"),"paused");assert.deepEqual(errors,[]);
   console.log("MOTION LAB PASS",width,height,mode,await page.locator("body").getAttribute("data-points"),"pointer, pause, original media and responsive layout");await page.close();
  }
+ // Simulate browser autoplay policy and blocked graphics without clicking anything.
+ const blocked=await browser.newPage({viewport:{width:1360,height:900},serviceWorkers:"block"}),blockedErrors=[];
+ blocked.on("pageerror",e=>blockedErrors.push(e.message));
+ await blocked.addInitScript(()=>{
+  HTMLMediaElement.prototype.play=function(){return Promise.reject(new DOMException("Autoplay blocked","NotAllowedError"))};
+  const original=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==="webgl2"||type==="2d")return null;return original.call(this,type,...args)};
+ });
+ await blocked.route("**/static/motion-lab/*",route=>route.abort());
+ await blocked.goto(origin);
+ await blocked.waitForFunction(()=>document.body.dataset.renderer==="static"&&document.body.dataset.motion==="playing");
+ assert.equal(await blocked.locator(".thumb.media-fallback").count(),4);
+ assert.equal(await blocked.evaluate(()=>getComputedStyle(document.body,"::before").animationPlayState),"running");
+ const before=await blocked.evaluate(()=>getComputedStyle(document.body,"::before").transform);
+ await blocked.waitForTimeout(450);
+ assert.notEqual(await blocked.evaluate(()=>getComputedStyle(document.body,"::before").transform),before);
+ assert.equal(await blocked.locator(".thumb").first().evaluate(e=>getComputedStyle(e,"::before").animationPlayState),"running");
+ assert.deepEqual(blockedErrors,[]);
+ await blocked.emulateMedia({reducedMotion:"reduce"});
+ await blocked.waitForFunction(()=>document.body.dataset.motion==="paused");
+ assert.equal(await blocked.evaluate(()=>getComputedStyle(document.body,"::before").animationPlayState),"paused");
+ await blocked.close();
+ const restored=await browser.newPage({viewport:{width:390,height:850},serviceWorkers:"block"});
+ await restored.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==="webgl2")return null;return original.call(this,type,...args)}});
+ await restored.goto(origin);await restored.waitForFunction(()=>Number(document.body.dataset.frame)>100);
+ await restored.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true})));
+ const saved=await restored.locator("body").getAttribute("data-frame");await restored.waitForTimeout(200);assert.equal(await restored.locator("body").getAttribute("data-frame"),saved);
+ await restored.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));
+ await restored.waitForFunction(n=>Number(document.body.dataset.frame)>Number(n),saved);
+ await restored.close();
+ const cosmos=await browser.newPage({viewport:{width:390,height:850}});
+ await cosmos.setContent('<html data-aira-cosmic="1" data-theme="dark"><body><div id="shell"><main class="main"><section class="view" id="view-chat">Chat</section></main></div></body></html>');
+ await cosmos.evaluate(()=>{HTMLCanvasElement.prototype.getContext=()=>null});
+ await cosmos.addStyleTag({path:path.join(base,"aira-cosmic-theme.css")});
+ await cosmos.addScriptTag({path:path.join(base,"aira-cosmic-motion.js")});
+ const cssStars=cosmos.locator("#aira-cosmic-stars.aira-css-stars");
+ assert(await cssStars.isVisible());
+ const starsPosition=await cssStars.evaluate(el=>getComputedStyle(el).backgroundPosition);
+ await cosmos.waitForTimeout(500);
+ assert.notEqual(await cssStars.evaluate(el=>getComputedStyle(el).backgroundPosition),starsPosition);
+ await cosmos.emulateMedia({reducedMotion:"reduce"});await cosmos.waitForFunction(()=>getComputedStyle(document.querySelector("#aira-cosmic-stars")).animationName==="none");assert.equal(await cssStars.evaluate(el=>getComputedStyle(el).animationName),"none");
+ await cosmos.evaluate(()=>document.documentElement.dataset.theme="light");
+ await cosmos.waitForFunction(()=>document.querySelector("#aira-cosmic-stars").hidden);
+ assert.equal(await cssStars.isVisible(),false);await cosmos.close();
+ console.log("AUTO MOTION PASS: blocked autoplay and GPU/Canvas CSS fallback, no click; reduced motion; page restore simulation");
  }finally{await browser.close();if(!external)server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

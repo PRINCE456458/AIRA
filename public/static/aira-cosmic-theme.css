@@ -823,3 +823,14 @@ html[data-cosmic-page="business"][data-theme="dark"] dialog::backdrop{background
 html[data-cosmic-page="business"][data-theme="dark"] .tag.active{background:#213e40!important;color:#9cebd5!important}
 html[data-cosmic-page="business"][data-theme="dark"] .tag.hold{background:#44351e!important;color:#ffe0a4!important}
 html[data-cosmic-page="business"][data-theme="dark"] .danger{color:#ffb0be!important}
+
+/* The decorative stars keep moving when a browser refuses Canvas 2D. */
+html[data-aira-cosmic="1"][data-theme="dark"] #aira-cosmic-stars.aira-css-stars{
+ background-color:#05070d;
+ background-image:radial-gradient(ellipse at 72% 22%,#26376a33,transparent 60%),radial-gradient(circle at 18px 29px,#c1ddff9c 0 1px,transparent 1.8px),radial-gradient(circle at 82px 43px,#aaa2ff94 0 1px,transparent 2px);
+ background-size:100% 100%,123px 139px,173px 183px;animation:aira-css-stardrift 18s linear infinite;
+}
+@keyframes aira-css-stardrift{to{background-position:0 0,123px 139px,-173px 183px}}
+#aira-cosmic-stars[hidden]{display:none!important}
+#aira-cosmic-stars.aira-css-stars-paused{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){#aira-cosmic-stars.aira-css-stars{animation:none!important}}

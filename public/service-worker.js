@@ -1,9 +1,9 @@
 "use strict";
 
-const CACHE = "aira-shell-v60-motion-cosmic-orbit";
+const CACHE = "aira-shell-v61-auto-motion";
 const CORE_URLS = [
-  "/static/aira-motion-lab.css?v=2",
-  "/static/aira-motion-lab.js?v=2",
+  "/static/aira-motion-lab.css?v=3",
+  "/static/aira-motion-lab.js?v=3",
   "/static/aira-bowl.css?v=1",
   "/static/aira-bowl.js?v=1",
   "/static/fonts/aira-inter-tight.woff2",
@@ -23,6 +23,8 @@ const CORE_URLS = [
   "/static/aira-liquid-glass-cursor.js?v=aira-liquid-glass-20261224-2",
   "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
   "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
+  "/static/aira-live-worklet.js?v=1",
+  "/static/aira-cosmic-theme.css?v=2",
   "/static/chat-clean.css?v=text-chat-reliability-1",
   "/static/chat-v3-context.css?v=1",
   "/static/chat-v3-edits.css?v=1",
@@ -124,12 +126,11 @@ const CORE_URLS = [
   "/static/jarvis-gestures.js?v=aira-hand-control-20261224-2",
   "/static/guardian.js",
   "/static/dot-call.css?v=orbit-2",
+  "/static/aira-automation.css?v=1",
   "/static/dot-memory.js",
   "/static/dot-listen.js?v=1",
   "/static/aira-automation.js?v=1",
-  "/static/aira-automation.css?v=1",
   "/static/aira-live-call.js?v=orbit-1",
-  "/static/aira-live-worklet.js?v=1",
   "/static/aira-voice-orbit.js?v=2",
   "/static/dot-call.js?v=orbit-2",
   "/static/assistant-views.js?v=automation-1",
@@ -147,8 +148,7 @@ const CORE_URLS = [
   "/static/aira-workspace-cream.css?v=aira-motion-20261224-1",
   "/static/aira-motion-experience.css?v=aira-motion-experience-20261224-3",
   "/static/chat-answer.css?v=1",
-  "/static/aira-cosmic-theme.css?v=1",
-  "/static/aira-cosmic-motion.js?v=1",
+  "/static/aira-cosmic-motion.js?v=2",
   "/static/workflow-engine.js?v=dot1",
   "/static/command-center.js?v=clean1",
   "/static/workspace-os.js?v=20261203-1",
