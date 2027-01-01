@@ -78,8 +78,15 @@ html[data-aira-cinematic="1"][data-theme="light"] #shell #view-dot .dotOrbitActi
 /* Standalone Spaces and Business, same neutral language without changing their data or editors. */
 html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] body{--bg:#fff;--panel:#fff;--ink:#181818;--muted:#686b66;--line:#e1e5dc;--accent:#222}
 html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] :is(#layout,body.workspace main){position:relative;z-index:1;background:transparent!important;color:#191919!important}
-html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] :is(body>header,body>aside,#layout>nav,#layout>aside){position:relative;z-index:2;background:#fffffff2!important;color:#191919!important;border-color:#e1e5dc!important}
+html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] :is(body>header,body>aside,#layout>nav,#layout>aside){background:#fffffff2!important;color:#191919!important;border-color:#e1e5dc!important}
 html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page] #layout>main{background:transparent!important;color:#191919!important}
+/* Keep Spaces' original fixed mobile drawers out of the grid and above the veil.
+   A visual-only layer must not create a stacking context around those drawers. */
+@media(max-width:1020px){
+ html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="spaces"] #layout{z-index:auto}
+ html[data-aira-cinematic="1"][data-theme="light"][data-cosmic-page="spaces"] #layout>:is(nav,aside){position:fixed;z-index:20}
+}
+
 /* Login is an editorial split layout: no blue hero card, no fake security cues. */
 html[data-aira-cinematic="1"][data-theme="light"] .auth-layout{position:relative;z-index:1;background:transparent!important}
 html[data-aira-cinematic="1"][data-theme="light"] .auth-story{background:linear-gradient(180deg,#fff 0%,#fff9 30%,#fff0 63%,#fff 100%),url("/static/aira-valley-poster.webp") center bottom/cover no-repeat;color:#191919;border:0;border-radius:0}

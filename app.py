@@ -3862,7 +3862,7 @@ def _public_page(slug=""):
         page = (page[:start] + '<main id="main" class="public-page">' + content + page[end:])
         page = page.replace("AIRA — Your personal AI workspace", title + " — AIRA")
         page = page.replace('<html lang="en">', '<html lang="en" data-theme="light" data-aira-cinematic="1" data-cinematic-public="1">', 1)
-        page = page.replace("</head>", '<link rel="stylesheet" href="/static/aira-cinematic-theme.css?v=4"></head>', 1)
+        page = page.replace("</head>", '<link rel="stylesheet" href="/static/aira-cinematic-theme.css?v=5"></head>', 1)
         page = page.replace('href="/' + slug + '"', 'aria-current="page" href="/' + slug + '"')
         page = page.replace('content="__ORIGIN__/"', 'content="__ORIGIN__/' + slug + '"')
     return Response(page.replace("__ORIGIN__", html_escape(request.url_root.rstrip("/"))), mimetype="text/html")

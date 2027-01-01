@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v64-cinematic-home";
+const CACHE = "aira-shell-v65-cinematic-drawers";
 const CORE_URLS = [
   "/static/aira-valley-poster.webp",
   "/static/fonts/cinematic/instrument-serif.woff2",
@@ -34,7 +34,7 @@ const CORE_URLS = [
   "/static/landing3d-antigravity.css?v=aira-antigravity-20261224-1",
   "/static/aira-antigravity-motion.js?v=aira-antigravity-motion-20261224-1",
   "/static/aira-live-worklet.js?v=1",
-  "/static/aira-cinematic-theme.css?v=4",
+  "/static/aira-cinematic-theme.css?v=5",
   "/static/aira-cosmic-theme.css?v=2",
   "/static/chat-clean.css?v=text-chat-reliability-1",
   "/static/chat-v3-context.css?v=1",

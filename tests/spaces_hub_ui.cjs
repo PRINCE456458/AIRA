@@ -68,6 +68,21 @@ if(!origin||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error('Use isolate
   await page.getByText('Notifications · Workspace Two',{exact:true}).waitFor();await page.getByRole('button',{name:'Close',exact:true}).click();
   await page.setViewportSize({width:375,height:820});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  // Desktop-to-phone resize must retain fixed drawers and a clickable main grid.
+  const nav=page.getByRole('navigation',{name:'Space navigation'});
+  const aside=page.getByRole('complementary',{name:'Space assistant'});
+  for(const [name,panel] of [['Toggle navigation',nav],['Toggle assistant',aside]]){
+   await page.getByRole('button',{name,exact:true}).click();
+   await panel.waitFor({state:'visible'});
+   assert.equal(await panel.evaluate(el=>getComputedStyle(el).position),'fixed');
+   assert(await panel.evaluate(el=>{
+    const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+Math.min(35,r.height/2));
+    return !!hit&&el.contains(hit)
+   }),name+' drawer must be above veil');
+   await page.getByRole('button',{name,exact:true}).click();
+   await panel.waitFor({state:'hidden'});
+  }
+
   await page.getByRole('button',{name:'Images',exact:true}).click();await page.getByText('No images yet',{exact:true}).waitFor();
   const upload=await context.request.post(origin+'/api/spaces/'+second.id+'/upload',{multipart:{
    parent:'',file:{name:'Test artifact.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgaPgPAAIDAYAkYfWXAAAAAElFTkSuQmCC','base64')}
