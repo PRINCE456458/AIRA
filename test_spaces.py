@@ -156,6 +156,12 @@ class SpaceTests(unittest.TestCase):
             self.assertEqual(self.c.get(url+'?state=space-drive.bad&code=test').status_code,403)
             self.assertEqual(self.c.get('https://another.example/api/spaces',headers={'Authorization':'Bearer 1'}).json['privateDrive'],False)
             post.assert_not_called()
+            with patch.object(self.app, "too_many", side_effect=lambda key,*args: key.startswith("space-drive:")):
+                r=self.c.get(url+'?state='+state+'&code=test')
+                self.assertIn('drive=rate-limited',r.location)
+                post.assert_not_called()
+                get.assert_not_called()
+            state=start()
             post.return_value.status_code=200
             post.return_value.json.return_value={'access_token':'temporary'}
             meta=MagicMock(status_code=200)

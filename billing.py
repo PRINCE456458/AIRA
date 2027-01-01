@@ -232,6 +232,9 @@ def register(A):
             return jsonify(error="Choose a billing cycle."), 400
         if not enabled() or not prices()[cycle]:
             return jsonify(error="Checkout is not configured."), 503
+        # Bound external Stripe calls even in the development test integration.
+        if A.too_many("billing-checkout:" + str(user[0]), 12, 3600):
+            return jsonify(error="Checkout rate limit reached. Please try later."), 429, {"Retry-After":"3600"}
         base = os.environ["AIRA_PUBLIC_URL"].rstrip("/") + "/tracker"
         try:
             price_id = prices()[cycle]
@@ -267,6 +270,8 @@ def register(A):
             return error
         if not enabled() or not sid.startswith("cs_"):
             return jsonify(error="Order unavailable."), 404
+        if A.too_many("billing-order:" + str(user[0]), 60, 3600):
+            return jsonify(error="Order lookup rate limit reached. Please try later."), 429, {"Retry-After":"3600"}
         try:
             obj = stripe.checkout.Session.retrieve(sid, api_key=os.environ["STRIPE_SECRET_KEY"])
             if obj.client_reference_id != str(user[0]) or obj.mode != "subscription":

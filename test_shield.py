@@ -246,10 +246,16 @@ class Security(unittest.TestCase):
                 headers=h,
                 json=dict(subject="C", topic="Loops", question="q", answer="a"),
             )
+        # A forged user id or another account's confirmation cannot select the target.
+        r = self.c.post("/api/delete-account", headers=self.one,
+                        json=dict(confirm="fixture2@example.org", user_id=2))
+        self.assertEqual(r.status_code, 400)
+        r = self.c.post("/api/delete-account", json=dict(confirm="fixture2@example.org", user_id=2))
+        self.assertEqual(r.status_code, 401)
         r = self.c.post(
             "/api/delete-account",
             headers=self.one,
-            json=dict(confirm="fixture1@example.org"),
+            json=dict(confirm="fixture1@example.org", user_id=2),
         )
         self.assertEqual(r.status_code, 200)
         with A.db() as c:

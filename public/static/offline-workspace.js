@@ -3,7 +3,7 @@
 
   const V = window.AiraViews = window.AiraViews || {};
   const LAST_REFRESH_KEY = "aira_offline_cache_refreshed_v1";
-  const EXPECTED_ASSETS = 200;
+  const EXPECTED_ASSETS = 201;
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -31,8 +31,17 @@
         return;
       }
       try {
-        const registration = await navigator.serviceWorker.ready;
-        const worker = navigator.serviceWorker.controller || registration.active;
+        // A registered worker is not guaranteed in an offline-disabled or
+        // protected preview. Bound the readiness wait so controls recover.
+        const service = navigator.serviceWorker;
+        let waitTimer;
+        const registration = await Promise.race([
+          service.ready,
+          new Promise((_, rejectReady) => {
+            waitTimer = window.setTimeout(() => rejectReady(new Error("AIRA's offline worker is unavailable. Reload or use a supported browser.")), 8000);
+          })
+        ]).finally(() => window.clearTimeout(waitTimer));
+        const worker = service.controller || registration.active;
         if (!worker) throw new Error("AIRA's offline worker is not active yet. Reload the page once.");
         const channel = new MessageChannel();
         const timeout = window.setTimeout(() => {

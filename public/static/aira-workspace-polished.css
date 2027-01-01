@@ -1,0 +1,198 @@
+/* AIRA workspace design system. Opt-in only on authenticated-app entry points;
+   public ocean landing, login, graphics canvases and playback logic stay intact. */
+html[data-aira-workspace-polished="1"]{
+ --ws-ink:#162b39;--ws-muted:#526675;--ws-subtle:#6c7c88;--ws-paper:#fff;--ws-soft:#f1f6f8;
+ --ws-line:#cfdae1;--ws-accent:#164c65;--ws-action:#164c65;--ws-on:#fff;--ws-focus:#197dad;
+ --ws-shadow:0 4px 18px #142e4210;--ws-radius:14px;--ws-small-radius:10px;--ws-control:42px;
+ --ws-space:clamp(16px,2.5vw,30px);--ws-font:"AIRA Inter",Inter,system-ui,sans-serif;
+}
+html[data-aira-workspace-polished="1"][data-theme="dark"]{
+ --ws-ink:#e8f1f7;--ws-muted:#bacbd7;--ws-subtle:#a0b4c5;--ws-paper:#111d29;--ws-soft:#162635;
+ --ws-line:#2a4153;--ws-accent:#8ad0ed;--ws-action:#244f72;--ws-on:#fff;--ws-focus:#7bcce9;--ws-shadow:0 4px 16px #0003;
+}
+/* Workspaces retain the existing decorative animation; content gets a calmer canvas.
+   Chat and animated experiences retain their original scenery. */
+html[data-aira-workspace-polished="1"][data-theme="light"] body:has(#shell .view.page-wrap:not([hidden]):not(#view-home):not(#view-dot):not(#view-hologram))::before{opacity:.12}
+html[data-aira-workspace-polished="1"] #shell .main{min-width:0}
+html[data-aira-workspace-polished="1"] #shell .topbar{min-height:64px;padding-inline:var(--ws-space)!important;gap:10px;border-bottom:1px solid var(--ws-line)!important}
+html[data-aira-workspace-polished="1"] #shell .topbar .view-title{font:600 15px/1.3 var(--ws-font)!important;letter-spacing:-.025em;color:var(--ws-ink)!important;-webkit-text-fill-color:currentColor!important}
+html[data-aira-workspace-polished="1"] #shell .topbar .actions{gap:7px;min-width:0}
+html[data-aira-workspace-polished="1"] #shell .topbar :is(.ghost,#talkMenu,#accountBtn){min-height:var(--ws-control);padding:9px 12px!important;border-radius:var(--ws-small-radius)!important;font:500 13px/1.35 var(--ws-font)!important}
+html[data-aira-workspace-polished="1"] #shell .topbar .icon{width:var(--ws-control);min-width:var(--ws-control);padding:8px!important}
+html[data-aira-workspace-polished="1"] #shell .topbar #accountBtn{text-decoration:none!important}
+html[data-aira-workspace-polished="1"] #shell .main>.view.page-wrap:not(#view-dot):not(#view-hologram):not(#view-agents):not(#view-create){
+ max-width:1320px!important;width:100%!important;min-width:0!important;
+ padding:var(--ws-space) var(--ws-space) 64px!important;box-sizing:border-box!important;
+}
+/* Headings are not cards; information hierarchy is clear and consistent. */
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(h1,h2,h3,h4){font-family:var(--ws-font)!important;letter-spacing:-.025em!important;line-height:1.28!important;font-weight:600!important;color:var(--ws-ink)!important;-webkit-text-fill-color:currentColor!important;overflow-wrap:anywhere}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.card.head,.page-head,.daHeader,.aira-hub-header) :is(h1,h2,h3){
+ font-size:clamp(25px,2.7vw,34px)!important;line-height:1.15!important;letter-spacing:-.04em!important;font-weight:650!important;margin:0!important
+}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) .card.head{
+ display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:5px 0 16px!important;margin:0 0 17px!important;border-bottom:1px solid var(--ws-line)!important;border-radius:0!important
+}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) .card.head :is(p,.muted,.small){margin:7px 0 0!important;font:400 14px/1.55 var(--ws-font)!important;color:var(--ws-muted)!important}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.page-head,.aira-hub-header){padding-block:5px 16px!important;margin-bottom:16px!important}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.card,.panel,.tool-card,.workspace-card,.settings-card,.section-card,.smart-card,.tool-composer,.tool-schedule,.fi-preview-card,.canvas-idea-panel,.canvas-concept-panel){
+ min-width:0;max-width:100%;border-color:var(--ws-line)!important;border-radius:var(--ws-radius)!important;box-shadow:var(--ws-shadow)!important;color:var(--ws-ink)!important;background:var(--ws-paper)!important;backdrop-filter:none!important
+}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) .card:not(.head){padding:clamp(15px,1.9vw,22px)!important;margin-bottom:16px!important}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.card,.panel,.tool-card) :is(h3,h4){font-size:16px!important;margin-block:0 8px!important}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.card,.panel,.tool-card) h2{font-size:clamp(19px,2vw,24px)!important}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.muted,.small,.tool-addon-state,.note,.hint){color:var(--ws-muted)!important}
+html[data-aira-workspace-polished="1"] #shell .view :is(.row,.tool-toolbar,.moreActions,.canvas-idea-actions,.fi-action-row,.fi-links,.canvas-actions,.dev-roadmap-actions){gap:10px!important;min-width:0;flex-wrap:wrap}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-dot,#view-hologram) :is(.cards,.grid2,.tool-gallery-grid,.explore-task-grid,.dev-roadmap-grid,.fi-grid,.studio-modes,.cc-modules){gap:14px!important;align-items:stretch;min-width:0}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-dot,#view-hologram) :is(.field,.tool-addon-copy,.daInfo,.workspace-card,.card,.col){min-width:0;overflow-wrap:anywhere}
+html[data-aira-workspace-polished="1"] #shell .view :is(.field label,.field>span,label){line-height:1.35}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea){
+ min-width:0;max-width:100%;border:1px solid var(--ws-line)!important;border-radius:var(--ws-small-radius)!important;color:var(--ws-ink)!important;background:var(--ws-soft)!important;box-shadow:none!important
+}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select){min-height:var(--ws-control);padding:9px 12px!important;font:400 14px/1.4 var(--ws-font)!important}
+html[data-aira-workspace-polished="1"] #shell .view :is(textarea){font-family:var(--ws-font);line-height:1.55}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(input,textarea)::placeholder{color:var(--ws-subtle)!important;opacity:1}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(input,textarea,select):focus-visible{outline:2px solid var(--ws-focus)!important;outline-offset:2px!important}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(button.primary,button.ghost,a.ghost,button.btnchip,.cc-primary,.cc-secondary,.tool-tabs button,.mh-trigger,.studio-tab,.daPrimary,.moreLinks a){
+ min-height:var(--ws-control)!important;max-width:100%;border-radius:var(--ws-small-radius)!important;padding:9px 14px!important;font:550 13px/1.4 var(--ws-font)!important;text-decoration:none;
+ transition:background-color .17s ease,border-color .17s ease,box-shadow .17s ease,color .17s ease!important;
+}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(button.primary,.cc-primary,.daPrimary){background:var(--ws-action)!important;color:var(--ws-on)!important;border:1px solid var(--ws-action)!important;box-shadow:none!important}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(button.ghost,a.ghost,button.btnchip,.cc-secondary,.mh-trigger,.moreLinks a){background:var(--ws-paper)!important;color:var(--ws-ink)!important;border:1px solid var(--ws-line)!important;box-shadow:none!important}
+html[data-aira-workspace-polished="1"] #shell .view :is(button.ghost,a.ghost,.btnchip,.cc-secondary,.mh-trigger):hover:not(:disabled){background:var(--ws-soft)!important;border-color:var(--ws-accent)!important}
+html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(button[aria-pressed=true],button.btnchip.on,.tool-tabs button[aria-selected=true]):not(.primary,.studio-mode,.tool-template,.mh-option){background:var(--ws-soft)!important;border-color:var(--ws-accent)!important;color:var(--ws-accent)!important}
+html[data-aira-workspace-polished="1"] #shell .view button:disabled{cursor:not-allowed}
+html[data-aira-workspace-polished="1"] #shell :is(button,a,input,textarea,select,summary):focus-visible{outline:2px solid var(--ws-focus)!important;outline-offset:2px!important}
+html[data-aira-workspace-polished="1"] #shell .view .primary.danger,html[data-aira-workspace-polished="1"] #shell .view button.danger{color:#a52031!important;border-color:#bf7781!important;background:var(--ws-paper)!important}
+html[data-aira-workspace-polished="1"][data-theme=dark] #shell .view button.danger{color:#ffb5c0!important}
+/* Sidebar: one consistent target size, current route contrast and genuine icons. */
+@layer navigation {
+ html[data-aira-workspace-polished="1"] #shell #sidebar{--rail-bg:var(--ws-paper)!important;--rail-ink:var(--ws-ink)!important;--rail-muted:var(--ws-muted)!important;--rail-hover:var(--ws-soft)!important;--rail-line:var(--ws-line)!important;--rail-panel:var(--ws-paper)!important;border-color:var(--ws-line)!important}
+ html[data-aira-workspace-polished="1"] #shell #sidebar .railScroll{padding:10px 10px!important}
+ html[data-aira-workspace-polished="1"] #shell #sidebar :is(.railRow,.nav-item){min-height:44px!important;padding:9px 11px!important;gap:11px!important;border-radius:10px!important;font:500 13px/1.45 var(--ws-font)!important}
+ html[data-aira-workspace-polished="1"] #shell #sidebar [aria-current=page]{background:var(--ws-soft)!important;color:var(--ws-accent)!important;font-weight:650!important}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub{--paper:var(--ws-paper);--line:var(--ws-line);--ink:var(--ws-ink);--dim:var(--ws-muted);--wash:var(--ws-soft);max-width:1320px;padding:var(--ws-space) var(--ws-space) 64px;font-family:var(--ws-font)!important;line-height:1.55!important}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub .daHeader h2{font:650 clamp(25px,2.7vw,34px)/1.2 var(--ws-font)!important;color:var(--ws-ink)!important;letter-spacing:-.04em!important}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub :is(.daPanel,.daCard){border-radius:var(--ws-radius)!important;padding:18px!important;box-shadow:var(--ws-shadow)}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub .daGrid{grid-template-columns:repeat(auto-fit,minmax(min(236px,100%),1fr));gap:14px!important}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub .daCard{min-height:176px;min-width:0}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub .daIcon{width:40px;height:40px;border-radius:10px}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub .daRow>button:not(.daStar):not(.daCardLink){min-height:var(--ws-control)!important;border-radius:var(--ws-small-radius)!important}
+ html[data-aira-workspace-polished="1"] #shell #view-agents .daHub .daPrimary{background:var(--ws-action)!important;color:var(--ws-on)!important;border-color:var(--ws-action)!important}
+ html[data-aira-workspace-polished="1"] #shell #view-settings .settings-shell{max-width:100%;grid-template-columns:190px minmax(0,1fr);gap:16px}
+ html[data-aira-workspace-polished="1"] #shell #view-settings .settings-nav button{min-height:var(--ws-control);text-align:left}
+ @media(max-width:760px){html[data-aira-workspace-polished="1"] #shell #view-settings .settings-shell{display:block}html[data-aira-workspace-polished="1"] #shell #view-settings .settings-nav{flex-direction:row!important;position:static!important;overflow-x:auto}}
+}
+/* Connectors stay an actual directory, not a collage of identical boxes. */
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-stack>.card{background:var(--ws-paper)!important;padding:0 18px 8px!important;border-radius:var(--ws-radius)!important;box-shadow:var(--ws-shadow)!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-stack>.card>h3{padding:17px 0 11px!important;font-family:var(--ws-font)!important;font-size:17px!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon{min-height:82px;padding:12px 0!important;grid-template-columns:44px minmax(0,1fr) auto!important;gap:14px!important;border-color:var(--ws-line)!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon-icon{width:42px!important;height:42px!important;border:0!important;border-radius:10px!important;background:transparent!important;display:grid!important;place-items:center;color:var(--ws-ink)!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon-icon img{width:28px!important;height:28px!important;object-fit:contain}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon-copy strong{font:650 14px/1.4 var(--ws-font)!important;color:var(--ws-ink)!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon-state{font-size:12px!important;color:var(--ws-muted)!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon button{min-width:100px!important;white-space:normal!important}
+html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon button:disabled{background:var(--ws-soft)!important;color:var(--ws-muted)!important;border-color:transparent!important;opacity:1!important}
+html[data-aira-workspace-polished="1"] #shell .aira-tools-refresh{--tool-paper:var(--ws-paper);--tool-wash:var(--ws-soft);--tool-ink:var(--ws-ink);--tool-dim:var(--ws-muted);--tool-line:var(--ws-line);--tool-blue:var(--ws-accent)}
+/* Dedicated workspace compositions, keeping actual controls and editor geometry. */
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.studio-hero,.explore-task-hero,.task-template-hero,.dev-roadmap-hero,.builder-hero,.repair-hero,.memory-hero,.life-hero,.smart-hero){
+ background:linear-gradient(135deg,var(--ws-paper),var(--ws-soft))!important;border:1px solid var(--ws-line)!important;border-radius:var(--ws-radius)!important;box-shadow:none!important;padding:clamp(18px,3vw,30px)!important;margin-block:0 16px!important
+}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.studio-hero,.explore-task-hero,.task-template-hero,.dev-roadmap-hero,.builder-hero,.repair-hero,.memory-hero,.life-hero,.smart-hero) h2{font:650 clamp(24px,2.8vw,36px)/1.15 var(--ws-font)!important;letter-spacing:-.045em!important;color:var(--ws-ink)!important;-webkit-text-fill-color:currentColor!important}
+html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.studio-hero,.explore-task-hero,.task-template-hero,.dev-roadmap-hero) p{font-size:14px!important;line-height:1.55!important;color:var(--ws-muted)!important}
+html[data-aira-workspace-polished="1"] #shell #view-image .tool-gallery-grid{grid-template-columns:repeat(auto-fit,minmax(min(162px,100%),1fr))!important}
+html[data-aira-workspace-polished="1"] #shell #view-image .tool-template{min-width:0;min-height:165px;border:1px solid var(--ws-line)!important;border-radius:var(--ws-radius)!important;overflow:hidden}
+html[data-aira-workspace-polished="1"] #shell #view-image .studio-mode{background:var(--ws-paper)!important;border-color:var(--ws-line)!important;min-height:140px}
+html[data-aira-workspace-polished="1"] #shell #view-image .studio-mode[aria-pressed=true]{border-color:var(--ws-accent)!important;background:var(--ws-soft)!important}
+html[data-aira-workspace-polished="1"] #shell #view-files .fi-workspace{gap:16px;margin-top:0}
+html[data-aira-workspace-polished="1"] #shell #view-files .fi-links{gap:8px!important}
+html[data-aira-workspace-polished="1"] #shell #view-files .fi-link{padding:7px 10px;border:1px solid var(--ws-line);border-radius:8px;text-decoration:none;color:var(--ws-accent);font-size:13px}
+html[data-aira-workspace-polished="1"] #shell #view-files input[type=file]{padding:6px!important}
+html[data-aira-workspace-polished="1"] #shell #view-files input[type=file]::file-selector-button{padding:7px 12px;border:1px solid var(--ws-line);border-radius:7px;background:var(--ws-paper);color:var(--ws-ink);margin-right:10px;cursor:pointer}
+html[data-aira-workspace-polished="1"] #shell #view-study .dev-roadmap-stage{border:1px solid var(--ws-line)!important;background:var(--ws-paper)!important;border-radius:var(--ws-radius)!important}
+html[data-aira-workspace-polished="1"] #shell #view-study .dev-roadmap-stage summary{padding:15px!important}
+html[data-aira-workspace-polished="1"] #shell #view-gpts .explore-task-card,html[data-aira-workspace-polished="1"] #shell #view-tasks .explore-task-card{display:flex;flex-direction:column;min-height:168px}
+html[data-aira-workspace-polished="1"] #shell #view-gpts .explore-task-card button,html[data-aira-workspace-polished="1"] #shell #view-tasks .explore-task-card button{margin-top:auto}
+html[data-aira-workspace-polished="1"] #shell #view-shopping :is(.sr-grid,.shopping-grid){gap:12px}
+html[data-aira-workspace-polished="1"] #shell #view-canvas .canvas-idea-panel{padding:18px!important;margin-top:0!important}
+html[data-aira-workspace-polished="1"] #shell #view-canvas :is(textarea,iframe){max-width:100%;border-radius:var(--ws-small-radius)}
+/* Chat uses the existing visual core, animation and message flow. Composer controls
+   align in a shared size scale; answer content can wrap without being clipped. */
+html[data-aira-workspace-polished="1"] #shell #view-chat .welcome h2{font-size:clamp(34px,5vw,62px)!important;line-height:1.08!important;max-width:min(730px,100%)!important;overflow-wrap:anywhere;text-wrap:balance}
+html[data-aira-workspace-polished="1"] #shell #view-chat .chatbar{gap:9px;padding-inline:clamp(10px,2vw,24px)}
+html[data-aira-workspace-polished="1"] #shell #view-chat :is(.chat-composer-shell,.composer,.chat-input-wrap){border:1px solid var(--ws-line)!important;box-shadow:0 10px 30px #162b3912!important;border-radius:20px!important;max-width:100%!important}
+html[data-aira-workspace-polished="1"] #shell #view-chat #input{border:0!important;background:transparent!important;padding:8px!important;font-size:16px!important;line-height:1.5!important}
+html[data-aira-workspace-polished="1"] #shell #view-chat #send{min-width:44px!important;min-height:44px!important;border-radius:50%!important}
+html[data-aira-workspace-polished="1"] #shell #view-chat :is(.mh-trigger,.chat-v3-context-button){min-height:40px!important;max-width:100%!important;padding:7px 11px!important}
+html[data-aira-workspace-polished="1"] #shell :is(.mh-dialog,.mh-panel){border-color:var(--ws-line)!important;border-radius:16px!important;background:var(--ws-paper)!important;color:var(--ws-ink)!important}
+html[data-aira-workspace-polished="1"] #shell .mh-option{min-height:48px;gap:10px!important;border-radius:10px!important;max-width:100%;min-width:0}
+html[data-aira-workspace-polished="1"] #shell .mh-copy{min-width:0;overflow-wrap:anywhere}
+html[data-aira-workspace-polished="1"] #shell .mh-option:disabled{opacity:.62;cursor:not-allowed}
+html[data-aira-workspace-polished="1"] #shell #view-chat .msg :is(pre,table){max-width:100%;overflow:auto}
+html[data-aira-workspace-polished="1"] #shell #view-chat .msg .bubble{overflow-wrap:anywhere}
+@media(max-width:760px){
+ html[data-aira-workspace-polished="1"]{--ws-control:44px;--ws-space:14px}
+ html[data-aira-workspace-polished="1"] #shell .topbar{min-height:56px;padding-inline:10px!important;gap:6px}
+ html[data-aira-workspace-polished="1"] #shell .topbar .actions{gap:4px}
+ html[data-aira-workspace-polished="1"] #shell .topbar :is(.ghost,#talkMenu,#accountBtn){padding:7px 8px!important;min-height:40px}
+ html[data-aira-workspace-polished="1"] #shell .topbar .view-title{font-size:13px!important;min-width:0}
+ html[data-aira-workspace-polished="1"] #shell .topbar .icon{width:40px;min-width:40px}
+ html[data-aira-workspace-polished="1"] #shell .main>.view.page-wrap:not(#view-dot,#view-agents,#view-hologram,#view-create){padding:14px 12px 54px!important}
+ html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) .card:not(.head){padding:14px!important}
+ html[data-aira-workspace-polished="1"] #shell .view:not(#view-dot,#view-hologram) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea){font-size:16px!important}
+ html[data-aira-workspace-polished="1"] #shell .view.page-wrap:not(#view-dot,#view-hologram) :is(.cards,.grid2,.explore-task-grid,.dev-roadmap-grid,.fi-grid,.studio-modes){gap:10px!important}
+ html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-stack>.card{padding:0 12px 6px!important}
+ html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon{grid-template-columns:36px minmax(0,1fr) auto!important;gap:8px!important}
+ html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon-icon{width:36px!important;height:36px!important}
+ html[data-aira-workspace-polished="1"] #shell #view-plugins .tool-addon button{min-width:82px!important;padding:9px 7px!important}
+ html[data-aira-workspace-polished="1"] #shell #view-chat .welcome h2{font-size:clamp(30px,7.8vw,44px)!important}
+ html[data-aira-workspace-polished="1"] #shell #view-chat .chatbar{padding-inline:8px}
+}
+@media(prefers-reduced-motion:reduce){html[data-aira-workspace-polished="1"] #shell :is(button,a,input,select){transition:none!important}}
+/* Standalone Spaces and Business share control rhythm, without modifying their
+   layout, editors, resize dividers, or authenticated data routes. */
+html[data-aira-workspace-polished="1"][data-cosmic-page]{
+ --ink:var(--ws-ink)!important;--mute:var(--ws-muted)!important;--muted:var(--ws-muted)!important;--line:var(--ws-line)!important;--button:var(--ws-action)!important;--on:var(--ws-on)!important;
+ --soft:var(--ws-soft)!important;--hover:var(--ws-soft)!important;--active:var(--ws-soft)!important;--accent:var(--ws-accent)!important
+}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(main,header,nav,aside){font-family:var(--ws-font)!important}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(button.primary,button.ghost,button.border,.hub-tab,.hub-filters select,.hub-searchbox,.toolbar button,.workspace main .button){min-height:var(--ws-control);border-radius:var(--ws-small-radius)!important}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),main select,main textarea){min-width:0;max-width:100%;border-radius:var(--ws-small-radius);border-color:var(--ws-line)!important}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(.hub-workspace,.hub-template,.workspace main .card){border-color:var(--ws-line)!important;border-radius:var(--ws-radius)!important;box-shadow:var(--ws-shadow)!important}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(.hub-templates,.hub-grid){gap:14px}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(.hub-template strong,.hub-section-heading h2,.hub-items-heading h2){font-family:var(--ws-font)!important}
+html[data-aira-workspace-polished="1"][data-cosmic-page] :is(button,a,input,textarea,select,summary):focus-visible{outline:2px solid var(--ws-focus)!important;outline-offset:2px!important}
+@media(max-width:650px){html[data-aira-workspace-polished="1"][data-cosmic-page] .hub-templates{gap:8px}}
+/* The existing cinematic layer uses important rules. Override only the
+   workspace presentation within that layer, not the public landing theme. */
+@layer cinematic {
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.card.head,.page-head,.pagehead,.daHeader,.aira-hub-header) :is(h1,h2,h3){
+  font:650 clamp(25px,2.7vw,34px)/1.17 var(--ws-font)!important;letter-spacing:-.04em!important;color:var(--ws-ink)!important;-webkit-text-fill-color:currentColor!important
+ }
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) .card.head{
+  background:transparent!important;border:0!important;border-bottom:1px solid var(--ws-line)!important;border-radius:0!important;box-shadow:none!important;padding:4px 0 15px!important;margin-bottom:17px!important
+ }
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.studio-hero,.explore-task-hero,.task-template-hero,.dev-roadmap-hero,.builder-hero,.repair-hero,.memory-hero,.life-hero,.smart-hero) :is(h1,h2,h3){
+  font:650 clamp(23px,2.8vw,35px)/1.18 var(--ws-font)!important;letter-spacing:-.045em!important;color:var(--ws-ink)!important;-webkit-text-fill-color:currentColor!important
+ }
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.card,.panel,.tool-card,.settings-card,.section-card,.smart-card):not(.head){
+  background:var(--ws-paper)!important;border-color:var(--ws-line)!important;border-radius:var(--ws-radius)!important;box-shadow:var(--ws-shadow)!important
+ }
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(.primary,.daPrimary):not(.danger){background:var(--ws-action)!important;border-color:var(--ws-action)!important;color:var(--ws-on)!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell .view.page-wrap:not(#view-home,#view-dot,#view-hologram) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea){color:var(--ws-ink)!important;background:var(--ws-soft)!important;border-color:var(--ws-line)!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #view-plugins .tool-stack>.card{border:0!important;border-bottom:1px solid var(--ws-line)!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0 12px 12px!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #view-plugins .tool-addon button:disabled{background:var(--ws-soft)!important;color:var(--ws-muted)!important;border:0!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #view-plugins .tool-tabs button{background:transparent!important;border:0!important;border-radius:0!important;border-bottom:2px solid transparent!important;color:var(--ws-muted)!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #view-plugins .tool-tabs button[aria-pressed=true]{border-bottom-color:var(--ws-accent)!important;color:var(--ws-accent)!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #sidebar .railRow[aria-current=page]{background:var(--ws-soft)!important;color:var(--ws-accent)!important}
+ html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #view-chat #chatGreeting{
+  font-size:clamp(33px,4.7vw,60px)!important;line-height:1.06!important;max-width:min(760px,100%)!important;text-wrap:balance;overflow-wrap:anywhere
+ }
+ @media(max-width:760px){
+  html[data-aira-cinematic="1"][data-aira-workspace-polished="1"][data-theme="light"] #shell #view-chat #chatGreeting{font-size:clamp(30px,7.8vw,42px)!important}
+ }
+}
+html[data-aira-workspace-polished="1"] #shell .topbar .view-title::after{content:none!important;display:none!important}
+html[data-aira-workspace-polished="1"] #shell .topbar .actions{margin-left:auto}
+@layer navigation {
+ @media(max-width:760px){html[data-aira-workspace-polished="1"] #shell:has(#view-agents:not([hidden])) #viewTitle{display:block!important;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px!important}}
+}

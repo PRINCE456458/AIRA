@@ -111,6 +111,10 @@ def install(S):
             resp.headers['Referrer-Policy']='no-referrer'
             return resp
         if not request.args.get('code'):return finish('cancelled')
+        # Validated owner/state first, then enforce a per-account budget before
+        # exchanging the code and reading metadata or bytes from Google.
+        if S.A.too_many('space-drive:'+str(user[0]),20,3600):
+            return finish('rate-limited')
         try:
             with S.A.db() as c:
                 s,_=S.load(c,sid,user,'Editor')

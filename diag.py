@@ -4,43 +4,72 @@ Secrets are removed from everything that is logged or shown: the Turso token, AP
 "Bearer ..." headers and JWT-looking strings.
 """
 import json
+import math
 import os
 import re
 import sqlite3
 import sys
 import time
 
+from aira_core.server_secrets import NAMES as MOUNTED_SECRET_ENV
+
 SECRET_ENV = (
     "AIRA_API_KEY", "AIRA_API_URL", "AIRA_API_MODEL",
     "TURSO_AUTH_TOKEN", "AIRA_PREVIEW_TURSO_TOKEN", "AIRA_PREVIEW_TURSO_URL", "AI_API_KEY", "AI_GEMINI_API_KEY",
     "AI_OPENROUTER_API_KEY", "AIRA_OPENROUTER_API_KEY", "AI_CEREBRAS_API_KEY",
     "GOOGLE_CLIENT_SECRET", "SESSION_SECRET", "IMAGE_API_KEY",
-    "ADMIN_PASSWORD", "VERCEL_TOKEN",
+    "ADMIN_PASSWORD", "VERCEL_TOKEN", "AIRA_API_OPENROUTER", "SPACE_EMBEDDINGS_KEY",
+    "RESEND_WEBHOOK_SECRET", "GOOGLE_REDIRECT_URI", "DEMO_PASSWORD",
+) + MOUNTED_SECRET_ENV
+# Credentials evolve independently of the logger. Match credential-like env names,
+# not arbitrary public settings (for example TOKEN_LIMIT or PRICE_MONTHLY).
+_SENSITIVE_ENV_NAME = re.compile(
+    r"(?:^|_)(?:API_KEY|AUTH_TOKEN|ACCESS_TOKEN|REFRESH_TOKEN|TOKEN|SECRET|SECRET_KEY|"
+    r"WEBHOOK_SECRET|CLIENT_SECRET|PASSWORD|PRIVATE_KEY|ENCRYPTION_KEY|SIGNING_KEY|"
+    r"CREDENTIALS|EMBEDDINGS_KEY|MANAGED_KEY|NAMESPACE_KEY|CATALOG_KEY|TOKEN_KEY)$", re.I
 )
+
 _JWT = re.compile(r"eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{4,}")
-_BEARER = re.compile(r"(?i)(bearer|authToken=|token=|key=)\s*[\w\-\.~+/=]{8,}")
+_BEARER = re.compile(r"""(?i)(bearer\s+|(?:auth[_-]?token|access[_-]?token|refresh[_-]?token|api[_-]?key|token|key|password|client[_-]?secret)\s*[=:]\s*)["']?[\w\-\.~+/=]{8,}""")
+_PROVIDER = re.compile(r"(?<![\w-])(?:sk-(?:proj-|or-v1-|live-|test-)?[A-Za-z0-9_-]{24,}|AIza[0-9A-Za-z_-]{35}|(?:ghp_|gho_|ghu_|ghs_|github_pat_)[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{20,})")
 
 last_problem = {}      # the most recent database problem seen by this running instance (shown on /status)
 
 
 def redact(text):
     text = str(text)
-    for name in SECRET_ENV:
-        value = os.environ.get(name, "").strip().strip("\"'")
+    # Longest values first avoids leaving a suffix from overlapping keys.
+    names = set(SECRET_ENV)
+    names.update(name for name in os.environ if _SENSITIVE_ENV_NAME.search(name))
+    values = {
+        os.environ.get(name, "").strip().strip("\"'")
+        for name in names
+    }
+    for value in sorted(values, key=len, reverse=True):
         if len(value) >= 6:
             text = text.replace(value, "***")
     text = _JWT.sub("***", text)
-    return _BEARER.sub(lambda m: m.group(1) + " ***", text)
+    text = _PROVIDER.sub("***", text)
+    return _BEARER.sub(lambda m: m.group(1) + "***", text)
 
 
 def log(level, event, **fields):
     """Print one JSON line. Never raises."""
     try:
-        record = {"t": round(time.time(), 3), "level": level, "event": event}
+        record = {"t": round(time.time(), 3), "level": redact(level), "event": redact(event)}
         for key, value in fields.items():
             if key in {"message","stack","trace","url","path","payload","detail","body","query","model"}:continue
-            if type(value) in (float,int,bool) or value is None: record[key]=value
-            elif isinstance(value,str) and key in {"route","ref","exc","category","method","outcome","provider","kind","old","new","reason"} and re.fullmatch(r"[\w.-]{1,80}",value): record[key]=value
+            if key == "account":
+                # Audit a signed-in action without storing the raw account ID.
+                record["authenticated"] = value is not None
+            elif key in {"status","elapsed_ms","first_token_ms","output_chars","empty_reply_retry"} and (type(value) in (int,bool) or (type(value) is float and math.isfinite(value)) or value is None):
+                record[key]=value
+            elif isinstance(value,str) and key in {"route","ref","exc","category","method","outcome","provider","kind","old","new","reason"}:
+                clean = redact(value)
+                if clean != value:
+                    record[key] = "redacted"
+                elif re.fullmatch(r"[\w.-]{1,80}", clean):
+                    record[key] = clean
         print(json.dumps(record, ensure_ascii=False), file=sys.stderr, flush=True)
     except Exception:
         pass

@@ -749,7 +749,7 @@ async function init(){
   if(!user.spaces.length)user=await request(api);
   await openSpace(sid||user.spaces.find(x=>!x.trash&&!x.archived)?.id||user.spaces[0].id,query.get('item')||'')
   if(query.get('check')==='connections')checkConnections();
-  if(query.has('drive'))toast(({imported:'Drive file imported',cancelled:'Import cancelled',failed:'Drive import failed. Check your account and retry.',large:'Choose a file up to 2.5 MB.',changed:'This space changed. Review the destination and try again.',permission:'Enable the Drive API and allow file downloads.',unavailable:'File unavailable. Check the link and Google account.'})[query.get('drive')]||'Check Drive status')
+  if(query.has('drive'))toast(({imported:'Drive file imported',cancelled:'Import cancelled',failed:'Drive import failed. Check your account and retry.','rate-limited':'Drive import limit reached. Try again later.',large:'Choose a file up to 2.5 MB.',changed:'This space changed. Review the destination and try again.',permission:'Enable the Drive API and allow file downloads.',unavailable:'File unavailable. Check the link and Google account.'})[query.get('drive')]||'Check Drive status')
  }catch(e){
   if(e.status===401){sessionLost=true;showSessionPanel();return}
   const panel=empty('Could not open space',e.message,'Folder');

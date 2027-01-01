@@ -3998,7 +3998,7 @@ def run_status(test_ai):
     rows = []
 
     def add(name, state, detail):
-        rows.append((name, state, detail))   # state: True good, False bad, None information
+        rows.append((name, state, diag.redact(detail)))   # status details are also diagnostic output
 
     add("Where it runs", None, "Vercel" if os.environ.get("VERCEL") else "your own computer or another host")
     add("AIRA custom API", custom_api_ready(), "Configured" if custom_api_ready() else "Check the endpoint, contract and authentication settings")

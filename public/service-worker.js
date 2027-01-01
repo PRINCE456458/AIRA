@@ -119,8 +119,8 @@ const CORE_URLS = [
   "/static/calendar.js?v=aira-calendar-20261213-3",
   "/static/opportunity-tracker.js?v=session-scan1",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
-  "/static/desktop-install.js?v=aira-sw-refresh-20261224-1",
-  "/static/offline-workspace.js?v=orbit-1",
+  "/static/desktop-install.js?v=workspace-polish-1",
+  "/static/offline-workspace.js?v=workspace-polish-1",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
@@ -158,7 +158,7 @@ const CORE_URLS = [
   "/static/shopping-profile.js?v=workspace-hub-20261231",
   "/static/files-insights.js?v=workspace-hub-20261231",
   "/static/more-pages.js?v=workspace-hub-20261231",
-  "/static/dashboard.js?v=more1",
+  "/static/dashboard.js?v=workspace-polish-1",
   "/static/jarvis-workspace.js?v=aira-jarvis-workspace-20261220",
   "/static/workflow-engine.css?v=aira-autopilot-expansion-20261208",
   "/static/tool-intelligence.css?v=aira-intelligence-blue-20261225-1",
@@ -202,6 +202,7 @@ const CORE_URLS = [
   "/static/chat-v3-init.js?v=1",
   "/static/rail.js?v=workspace-hub-20261231",
   "/static/conversation.js?v=clean1",
+  "/static/aira-workspace-polished.css?v=2",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",

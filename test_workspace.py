@@ -130,11 +130,18 @@ class WorkspaceTests(unittest.TestCase):
         checkout = billing.stripe.checkout.Session
         price = dict(active=True, currency="inr", unit_amount=19900, billing_scheme="per_unit",
                      recurring=dict(interval="month", interval_count=1, usage_type="licensed"))
+        with patch.object(self.A, "too_many", return_value=True), patch.object(billing.stripe.Price, "retrieve") as lookup, patch.object(checkout, "retrieve") as order:
+            self.call(1, "checkout", "POST", {"cycle": "monthly"}, 429)
+            self.call(1, "order/cs_fixture", status=429)
+            lookup.assert_not_called()
+            order.assert_not_called()
         with patch.object(billing.stripe.Price, "retrieve", return_value=Mock(to_dict=lambda: price)), patch.object(
             checkout, "create", return_value=Mock(url="https://checkout.example.invalid")
         ) as create:
-            self.call(1, "checkout", "POST", {"cycle": "monthly", "price": "invalid"})
-            self.assertEqual(create.call_args.kwargs["line_items"][0]["price"], "price_local")
+            self.call(1, "checkout", "POST", {"cycle": "monthly", "price": "invalid", "amount": 1, "quantity": 9, "currency": "usd", "client_reference_id": "2", "user_id": 2})
+            self.assertEqual(create.call_args.kwargs["line_items"], [{"price": "price_local", "quantity": 1}])
+            self.assertEqual(create.call_args.kwargs["client_reference_id"], "1")
+            self.assertEqual(create.call_args.kwargs["subscription_data"]["metadata"]["aira_uid"], "1")
             os.environ["STRIPE_PRICE_YEARLY"] = "price_year"
             self.assertEqual(self.call(1, "billing")["plans"], {"monthly":"₹199/month","yearly":"₹1,999/year"})
             price["unit_amount"] = 199900
