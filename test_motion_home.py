@@ -2,6 +2,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 from pathlib import Path
+import re
 import app as A
 
 ROOT = Path(__file__).resolve().parent
@@ -21,8 +22,17 @@ class MotionHomeTests(TestCase):
                 self.assertIn(f'href="/{target}"',s)
             for path in ("/classic","/welcome","/features","/experience/bowl"):
                 self.assertEqual(c.get(path).status_code,200,path)
-            for path in ("/static/aira-motion-lab.css?v=2","/static/aira-motion-lab.js?v=2","/static/motion-lab/context.webm","/static/motion-lab/orbit.mp4"):
+            # The current served versions, not an obsolete literal, must be
+            # reachable and precisely synchronized with the offline manifest.
+            assets=[]
+            for ext in ("css","js"):
+                pattern=rf'(/static/aira-motion-lab\.{ext}\?v=[A-Za-z0-9._-]+)'
+                matches=re.findall(pattern,s)
+                self.assertEqual(len(matches),1,(ext,matches))
+                assets.append(matches[0])
+            for path in (*assets,"/static/motion-lab/context.webm","/static/motion-lab/orbit.mp4"):
                 self.assertEqual(c.get(path).status_code,200,path)
         sw=(ROOT/"public/service-worker.js").read_text()
-        self.assertIn("/static/aira-motion-lab.css?v=2",sw)
-        self.assertIn("/static/aira-motion-lab.js?v=2",sw)
+        for asset in assets:
+            stem=asset.split("?")[0]
+            self.assertEqual(re.findall(re.escape(stem)+r"\?v=[A-Za-z0-9._-]+",sw),[asset])
