@@ -97,7 +97,9 @@
           if(!items.length)group.append(el("p","muted",q?"No matching skills.":"No saved skills yet. Choose a starter or create your own."));
           for(const x of items)group.append(entry(x.name,x.prompt.slice(0,110),"✳",button("Open","ghost",()=>api.openSkill(x.index,x.saved)),x.saved?"Saved on this device":"Starter template"));
           group.append(button("+ Create skill","primary",()=>api?.createSkill?.()));
-          content.append(group);return;
+          content.append(group);
+          if(window.AiraSkillUI){const local=el("div","card");content.append(local);window.AiraSkillUI.mount(local,{query:q});}
+          return;
         }
         for(const [key,label] of [["popular","Popular"],["available","Available in AIRA"],["new","New & noteworthy"]]){
           const rows=addons.filter(([n,d,,k])=>k===key&&(n+" "+d).toLowerCase().includes(q));

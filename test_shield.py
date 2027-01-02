@@ -192,6 +192,15 @@ class Security(unittest.TestCase):
         with self.assertRaises(uploads.Rejected):
             uploads.check("a.txt", b"hello", 2)
 
+    def test_image_allowlist_rejects_renamed_tiff(self):
+        from io import BytesIO
+        from PIL import Image
+        raw = BytesIO()
+        Image.new("RGB", (10, 10), "white").save(raw, format="TIFF")
+        for name in ("sample.tiff", "sample.png", "sample.jpg", "sample.gif", "sample.webp"):
+            with self.subTest(name=name), self.assertRaises(uploads.Rejected):
+                uploads.check(name, raw.getvalue(), 100000)
+
     def test_vault(self):
         key = self.path / "backup.key"
         archive = self.path / "backup.sealed"

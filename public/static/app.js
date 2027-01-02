@@ -118,8 +118,9 @@
     if(login){const a=document.createElement("a");a.href="/login?next=/chat";a.textContent=" Log in free to send.";a.onclick=keepGuestDraftForLogin;n.append(a);}
     n.scrollIntoView({block:"nearest"});
   }
+  function maskSkillDraft(text){return /^\s*\/skill\s+(?:mask|pii-mask)(?:\s|$)/i.test(text)}
   function keepGuestDraftForLogin(){
-    if(user||!input.value.trim())return;
+    if(user||!input.value.trim()||maskSkillDraft(input.value))return;
     try{sessionStorage.setItem("aira_guest_unsent_draft",JSON.stringify({text:input.value,created:Date.now()}))}catch(_){}
   }
   $("#guestTrialLogin")?.addEventListener("click",keepGuestDraftForLogin);
@@ -219,6 +220,7 @@
   }
   function saveDraft() {
     if (temporary) return;
+    if(maskSkillDraft(input.value)){clearDraft();return;}
     if (/^\/?(?:device|phone|android|laptop)(?:\s|$)/i.test(input.value.trim())){clearDraft();return}
     try {
       if(input.value)saveLocal();
@@ -434,7 +436,7 @@
         chat.querySelector(".msg:last-of-type[data-unsent]")) return;
     rows.forEach((row,i)=>{
       if(messages[i].sent)row.querySelector(".bubble").title=new Date(messages[i].sent).toLocaleString();
-      if(messages[i].role==="assistant"){
+      if(messages[i].role==="assistant"&&!messages[i].localSkill){
         const bubble=row.querySelector(".bubble");
         window.dotDiagrams?.(bubble);window.AiraRich?.(bubble);
         if(messages[i].completion!=="failed" && ["aira","coder","study","write","research"].includes(modeSel.value)){
@@ -724,7 +726,7 @@
     actionIcon(node,ok?"done":"copy",ok?"Copied":"Copy unavailable");
     setTimeout(()=>actionIcon(node,"copy",label),1500);
   }
-  function addMessage(role, text, extra, pic) {
+  function addMessage(role, text, extra, pic, localSkill=false) {
     welcome.hidden = true;
     const row = document.createElement("div");
     row.className = "msg " + (role === "user" ? "user" : "bot") + (extra ? " " + extra : "");
@@ -739,9 +741,10 @@
         const full=document.createElement("div");full.className="prompt-full";full.textContent=text;
         fold.append(summary,full);bubble.append(preview,fold);
       } else bubble.appendChild(document.createTextNode(text));
-    } else { bubble.innerHTML = format(text); }
+    } else if(localSkill){row.classList.add("local-skill-result");bubble.textContent=text;}
+    else { bubble.innerHTML = format(text); }
     row.appendChild(bubble);
-    if (role !== "user") attachPublishAction(row, text);
+    if (role !== "user" && !localSkill) attachPublishAction(row, text);
     const actions = document.createElement("div");
     actions.className = "message-actions";
     actions.hidden = true;
@@ -873,6 +876,7 @@
       });
       actions.appendChild(ratingWrap);
     }
+    if(localSkill&&(role==="assistant"||localSkill==="mask"))actions.replaceChildren();
     row.appendChild(actions);
     if (role !== "user") {
       const copy = document.createElement("button");
@@ -887,7 +891,7 @@
       if(text.length>9000) addAnswerDownload(row,text);
     }
     chat.appendChild(row);
-    if(role==="assistant"&&text) window.ChatKit?.decorate(row,text);
+    if(role==="assistant"&&text&&!localSkill) window.ChatKit?.decorate(row,text);
     scrollDown(true);
     return bubble;
   }
@@ -921,7 +925,7 @@
     window.AiraLive?.close();
     chat.querySelectorAll(".msg").forEach((el) => el.remove());
     welcome.hidden = messages.length > 0;
-    messages.forEach((m) => {const bubble=addMessage(m.role,m.content);if(m.role==="assistant")showCompletion(bubble.parentElement,m);});
+    messages.forEach((m) => {const bubble=addMessage(m.role,m.content,null,null,m.localSkill);if(m.role==="assistant")showCompletion(bubble.parentElement,m);});
     refreshMessageActions();
     if (messages.length) scrollDown(true); else chat.scrollTop = 0;
     markCurrent();
@@ -1288,6 +1292,44 @@
     return result.data.output;
   }
 
+  // Explicit local skills are handled before any AI, device, reminder or workflow routing.
+  const isSkillCommand=text=>/^\s*\/skill(?:\s|$)/i.test(text);
+  async function runLocalSkill(text) {
+    if(attached||attachedDoc){showSendIssue("Local Skills accept pasted text only. Remove pending attachments first.");return;}
+    if(window.ChatKit?.device){showSendIssue("Disconnect the device session before using browser skills.");return;}
+    if(!window.AiraLocalSkills){showSendIssue("Local Skills are unavailable. Reload AIRA; nothing was sent.");return;}
+    const command=window.AiraLocalSkills.parse(text);
+    if(!command)return;
+    if(command.id==="mask"&&!temporary){
+      clearDraft();showSendIssue("Pattern PII masking requires Temporary Chat. Start Temporary Chat before entering sensitive content.");return;
+    }
+    const originalChat=chatId,originalOwner=user,originalAccount=me.id,originalTemp=temporary;
+    const current=()=>chatId===originalChat&&user===originalOwner&&me.id===originalAccount&&temporary===originalTemp&&!sessionInvalid;
+    const ctrl=new AbortController();
+    controller=ctrl;
+    setBusy(true);showSendIssue("");
+    try{
+      const cancelled=new Promise(resolve=>ctrl.signal.addEventListener("abort",()=>resolve(null),{once:true}));
+      const answer=await Promise.race([window.AiraLocalSkills.run(command,{temporary}),cancelled]);
+      if(ctrl.signal.aborted||answer===null||!current())return;
+      const shown=command.id==="mask"?"/skill mask [input omitted]":text;
+      chat.querySelectorAll(".msg[data-unsent]").forEach(row=>row.remove());
+      chat.querySelectorAll(".retry-response").forEach(row=>row.remove());
+      messages.push({role:"user",content:shown,sent:Date.now(),localSkill:command.id},{role:"assistant",content:answer,sent:Date.now(),completion:"completed",localSkill:command.id});
+      if(input.value===text){input.value="";autosize();clearDraft();}
+      lastRequest=null;
+      const userBubble=addMessage("user",shown,null,null,command.id);
+      window.AiraCosmicMotion?.message(userBubble.parentElement);
+      addMessage("assistant",answer,null,null,command.id);
+      pinned=true;scrollDown(true);markCurrent();saveLocal();void saveRemote();notify();
+    }catch(error){
+      if(!ctrl.signal.aborted&&current())
+        showSendIssue(error instanceof Error?error.message:"Local skill failed. Your draft remains intact.");
+    }finally{
+      if(controller===ctrl){controller=null;setBusy(false);refreshMessageActions();}
+    }
+  }
+
   // ---------- sending ----------
   async function ask(text, retryRequest, replaceFrom, continueGenerating=false) {
     if (busy) return;
@@ -1297,6 +1339,13 @@
     const isCurrentChat = () => chatId === requestChatId &&
       requestOwner === (user ? String(me.id ?? "unknown") : "guest");
     text = String(text ?? "");
+    if(isSkillCommand(text)){
+      if(retryRequest){showSendIssue("Local skill results can be rerun from a new command.");return;}
+      return runLocalSkill(text);
+    }
+    if(messages.some(m=>m.localSkill==="mask")){
+      showSendIssue("For privacy, start another chat before sending text to an AI model. The masking session stays local.");return;
+    }
     const photo = retryRequest ? retryRequest.photo : attached;
     const documentFile = retryRequest ? retryRequest.documentFile : attachedDoc;
     if (retryRequest) {
@@ -1388,6 +1437,14 @@
       if(request.tool==="research"||filesOnly||strictOutput)request.tool=null;
       if(request.autoSpecialist==="research"||filesOnly||strictOutput)request.autoSpecialist=null;
       if(filesOnly||strictOutput)request.autoImage=false;
+    }
+    // A retrieval draft is explicitly limited to the selected saved files.
+    if(documentFile?.some(file=>file.privateRetrieval)){
+      request.retrievalOnly=true;request.mode="aira";request.assistant=null;
+      request.search=false;request.searchMode="off";request.autoWorkflow=false;
+      request.autoSpecialist=null;request.autoImage=false;request.tool=null;
+      request.projectId=null;request.readme=null;request.preferences="";request.previewSource=null;
+      request.output=null;request.study=false;
     }
     request.hubModel=retryRequest?retryRequest.hubModel:(user&&!trial?hubSelect?.value||null:null);
     if(request.hubModel){
@@ -1571,7 +1628,7 @@
           chat_id:requestChatId,
           numeric_tools:request.hubModel?false:optionsForChat.numeric, use_memory: optionsForChat.memory, use_preferences: optionsForChat.preferences, use_history: optionsForChat.history,
           document_ids:messages[historyLength]?.docIds || (photo || request.tool || request.autoImage ? [] : previousDocs),
-          temporary, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
+          temporary, retrieval_only:request.retrievalOnly||undefined, readme:request.readme, study: request.study, preferences:request.preferences, output_kind:request.output,
           preview_source: request.previewSource || undefined,
           thinking: request.thinking, answer_size: request.answerSize, answer_style:request.answerStyle, search_mode:request.searchMode,
           v3_context:window.AiraV3Context?.enabled()===true, request_id:runId||undefined, continuation:request.continuation||undefined,
@@ -1798,6 +1855,13 @@
       }
     }
   }
+  // Explicit commands must not be accidentally interpreted as reminders or workflows.
+  form.addEventListener("submit",e=>{
+    if(!isSkillCommand(input.value)&&!messages.some(m=>m.localSkill==="mask"))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(busy)return;
+    void ask(input.value);
+  },true);
   // Intercept device commands before task history, search hints or AI routing.
   form.addEventListener("submit", e=>{
     if (guestTrial && !user) return;
@@ -2395,7 +2459,7 @@
     launch("Compare free models",()=>showOverlay("Compare models",(body,active)=>{
       const snapshot=()=>({owner:user&&!sessionInvalid?String(me.id):null,chatId,temporary,prompt:input.value,messages:messages.map(({role,content})=>({role,content})),
         style:window.AiraChatV3Compare.getStyle(),thinking:$("#reasoningMode")?.value,answerSize:$("#answerSize")?.value,
-        unsupported:busy||attached||attachedDoc||messages.some(m=>m.docIds?.length||m.content?.startsWith("(photo) "))||chatProject||window.AiraV3Context?.enabled()?"Comparison uses an idle plain-text chat without attachments, project or pins.":""});
+        unsupported:busy||attached||attachedDoc||isSkillCommand(input.value)||messages.some(m=>m.localSkill==="mask"||m.docIds?.length||m.content?.startsWith("(photo) "))||chatProject||window.AiraV3Context?.enabled()?"Comparison uses an idle plain-text chat without attachments, project or pins.":""});
       const w=window.AiraChatV3Compare.mount(body,{getSnapshot:snapshot,active,accept:({snapshot:frozen,model,answer})=>{
         try{
           const current=window.AiraChatV3Compare.freezeSnapshot(snapshot());
@@ -2450,6 +2514,16 @@
       if (mode && [...modeSel.options].some((o) => o.value === mode)) { modeSel.value = mode; updatePlaceholder(); }
     },
     prefillInput(text) { input.value = text; autosize(); input.focus(); },
+    prefillLocalSkill(id,payload=""){
+      if(busy||!window.AiraLocalSkills?.definitions.some(x=>x.id===id))return false;
+      if(input.value.trim()&&!confirm("Replace the current unsent draft with a local skill command?"))return false;
+      if(id==="mask"&&!temporary){
+        showSendIssue("Start Temporary Chat before entering sensitive content.");
+      }
+      location.hash="#/chat";
+      input.value="/skill "+id+"\n"+payload;autosize();saveDraft();input.focus();
+      return true;
+    },
     hasSavedMode() { return !!readPrefs().mode; },
     startChat(mode, projectId) {
       if (mode && [...modeSel.options].some((o) => o.value === mode)) {
@@ -2462,6 +2536,14 @@
       if(!user || temporary || busy)return;
       attachedDoc=[{name:doc.name,id:doc.id,reference:true}];
       docAttachLabel.hidden=false;docAttachLabel.textContent="Referencing "+doc.name+" ×";
+    },
+    referenceSelected(docs){
+      if(!user||temporary||busy||!Array.isArray(docs)||!docs.length||docs.length>5||
+         docs.some(doc=>!doc||typeof doc.id!=="string"||typeof doc.name!=="string"))return false;
+      clearPhoto();clearDocument();
+      attachedDoc=docs.map(doc=>({name:doc.name,id:doc.id,reference:true,privateRetrieval:true}));
+      docAttachLabel.hidden=false;docAttachLabel.textContent="Selected files only · "+docs.map(d=>d.name).join(", ")+" ×";
+      return true;
     },
     detachDocuments(){
       if(busy)return;

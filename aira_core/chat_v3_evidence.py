@@ -4,6 +4,7 @@ No web fetch, inference, file execution, durable state, or user-controlled sourc
 The existing web tool supplies its own snippets; the existing vision tool owns images.
 """
 import csv
+from . import private_retrieval
 import hashlib
 import io
 import re
@@ -80,21 +81,11 @@ def _passages(text, question, budget):
         return []
     if len(text) <= budget:
         return [(0, len(text))]
-    terms = tuple(dict.fromkeys(w[:80] for w in re.findall(r"\w{3,}", str(question)[:50000].casefold()) if w not in STOP))[:96]
-    candidates = []
-    # Disjoint chunks with exact offsets. No fabricated page boundaries.
-    start = 0
-    while start < len(text):
-        end = min(len(text), start + min(MAX_PASSAGE, budget))
-        if end < len(text):
-            line = text.rfind("\n", start + min(200, budget // 2), end)
-            if line != -1:
-                end = line + 1
-        lower = text[start:end].casefold()
-        score = sum(4 + min(3, lower.count(t)) for t in terms if t in lower)
-        candidates.append((start, end, score))
-        start = end
-    ordered = sorted(candidates, key=lambda x: (-x[2], x[0]))
+    ranked=private_retrieval.ranked_ranges(text,question,chunk_size=min(private_retrieval.PASSAGE_CHARS,budget))
+    # First use true lexical evidence; existing small-file and no-match summary
+    # behavior remains bounded and explicit about coverage.
+    ordered=ranked or [(i,min(len(text),i+min(MAX_PASSAGE,budget)),0)
+                       for i in range(0,len(text),min(MAX_PASSAGE,budget))]
     selected = []
     remaining = budget
     for start, end, _ in ordered:
@@ -259,6 +250,7 @@ def table_calculate(A, user, data):
 def register(A):
     """Optional explicit authenticated read-only tool endpoint; no provider request."""
     from flask import jsonify, request
+    private_retrieval.register(A)
 
     @A.app.post("/api/chat/evidence")
     def chat_evidence():

@@ -1,4 +1,4 @@
-import {editor,convert,saveAs,decode} from './editors.js';
+import {editor,convert,saveAs,decode} from './editors.js?v=workspace-tabs-20270102';
 import {workspaceUI} from './hub.js';
 const {icons,csv}=window.spDeps;
 const $=s=>document.querySelector(s),body=document.body,header=$('header'),nav=$('nav'),main=$('main'),aside=$('aside'),dialog=$('dialog'),popup=$('#menu');
@@ -51,6 +51,11 @@ function menu(e,entries){
 document.addEventListener('pointerdown',e=>{if(!popup.contains(e.target))popup.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){popup.hidden=true;closeSides()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&s&&!dialog.open){e.preventDefault();search()}});
 let user,s,sessionEmail='',prefs={},files={},current='',folder='',filter='',library='',tab='AI',sort='Last modified',chat='',draft=[],pending,saveTimer,saving,aiRequest,online=[],size=0,activeEditor;
+// Open tabs are ephemeral and scoped to the currently authorized Space.
+let openTabs=[];
+const tabEligible=x=>x&&!x.trash&&!['Folder','Chat'].includes(x.kind);
+function rememberTab(id){if(tabEligible(files[id])&&!openTabs.includes(id))openTabs.push(id)}
+function pruneTabs(){openTabs=openTabs.filter(id=>tabEligible(files[id]));if(!sessionLost)rememberTab(current)}
 const api='/api/spaces',path=()=>api+'/'+s.id,smallScreen=()=>innerWidth<=1020;
 const member=id=>id===s.owner?s.ownerName:s.members[id]?.name||'Former member';
 const canEdit=()=>['Owner','Admin','Editor'].includes(s.role)&&!s.archived&&!s.trash;
@@ -128,7 +133,7 @@ async function presence(save=false){
   const changed=files[current]?.rev!==v.space.items[current]?.rev||files[current]?.name!==v.space.items[current]?.name||s.role!==v.space.role||s.archived!==v.space.archived;
   assign(v.space);if(current&&(!files[current]||files[current].trash))current='';
   if(chat&&files[chat]?.trash){chat='';draft=[]}
-  if(changed||!current)render();else{navigation();if(!aside.contains(document.activeElement))assistant()}
+  if(changed||!current)render();else{renderOpenTabs();navigation();if(!aside.contains(document.activeElement))assistant()}
   if(prefs.notify!==false)toast(s.activity[0]?.event||'Space updated')
  }
  }catch(e){
@@ -154,10 +159,10 @@ async function openSpace(id,file=''){
  if(voice){voice.onresult=voice.onend=voice.onerror=null;voice.abort();voice=null}
  if(!/^[a-f0-9]{20}$/.test(id))throw Error('Invalid Space link.');
  const result=await request(api+'/'+id);
- const listing=await request(api);if(sequence!==switching)return;await flush();user=listing;assign(result.space);prefs=result.prefs;size=result.size;
+ const listing=await request(api);if(sequence!==switching)return;await flush();if(sequence!==switching)return;if(s?.id!==id)openTabs=[];user=listing;assign(result.space);prefs=result.prefs;size=result.size;
  folder=current=filter=library=chat='';draft=[];tab='AI';sort='Last modified';hub.reset();
  if(file&&files[file]&&!files[file].trash){if(files[file].kind==='Folder')folder=file;else if(files[file].kind==='Chat')chat=file;else current=file}
- if(current)folder=files[current].parent;
+ if(current){folder=files[current].parent;rememberTab(current)}
  route(id,file);render();presence();
 }
 function render(){
@@ -209,8 +214,41 @@ function navigation(){
 async function goLibrary(name){await flush();current=folder=filter='';library=name;user=await request(api);closeSides();render()}
 async function browse(where='',kind=''){await flush();current=library='';folder=where;filter=kind;hub.reset();route(s.id,where);closeSides();render()}
 function empty(title,note,ic='FolderOpen'){return E('div','empty',icon(ic,32),E('h2','',title),E('span','',note))}
+function renderOpenTabs(){
+ main.querySelector('.open-file-tabs')?.remove();
+ if(sessionLost||library||!s||s.trash||s.archived)return;
+ pruneTabs();if(!openTabs.length)return;
+ const strip=E('div','open-file-tabs noprint');strip.setAttribute('role','group');strip.setAttribute('aria-label','Open files');
+ for(const id of openTabs){
+  const x=files[id],selected=current===id;
+  const open=B('',()=>openItem(id),kinds[x.kind],'open-file-tab');
+  open.append(cut(x.name));open.title=x.name;open.setAttribute('aria-pressed',String(selected));
+  const close=B('×',()=>closeOpenTab(id),'','close-file-tab');
+  close.setAttribute('aria-label','Close '+x.name+' tab');close.title='Close '+x.name;
+  const item=E('div','open-file-tab-group'+(selected?' selected':''),open,close);
+  strip.append(item);
+ }
+ main.prepend(strip);
+ const selected=strip.querySelector('.selected');if(selected){const a=selected.getBoundingClientRect(),b=strip.getBoundingClientRect();if(a.right>b.right)strip.scrollLeft+=a.right-b.right;else if(a.left<b.left)strip.scrollLeft-=b.left-a.left}
+}
+async function closeOpenTab(id){
+ if(!openTabs.includes(id)||sessionLost)return;
+ const origin=s.id;
+ // Closing background files must not replace or lose the active unsaved editor.
+ if(id!==current){
+  openTabs=openTabs.filter(value=>value!==id);renderOpenTabs();return;
+ }
+ await flush();
+ if(sessionLost||s.id!==origin||current!==id)return;
+ const index=openTabs.indexOf(id);
+ openTabs=openTabs.filter(value=>value!==id);
+ pruneTabs();openTabs=openTabs.filter(value=>value!==id);
+ const next=openTabs[Math.min(index,openTabs.length-1)];
+ if(next){current=next;folder=files[next].parent;filter=library='';route(s.id,next);render()}
+ else{current=library=filter='';hub.reset();route(s.id,folder);closeSides();render()}
+}
 function showMain(){
- hub.cancel();main.replaceChildren();main.scrollTop=0;activeEditor=null;
+ hub.cancel();main.replaceChildren();main.scrollTop=0;activeEditor=null;renderOpenTabs();
  if(current&&files[current]){
   const x=files[current];
   const origin=s.id,editing=current;
@@ -280,10 +318,11 @@ function listItems(root,list){
  }
 }
 async function openItem(id){
- await flush();const x=files[id];if(!x||x.trash)return toast('File unavailable');
+ const origin=s.id;await flush();if(sessionLost||s.id!==origin)return;const x=files[id];if(!x||x.trash)return toast('File unavailable');
  if(x.kind==='Folder')return browse(id);
  if(x.kind==='Chat'){chat=id;draft=[];side('AI');return}
- current=id;folder=x.parent;filter=library='';closeSides();route(s.id,id);render()
+ if(current===id){rememberTab(id);renderOpenTabs();return}
+ current=id;rememberTab(id);folder=x.parent;filter=library='';closeSides();route(s.id,id);render()
 }
 function preview(root,x){
  root.append(E('h2','',x.name),E('hr'));
@@ -714,7 +753,7 @@ async function runAI(prompt,out='',edit=false){
 function toggleTheme(){const r=document.documentElement;r.classList.toggle('dark');r.dataset.theme=r.classList.contains('dark')?'dark':'light';localStorage.setItem('aira_cinematic_theme_preference_v1',r.dataset.theme)}
 {const r=document.documentElement;let mode='light';try{mode=localStorage.getItem('aira_cinematic_theme_preference_v1')||'light'}catch{}r.classList.toggle('dark',mode==='dark');r.dataset.theme=mode==='light'?'light':'dark'}
 function showSessionPanel(recovering=false){
-  hub.cancel();
+  hub.cancel();openTabs=[];
   const prior=user?.me,priorEmail=sessionEmail;
   const panel=empty('Sign in to open Spaces','Your AIRA session could not be verified. Private Spaces remain protected.','Folder');
   const login=A('Sign in to AIRA','/login?next=/spaces','ArrowRight');

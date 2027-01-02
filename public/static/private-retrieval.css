@@ -1,0 +1,9 @@
+.private-retrieval-dialog{max-height:calc(100dvh - 36px);overflow:auto}
+.private-retrieval-dialog .private-retrieval-scope{min-width:0;border:1px solid #c8dce9;border-radius:12px;padding:10px;margin:0}
+.private-retrieval-dialog .private-retrieval-list{display:grid;gap:7px;max-height:160px;overflow:auto}
+.private-retrieval-dialog .private-retrieval-choice{display:flex;align-items:center;gap:8px;min-height:32px;overflow-wrap:anywhere}
+.private-retrieval-dialog .private-retrieval-choice input{width:18px;min-width:18px;height:18px}
+.private-retrieval-result pre{font:inherit;font-size:.91rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.private-retrieval-entry{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 14px;min-width:0}
+.private-retrieval-entry button{min-height:42px}
+.private-retrieval-entry span{overflow-wrap:anywhere}

@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   functional:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,7 @@ jobs:
           git diff --exit-code
           node scripts/test_home_motion.cjs
           node tests/brain_context.cjs
+          node --test tests/local_skills_runtime.cjs
           TZ=Asia/Kolkata node tests/day_intent.cjs
       - name: Run isolation, entitlement and offline tests
         run: |
@@ -41,9 +42,10 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           export AIRA_CHROME="$(find "$PLAYWRIGHT_BROWSERS_PATH" -name headless_shell -type f -print -quit)"
           test -x "$AIRA_CHROME"
+          sh scripts/build_cinematic_home.sh
           python tests/workspace_server.py
   python-advisories:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,11 +60,11 @@ jobs:
           python -m pip install pip-audit
           pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/installed.txt"
   javascript-advisories:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        folder: [teaser, security/vendor]
+        folder: [teaser, security/vendor, cinematic]
     steps:
       - uses: actions/checkout@v4
         with:

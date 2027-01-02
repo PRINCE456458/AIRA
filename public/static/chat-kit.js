@@ -565,6 +565,7 @@ function menu(){
   return;
  }
  const s=state(),a=group("Ask & explore");
+ if(window.AiraSkillUI)button("Skills · Local tools",()=>{close();window.AiraSkillUI.open()},a);
  if(window.AiraDay)button("My day",()=>{close();window.AiraDay.open()},a);
  if(window.AiraAutomation && s.user && !s.temporary)button("Automation & apps",()=>{close();window.AiraAutomation.open()},a);
  button(study?"Leave study mode":"Study mode",()=>{study=!study;sync();close()},a);
@@ -583,6 +584,7 @@ function menu(){
  const b=group("Attach & edit");
  button("Add photo",()=>{if(!s.features.image)throw Error("Photo input unavailable.");close();$("fileInput").click()},b);
  button("Upload & save document",()=>{normal();account();close();$("docFileInput").click()},b);
+ if(window.AiraPrivateRetrieval&&s.user&&!s.temporary)button("Search saved documents",()=>{close();window.AiraPrivateRetrieval.open()},b);
  button("Edit photo",edit,b);button("Share screen frame",screen,b);
  button("Apps & imports",connectors,b);button("Run JavaScript",()=>runJS('console.log("Hello AIRA")'),b);
  const c=group("Create from your next prompt");

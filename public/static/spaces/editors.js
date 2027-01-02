@@ -63,13 +63,25 @@ export function editor(root,x,ctx){
  if(['Document','Page'].includes(x.kind)){
   const paper=E('div','paper');paper.contentEditable=String(!read);paper.setAttribute('aria-label','Document body');
   paper.innerHTML=clean(x.body||'<p><br></p>');stage.append(paper);
-  function update(){if(!read)save(clean(paper.innerHTML))}
+  const outline=E('details','document-outline');
+ const headingList=E('div','outline-links');outline.append(E('summary','','Document outline'),headingList);stage.prepend(outline);
+ function refreshOutline(){
+  const headings=[...paper.querySelectorAll('h1,h2,h3,h4')].slice(0,250);
+  const rows=headings.map((heading,i)=>{
+   const label=heading.textContent.replace(/\s+/g,' ').trim().slice(0,180)||'Untitled heading';
+   const b=B(label,()=>{heading.scrollIntoView({block:'center',behavior:'auto'});if(!read){paper.focus({preventScroll:true});const selection=window.getSelection();if(selection){const range=document.createRange();range.selectNodeContents(heading);range.collapse(true);selection.removeAllRanges();selection.addRange(range)}}},'', 'outline-heading outline-level-'+heading.tagName.slice(1));
+   b.setAttribute('aria-label','Jump to heading '+(i+1)+': '+label);return b
+  });
+  headingList.replaceChildren(...(rows.length?rows:[E('p','muted','Add headings to build your outline.')]))
+ }
+ refreshOutline();
+ function update(){if(!read){save(clean(paper.innerHTML));refreshOutline()}}
   paper.oninput=update;paper.onchange=e=>{if(e.target.type==='checkbox'){e.target.toggleAttribute('checked',e.target.checked);update()}};
   paper.onpaste=e=>{e.preventDefault();exec('insertText',e.clipboardData.getData('text/plain'))};
   const exec=(cmd,arg)=>{paper.focus();document.execCommand(cmd,false,arg);update()};
-  const blocks={Paragraph:['formatBlock','p'],Heading:['formatBlock','h2'],Quote:['formatBlock','blockquote'],Code:['formatBlock','pre'],Bullets:['insertUnorderedList'],Numbers:['insertOrderedList'],Checklist:['insertHTML','<input type="checkbox"> Task<br>'],Divider:['insertHorizontalRule'],Table:['insertHTML','<table><tbody><tr><td>Column 1</td><td>Column 2</td></tr><tr><td>Value</td><td>Value</td></tr></tbody></table><p><br></p>']};
+  const blocks={Paragraph:['formatBlock','p'],Heading:['formatBlock','h2'],'Heading 1':['formatBlock','h1'],'Heading 3':['formatBlock','h3'],'Heading 4':['formatBlock','h4'],Quote:['formatBlock','blockquote'],Code:['formatBlock','pre'],Bullets:['insertUnorderedList'],Numbers:['insertOrderedList'],Checklist:['insertHTML','<input type="checkbox"> Task<br>'],Divider:['insertHorizontalRule'],Table:['insertHTML','<table><tbody><tr><td>Column 1</td><td>Column 2</td></tr><tr><td>Value</td><td>Value</td></tr></tbody></table><p><br></p>']};
   const add=e=>menu(e,Object.keys(blocks).map(k=>[k,()=>exec(...blocks[k])]));
-  action('Block',add,'Plus');
+  const blockButton=action('Block',add,'Plus');if(blockButton)blockButton.setAttribute('aria-label','Insert or format block');
   paper.onkeydown=e=>{if(e.key==='/'&&!read&&!window.getSelection().toString()){e.preventDefault();add(e)}};
   for(const [k,v] of [['B','bold'],['I','italic'],['U','underline'],['↶','undo'],['↷','redo']])action(k,()=>exec(v)).title=v;
   const color=extra(input('Text color','#325895','color'));color.onchange=()=>exec('foreColor',color.value);

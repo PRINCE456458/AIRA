@@ -1871,6 +1871,21 @@ def chat():
     if not isinstance(data, dict) or any(k in data for k in (
             "api_key", "endpoint", "headers", "base_url", "system", "auth", "contract", "tools")):
         return jsonify(error="Invalid chat request."), 400
+    if "retrieval_only" in data and type(data["retrieval_only"]) is not bool:
+        return jsonify(error="Invalid private retrieval preference."),400
+    if data.get("retrieval_only"):
+        # Explicit selected-file request: never use a project, web, auxiliary
+        # assistant, previous turn, raw provider/device override or automatic action.
+        # Explicit verified-free hub model selection keeps the normal validation below.
+        if (data.get("temporary") or data.get("image") or data.get("dot_voice") or
+                not isinstance(data.get("document_ids"),list) or not data["document_ids"] or
+                not isinstance(data.get("messages"),list) or not data["messages"]):
+            return jsonify(error="Choose saved documents and one question in a regular signed-in chat."),400
+        data=dict(data,messages=data["messages"][-1:],mode="aira",assistant=None,
+                  custom_assistant=None,project_id=None,search=False,search_mode="off",
+                  numeric_tools=False,use_history=False,use_memory=False,use_preferences=False,
+                  preferences=None,v3_context=False,continuation=False,context_summary=None,
+                  preview_source=None,readme=None,auto_image=False,study=False,output_kind=None)
     hub_requested = "hub_model" in data
     if not hub_requested and not custom_api_ready():
         return jsonify(error=API_OFFLINE), 503

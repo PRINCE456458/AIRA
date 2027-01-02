@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "aira-shell-v67-ocean-motion";
+const CACHE = "aira-shell-v68-skills-retrieval";
 const CORE_URLS = [
   "/static/ocean/ocean.css",
   "/static/ocean/ocean.js",
@@ -79,6 +79,7 @@ const CORE_URLS = [
   "/static/jarvis-gestures.css?v=aira-hand-control-20261224-2",
   "/static/aira-cream-theme.css?v=aira-atelier-20261225-1",
   "/static/chat-composer-tools.css?v=1",
+  "/static/aira-local-skills.css?v=1",
   "/static/my-day.css?v=1",
   "/static/aira-antigravity-redesign.css?v=aira-atelier-20261225-1",
   "/static/aira-knot.css?v=1",
@@ -106,9 +107,10 @@ const CORE_URLS = [
   "/static/shield.js?v=return2",
   "/static/chat-stream.js?v=1",
   "/static/chat-v3-runs.js?v=1",
-  "/static/app.js?v=cinematic-scroll-2",
+  "/static/aira-local-skills.js?v=1",
+  "/static/app.js?v=skills-retrieval-20270102",
   "/static/model-picker.js?v=2",
-  "/static/chat-kit.js?v=automation-1",
+  "/static/chat-kit.js?v=skills-retrieval-20270102",
   "/static/tool-intelligence.js?v=clean-task1",
   "/static/chat-avatar.js?v=20261205-1",
   "/static/kit.js?v=session-scan1",
@@ -120,7 +122,7 @@ const CORE_URLS = [
   "/static/opportunity-tracker.js?v=session-scan1",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.js?v=workspace-polish-1",
-  "/static/offline-workspace.js?v=workspace-polish-1",
+  "/static/offline-workspace.js?v=skills-retrieval-20270102",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
@@ -150,7 +152,7 @@ const CORE_URLS = [
   "/static/aira-live-call.js?v=orbit-1",
   "/static/aira-voice-orbit.js?v=2",
   "/static/dot-call.js?v=orbit-2",
-  "/static/assistant-views.js?v=cinematic-directory-1",
+  "/static/assistant-views.js?v=local-skills-1",
   "/static/more-registry.js?v=workspace-hub-20261231",
   "/static/explore-catalog.js?v=workspace-hub-20261231",
   "/static/study-roadmap.js?v=workspace-hub-20261231",
@@ -193,6 +195,7 @@ const CORE_URLS = [
   "/static/vision.js",
   "/static/cosmic-motion.js",
   "/static/chat-composer-tools.js?v=text-chat-1",
+  "/static/aira-skill-ui.js?v=1",
   "/static/chat-v3-context.js?v=1",
   "/static/chat-v3-edits.js?v=1",
   "/static/chat-v3-evidence.js?v=1",
@@ -203,6 +206,8 @@ const CORE_URLS = [
   "/static/rail.js?v=workspace-hub-20261231",
   "/static/conversation.js?v=clean1",
   "/static/aira-workspace-polished.css?v=2",
+  "/static/private-retrieval.css?v=1",
+  "/static/private-retrieval.js?v=1",
 ];
 const WORKSPACE_ROOTS = new Set([
   "chat","writing","write","image","research","pdf","docs","projects","life","agents",

@@ -29,6 +29,8 @@ def ids_ok(ids):
 
 def metadata(item):
     out = {}
+    if item.get("localSkill") in ("discover","text-metrics","dedup","json","markdown-check","markdown-outline","stats","csv","checklist","study","url","compare"):
+        out["localSkill"] = item["localSkill"]
     if type(item.get('sent')) is int and 0 < item['sent'] < 9000000000000:
         out['sent'] = item['sent']
     if item['role'] == 'assistant':

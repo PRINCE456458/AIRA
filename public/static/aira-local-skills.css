@@ -1,0 +1,13 @@
+.aira-skill-section{display:grid;gap:12px;min-width:0;padding-block:12px}
+.aira-skill-section h3,.aira-skill-section p{margin:0}
+.aira-skill-list,.aira-skill-reference-list{display:grid;gap:0;min-width:0}
+.aira-skill-row{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border,#ccc);min-width:0}
+.aira-skill-row>div{display:grid;gap:4px;min-width:0}
+.aira-skill-row button{flex:none;min-height:40px;white-space:normal}
+.aira-skill-row code,.aira-skill-example{overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.aira-skill-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-block:8px}
+.aira-skill-filters>*{min-width:0;width:100%}
+.aira-skill-dialog{max-width:min(720px,calc(100vw - 24px));max-height:85dvh}
+.aira-skill-dialog .aira-skill-panel{max-height:70dvh;overflow:auto;padding:0 14px 14px}
+.msg.local-skill-result .bubble{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:620px){.aira-skill-row{align-items:flex-start;flex-direction:column;gap:6px}.aira-skill-row button{width:100%}.aira-skill-filters{grid-template-columns:minmax(0,1fr)}}
