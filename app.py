@@ -2072,7 +2072,8 @@ def chat():
     brain_on = (mode_id in ("aira","study","dot") and not image and not dot_call
                 and not data.get("auto_image") and not data.get("custom_assistant")
                 and os.getenv("AIRA_BRAIN_V2","1")!="0")
-    verified = brain.arithmetic(question) if brain_on and not (strict or hub_requested or numeric or search_requested or data.get("document_ids") or project) else None
+    from aira_core.verified_math import exact_arithmetic
+    verified = (exact_arithmetic(question) or brain.arithmetic(question)) if brain_on and not (strict or hub_requested or numeric or search_requested or data.get("document_ids") or project) else None
     if brain_on:
         route = ai_task_route(messages)
         tasks = brain.requirements(question)

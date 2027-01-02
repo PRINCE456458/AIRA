@@ -98,6 +98,13 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
     required_points = tuple(str(point) for point in (required_points or ()))
     answer_text = str(answer or "")
     normal_answer = _normalise(answer_text)
+    # Independently check explicit results-only arithmetic. This is an objective
+    # contract, not a lexical similarity heuristic or a general fact checker.
+    from aira_core.verified_math import exact_arithmetic
+    verified = exact_arithmetic(prompt)
+    exact_ok = None
+    if verified and verified[1]:
+        exact_ok = answer_text.strip() == verified[0]
 
     if not answer_text.strip():
         return {
@@ -114,6 +121,7 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
                 "required_points_covered": 0,
                 "format": False if expected_format else None,
                 "citations": False if require_citations else None,
+                "exact_arithmetic": exact_ok,
             },
             "limitations": [
                 "Empty answers receive zero in every quality dimension.",
@@ -156,6 +164,12 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
     passed = bool(answer_text.strip()) and score >= float(passing_score)
     if format_ok is False or citation_ok is False:
         passed = False
+    if exact_ok is not None:
+        # The objective answer is decisive for this narrowly supported request.
+        # Do not award a high correctness score for a wrong number or penalize
+        # the correct one for having little lexical overlap with the prompt.
+        score = 100.0 if exact_ok else 0.0
+        passed = exact_ok and format_ok is not False and citation_ok is not False
 
     return {
         "score": score,
@@ -166,6 +180,7 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
             "required_points_covered": len(covered),
             "format": format_ok,
             "citations": citation_ok,
+            "exact_arithmetic": exact_ok,
         },
         "limitations": [
             "Lexical relevance and required-point matching are approximate.",

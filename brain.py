@@ -148,6 +148,19 @@ def citation_issue(answer,sources):
         evidence=' '.join(str(sources[int(i)-1].get(k,'')) for i in ids for k in ('title','body'))
         if figures(sentence)-figures(evidence):
             return 'A quoted price or percentage lacks support in its cited excerpt. Correct it, remove it or clearly label a calculation.'
+    # For explicitly attributed verbatim quotations, require that the quote
+    # occurs in an individual cited excerpt. This checks fidelity, not whether
+    # the source's claim is true. Ordinary paraphrases are not judged here.
+    import unicodedata
+    def normalized(text):
+        return ' '.join(unicodedata.normalize("NFKC", text).split()).casefold()
+    quoted = re.compile(r'(?i)\b(?:source|article|report|document|study|author)\s+(?:says|states|reads|writes|reports|notes)\s*[:,]?\s*["“]([^"”\n]{20,400})["”]\s*((?:\[\d{1,8}\]\s*)+)')
+    for match in quoted.finditer(answer):
+        quote=normalized(match[1])
+        refs=re.findall(r'\[(\d{1,8})\]',match[2])
+        if not any(quote in normalized(str(sources[int(i)-1].get(k,'')))
+                   for i in refs for k in ('title','body')):
+            return 'An explicitly attributed quotation is absent from every cited excerpt. Paraphrase with care or remove the quotation.'
     return ''
 
 

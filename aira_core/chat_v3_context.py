@@ -183,6 +183,11 @@ def _port_correction(text):
 def _explicit_correction(text):
     port=_port_correction(text)
     if port:return "port",*port
+    # Explicit Hindi/Hinglish port corrections only, whole-message match:
+    # "पोर्ट 8000 नहीं, 8007 रखो" and "port 8000 se 8007 karo".
+    match=re.fullmatch(r"\s*(?:port|पोर्ट)\s+([0-9]{1,5})\s*(?:से|se|नहीं|नही|nahin?|nhi)\s*,?\s*(?:port|पोर्ट)?\s*([0-9]{1,5})\s*(?:रखो|करो|रखना|karo|rakho|kar do)[.!।]?\s*",text,re.I)
+    if match and 0<int(match[1])<=65535 and 0<int(match[2])<=65535 and int(match[1])!=int(match[2]):
+        return "port",match[1],match[2]
     # A bounded, explicit key/from/to grammar. No speculative inference from
     # natural-language assertions, model replies or arbitrary quoted prose.
     hit=re.fullmatch(r"\s*(?:correction\s*:\s*|(?:actually\s+)?(?:change|correct|update)\s+)([A-Za-z][A-Za-z0-9 _-]{0,30}?)\s+from\s+([A-Za-z0-9._-]{1,64})\s+(?:to|→|->)\s+([A-Za-z0-9._-]{1,64})[.!]?\s*",text,re.I)
