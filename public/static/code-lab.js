@@ -28,7 +28,7 @@
     csharp:"csharp", go:"go", rust:"rust", ruby:"ruby", php:"php", kotlin:"kotlin",
     swift:"swift", dart:"dart", lua:"lua", perl:"perl", scala:"scala", haskell:"haskell",
     julia:"julia", elixir:"elixir", erlang:"erlang", fsharp:"fsharp", r:"r",
-    sql:"mysql", bash:"bash", powershell:"powershell", solidity:"solidity"
+    bash:"bash", powershell:"powershell", solidity:"solidity"
   });
   const ONECOMPILER_ORIGIN = "https://onecompiler.org";
   const ONECOMPILER_EMBED_URL = ONECOMPILER_ORIGIN + "/embed/?listenToEvents=true&codeChangeEvent=true&theme=dark&fontSize=14";
@@ -93,15 +93,30 @@
   const newId = () => "cl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
   const clone = value => JSON.parse(JSON.stringify(value));
 
+  const owner=()=>{const state=window.AiraApp?.state;return state?.temporary?null:state?.accountId!=null?"account-"+state.accountId:state?.user?"email-"+state.user:"guest"};
+  const storageKey=()=>owner()?STORAGE_KEY+":"+owner():null;
+  const aliases={py:"python",python3:"python",cxx:"cpp","c++":"cpp",cc:"cpp",h:"c",hpp:"cpp","c#":"csharp",cs:"csharp",js:"javascript",jsx:"javascript",ts:"typescript",tsx:"typescript",sh:"bash",shell:"bash",ps1:"powershell",yml:"yaml",md:"markdown",kt:"kotlin",rb:"ruby",rs:"rust",hs:"haskell",jl:"julia",pl:"perl",ex:"elixir",erl:"erlang",fs:"fsharp",sol:"solidity",htm:"html",mysql:"sql",postgresql:"sql",sqlite:"sql"};
+  function languageForFile(path,hint=""){
+    const name=String(path).split("/").pop().toLowerCase(),ext=name.split(".").pop(),key=String(hint).toLowerCase();
+    return LANG[key]?key:aliases[key]||aliases[ext]||LANGUAGES.find(x=>x.ext.toLowerCase()===ext||x.id===ext)?.id||null;
+  }
+  let pendingSource=null;
+  window.AiraCodeLab={languageForFile,storageKey,openSource(path,content,hint=""){
+    const lang=languageForFile(path,hint),activeOwner=owner();
+    if(!lang||lang==="web"||!activeOwner||typeof content!=="string"||content.length>100000)return false;
+    pendingSource={path,content,lang,owner:activeOwner};location.hash="#/codelab";return true;
+  }};
+  document.addEventListener("aira:update",()=>{if(pendingSource&&pendingSource.owner!==owner())pendingSource=null});
   function readProjects() {
     try {
-      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const key=storageKey();if(!key)return [];
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
       return Array.isArray(value) ? value.filter(p => p && typeof p.id === "string" && p.files) : [];
     } catch (_) { return []; }
   }
   function writeProjects(items) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_PROJECTS)));
+      localStorage.setItem(storageKey(), JSON.stringify(items.slice(0, MAX_PROJECTS)));
       return true;
     } catch (_) { return false; }
   }
@@ -144,11 +159,12 @@
   V.codelab = {
     mount() {},
     show(root) {
+      const mountedOwner=owner();
       root.replaceChildren();
       root.className = "view page-wrap codelab-view";
 
       const intro = make("div", "page-head");
-      intro.append(make("h2", "", "AIRA Code Lab"), make("p", "muted", "Write HTML, style it with CSS, add JavaScript, and run your webpage in an isolated browser preview."));
+      intro.append(make("h2", "", "AIRA Code Lab"), make("p", "muted", "Edit web, Python, C, C++, Java, SQL and other languages. Browser previews are isolated; external compiler runs require confirmation."));
       root.appendChild(intro);
 
       const workspace = make("section", "cl-workspace");
@@ -247,11 +263,11 @@
       let currentTab = "html";
       let saveTimer = null;
       let consoleCount = 0;
-      let activeCompilerRunId = "";
+      let activeCompilerRunId = "", approvedRun=null;
 
       function isWeb() { return project.language === "web"; }
       function currentLanguage() { return LANG[project.language] || LANG.web; }
-      function canRun() { return !!currentLanguage().run || !!CLOUD_LANGUAGES[project.language]; }
+      function canRun() { return project.language==="sql" || !!currentLanguage().run || !!CLOUD_LANGUAGES[project.language]; }
       function setStatus(text, bad) { status.textContent=text; status.classList.toggle("is-error",!!bad); }
       function updateCounts() {
         const value=editors[currentTab].value;
@@ -262,7 +278,7 @@
       }
       function configureEditor() {
         const localRun = !!currentLanguage().run;
-        const cloudRun = !!CLOUD_LANGUAGES[project.language];
+        const cloudRun = !!CLOUD_LANGUAGES[project.language], sqlRun=project.language==="sql";
         compilerFrame.hidden = true;
         if(isWeb()) {
           sourceTab.hidden=true;
@@ -272,14 +288,15 @@
         } else {
           sourceTab.hidden=false;sourceTab.textContent=currentLanguage().name.toUpperCase();
           Object.keys(editors).forEach(key=>{tabButtons[key].hidden=true;editors[key].hidden=key!=="html";});
-          runButton.disabled=!localRun && !cloudRun;
-          runButton.textContent=localRun?"▶ Run":cloudRun?"▶ Run code":"Not executable";
+          runButton.disabled=!localRun && !cloudRun&&!sqlRun;
+          runButton.textContent=sqlRun?"▶ Run SQL scratch":localRun?"▶ Run":cloudRun?"▶ Run code":"Not executable";
           frame.hidden=!localRun;
           if(localRun) runtimeInfo.textContent="Restricted browser preview for "+currentLanguage().name+".";
+          else if(sqlRun) runtimeInfo.textContent="Real SQLite in a fresh temporary database per Run. No access to AIRA or other account databases. Include your CREATE/INSERT statements in the same script.";
           else if(cloudRun) runtimeInfo.textContent=currentLanguage().name+" runs in the embedded OneCompiler environment. Its Result and STDIN panels appear here when you press Run.";
           else runtimeInfo.textContent=currentLanguage().name+" is a data, markup or configuration format, not a program runtime. You can still edit, save and download it.";
         }
-        runtimeInfo.classList.toggle("is-source-only",!localRun && !cloudRun);
+        runtimeInfo.classList.toggle("is-source-only",!localRun && !cloudRun&&!sqlRun);
         updateCounts();
       }
       function refreshTemplates() {
@@ -317,6 +334,7 @@
         projectSelect.value = "";
       }
       function storeCurrent(quiet) {
+        if(!mountedOwner||mountedOwner!==owner()){setStatus("Account changed; reopen Code Lab.",true);return false;}
         project.name = (nameField.value.trim() || "Untitled project").slice(0, 50);
         project.files = isWeb() ? { html:editors.html.value,css:editors.css.value,js:editors.js.value } : { code:editors.html.value };
         project.updatedAt = Date.now();
@@ -330,7 +348,7 @@
       }
       function loadProject(value) {
         if(!value||!value.files)return;activeCompilerRunId=newId();project=clone(value);applyProject();refreshProjectList();setStatus("Project opened");
-        if(canRun())run();else consoleList.replaceChildren(make("p","cl-console-empty","This format can be edited, saved and downloaded, but it is not an executable program."));
+        if(currentLanguage().run)run();else consoleList.replaceChildren(make("p","cl-console-empty","Source opened. Press Run to use an available compiler."));
       }
       function switchTab(kind) {
         currentTab = kind;
@@ -357,7 +375,7 @@
       }
       function submitCompilerCode() {
         const compilerLanguage = CLOUD_LANGUAGES[project.language];
-        if(!compilerLanguage || !compilerFrame.contentWindow) return;
+        if(!compilerLanguage || !compilerFrame.contentWindow||!approvedRun||approvedRun.id!==activeCompilerRunId||approvedRun.owner!==owner()||approvedRun.language!==project.language||approvedRun.code!==editors.html.value){setStatus("Code changed; press Run to approve the current source.",true);return;}
         const lang = currentLanguage();
         const baseName = project.language === "java" ? "Main" : project.language === "csharp" ? "Program" : "main";
         const fileName = baseName + "." + lang.ext;
@@ -365,19 +383,20 @@
         compilerFrame.contentWindow.postMessage({
           eventType:"populateCode",
           language:compilerLanguage,
-          files:[{name:fileName,content:editors.html.value}]
+          files:[{name:fileName,content:approvedRun.code}]
         }, ONECOMPILER_ORIGIN);
         consoleCount = 0;
         consoleList.replaceChildren(make("p","cl-console-empty","Execution output appears in the embedded runner's Result panel. Use its STDIN panel when your program asks for input."));
         runtimeInfo.textContent=lang.name+" is running in OneCompiler. Results and input are shown inside the embedded runner.";
         window.setTimeout(() => {
-          if(runId !== activeCompilerRunId || !compilerFrame.contentWindow) return;
+          if(runId !== activeCompilerRunId || !compilerFrame.contentWindow||approvedRun?.owner!==owner()) return;
           compilerFrame.contentWindow.postMessage({eventType:"triggerRun"}, ONECOMPILER_ORIGIN);
           setStatus("Execution started in OneCompiler");
         }, 550);
       }
       function runCloud() {
         activeCompilerRunId = newId();
+        approvedRun={id:activeCompilerRunId,owner:owner(),language:project.language,code:editors.html.value};
         storeCurrent(true);
         frame.hidden=true;
         compilerFrame.hidden=false;
@@ -389,10 +408,11 @@
         }
         if(compilerFrame.dataset.loading === "1") return;
         compilerFrame.dataset.loading="1";
+        const requestedRun=activeCompilerRunId;
         compilerFrame.addEventListener("load", () => {
           compilerFrame.dataset.ready="1";
           delete compilerFrame.dataset.loading;
-          submitCompilerCode();
+          if(requestedRun===activeCompilerRunId&&mountedOwner===owner())submitCompilerCode();
         }, {once:true});
         compilerFrame.addEventListener("error", () => {
           delete compilerFrame.dataset.loading;
@@ -401,9 +421,29 @@
         }, {once:true});
         compilerFrame.src=ONECOMPILER_EMBED_URL;
       }
+      async function runSQLScratch(){
+        if(!mountedOwner||mountedOwner!==owner()||window.AiraApp?.state?.temporary){setStatus("Sign in with a normal session before running SQL.",true);return;}
+        const source=editors.html.value,runId=activeCompilerRunId=newId();runButton.disabled=true;setStatus("Running isolated SQLite scratch…");consoleCount=0;
+        try{
+          const response=await fetch("/api/coding/sql",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({sql:source})});
+          const result=await response.json();if(runId!==activeCompilerRunId||mountedOwner!==owner()||project.language!=="sql")return;
+          if(!response.ok)throw Error(result.error||"SQL scratch unavailable.");
+          if(editors.html.value!==source){setStatus("SQL source changed since this run; run again for current results.",true);return;}
+          for(const statement of result.results||[]){
+            if(statement.status==="failed")appendConsole("error","Statement "+statement.statement+": "+statement.message);
+            else if(statement.columns){appendConsole("log",statement.columns.join(" | "));for(const row of statement.rows)appendConsole("log",row.map(value=>value==null?"NULL":String(value)).join(" | "));if(statement.truncated)appendConsole("warn","Result truncated by scratch limit.");}
+            else appendConsole("log","Statement "+statement.statement+" complete · affected rows: "+statement.affected);
+          }
+          setStatus(result.ok?"SQLite scratch completed · data discarded":"SQLite scratch stopped at error",!result.ok);
+        }catch(e){if(runId===activeCompilerRunId&&mountedOwner===owner())setStatus(e.message,true);}
+        finally{if(runId===activeCompilerRunId&&mountedOwner===owner()&&project.language==="sql")runButton.disabled=false;}
+      }
       function run() {
         if(!canRun())return;
+        if(project.language==="sql"){void runSQLScratch();return;}
         if(!currentLanguage().run) {
+          if(!mountedOwner||mountedOwner!==owner())return;
+          if(!window.confirm("Send this source file to OneCompiler for execution? Do not send secrets or private data."))return;
           runCloud();
           return;
         }
@@ -473,14 +513,14 @@
       saveButton.addEventListener("click", () => storeCurrent(false));
       newButton.addEventListener("click", () => {
         activeCompilerRunId=newId();storeCurrent(true);project=starter(templateSelect.value,languageSelect.value);applyProject();setStatus("New project created");
-        if(canRun())run();
+        if(currentLanguage().run)run();
       });
       languageSelect.addEventListener("change", () => {
         const next=languageSelect.value;if(!LANG[next]||next===project.language)return;if(saveTimer)clearTimeout(saveTimer);
         const previous=project.language||"web";languageSelect.value=previous;storeCurrent(true);
-        project=starter(next,next==="web"?"webpage":"default");languageSelect.value=next;applyProject();
-        if(canRun())run();
-        else {activeCompilerRunId=newId();consoleCount=0;consoleList.replaceChildren(make("p","cl-console-empty","This is a data or configuration format, so it can be edited and exported but not run as a program."));setStatus("Source editor ready");}
+        project=starter(next==="web"?"webpage":"default",next);languageSelect.value=next;applyProject();
+        if(currentLanguage().run)run();
+        else {activeCompilerRunId=newId();consoleCount=0;consoleList.replaceChildren(make("p","cl-console-empty","Source ready. Use Run if this language has an available compiler."));setStatus("Source editor ready");}
       });
       projectSelect.addEventListener("change", () => {
         const selected = readProjects().find(item => item.id === projectSelect.value);
@@ -499,7 +539,7 @@
         if(!window.confirm("Replace the current code with the selected starter template?"))return;
         if(isWeb()){const selected=STARTERS[project.starter]||STARTERS.webpage;["html","css","js"].forEach(key=>{editors[key].value=selected[key];});}
         else editors.html.value=CODE_STARTERS[project.language]||"";
-        scheduleSave();if(canRun())run();
+        scheduleSave();if(currentLanguage().run)run();
       });
       downloadButton.addEventListener("click", downloadHTML);
       exportButton.addEventListener("click", () => {
@@ -514,14 +554,18 @@
         consoleList.appendChild(make("p", "cl-console-empty", "Console cleared."));
       });
 
+      const incoming=pendingSource;pendingSource=null;
+      if(incoming&&incoming.owner===mountedOwner&&mountedOwner===owner()){
+        project=starter("default",incoming.lang);project.name=incoming.path.split("/").pop().slice(0,50);project.files={code:incoming.content};
+      }
       applyProject();
       refreshProjectList();
-      if(canRun())run();
-      else consoleList.replaceChildren(make("p","cl-console-empty","This format is ready to edit and export; it does not have a program runtime."));
+      if(currentLanguage().run&&!incoming)run();
+      else consoleList.replaceChildren(make("p","cl-console-empty","Source ready to edit and export. Nothing has been sent to a compiler."));
 
       if (window.__airaOneCompilerMessage) window.removeEventListener("message", window.__airaOneCompilerMessage);
       window.__airaOneCompilerMessage = event => {
-        if (event.origin !== ONECOMPILER_ORIGIN || event.source !== compilerFrame.contentWindow || !event.data) return;
+        if (mountedOwner!==owner()||compilerFrame.hidden||event.origin !== ONECOMPILER_ORIGIN || event.source !== compilerFrame.contentWindow || !event.data) return;
         const data = event.data;
         if (typeof data.language !== "string" || !Array.isArray(data.files)) return;
         if (data.language.toLowerCase() !== String(CLOUD_LANGUAGES[project.language] || "").toLowerCase()) return;

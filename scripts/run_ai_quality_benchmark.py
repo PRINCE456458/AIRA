@@ -46,6 +46,44 @@ CASES = [
         "expected_pass": False,
     },
     {
+        "id": "strict_json_wrong_named_key",
+        "prompt": "Return JSON only with exactly three keys: a, b, and c.",
+        "answer": '{"a": 1, "b": 2, "wrong": 3}',
+        "required_points": [],
+        "expected_pass": False,
+    },
+    {
+        "id": "strict_json_correct_named_keys",
+        "prompt": "Return JSON object only with exactly three keys: a, b, and c.",
+        "answer": '{"a": 1, "b": 2, "c": 3}',
+        "required_points": [],
+        "expected_pass": True,
+    },
+    {
+        "id": "duplicate_json_key",
+        "prompt": "Return JSON",
+        "answer": '{"ok": false, "ok": true}',
+        "required_points": [],
+        "expected_format": "json",
+        "expected_pass": False,
+    },
+    {
+        "id": "unclosed_code_fence",
+        "prompt": "Return code",
+        "answer": "```python\nprint(1)",
+        "required_points": [],
+        "expected_format": "code",
+        "expected_pass": False,
+    },
+    {
+        "id": "required_point_substring_game",
+        "prompt": "Explain a for loop",
+        "answer": "Before loop",
+        "required_points": ["for loop"],
+        "passing_score": 0,
+        "expected_pass": False,
+    },
+    {
         "id": "empty_output",
         "prompt": "Explain the requested concept",
         "answer": "",
@@ -61,6 +99,18 @@ EVIDENCE_CASES = [
             {"id": "claim-1", "text": "Python documentation is available online.", "source_ids": ["source-1"]}
         ],
         "sources": [{"id": "source-1", "url": "https://docs.python.org/3/"}],
+        "expected_pass": True,
+    },
+    {
+        "id": "quoted_claim_wrong_excerpt",
+        "claims": [{"id":"claim-1","text":"Report says the temperature is stable.","quote":"The temperature is stable.","source_ids":["source-1"]}],
+        "sources": [{"id":"source-1","url":"https://example.invalid/source","excerpt":"The temperature changed."}],
+        "expected_pass": False,
+    },
+    {
+        "id": "quoted_claim_correct_excerpt",
+        "claims": [{"id":"claim-1","text":"Report says the temperature is stable.","quote":"The temperature is stable.","source_ids":["source-1"]}],
+        "sources": [{"id":"source-1","url":"https://example.invalid/source","excerpt":"The temperature is stable."}],
         "expected_pass": True,
     },
     {
@@ -252,7 +302,7 @@ def main():
 
     report = {
         "benchmark": "AIRA offline answer quality",
-        "version": 4,
+        "version": 5,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "mode": "offline deterministic fixtures; no provider calls",
         "summary": {

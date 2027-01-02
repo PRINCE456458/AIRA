@@ -1601,6 +1601,9 @@ def register(A):
         base = os.environ.get("IMAGE_API_BASE_URL", "").strip().rstrip("/")
         model = os.environ.get("IMAGE_MODEL", "").strip()
         key = os.environ.get("IMAGE_API_KEY", "").strip()
+        # Only the explicitly owner-selected official endpoint uses the GPT Image
+        # contract. Existing custom providers retain their legacy wire format.
+        official_gpt_image = not use_cloudflare and base == "https://api.openai.com/v1" and bool(re.fullmatch(r"gpt-image-[a-zA-Z0-9.-]+", model))
 
         if use_cloudflare:
             if not re.fullmatch(r"[a-fA-F0-9]{32}", cf_account):
@@ -1610,9 +1613,15 @@ def register(A):
         elif not (base and model):
             return jsonify(error="Image generation is not set up yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Vercel, or configure the existing IMAGE_API settings."), 503
 
-        prompt = _text(_body().get("prompt"), 500)
+        if official_gpt_image and not key:
+            return jsonify(error="The owner must configure the official image provider key."), 503
+
+        provided_prompt = _body().get("prompt")
+        prompt = provided_prompt.strip() if isinstance(provided_prompt, str) else ""
         if len(prompt) < 3:
             return jsonify(error="Please describe the picture you want."), 400
+        if len(prompt) > 500:
+            return jsonify(error="Image prompt exceeds 500 characters. Shorten the prompt before generating."), 400
         try:
             per_day = max(1, min(50, int(os.environ.get("IMAGE_GEN_PER_DAY", "5") or 5)))
             global_cap = max(1, min(200, int(os.environ.get("IMAGE_GLOBAL_PER_DAY", "40") or 40)))
@@ -1660,11 +1669,15 @@ def register(A):
                 headers = {"Content-Type": "application/json"}
                 if key:
                     headers["Authorization"] = "Bearer " + key
-                payload = {"model": model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
+                payload = {"model": model, "prompt": prompt, "n": 1}
+                # GPT Image emits b64_json by design and rejects the old response_format.
+                if not official_gpt_image:
+                    payload["response_format"] = "b64_json"
                 size = os.environ.get("IMAGE_SIZE", "").strip()
                 if size:
                     payload["size"] = size
-                reply = requests.post(base + "/images/generations", headers=headers, json=payload, timeout=(8, 55))
+                options = {"allow_redirects": False} if official_gpt_image else {}
+                reply = requests.post(base + "/images/generations", headers=headers, json=payload, timeout=(8, 55), **options)
                 if reply.status_code != 200:
                     print(f"[image] provider answered {reply.status_code}", file=sys.stderr, flush=True)
                     problem = (
@@ -1675,10 +1688,22 @@ def register(A):
                         else "The image service could not make that picture. Try different words."
                     )
                 else:
-                    item = (reply.json().get("data") or [{}])[0]
+                    returned = reply.json()
+                    if not isinstance(returned, dict):
+                        raise ValueError("Invalid image response")
+                    items = returned.get("data") or [{}]
+                    if not isinstance(items, list) or not isinstance(items[0], dict):
+                        raise ValueError("Invalid image response")
+                    item = items[0]
                     if item.get("b64_json"):
-                        raw = base64.b64decode(item["b64_json"])
-                    elif str(item.get("url", "")).startswith("https://"):
+                        value = item["b64_json"]
+                        if official_gpt_image:
+                            if not isinstance(value, str) or len(value) > 4 * 1024 * 1024:
+                                raise ValueError("Invalid image data")
+                            raw = base64.b64decode(value, validate=True)
+                        else:
+                            raw = base64.b64decode(value)
+                    elif not official_gpt_image and str(item.get("url", "")).startswith("https://"):
                         pic = requests.get(item["url"], timeout=(8, 30))
                         raw = pic.content if pic.status_code == 200 else None
         except (requests.exceptions.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
@@ -2484,7 +2509,11 @@ def cloudflare_image_configured():
 
 
 def image_configured():
-    legacy_ready = bool(os.environ.get("IMAGE_API_BASE_URL", "").strip() and os.environ.get("IMAGE_MODEL", "").strip())
+    base = os.environ.get("IMAGE_API_BASE_URL", "").strip().rstrip("/")
+    model = os.environ.get("IMAGE_MODEL", "").strip()
+    legacy_ready = bool(base and model)
+    if base == "https://api.openai.com/v1" and re.fullmatch(r"gpt-image-[a-zA-Z0-9.-]+", model):
+        legacy_ready = bool(os.environ.get("IMAGE_API_KEY", "").strip())
     return cloudflare_image_configured() or legacy_ready
 
 

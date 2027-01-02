@@ -62,9 +62,9 @@ def log(level, event, **fields):
             if key == "account":
                 # Audit a signed-in action without storing the raw account ID.
                 record["authenticated"] = value is not None
-            elif key in {"status","elapsed_ms","first_token_ms","output_chars","empty_reply_retry"} and (type(value) in (int,bool) or (type(value) is float and math.isfinite(value)) or value is None):
+            elif key in {"status","elapsed_ms","first_token_ms","output_chars","empty_reply_retry","provider_http_status","retry_after_seconds"} and (type(value) in (int,bool) or (type(value) is float and math.isfinite(value)) or value is None):
                 record[key]=value
-            elif isinstance(value,str) and key in {"route","ref","exc","category","method","outcome","provider","kind","old","new","reason"}:
+            elif isinstance(value,str) and key in {"route","ref","exc","category","method","outcome","provider","kind","old","new","reason","transport_status"}:
                 clean = redact(value)
                 if clean != value:
                     record[key] = "redacted"

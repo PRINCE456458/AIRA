@@ -4,6 +4,7 @@
   const MAX=20000, OUTPUT=26000;
   const definitions=[
     ["discover","Discover Skills","Search 2,806 reference entries, not installed plugins.","research agents"],
+    ["cookbook","OpenAI Cookbook","Search all 68 registered recipes from the pinned MIT source. These are references, not installed runtimes.","voice evaluation"],
     ["text-metrics","Text metrics","Count Unicode characters, word segments and lines.","Hello 世界\nSecond line"],
     ["dedup","Deduplicate lines","Remove repeated lines while keeping the original order.","alpha\nbeta\nalpha"],
     ["json","JSON validation","Check and format JSON locally without executing it.",'{ "ready": true }'],
@@ -142,19 +143,38 @@
       }).catch(error=>{catalogPromise=null;throw error});
     return catalogPromise;
   }
-  async function run(command,{temporary=false,catalog=null}={}){
+  let cookbookPromise=null;
+  const cookbookCommit="8ec11bf2d4377382ce3b6e9ccb51209c19a794cb";
+  function verifyCookbook(data){
+    if(data?.commit!==cookbookCommit||data.license!=="MIT"||data.entries?.length!==68||!data.entries.every(row=>typeof row.name==="string"&&typeof row.path==="string"&&row.url==="https://github.com/openai/openai-cookbook/blob/"+cookbookCommit+"/"+row.path&&Array.isArray(row.tags)))fail("Cookbook catalog failed validation.");
+    return data;
+  }
+  function loadCookbook(){
+    if(cookbookPromise)return cookbookPromise;
+    cookbookPromise=fetch("/static/cookbook-catalog.json",{credentials:"omit",cache:"force-cache",redirect:"error",signal:typeof AbortSignal.timeout==="function"?AbortSignal.timeout(20000):undefined}).then(r=>{if(!r.ok)fail("Cookbook reference catalog unavailable.");return r.json();}).then(verifyCookbook).catch(e=>{cookbookPromise=null;throw e});
+    return cookbookPromise;
+  }
+  async function run(command,{temporary=false,catalog=null,cookbook=null}={}){
     const {id,body}=typeof command==="string"?(parse(command)||{}):command;
     if(!byId.has(id))fail("Choose an available local skill: "+definitions.map(x=>x.id).join(", ")+".");
     if(id==="mask"&&!temporary)fail("Pattern PII masking requires Temporary Chat. Your text is not sent to an AI model.");
     if(typeof body!=="string"||Array.from(body).length>MAX)fail("Skill input limit: 20,000 characters. Split the input into smaller parts.");
-    if(!body.trim()&&id!=="discover")fail("Enter content after the skill name.");
-    if(id==="discover"&&Array.from(body).length>160)fail("Reference search accepts up to 160 characters.");
+    if(!body.trim()&&!["discover","cookbook"].includes(id))fail("Enter content after the skill name.");
+    if(["discover","cookbook"].includes(id)&&Array.from(body).length>160)fail("Reference search accepts up to 160 characters.");
     let result;
     switch(id){
       case "discover":{
         const db=catalog||await loadCatalog(),rows=filter(db,body);
         result=rows.length+" references found in the pinned catalog of 2,806. Showing up to 12. These are reference listings, not installed or verified runnable tools.\n\n"+rows.slice(0,12).map(r=>r.name+" · "+r.category+"\n"+r.url+"\n"+r.description).join("\n\n");
         if(!rows.length)result+="\nTry broader keywords or open Plugins → Skills for category filters.";
+        break;
+      }
+      case "cookbook":{
+        const db=cookbook?verifyCookbook(cookbook):await loadCookbook();
+        const terms=body.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+        const rows=db.entries.filter(r=>terms.every(t=>[r.name,r.description,r.path,r.category,...r.tags].join(" ").toLocaleLowerCase().includes(t)));
+        result=rows.length+" recipes found in the official registered catalog of 68. Showing up to 12. References only; no SDK, provider or example has been executed.\n\n"+rows.slice(0,12).map(r=>r.name+" · "+r.tags.join(", ")+"\n"+r.url+(r.description?"\n"+r.description:"")).join("\n\n");
+        if(!rows.length)result+="\nTry a broader category or keyword.";
         break;
       }
       case "text-metrics":result="Characters (Unicode code points): "+Array.from(body).length+"\nWord segments: "+words(body)+"\nLines: "+cleanLines(body).length;break;
@@ -174,6 +194,6 @@
     if(result.length>OUTPUT)fail("Skill output exceeds the 26,000-character safety limit. Split the input.");
     return "Local skill · "+byId.get(id).name+"\nNo AI provider called.\n\n"+result;
   }
-  const api=Object.freeze({definitions,parse,run,loadCatalog,filter});
+  const api=Object.freeze({definitions,parse,run,loadCatalog,loadCookbook,filter});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.AiraLocalSkills=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -19,14 +19,14 @@
     if(!raw||typeof raw.owner!=="string"||!raw.owner||raw.owner==="guest"||raw.owner==="unknown")throw Error("Sign in before comparing models.");
     if(raw.unsupported)throw Error(String(raw.unsupported));
     if(typeof raw.prompt!=="string"||!raw.prompt.trim())throw Error("Type a draft message before comparing models.");
-    if([...raw.prompt].length>50000)throw Error("The draft exceeds the 50,000-character limit. Shorten it before comparing.");
+    if([...raw.prompt].length>100000)throw Error("The draft exceeds the 100,000-character limit. Shorten it before comparing.");
     if(!Array.isArray(raw.messages))throw Error("Could not capture chat context.");
     if(raw.messages.length+1>24)throw Error("This chat has too many turns for an exact shared comparison. Start a shorter chat or branch.");
     const messages=raw.messages.map(m=>{
       if(!m||!["user","assistant"].includes(m.role)||typeof m.content!=="string")throw Error("This chat has unsupported context. Compare a text-only chat instead.");
       return Object.freeze({role:m.role,content:m.content});
     });
-    if(messages.reduce((sum,m)=>sum+[...m.content].length,0)+[...raw.prompt].length>64000)throw Error("The shared text context is too long to compare intact. Start a shorter chat or branch.");
+    if(messages.reduce((sum,m)=>sum+[...m.content].length,0)+[...raw.prompt].length>104000)throw Error("The shared text context is too long to compare intact. Start a shorter chat or branch.");
     return Object.freeze({owner:raw.owner,chatId:String(raw.chatId),temporary:raw.temporary===true,prompt:raw.prompt,messages:Object.freeze(messages),style:normalizedStyle(raw.style||style),thinking:["quick","deep","auto"].includes(raw.thinking)?raw.thinking:"auto",answerSize:typeof raw.answerSize==="string"?raw.answerSize:"auto"});
   }
   const wireSnapshot=(snap,model)=>({messages:snap.messages.concat([{role:"user",content:snap.prompt}]),hub_model:model,mode:"aira",temporary:true,use_history:false,use_memory:false,use_preferences:false,search:false,numeric_tools:false,document_ids:[],thinking:snap.thinking,answer_size:snap.answerSize,answer_style:snap.style});

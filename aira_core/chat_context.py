@@ -31,3 +31,27 @@ def plan(system, messages, requested_output, model, keep_last=1):
         while len(copy) > keep_last and copy[0]["role"] == "assistant":
             total -= costs.pop(0);copy.pop(0);omitted += 1
     return copy, output, omitted
+
+
+def fitting_free_models(system, messages, requested_output, catalog, *, selected=None, keep_last=1):
+    """Suggest explicitly verified free alternatives, never invoke or switch one.
+
+    Model metadata is a cached catalog snapshot. Unknown context sizes or
+    insufficient output capacity do not qualify. Only a conservative estimated
+    fit is reported, not actual token counts or quality rankings.
+    """
+    candidates=[]
+    for model_id,meta in catalog.items():
+        if (model_id==selected or not isinstance(meta,dict) or
+                not meta.get("enabled") or not meta.get("free") or
+                not positive_int(meta.get("context_length"))):
+            continue
+        try:
+            _,output,omitted=plan(system,messages,requested_output,meta,keep_last=keep_last)
+        except AIError:
+            continue
+        # Do not show an alternative that preserves less than a useful answer.
+        if output<min(requested_output,256):continue
+        candidates.append((omitted,-output,model_id))
+    return [{"id":mid,"estimated_omitted":omitted,"output_tokens":-neg_output}
+            for omitted,neg_output,mid in sorted(candidates)[:3]]

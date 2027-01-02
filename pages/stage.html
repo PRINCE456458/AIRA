@@ -39,6 +39,36 @@
         }
       }
       document.open();
+      // Opaque-origin frames cannot access native Web Storage. Give each preview
+      // a bounded, project-local imitation instead; the host never grants its origin.
+      const installStorage=(name,initial)=>{
+        const entries=new Map(Array.isArray(initial)?initial:[]), limit=65536;
+        const publish=()=>port.postMessage({storage:name,entries:Array.from(entries)});
+        const methods={
+          getItem(key){key=String(key);return entries.has(key)?entries.get(key):null},
+          setItem(key,value){
+            key=String(key);value=String(value);
+            const previous=entries.get(key), nextSize=Array.from(entries,([k,v])=>k.length+v.length).reduce((a,b)=>a+b,0)-(previous===undefined?0:key.length+previous.length)+key.length+value.length;
+            if(nextSize>limit||(!entries.has(key)&&entries.size>=256))throw new DOMException("Preview storage limit reached","QuotaExceededError");
+            entries.set(key,value);publish();
+          },
+          removeItem(key){if(entries.delete(String(key)))publish()},
+          clear(){entries.clear();publish()},
+          key(index){return Array.from(entries.keys())[Number(index)>>>0]??null},
+          get length(){return entries.size}
+        };
+        const proxy=new Proxy(methods,{
+          get(target,key,receiver){return typeof key==="string"&&!(key in target)?entries.get(key):Reflect.get(target,key,receiver)},
+          set(target,key,value){if(typeof key!=="string"||key in target)return false;target.setItem(key,value);return true},
+          deleteProperty(target,key){if(typeof key!=="string"||key in target)return false;target.removeItem(key);return true},
+          ownKeys(target){return [...Reflect.ownKeys(target),...Array.from(entries.keys()).filter(k=>!(k in target))]},
+          getOwnPropertyDescriptor(target,key){return Reflect.getOwnPropertyDescriptor(target,key)??(entries.has(key)?{value:entries.get(key),writable:true,enumerable:true,configurable:true}:undefined)},
+          has(target,key){return Reflect.has(target,key)||entries.has(key)}
+        });
+        Object.defineProperty(window,name,{configurable:true,enumerable:true,get:()=>proxy});
+      };
+      installStorage("localStorage",data.storage?.localStorage);
+      installStorage("sessionStorage",data.storage?.sessionStorage);
       window.addEventListener("error",e=>warn(e.message||"An asset failed to load"),true);
       window.addEventListener("unhandledrejection",e=>warn(e.reason));
       document.addEventListener("securitypolicyviolation",e=>warn("Blocked resource: "+e.violatedDirective));

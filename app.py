@@ -7,7 +7,7 @@ Read feedback:            python app.py feedback      (or open /admin on your we
 import ast
 import brain
 from aira_core import study, product, shield, uploads, chat_context, chat_v3_policy, chat_v3_context, chat_v3_evidence, chat_v3_edits, chat_v3_library, chat_v3_runs
-from aira_core import server_secrets, model_hub, automation, live_voice, ecosystem
+from aira_core import server_secrets, model_hub, automation, live_voice, ecosystem, code_review, sql_scratch
 from aira_core.tools import Access
 from aira_core.contracts import AIError, Settings, TurnRequest
 from aira_core.engine import Engine, OFFLINE as API_OFFLINE
@@ -458,7 +458,7 @@ class Config:
         self.global_day = _int("GLOBAL_PER_DAY", 1500)
         self.max_tokens = _int("MAX_TOKENS", 2048)
         self.history = max(4, min(24, _int("HISTORY_MESSAGES", 24)))
-        self.max_chars = max(2000, min(50000, _int("MAX_MESSAGE_CHARS", 50000)))
+        self.max_chars = max(2000, min(100000, _int("MAX_MESSAGE_CHARS", 100000)))
         self.tz_hours = float(e("TIMEZONE_HOURS", "5.5") or 5.5)
         self.trust_proxy = e("TRUST_PROXY") == "1" or bool(os.environ.get("VERCEL"))
         self.turso_url = e("TURSO_DATABASE_URL")
@@ -490,7 +490,7 @@ class Config:
             # Keep this real-provider trial modest; require account auth and no fallback.
             self.global_day = min(self.global_day, 100)
             self.user_per_day = min(self.user_per_day, 20)
-            self.max_chars = 50000
+            self.max_chars = min(self.max_chars,100000)
             self.max_tokens = min(4096, max(self.max_tokens, 2048))
             self.builder_tokens = 8192
 
@@ -844,7 +844,7 @@ def clean_messages(data, allow_empty_last=False, max_user_chars=None, exact=Fals
         cleaned.pop(0)
     # Keep recent context useful without allowing a long transcript to crowd out the latest request.
     # The newest user message is always retained; older turns are dropped from the front first.
-    context_budget = max(CFG.max_chars + 4000, min(70000, _int("CONTEXT_CHAR_BUDGET", 64000)))
+    context_budget = max(CFG.max_chars + 4000, min(160000, _int("CONTEXT_CHAR_BUDGET", 64000)))
     total_chars = sum(len(item["content"]) for item in cleaned)
     if keep_last > 1 and (len(cleaned)<keep_last or [item["role"] for item in cleaned[-3:]] != ["user","assistant","user"]):
         return None, "The earlier prompt or partial answer is unavailable. Reopen the saved chat before continuing."
@@ -1291,8 +1291,11 @@ def adaptive_response_token_budget(messages, base_tokens, ceiling_tokens, effort
         return base_tokens
     if (effort or adaptive_reasoning_effort(messages)) != "high":
         return base
-    # A modest expansion helps multi-part/code/reasoning answers without changing simple-task budgets.
-    return min(ceiling, max(base, int(base * 1.5)))
+    # A genuinely long high-effort task needs room for complete output; retain
+    # the configured ceiling and do not enlarge normal or quick replies.
+    latest=messages[-1].get("content","") if messages else ""
+    multiplier=2 if isinstance(latest,str) and len(latest)>6000 else 1.5
+    return min(ceiling, max(base, int(base * multiplier)))
 
 
 def adaptive_reasoning_guidance(messages, question, mode_id="aira", effort=None):
@@ -1936,6 +1939,7 @@ def chat():
         return jsonify(error="Account changed. Refresh before sending."), 409
     chosen_engine = None
     chosen_metadata = {}
+    available_models = {}
     if hub_requested:
         if image or data.get("dot_voice") or data.get("numeric_tools") or data.get("auto_image"):
             return jsonify(error="Select AIRA default for images, DOT voice or numeric tools. Model Hub currently handles text chat."), 400
@@ -1943,12 +1947,13 @@ def chat():
             return jsonify(error="Model Hub is not configured."), 503
         try:
             chosen_engine = CFG.model_hub.engine(data["hub_model"], log=diag.log)
-            chosen_metadata = CFG.model_hub.catalog().get(data["hub_model"], {})
+            available_models=CFG.model_hub.catalog()
+            chosen_metadata = available_models.get(data["hub_model"], {})
         except AIError as error:
             return jsonify(error=str(error)), 400
     retry = (chosen_engine or CFG.engine).cooldown()
     if retry:
-        return jsonify(error="API busy. Try again shortly.",retry_after=retry),429,{"Retry-After":str(retry)}
+        return jsonify(error="The selected model is cooling down. Your draft is safe.",retry_after=retry,error_kind="rate_limited"),429,{"Retry-After":str(retry)}
     project = None
     project_id = None if temporary else data.get("project_id")
     if project_id:
@@ -2074,6 +2079,15 @@ def chat():
                 and os.getenv("AIRA_BRAIN_V2","1")!="0")
     from aira_core.verified_math import exact_arithmetic
     verified = (exact_arithmetic(question) or brain.arithmetic(question)) if brain_on and not (strict or hub_requested or numeric or search_requested or data.get("document_ids") or project) else None
+    # High mode never delegates an unambiguous standalone calculation to a
+    # language model when the exact answer satisfies the requested format.
+    # Do not convert a repeating number-only decimal into a fraction silently.
+    if (verified and data.get("thinking")=="deep" and not verified[1]
+            and mode_id=="aira" and not data.get("study")
+            and data.get("answer_size") not in ("learn","detailed")):
+        exact=exact_arithmetic(question)
+        if exact and "/" not in exact[0]:
+            verified=(exact[0],True)
     if brain_on:
         route = ai_task_route(messages)
         tasks = brain.requirements(question)
@@ -2097,8 +2111,10 @@ def chat():
         system += self_correction_guidance(messages, question, mode_id, use_search=use_search, effort=effort)
     if isinstance(data, dict) and data.get("auto_image"):
         system += "\n\nAIRA IMAGE ACTION: The chat client selected the real image-generation capability and will run it after this answer. Do not merely provide an image prompt or claim an image already exists. Give at most one short sentence introducing the generation; the client will attach the actual generated image or report a real service error."
+    if mode_id in ("builder", "coder", "repair"):
+        system += code_review.GUIDANCE
     if mode_id == "builder":
-        system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: When asked to build or modify a site, app or game, reason through the requirements and verify file names, controls, edge cases and mobile layout. Produce complete runnable files including index.html. Use classic scripts, relative paths, embedded SVG, canvas, CSS and procedural assets. No build step, network APIs, storage, imports, or external assets except optional Three.js https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js with a fallback. For original games include touch and keyboard input, restart, scoring and a delta-time loop. For very large requests deliver a complete playable first version and state limits rather than truncating files. Answer explanation-only questions normally. Give a short summary first, then output every file using this exact format:\n### File: index.html\n```html\n...\n```\n### File: styles.css\n```css\n...\n```\n### File: script.js\n```javascript\n...\n```\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
+        system += ("\n\nAIRA MULTI-FILE WEBSITE WORKSPACE: When asked to build or modify a site, app or game, reason through the requirements and verify file names, controls, edge cases and mobile layout. For a static browser site, produce complete runnable files including index.html. Use classic scripts, relative paths, embedded SVG, canvas, CSS and procedural assets. Preview localStorage/sessionStorage is temporary and isolated to the current project; never promise permanent storage. No build step, network APIs, imports, or external assets except optional Three.js https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js with a fallback. When the user explicitly requests Python, C, C++, Java, SQL, TypeScript, or another language, use the requested language, actual filenames, and all needed source/config/schema/README files instead of forcing HTML. For full-stack apps include backend and database files with safe local setup instructions; the browser preview only renders the static frontend and cannot run servers or databases. Do not claim a non-browser runtime is connected. Never use real credentials or execute database migrations. For original games include touch and keyboard input, restart, scoring and a delta-time loop. For very large requests deliver a complete playable first version and state limits rather than truncating files. Answer explanation-only questions normally. Give a short summary first, then output every file using this exact format:\n### File: index.html\n```html\n...\n```\n### File: styles.css\n```css\n...\n```\n### File: script.js\n```javascript\n...\n```\nUse relative paths, include every required asset as text files, make it responsive and accessible, and ensure index.html references exact filenames. Never claim files have been saved, tested in a real browser, or deployed unless the tool confirms it. For repair requests, inspect supplied errors and existing file context, make the smallest safe fix, and return complete updated file(s).")
     readme = data.get("readme")
     if not temporary and isinstance(readme,str) and readme and not image:
         if separate_context:attach_context("untrusted_public_readme",readme[:16000])
@@ -2191,7 +2207,10 @@ def chat():
         except AIError as error:
             if run:chat_v3_runs.REGISTRY.abandon(run)
             refund(who)
-            return jsonify(error=str(error),code="context_overflow"),400
+            alternatives=chat_context.fitting_free_models(system,messages,tokens,available_models,
+                        selected=data["hub_model"],keep_last=required_context_count)
+            note=(" Verified free models with an estimated fit: "+", ".join(x["id"] for x in alternatives)+". Select one yourself to retry.") if alternatives else ""
+            return jsonify(error=str(error)+note,code="context_overflow",suggested_models=alternatives),400
 
     trace_context = {
         "trace_id": secrets.token_hex(8),
@@ -2205,6 +2224,7 @@ def chat():
         "fallback_used": False,
         "attempts": 0,
         "outcome": "failed",
+        "context_omitted": omitted_context,
     }
 
     def event(kind, payload):
@@ -2294,7 +2314,7 @@ def chat():
                 checkpoint()
                 if chosen_engine:
                     planned, output_limit, removed = chat_context.plan(system_full + extra, messages, tokens, chosen_metadata, keep_last=final_required_context_count)
-                    trace_context["context_omitted"] = removed
+                    trace_context["context_omitted"] = omitted_context + removed
                     selected_turn = TurnRequest(system_full + extra, planned, output_limit, ai_task_temperature(planned), effort,
                                                 supported_parameters=tuple(chosen_metadata.get("supported_parameters", ())),
                                                 reasoning_efforts=tuple(chosen_metadata.get("reasoning_efforts", ())))
@@ -2324,16 +2344,25 @@ def chat():
                     if strict_size > 256000:raise AIError("Strict JSON output exceeds the validation limit.")
                     parts.append(part)
                 pieces = (chat_v3_policy.check_strict("".join(parts), strict),)
+            leading=""
             for piece in pieces:
                 checkpoint()
                 if not isinstance(piece, str) or not piece:
                     continue
+                if not started and not piece.strip():
+                    leading=(leading+piece)[-8192:]
+                    continue
+                if not started:
+                    piece=leading+piece
+                    leading=""
                 started = True
                 output_chars += len(piece)
                 if output_chars <= 65000:answer_parts.append(piece)
                 yield delta(piece)
 
             checkpoint()
+            if not started:
+                raise AIError("AIRA received no visible answer. Retry the complete prompt.")
             if sources and not strict:
                 cited = [f"[{i}] {r['title']} - {r['url']}" for i, r in enumerate(sources, 1)
                          if f"[{i}]" in answer]
@@ -2369,6 +2398,7 @@ def chat():
                 terminal_emitted = True
                 yield event("done", {"status":trace_context["outcome"],"message":str(error),
                                      "error_kind":trace_context.get("transport_status","provider"),
+                                     "retry_after_seconds":max(0,min(86400,int(trace_context.get("retry_after_seconds") or 0))),
                                      "usage":trace_context.get("provider_usage"),
                                      "context_omitted":int(trace_context.get("context_omitted",0))})
         except Exception as error:
@@ -2474,6 +2504,46 @@ def builder_check():
         return jsonify(ok=True, language="json", diagnostics=[], summary="JSON syntax is valid.")
     return jsonify(ok=None, language=language or "unknown", diagnostics=[],
                    summary="No deterministic parser is configured for this language. Use the AI review, then run the project's own tests.")
+
+@app.post("/api/coding/review")
+def coding_review():
+    """Owner-requested, non-executing review of submitted source files."""
+    user,bad=login_needed()
+    if bad:
+        return bad
+    if too_many("coding-review:"+str(user[0]),30,3600):
+        return jsonify(error="Too many source reviews. Try again later."),429
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict) or set(data)!={"files"}:
+        return jsonify(error="Send only the source files to review."),400
+    try:
+        report=code_review.review_project(data["files"])
+    except ValueError as error:
+        return jsonify(error=str(error)),400
+    except (TypeError, OverflowError, RecursionError):
+        return jsonify(error="Source review failed within safety bounds."),400
+    # Metadata only: never log source, diagnostics, or filenames.
+    diag.log("info","coding_source_review",outcome="failed" if report["counts"]["failed"] else "reviewed",status=200)
+    return jsonify(report)
+
+
+@app.post("/api/coding/sql")
+def coding_sql():
+    """Execute only an explicit SQL scratch request against a fresh in-memory DB."""
+    user,bad=login_needed()
+    if bad:return bad
+    if too_many("sql-scratch:"+str(user[0]),30,3600):
+        return jsonify(error="Too many scratch SQL runs. Try again later."),429
+    payload=request.get_json(silent=True)
+    if not isinstance(payload,dict) or set(payload)!={"sql"}:
+        return jsonify(error="Provide only SQL source."),400
+    try:
+        result=sql_scratch.run(payload["sql"])
+    except ValueError as error:
+        return jsonify(error=str(error)),400
+    diag.log("info","sql_scratch_run",outcome="complete" if result["ok"] else "failed",status=200)
+    return jsonify(result)
+
 
 @app.post("/api/autoheal/report")
 def autoheal_report():
@@ -3226,7 +3296,7 @@ def save_chat(chat_id):
         if (not isinstance(item, dict) or item.get("role") not in ("user", "assistant")
                 or not isinstance(item.get("content"), str)):
             return jsonify(error="Could not save this chat."), 400
-        if len(item["content"]) > 65000:
+        if len(item["content"]) > (max(65000,CFG.max_chars) if item["role"]=="user" else 65000):
             return jsonify(error="A message is too long to save. Copy or download it before starting a new chat."), 400
         if item["role"] == "assistant" and "versions" in item:
             versions = item["versions"]

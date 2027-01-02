@@ -94,7 +94,17 @@ const endpoint="wss://generativelanguage.googleapis.com/ws/google.ai.generativel
 
    await page.evaluate(()=>window.__liveSockets[0].emit({serverContent:{interrupted:true}}));
    await page.getByText("Interrupted · listening",{exact:true}).waitFor();
-   await page.evaluate(()=>window.__liveSockets[0].emit({serverContent:{turnComplete:true}}));
+   const playedAfterInterrupt=await page.evaluate(()=>window.__played);
+   await page.evaluate(()=>{
+     const w=window.__liveSockets[0];w.emit({serverContent:{waitingForInput:true}});w.emit({voiceActivity:{type:"ACTIVITY_START"}});
+     w.emit({serverContent:{outputTranscription:{text:"STALE INTERRUPTED REPLY"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:btoa("\0".repeat(2400))}}]}}});
+   });
+   await page.waitForTimeout(150);
+   assert.equal(await page.evaluate(()=>window.__played),playedAfterInterrupt,"late interrupted audio must not play");
+   assert.equal(await page.locator(".orbitCaption").filter({hasText:"STALE INTERRUPTED REPLY"}).count(),0);
+   await page.evaluate(()=>{const w=window.__liveSockets[0];w.emit({serverContent:{turnComplete:true}});w.emit({serverContent:{outputTranscription:{text:"A fresh reply"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:btoa("\0".repeat(2400))}}]}}});w.emit({serverContent:{turnComplete:true}})});
+   await page.waitForFunction(n=>window.__played>n,playedAfterInterrupt);
+   await page.locator(".orbitCaption").filter({hasText:"A fresh reply"}).waitFor();
    await page.getByRole("button",{name:"Mute mic",exact:true}).click();
    assert.equal(await page.evaluate(()=>window.__streams[0].getAudioTracks()[0].enabled),false);
    await page.waitForTimeout(100);
@@ -121,7 +131,7 @@ const endpoint="wss://generativelanguage.googleapis.com/ws/google.ai.generativel
      await page.waitForFunction(()=>window.__streams[1].getTracks().every(t=>t.readyState==="ended")&&window.__liveSockets[1].readyState===3);
    }
    assert.deepEqual(errors,[]);
-   console.log("NATIVE VOICE UI PASS",width,"real browser fake mic + AudioWorklet PCM, audio playback, transcript, interrupt, mute, approved local action, cleanup; provider fixture only");
+   console.log("NATIVE VOICE UI PASS",width,"real browser fake mic + AudioWorklet PCM, audio playback, transcript, stale interrupted output suppression, fresh reply, mute, approved local action, cleanup; provider fixture only");
    await ctx.close();
   }
  }finally{await browser.close()}

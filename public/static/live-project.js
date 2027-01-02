@@ -6,16 +6,24 @@
     '<div class="lpBar"><select aria-label="Project page or file"></select><button data-size>Phone</button><button data-run>Run</button><button data-stop>Stop</button><button data-save title="Download selected source file">Save file</button></div>'+
     '<div class="lpStage"></div><textarea hidden spellcheck="false" aria-label="Edit selected file"></textarea>'+
     '<div class="lpBar"><span role="status"></span><button data-fix>Ask AIRA to fix</button></div>'+
-    '<label><input type="checkbox" checked> Include current code in the next build request</label>';
+    '<label><input type="checkbox" checked> Include current code in the next build request</label><small class="lp-storage-note">Preview storage is temporary for this open project. Download the source to keep your work.</small>';
   document.body.appendChild(panel);
   const $=s=>panel.querySelector(s),stage=$(".lpStage"),selector=$("select"),editor=$("textarea"),status=$('[role=status]');
   let active=null,frame=null,port=null,timeout=0,error="",page="index.html",file=0,code=false;
+  // Keep preview data only for this open project. Do not expose the host's storage,
+  // persist data to disk, send it to the server, or share it with another project.
+  let activeOwner=null;
+  const viewer=()=>JSON.stringify([window.AiraApp?.state?.accountId,window.AiraApp?.state?.user,window.AiraApp?.state?.temporary,window.AiraApp?.state?.currentChatId]);
+  let previewStorage={localStorage:[],sessionStorage:[]};
+  function validEntries(entries){
+    return Array.isArray(entries)&&entries.length<=256&&entries.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(v=>typeof v==="string"))&&new Set(entries.map(pair=>pair[0])).size===entries.length&&entries.reduce((sum,[k,v])=>sum+k.length+v.length,0)<=65536;
+  }
   function stop(){
     clearTimeout(timeout);port?.close();port=null;frame=null;
     stage.replaceChildren();status.textContent="Stopped";
   }
   function close(){
-    stop();panel.hidden=true;active=null;panel.classList.remove("lpWide");
+    stop();previewStorage={localStorage:[],sessionStorage:[]};panel.hidden=true;active=null;activeOwner=null;panel.classList.remove("lpWide");
     document.body.classList.remove("lpOpen","lpMax");
   }
   function showFiles(){
@@ -38,15 +46,20 @@
   window.addEventListener("message",e=>{
     if(!frame||port||e.source!==frame.contentWindow||e.origin!=="null"||e.data!=="aira:stage-ready"||!e.ports[0])return;
     port=e.ports[0];
+    const currentPort=port;
     port.onmessage=({data})=>{
-      if(!active||!data)return;
+      if(!active||!data||port!==currentPort)return;
+      if(["localStorage","sessionStorage"].includes(data.storage)){
+        if(validEntries(data.entries))previewStorage[data.storage]=data.entries;
+        return;
+      }
       if(typeof data.error==="string"){clearTimeout(timeout);error=data.error.slice(0,240);status.textContent=error}
       if(data.ready){clearTimeout(timeout);if(!error)status.textContent="Running · "+page}
       if(typeof data.page==="string"&&active.files.some(f=>f.path===data.page&&/\.html?$/i.test(f.path))){
         page=data.page;showFiles();run();
       }
     };
-    port.postMessage({files:active.files,page});
+    port.postMessage({files:active.files,page,storage:previewStorage});
   });
   function switchView(next){
     code=next;editor.hidden=!code;stage.hidden=code;
@@ -58,7 +71,7 @@
     else run();
   }
   function open(project){
-    active=project;file=0;page=active.files.find(f=>f.path.toLowerCase()==="index.html").path;
+    stop();previewStorage={localStorage:[],sessionStorage:[]};activeOwner=viewer();active=project;file=0;page=active.files.find(f=>f.path.toLowerCase()==="index.html").path;
     panel.hidden=false;document.body.classList.add("lpOpen");switchView(false);
   }
   selector.onchange=()=>{
@@ -92,6 +105,7 @@
     input.value="Fix the current browser project. "+(error?"Preview error: "+error:"Check controls, layout and linked files.")+" Return the full working project.";
     input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();
   };
+  document.addEventListener("aira:update",()=>{if(active&&activeOwner!==viewer())close()});
   document.addEventListener("aira:route",e=>{if(e.detail?.view!=="chat")close()});
   window.addEventListener("pagehide",close);
   window.AiraLive={

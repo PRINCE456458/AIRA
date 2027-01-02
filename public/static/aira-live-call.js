@@ -116,7 +116,7 @@
       if(obj.voiceActivity?.type==="ACTIVITY_START"){
         this.lastActivity=Date.now();
         // Server-detected speech while audio plays is a real interruption signal, not a timer.
-        if(this.sources.size||this.generating){this.clearAudio();this.discard=true} else this.discard=false;
+        if(this.sources.size||this.generating){this.clearAudio();this.discard=true}
         this.status("Listening…","listening");
       }
       if(obj.toolCall?.functionCalls instanceof Array)void this.tools(obj.toolCall.functionCalls);
@@ -125,7 +125,7 @@
         this.clearAudio();this.discard=true;this.emit("interrupted");this.status("Interrupted · listening","listening");
       }
       if(sc.inputTranscription?.text)this.emit("userTranscript",String(sc.inputTranscription.text).slice(0,1500));
-      if(sc.modelTurn?.parts||sc.outputTranscription?.text)this.generating=true;
+      if(!this.discard&&(sc.modelTurn?.parts||sc.outputTranscription?.text))this.generating=true;
       if(sc.outputTranscription?.text&&!this.discard)this.emit("assistantTranscript",String(sc.outputTranscription.text).slice(0,2000));
       const parts=sc.modelTurn?.parts;
       if(Array.isArray(parts)&&!this.discard&&this.speaker){
@@ -141,7 +141,11 @@
       if(sc.turnComplete===true){
         this.discard=false;this.generating=false;this.emit("turnComplete");
         if(!this.sources.size)this.status("Listening…","listening");
-      }else if(sc.waitingForInput===true&&!this.sources.size){this.discard=false;this.status("Listening…","listening")}
+      }else if(sc.waitingForInput===true&&!this.sources.size){
+        // A listening indication is not a definitive turn boundary. Keep an
+        // interrupted response suppressed until its turn-complete event.
+        if(!this.discard)this.status("Listening…","listening");
+      }
     }
     async tools(calls){
       // Tool events never invoke existing execute endpoints. Only a reviewable proposal may be saved.

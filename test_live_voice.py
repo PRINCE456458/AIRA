@@ -46,7 +46,9 @@ class LiveVoiceTests(unittest.TestCase):
             fn=r.json["setup"]["tools"][0]["functionDeclarations"]
             self.assertEqual([f["name"] for f in fn],["draft_aira_workflow"])
             self.assertNotIn("execute", [f["name"] for f in fn])
-            self.assertIn("Hindi",r.json["setup"]["systemInstruction"]["parts"][0]["text"])
+            instructions = r.json["setup"]["systemInstruction"]["parts"][0]["text"]
+            for phrase in ("Hindi", "background conversations", "uncertain audio", "Confirm exact spoken numbers", "stop the previous reply"):
+                self.assertIn(phrase, instructions)
             self.assertIn("wss://generativelanguage.googleapis.com",self.client.get("/chat").headers["Content-Security-Policy"])
             self.assertNotIn("wss://generativelanguage.googleapis.com",self.client.get("/").headers["Content-Security-Policy"])
     def test_consent_owner_origin_quota_no_calls(self):

@@ -3,7 +3,6 @@
 This module measures observable response properties only. It does not establish
 factual correctness, truthfulness, or live-model intelligence.
 """
-import json
 import re
 import unicodedata
 from urllib.parse import urlparse
@@ -58,20 +57,39 @@ def _tokens(value):
             if word not in _STOP_WORDS and len(word) > 1}
 
 
+_CODE_BLOCK = re.compile(r"(?ms)^\s*```[^\n`]*\n(.*?)^\s*```[ \t]*(?=\n|$)")
+
+
 def _valid_json(text):
+    from aira_core.response_format import load_strict_json
     candidate = str(text or "").strip()
-    if candidate.startswith(chr(96) * 3):
-        lines = candidate.splitlines()
-        if lines and lines[0].strip().lower() in (chr(96) * 3, chr(96) * 3 + "json"):
-            lines = lines[1:]
-        if lines and lines[-1].strip() == chr(96) * 3:
-            lines = lines[:-1]
-        candidate = "\n".join(lines).strip()
+    if candidate.startswith("```"):
+        match = re.fullmatch(r"(?is)```(?:json)?[ \t]*\n(.*?)\n```",candidate)
+        if match is None:return False
+        candidate=match[1]
     try:
-        json.loads(candidate)
+        load_strict_json(candidate)
         return True
     except (TypeError, ValueError):
         return False
+
+
+def _outside_code(text):
+    # A list/table shown only as a code example is not an actual formatted reply.
+    return _CODE_BLOCK.sub("\n", text)
+
+
+def _table_check(text):
+    def cells(line):
+        if "|" not in line:return []
+        return [part.strip() for part in re.split(r"(?<!\\)\|",line.strip().strip("|"))]
+    lines=_outside_code(text).splitlines()
+    for i in range(1,len(lines)-1):
+        header,separator,row=cells(lines[i-1]),cells(lines[i]),cells(lines[i+1])
+        if (len(header)>=2 and len(header)==len(separator)==len(row)
+                and all(header) and all(re.fullmatch(r":?-{3,}:?",cell) for cell in separator)):
+            return True
+    return False
 
 
 def _format_check(answer, expected_format):
@@ -79,11 +97,11 @@ def _format_check(answer, expected_format):
     if not kind:
         return None
     checks = {
-        "bullets": lambda text: bool(re.search(r"(?m)^\s*[-*+]\s+\S", text)),
-        "numbered": lambda text: bool(re.search(r"(?m)^\s*\d+[.)]\s+\S", text)),
+        "bullets": lambda text: bool(re.search(r"(?m)^\s*[-*+]\s+\S", _outside_code(text))),
+        "numbered": lambda text: bool(re.search(r"(?m)^\s*\d+[.)]\s+\S", _outside_code(text))),
         "json": _valid_json,
-        "code": lambda text: (chr(96) * 3) in text,
-        "table": lambda text: "|" in text and bool(re.search(r"(?m)^\s*\|?\s*:?-{3,}", text)),
+        "code": lambda text: any(bool(m[1].strip()) for m in _CODE_BLOCK.finditer(text)),
+        "table": _table_check,
     }
     if kind not in checks:
         raise ValueError("Unsupported expected_format: " + kind)
@@ -101,6 +119,16 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
     # Independently check explicit results-only arithmetic. This is an objective
     # contract, not a lexical similarity heuristic or a general fact checker.
     from aira_core.verified_math import exact_arithmetic
+    from aira_core.chat_v3_policy import strict_contract, check_strict
+    from aira_core.contracts import AIError
+    strict = strict_contract(str(prompt or ""))
+    strict_ok = None
+    if strict is not None:
+        try:
+            check_strict(answer_text, strict)
+            strict_ok = True
+        except AIError:
+            strict_ok = False
     verified = exact_arithmetic(prompt)
     exact_ok = None
     if verified and verified[1]:
@@ -119,7 +147,8 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
             "checks": {
                 "required_points_total": len(required_points),
                 "required_points_covered": 0,
-                "format": False if expected_format else None,
+                "format": False if expected_format or strict is not None else None,
+                "strict_json": strict_ok,
                 "citations": False if require_citations else None,
                 "exact_arithmetic": exact_ok,
             },
@@ -132,11 +161,13 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
     relevance = (100.0 if not prompt_tokens else
                  100.0 * len(prompt_tokens & answer_tokens) / len(prompt_tokens))
     covered = [point for point in required_points
-               if _normalise(point) and _normalise(point) in normal_answer]
+               if _normalise(point) and " " + _normalise(point) + " " in " " + normal_answer + " "]
     completeness = (100.0 if not required_points else
                     100.0 * len(covered) / len(required_points))
 
     format_ok = _format_check(answer_text, expected_format)
+    if strict_ok is not None:
+        format_ok = strict_ok and format_ok is not False
     citation_ok = (bool(re.search(r"\[[0-9]+\]|https?://\S+", answer_text))
                    if require_citations else None)
 
@@ -162,14 +193,20 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
     }
     score = round(sum(dimensions.values()) / len(dimensions), 1)
     passed = bool(answer_text.strip()) and score >= float(passing_score)
-    if format_ok is False or citation_ok is False:
+    # A high average cannot hide an explicit unmet requirement. This is a
+    # contract pass/fail gate, not a general factuality score.
+    if format_ok is False or citation_ok is False or len(covered) != len(required_points):
         passed = False
+    if strict_ok is False:
+        # Explicit machine-readable contract failures are decisive, not a
+        # nearly-perfect lexical score hiding an invalid response.
+        score = 0.0
     if exact_ok is not None:
         # The objective answer is decisive for this narrowly supported request.
         # Do not award a high correctness score for a wrong number or penalize
         # the correct one for having little lexical overlap with the prompt.
         score = 100.0 if exact_ok else 0.0
-        passed = exact_ok and format_ok is not False and citation_ok is not False
+        passed = exact_ok and format_ok is not False and citation_ok is not False and len(covered) == len(required_points)
 
     return {
         "score": score,
@@ -179,11 +216,12 @@ def evaluate_answer(prompt, answer, required_points=(), require_citations=False,
             "required_points_total": len(required_points),
             "required_points_covered": len(covered),
             "format": format_ok,
+            "strict_json": strict_ok,
             "citations": citation_ok,
             "exact_arithmetic": exact_ok,
         },
         "limitations": [
-            "Lexical relevance and required-point matching are approximate.",
+            "Lexical relevance and required-point matching are approximate; missing explicit requirements fail the contract gate.",
             "Clarity is a simple length heuristic.",
             "This evaluator does not verify factual accuracy or detect hallucinations.",
         ],
@@ -281,12 +319,15 @@ def evaluate_evidence_traceability(claims, sources):
                 parsed.scheme in ("http", "https")
                 and bool(parsed.netloc)
                 and bool(parsed.hostname)
+                and parsed.username is None and parsed.password is None
                 and not any(char.isspace() for char in source_url)
             )
         except ValueError:
             url_valid = False
 
-        source_ids[source_id] = {"url_valid": url_valid}
+        excerpt = source.get("excerpt")
+        source_ids[source_id] = {"url_valid": url_valid,
+                                 "excerpt": excerpt if isinstance(excerpt, str) and len(excerpt) <= 100_000 else ""}
         if not url_valid:
             invalid_sources.append(source_id)
             issues.append({"code": "invalid_source_url", "source_id": source_id})
@@ -303,13 +344,25 @@ def evaluate_evidence_traceability(claims, sources):
         ref_id for ref_id in known_references if source_ids[ref_id]["url_valid"]
     }
     validly_cited_claims = 0
+    quoted_claims_total = quoted_claims_verified = 0
     for claim in claim_rows:
         if not isinstance(claim, dict):
             continue
         refs = claim.get("source_ids", [])
         if not isinstance(refs, (list, tuple)):
             continue
-        if any(str(ref or "").strip() in valid_reference_ids for ref in refs):
+        citation_verified=any(str(ref or "").strip() in valid_reference_ids for ref in refs)
+        if "quote" in claim:
+            quoted_claims_total += 1
+            quote=claim.get("quote")
+            if (isinstance(quote,str) and quote.strip() and len(quote)<=20_000
+                    and any(quote in source_ids[ref_id]["excerpt"] for ref_id in
+                            (str(ref or "").strip() for ref in refs) if ref_id in valid_reference_ids)):
+                quoted_claims_verified += 1
+            else:
+                citation_verified=False
+                issues.append({"code":"quote_not_in_cited_excerpt","claim_id":str(claim.get("id") or "")})
+        if citation_verified:
             validly_cited_claims += 1
 
     total_claims = len(claim_rows)
@@ -321,6 +374,7 @@ def evaluate_evidence_traceability(claims, sources):
         and validly_cited_claims == total_claims
         and not unknown_references
         and not invalid_sources
+        and quoted_claims_total == quoted_claims_verified
         and not any(item["code"] in (
             "missing_claim_id", "duplicate_claim_id", "empty_claim_text",
             "claim_source_ids_must_be_list", "empty_source_reference",
@@ -342,6 +396,8 @@ def evaluate_evidence_traceability(claims, sources):
             "unknown_source_references": len(unknown_references),
             "invalid_source_urls": len(invalid_sources),
             "orphan_source_records": len(orphan_source_ids),
+            "quoted_claims_total": quoted_claims_total,
+            "quoted_claims_verified": quoted_claims_verified,
         },
         "unknown_source_ids": unknown_references,
         "invalid_source_ids": invalid_sources,
@@ -350,6 +406,7 @@ def evaluate_evidence_traceability(claims, sources):
         "limitations": [
             "URL syntax is checked, but sources are not fetched or authenticated.",
             "A valid source URL does not prove that the source supports its claim.",
+            "When an explicit quote is supplied, only its exact presence in a cited supplied excerpt is checked.",
             "This evaluator does not verify factual accuracy or detect contradictions.",
         ],
     }

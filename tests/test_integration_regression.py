@@ -12,7 +12,7 @@ import sys
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -384,8 +384,43 @@ class ImageStudioIntegrationTests(unittest.TestCase):
         self.assertEqual(result["prompt"], "A purple landscape")
         self.assertTrue(result["id"])
         post.assert_called_once()
+        self.assertEqual(post.call_args.kwargs["json"]["response_format"], "b64_json")
         saved = self.conn.execute("SELECT kind, title FROM items WHERE id = ?", (result["id"],)).fetchone()
         self.assertEqual(saved, ("image", "A purple landscape"))
+
+
+    def test_exact_reviewed_prompt_and_official_gpt_image_contract(self):
+        encoded = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgaPgPAAIDAYAkYfWXAAAAAElFTkSuQmCC"
+        response_fixture = Mock(status_code=200)
+        response_fixture.json.return_value = {"data":[{"b64_json": encoded}]}
+        prompt = 'Poster\nExact text: "AIRA  Study"'
+        with patch.dict(os.environ, {"IMAGE_API_BASE_URL":"https://api.openai.com/v1", "IMAGE_MODEL":"gpt-image-2.6-flare"}), \
+             patch.object(features.requests,"post",return_value=response_fixture) as post, \
+             patch.object(features.requests,"get") as get:
+            result=self.client.post("/api/image",json={"prompt":prompt})
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json["prompt"],prompt)
+        post.assert_called_once()
+        self.assertEqual(post.call_args.args[0],"https://api.openai.com/v1/images/generations")
+        self.assertEqual(post.call_args.kwargs["json"],{"model":"gpt-image-2.6-flare","prompt":prompt,"n":1})
+        self.assertFalse(post.call_args.kwargs["allow_redirects"])
+        get.assert_not_called()
+
+    def test_official_image_never_fetches_provider_returned_url(self):
+        response_fixture=Mock(status_code=200)
+        response_fixture.json.return_value={"data":[{"url":"https://example.invalid/image"}]}
+        with patch.dict(os.environ,{"IMAGE_API_BASE_URL":"https://api.openai.com/v1","IMAGE_MODEL":"gpt-image-2.6-flare"}), \
+             patch.object(features.requests,"post",return_value=response_fixture) as post, \
+             patch.object(features.requests,"get") as get, patch.object(aira,"refund") as refund:
+            result=self.client.post("/api/image",json={"prompt":"Poster"})
+        self.assertEqual(result.status_code,502)
+        post.assert_called_once();get.assert_not_called();refund.assert_called_once_with("img:u73",count_global=False)
+
+    def test_image_prompt_size_no_silent_truncation(self):
+        with patch.object(aira,"reserve") as reserve,patch.object(features.requests,"post") as post:
+            result=self.client.post("/api/image",json={"prompt":"x"*501})
+        self.assertEqual(result.status_code,400)
+        post.assert_not_called();reserve.assert_not_called()
 
 
 class SitePublishingIntegrationTests(unittest.TestCase):

@@ -77,7 +77,8 @@ class ChatRuntimeTests(unittest.TestCase):
 
     def test_continuation_never_omits_required_partial(self):
         history=[{"role":"user","content":"a"*50000},{"role":"assistant","content":"b"*30000},{"role":"user","content":"Continue"}]
-        response=self.client.post("/api/chat",json={"messages":history,"continuation":True},headers={"Accept":"text/event-stream"})
+        with patch.object(aira.CFG,"max_chars",50000):
+            response=self.client.post("/api/chat",json={"messages":history,"continuation":True},headers={"Accept":"text/event-stream"})
         self.assertEqual(response.status_code,400)
         self.assertIn("partial answer",response.json["error"])
         self.stream_ai.assert_not_called()

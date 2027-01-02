@@ -1,5 +1,7 @@
-"""Private lexical document retrieval; no embeddings, network or global document index."""
+"""Private lexical + sparse-vector retrieval; no embeddings/network/global index."""
+from collections import Counter
 import hashlib
+import math
 import re
 import unicodedata
 
@@ -15,25 +17,18 @@ def normalized(value):
     return unicodedata.normalize("NFKC", value).casefold()
 
 
+def _tokens(value):
+    # Standard regex \\w drops many combining marks in Indic scripts. Retain
+    # marks with letters/numbers; normalized positions never slice the original.
+    return "".join(char if unicodedata.category(char)[0] in "LMN" else " "
+                   for char in normalized(value)).split()
+
+
 def query_terms(query):
-    # Standard regex \\w drops many combining marks in Indic scripts. Retain marks
-    # with letters and numbers, and never use normalized indices to slice originals.
-    chars = []
-    for char in normalized(query):
-        chars.append(char if unicodedata.category(char)[0] in "LMN" else " ")
-    return tuple(dict.fromkeys(t for t in "".join(chars).split() if t not in STOP))[:48]
+    return tuple(dict.fromkeys(t for t in _tokens(query) if t not in STOP))[:48]
 
 
-def ranked_ranges(text, question, *, chunk_size=PASSAGE_CHARS):
-    """Rank disjoint readable spans of *original* text, preserving Python offsets.
-
-    Adjacent ranges are separated at whitespace where possible. Only matches
-    actually inside the returned text are counted.
-    """
-    terms = query_terms(str(question)[:5000])
-    if not text or not terms or chunk_size < 1:
-        return []
-    ranges = []
+def _ranges(text, chunk_size):
     start = 0
     while start < len(text):
         end = min(len(text), start + chunk_size)
@@ -42,12 +37,65 @@ def ranked_ranges(text, question, *, chunk_size=PASSAGE_CHARS):
             cut = max(text.rfind("\n", floor, end), text.rfind(" ", floor, end))
             if cut >= floor:
                 end = cut + 1
-        lower = normalized(text[start:end])
-        score = sum(4 + min(3, lower.count(t)) for t in terms if t in lower)
-        if score:
-            ranges.append((start, end, score))
+        yield start, end
         start = end
-    return sorted(ranges, key=lambda row: (-row[2], row[0]))
+
+
+def rank_corpus(texts, question, *, chunk_size=PASSAGE_CHARS):
+    """Request-local sparse TF-IDF cosine + exact-token/phrase ranking.
+
+    Each tuple is (document enumeration index, original start, original end,
+    ranking score). Only a lexical candidate can rank; substring matching remains
+    as a low-weight fallback (e.g. a word stem or product ID). This is actual
+    sparse-vector similarity, NOT learned semantic embeddings or a vector DB.
+    The corpus must already be owner-scoped; it is not cached or stored anywhere.
+    """
+    question = str(question)[:5000]
+    terms = query_terms(question)
+    if not terms or chunk_size < 1:
+        return []
+    # A corpus is bounded by the existing saved-file and extracted-text limits.
+    # DF is shared across its passages so cross-document scores remain comparable.
+    passages, df, total = [], Counter(), 0
+    phrase_tokens = _tokens(question)
+    phrase = " " + " ".join(phrase_tokens) + " " if 1 < len(phrase_tokens) <= 48 else ""
+    for index, text in enumerate(texts):
+        for start, end in _ranges(text, chunk_size):
+            total += 1
+            lower = normalized(text[start:end])
+            tokens = _tokens(lower)
+            counts = Counter(t for t in tokens if t not in STOP)
+            df.update(counts.keys())
+            # Preserve old substring-only retrieval as a lower-weight signal.
+            partial = tuple(term for term in terms if term not in counts and term in lower)
+            exact = tuple(term for term in terms if term in counts)
+            if exact or partial:
+                phrase_hit = bool(phrase and phrase in (" " + " ".join(tokens) + " "))
+                passages.append((index, start, end, counts, exact, partial, phrase_hit))
+    if not passages:
+        return []
+    weights = {term: 1.0 + math.log((total + 1) / (count + 1))
+               for term, count in df.items()}
+    query = {term: weights.get(term, 1.0 + math.log(total + 1)) for term in terms}
+    query_norm = math.sqrt(sum(v * v for v in query.values()))
+    total_weight = sum(query.values())
+    ranked = []
+    for index, start, end, counts, exact, partial, phrase_hit in passages:
+        # Log term frequency keeps a single repeated keyword from flooding results.
+        vector = {t: (1.0 + math.log(min(c, 8))) * weights[t] for t, c in counts.items()}
+        norm = math.sqrt(sum(v * v for v in vector.values()))
+        cosine = sum(query[t] * vector[t] for t in exact) / (query_norm * norm) if norm else 0.0
+        exact_coverage = sum(query[t] for t in exact) / total_weight
+        partial_coverage = sum(query[t] for t in partial) / total_weight
+        score = 6 * exact_coverage + 4 * cosine + 3 * phrase_hit + partial_coverage
+        ranked.append((index, start, end, score))
+    return sorted(ranked, key=lambda row: (-row[3], row[0], row[1]))
+
+
+def ranked_ranges(text, question, *, chunk_size=PASSAGE_CHARS):
+    """Same ranking for selected-file chat, preserving the original tuple API."""
+    return [(start, end, score) for _, start, end, score in
+            rank_corpus([text], question, chunk_size=chunk_size)]
 
 
 def passage(text, start, end):
@@ -71,17 +119,19 @@ def retrieve(A, uid, query, ids=None):
                 if not row:
                     raise LookupError("Selected document is unavailable.")
                 rows.append(row)
-    matches = []
-    for index, (doc_id, name, text) in enumerate(rows):
-        fingerprint = hashlib.sha256(text.encode("utf-8")).hexdigest()
-        for start, end, score in ranked_ranges(text, query):
-            matches.append((score, index, start, {"document_id": doc_id, "name": name,
-                "content_fingerprint": fingerprint, "stored_chars":len(text), **passage(text,start,end)}))
-    matches.sort(key=lambda value: (-value[0],value[1],value[2]))
-    results = [{"label": f"D{i}", **item[3]} for i,item in enumerate(matches[:MAX_RESULTS],1)]
-    return {"results":results,"documents_searched":len(rows),"matching_passages":len(matches),
-            "coverage":"Saved extracted text only (newest ten saved files when none are selected); extraction may omit original content. Lexical match, not semantic search.",
-            "provider_used":False}
+    corpus = [row[2] for row in rows]
+    ranked = rank_corpus(corpus, query)
+    fingerprints = [hashlib.sha256(text.encode("utf-8")).hexdigest() for text in corpus]
+    results = []
+    for label, (index, start, end, _score) in enumerate(ranked[:MAX_RESULTS], 1):
+        doc_id, name, text = rows[index]
+        results.append({"label": f"D{label}", "document_id": doc_id, "name": name,
+                        "content_fingerprint": fingerprints[index], "stored_chars": len(text),
+                        **passage(text, start, end)})
+    return {"results": results, "documents_searched": len(rows), "matching_passages": len(ranked),
+            "coverage": "Saved extracted text only (newest ten saved files when none are selected); extraction may omit original content. Ranked by lexical matches and local sparse term-vector cosine similarity; not semantic embeddings.",
+            "ranking": "local_sparse_tfidf_hybrid", "vector_database_connected": False,
+            "provider_used": False}
 
 
 def register(A):

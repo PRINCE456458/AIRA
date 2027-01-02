@@ -105,6 +105,7 @@ class ModelHub:
         self.lock = threading.Lock()
         self.expires = 0
         self.rows = {}
+        self.engines = {}
 
     @classmethod
     def load(cls, env=None):
@@ -174,4 +175,16 @@ class ModelHub:
         cfg = Settings(OPENROUTER_ENDPOINT, self.key, model, "openrouter-free-v1", "bearer")
         if not cfg.ready():
             raise AIError("Model Hub is not configured.")
-        return Engine(cfg, log=log)
+        # Reuse the transport for an explicitly selected model within this
+        # worker. Otherwise each request discards the free provider's cooldown.
+        # Catalog verification above still gates every request. Bounded cache;
+        # no hidden routing or provider fallback.
+        with self.lock:
+            engine=self.engines.get(model)
+            if engine is not None:
+                return engine
+            if len(self.engines)>=32:
+                self.engines.pop(next(iter(self.engines)))
+            engine=Engine(cfg, log=log)
+            self.engines[model]=engine
+            return engine

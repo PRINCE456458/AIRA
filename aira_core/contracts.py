@@ -61,6 +61,75 @@ def bounded_bytes(response, checkpoint=None):
         yield chunk
 
 
+class _VisibleTextGuard:
+    """Only plain public text is supported by these HTTP codecs.
+
+    Providers are expected to parse Harmony into messages. Reject raw control
+    strings, including ones split over SSE frames, instead of guessing where a
+    private channel ends. This is not a native Harmony tokenizer or tool runner.
+    """
+
+    markers = ("<|", "<think>", "</think>", "<thinking>", "</thinking>",
+               "<analysis>", "</analysis>")
+
+    def __init__(self):
+        self.pending = ""
+
+    def feed(self, text):
+        candidate = self.pending + text
+        folded = candidate.lower()
+        if any(marker in folded for marker in self.markers):
+            raise AIError("The provider returned an unsupported raw reasoning or control format. No private channel was displayed.")
+        # Keep only a possible marker prefix. Never expose a partial delimiter.
+        held = 0
+        for marker in self.markers:
+            for length in range(1, len(marker)):
+                if folded.endswith(marker[:length]):
+                    held = max(held, length)
+        self.pending = candidate[-held:] if held else ""
+        return candidate[:-held] if held else candidate
+
+    def finish(self):
+        text, self.pending = self.pending, ""
+        if text and text not in ("<", "</"):
+            raise AIError("The provider ended with an incomplete control format.")
+        return text
+
+
+def _public_part(part, channel, role="assistant", recipient=None):
+    """Fail closed on explicit channel/recipient metadata; ignore private data."""
+    return (channel in (None, "", "final") and role in (None, "", "assistant")
+            and recipient in (None, "", "all", "user")
+            and part.get("type") in (None, "text", "output_text"))
+
+
+def _public_text(part, channel, role, recipient):
+    if not _public_part(part, channel, role, recipient):
+        return ""
+    text = part.get("content")
+    if text is None:
+        return ""
+    if isinstance(text, list):
+        visible = []
+        for item in text:
+            if not isinstance(item, dict):
+                raise AIError("Invalid API content.")
+            # Typed reasoning / thinking blocks may have a text key as well.
+            # Do not promote them merely because the field happens to be text.
+            if not _public_part(item, item.get("channel", channel),
+                                item.get("role", role), item.get("recipient", recipient)):
+                continue
+            if "text" not in item:
+                continue
+            if not isinstance(item["text"], str):
+                raise AIError("Invalid API content.")
+            visible.append(item["text"])
+        return "".join(visible)
+    if not isinstance(text, str):
+        raise AIError("Invalid API content.")
+    return text
+
+
 class ExampleV1:
     """Opt-in development fixture format. Replace with the owner's codec when known."""
 
@@ -105,8 +174,13 @@ class ExampleV1:
         yield from self._decode_frames(self._frames(response, checkpoint))
 
     def _decode_frames(self, frames):
+        guard = _VisibleTextGuard()
+        channel, role, recipient = None, "assistant", None
         for data, complete in frames:
             if data is None and complete:
+                tail = guard.finish()
+                if tail:
+                    yield Event(tail)
                 yield Event(done=True)
                 return
             if not isinstance(data, dict) or data.get("error"):
@@ -118,7 +192,13 @@ class ExampleV1:
                 if counts:
                     yield Event(usage=counts)
             if complete and isinstance(data.get("reply"), str):
-                yield Event(data["reply"], True)
+                if data.get("refusal"):
+                    raise CompletionRefused("The model declined to complete this answer.")
+                if _public_part(data, data.get("channel"), data.get("role"), data.get("recipient")):
+                    text = guard.feed(data["reply"]) + guard.finish()
+                    if text:
+                        yield Event(text)
+                yield Event(done=True)
                 return
             choices = data.get("choices")
             if not choices and "usage" in data:
@@ -127,27 +207,38 @@ class ExampleV1:
                 raise AIError("API returned an invalid answer frame.")
             choice = choices[0]
             reason = choice.get("finish_reason")
-            part = choice.get("message" if complete else "delta") or {}
+            part = choice.get("message" if complete else "delta")
+            if part is None:
+                part = {}
             if not isinstance(part, dict):
                 raise AIError("Invalid API content.")
-            text = part.get("content") or ""
-            if isinstance(text, list):
-                if any(isinstance(p, dict) and "text" in p and not isinstance(p["text"], str) for p in text):
-                    raise AIError("Invalid API content.")
-                text = "".join(
-                    p["text"] for p in text if isinstance(p, dict) and isinstance(p.get("text"), str)
-                )
-            if not isinstance(text, str):
-                raise AIError("Invalid API content.")
+            if reason in ("content_filter", "refusal") or part.get("refusal"):
+                raise CompletionRefused("The model declined to complete this answer.")
+            if reason not in (None, "stop", "length") or part.get("tool_calls") or part.get("function_call"):
+                raise AIError("The API stopped before finishing its response.")
+            # Some compatible providers send metadata once, then continue the
+            # same channel over several deltas. An absent field does not reset
+            # an explicit private channel to a public one.
+            for envelope in (data, choice, part):
+                if "channel" in envelope:
+                    declared = envelope["channel"]
+                    channel = declared if declared in ("analysis", "commentary", "final") else "unsupported"
+                    # A newly declared public channel starts a new message;
+                    # a tool recipient from an earlier channel cannot authorize it.
+                    recipient = envelope.get("recipient")
+                if "role" in envelope:
+                    role = envelope["role"]
+                if "recipient" in envelope:
+                    recipient = envelope["recipient"]
+            text = guard.feed(_public_text(part, channel, role, recipient))
             if text:
                 yield Event(text)
             if reason == "length":
                 raise CompletionLimited("The API reached its answer limit before completion.")
-            if reason in ("content_filter", "refusal"):
-                raise CompletionRefused("The model declined to complete this answer.")
-            if reason not in (None, "stop"):
-                raise AIError("The API stopped before finishing its response.")
             if complete or reason == "stop":
+                tail = guard.finish()
+                if tail:
+                    yield Event(tail)
                 yield Event(done=True)
                 return
 

@@ -30,6 +30,8 @@ ROUTE_SNAPSHOT = {
     # app.py
     _route("/api/chat", "POST"),
     _route("/api/builder/check", "POST"),
+    _route("/api/coding/review", "POST"),
+    _route("/api/coding/sql", "POST"),
     _route("/api/autoheal/report", "POST"),
     _route("/api/autoheal/overview", "GET"),
     _route("/api/auth/protection", "GET"),

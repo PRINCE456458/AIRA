@@ -9,7 +9,7 @@
   }
   function mount(host,{query="",onSelect=use,discovery=true}={}){
     const block=node("section",undefined,"aira-skill-section");
-    block.append(node("h3","Local Skills"),node("p","13 working browser tools. No model or external code runs. Regular Chat results are saved normally; masking requires Temporary Chat.","muted"));
+    block.append(node("h3","Local Skills"),node("p","14 working browser tools (including Cookbook reference search). No model or external code runs. Regular Chat results are saved normally; masking requires Temporary Chat.","muted"));
     const list=node("div",undefined,"aira-skill-list");
     for(const item of skills.definitions){
       if(query&&!(item.name+" "+item.description+" "+item.id).toLowerCase().includes(query.toLowerCase()))continue;

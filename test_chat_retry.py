@@ -72,6 +72,20 @@ class ChatRetry(unittest.TestCase):
             list(self.run_stream(response(503), response()))
         self.post.assert_called_once()
 
+    def test_provider_rejection_safe_status(self):
+        for status, message, category in ((400,"format or size","provider_error"),(401,"authentication","provider_auth"),(402,"credits","provider_error"),(404,"endpoint","provider_error"),(413,"format or size","provider_error"),(422,"format or size","provider_error"),(500,"temporarily unavailable","provider_unavailable")):
+            with self.subTest(status=status):
+                trace={}
+                self.post.reset_mock(side_effect=True)
+                self.post.return_value=response(status,body=b'{"error":"PRIVATE RESPONSE BODY"}')
+                with self.assertRaisesRegex(AIError, message) as exc:
+                    list(self.engine.stream(TURN,trace,cancel=self.cancel))
+                self.assertIn(f"HTTP {status}",str(exc.exception))
+                self.assertNotIn("PRIVATE RESPONSE BODY",str(exc.exception))
+                self.assertEqual(trace["provider_http_status"],status)
+                self.assertEqual(trace["transport_status"],category)
+                self.post.assert_called_once()
+
     def test_cancel(self):
         r = response(
             body=b'data: {"choices":[{"delta":{"content":"one"}}]}\ndata: [DONE]\n',

@@ -15,6 +15,8 @@ if(!origin||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error('Use isolate
   }
   async function upload(c,name,body){const r=await c.request.post(origin+'/api/docs',{multipart:{file:{name,mimeType:'text/plain',buffer:Buffer.from(body)}},headers:{Origin:origin}});assert(r.ok(),await r.text());return (await r.json()).doc.id}
   await upload(context,'saved-evidence.txt','unrelated sentence.\n'.repeat(100)+'😀 SECRET_MATCH_6789 तैयारी ગુજરાતી <script>markup</script>');
+  await upload(context,'ranking-phrase.txt','Account timeline for exams.');
+  await upload(context,'ranking-noise.txt','Accounting accountancy timelinez '.repeat(20));
   const foreign=await upload(other,'other-evidence.txt','SECRET_MATCH_6789 OTHER_ACCOUNT_ONLY');
   const foreignRead=await context.request.post(origin+'/api/docs/retrieve',{data:{query:'SECRET_MATCH_6789',document_ids:[foreign]},headers:{Origin:origin}});assert.equal(foreignRead.status(),404);
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -31,8 +33,14 @@ if(!origin||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error('Use isolate
     await dialog.getByRole('searchbox',{name:'Search saved document text'}).fill(path==='/research'?'ગુજરાતી':'SECRET_MATCH_6789');
     await dialog.getByRole('button',{name:'Search full saved text'}).click();
     await dialog.locator('pre').filter({hasText:'SECRET_MATCH_6789'}).first().waitFor();
-    assert.equal(await dialog.locator('script').count(),0);assert(!((await dialog.innerText()).includes('OTHER_ACCOUNT_ONLY')));
+    assert.match(await dialog.innerText(),/sparse term-vector cosine similarity/);assert.equal(await dialog.locator('script').count(),0);assert(!((await dialog.innerText()).includes('OTHER_ACCOUNT_ONLY')));
     const box=await dialog.boundingBox();assert(box.x>=0&&box.x+box.width<=width+1,JSON.stringify(box));
+    if(path==='/files'){
+      await dialog.getByRole('searchbox',{name:'Search saved document text'}).fill('account timeline');
+      await dialog.getByRole('button',{name:'Search full saved text'}).click();
+      await dialog.locator('h3').filter({hasText:'ranking-phrase.txt'}).waitFor();
+      assert.match(await dialog.locator('.private-retrieval-result h3').first().innerText(),/ranking-phrase.txt/);
+    }
     if(path==='/chat'){
       await dialog.getByRole('checkbox',{name:'Select saved-evidence.txt'}).check();
       await dialog.getByRole('button',{name:'Open selected files in Chat'}).click();

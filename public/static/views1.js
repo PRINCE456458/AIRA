@@ -486,13 +486,17 @@
       const prompt=textarea(4,{maxlength:"500",placeholder:"Describe a new image…","aria-label":"Image prompt"});
       const style=select(IMAGE_STYLES); style.setAttribute("aria-label","Image style");
       const brand=textarea(2,{maxlength:"180",placeholder:"e.g. sky-blue palette, rounded shapes, warm editorial style","aria-label":"Brand style brief"});
+      const composition=textarea(2,{maxlength:"100",placeholder:"e.g. close-up, left-aligned subject, open negative space","aria-label":"Composition brief"});
+      const exactText=textarea(2,{maxlength:"80",placeholder:"Exact wording, if the image needs text","aria-label":"Exact image text"});
+      const constraints=textarea(2,{maxlength:"100",placeholder:"e.g. no extra lettering, preserve the palette","aria-label":"Image constraints"});
+      const promptPreview=el("p","muted small studio-prompt-preview");promptPreview.setAttribute("data-testid","image-prompt-preview");
       const composer=el("div","studio-composer-fields"), guide=el("div","studio-mode-guide");
       const modes=el("div","studio-modes"), modeButtons=[];
       modes.setAttribute("role","group"); modes.setAttribute("aria-label","Image creation mode");
       let mode="text", running=false;
       const modeText=el("p","status"), count=el("small","muted");
       count.setAttribute("aria-live","polite");
-      const description=()=>[prompt.value.trim(),style.value==="Original"?"":style.value,brand.value.trim()?"Brand style: "+brand.value.trim():""].filter(Boolean).join(", ");
+      const description=()=>[prompt.value.trim(),style.value==="Original"?"":style.value,brand.value.trim()?"Brand style: "+brand.value.trim():"",composition.value.trim()?"Composition: "+composition.value.trim():"",exactText.value.trim()?"Exact visible text: "+JSON.stringify(exactText.value.trim())+"; no extra text":"",constraints.value.trim()?"Constraints: "+constraints.value.trim():""].filter(Boolean).join(", ");
       const link=(label,href)=>{const a=el("a","ghost linkbtn",label);a.href=href;return a};
       function makeMode(key) {
         if(running)return;
@@ -508,7 +512,7 @@
           guide.append(el("h3","",item[1]),el("p","",item[2]),el("p","muted small","This operation is not connected. No image or reference upload is sent, and no editing or video generation takes place."),
             button("Use text to plan a concept","ghost",()=>{makeMode("text");prompt.focus()}),link("Open AIRA Spaces","/spaces"));
         }
-        say(msg,"");
+        say(msg,"");syncCount();
       }
       for(const [key,label,desc,state] of STUDIO_MODES){
         const b=button("","studio-mode",()=>makeMode(key)); b.dataset.mode=key;
@@ -516,11 +520,12 @@
         modeButtons.push(b); modes.append(b);
       }
       function syncCount() {
-        const used=description().length; count.textContent=used+" / 500 characters (including style and brand)";
+        const used=description().length; count.textContent=used+" / 500 characters (including all prompt guidance)";
         count.classList.toggle("bad",used>500);
+        promptPreview.textContent=description()||"Your assembled prompt appears here. Nothing is sent until you press Generate.";
         go.disabled=running||mode!=="text"||!ready()||used>500;
       }
-      prompt.addEventListener("input",syncCount); brand.addEventListener("input",syncCount); style.addEventListener("change",syncCount);
+      for(const field of [prompt,brand,composition,exactText,constraints])field.addEventListener("input",syncCount);style.addEventListener("change",syncCount);
       const saveBrand=button("Save brand brief to Library","ghost",async()=>{
         if(!active()||!brand.value.trim())return say(msg,"Enter a brand brief first.",true);
         await busy(saveBrand,"Saving…",async()=>{
@@ -530,7 +535,11 @@
       });
       const brandDetails=el("details","studio-brand");
       brandDetails.append(el("summary","","Brand & reusable style"),el("p","muted small","Add consistent colors, mood, materials and typography as prompt guidance. This does not lock a model’s style or guarantee character consistency."),brand,saveBrand,link("Open saved Library","/library"));
-      composer.append(field("Describe the picture",prompt),field("Style · prompt guidance",style),count,brandDetails);
+      const detailBrief=el("details","studio-brand");
+      detailBrief.append(el("summary","","Composition, text & constraints"),el("p","muted small","Describe the framing, exact words and things to preserve or avoid. These are prompt instructions, not guaranteed output settings."),field("Composition",composition),field("Exact lettering",exactText),field("Constraints",constraints));
+      const previewDetails=el("details","studio-brand");
+      previewDetails.append(el("summary","","Review exact generation prompt"),promptPreview);
+      composer.append(field("Describe the picture",prompt),field("Style · prompt guidance",style),count,brandDetails,detailBrief,previewDetails);
       const hist=card("My images","Saved generations are separate history items. Reusing a prompt creates a new image; it never overwrites the selected result.");
       const grid=el("div","libgrid"); hist.appendChild(grid);
       const idOK=id=>typeof id==="string"&&/^[a-f0-9]{16}$/.test(id);
@@ -561,7 +570,7 @@
         const actions=el("div","studio-result-actions");
         actions.append(button("Download picture","primary",()=>exportRaster(img,"png")),
           button("Export JPG","ghost",()=>exportRaster(img,"jpeg")),
-          button("Reuse prompt","ghost",()=>{makeMode("text");prompt.value=text||"";style.value="Original";brand.value="";syncCount();prompt.focus()}),
+          button("Reuse prompt","ghost",()=>{makeMode("text");prompt.value=text||"";style.value="Original";for(const field of [brand,composition,exactText,constraints])field.value="";syncCount();prompt.focus()}),
           button("Fullscreen","ghost",()=>{
             const d=el("dialog","moreFull");d.append(img.cloneNode(),button("Close","ghost",()=>d.close()));
             document.body.append(d);d.onclose=()=>d.remove();d.showModal();
@@ -585,8 +594,23 @@
             await navigator.share({files});
           }catch(e){if(e.name!=="AbortError"&&active())toast("Could not share.",true)}
         }));
-        box.append(actions,el("p","muted small","PNG and JPG are converted locally. Vector SVG and MP4 exports require suitable vector/video providers."));
-        out.appendChild(box);
+        const review=el("details","studio-brand studio-image-review"),reviewStatus=el("p","status","0 / 3 manually checked · not evaluated by AI");
+        reviewStatus.setAttribute("role","status");
+        const metadata=el("p","muted small","Image dimensions are available after decoding.");
+        const checks=[];
+        let decoded=false;
+        const refreshReview=()=>{const n=checks.filter(x=>x.checked).length;reviewStatus.textContent=n+" / 3 manually checked · "+(decoded&&n===3?"accepted by you":"review incomplete")+" · not evaluated by AI"};
+        const setDimensions=()=>{if(active()&&img.isConnected&&img.naturalWidth&&img.naturalHeight){decoded=true;metadata.textContent=img.naturalWidth+" × "+img.naturalHeight+" pixels · browser decoded";checks.forEach(x=>x.disabled=false);if(checks.some(x=>x.checked))refreshReview()}};
+        img.addEventListener("load",setDimensions,{once:true});
+        img.addEventListener("error",()=>{if(active()&&img.isConnected){decoded=false;metadata.textContent="The browser could not decode this image.";checks.forEach(x=>{x.disabled=true;x.checked=false});refreshReview()}},{once:true});
+        for(const label of ["Matches the requested subject and composition","Requested lettering is correct and legible (or not needed)","Style and constraints match; no unwanted details"]){
+          const input=el("input");input.type="checkbox";input.disabled=true;const row=el("label","studio-review-check",label);row.prepend(input);checks.push(input);review.append(row);
+          input.addEventListener("change",refreshReview);
+        }
+        review.prepend(el("summary","","Review this image"),metadata,el("p","muted small studio-prompt-preview",text||"No original prompt available."));
+        review.append(reviewStatus,el("p","muted small","This review is local to the displayed result, not saved or sent to a provider."));
+        box.append(actions,review,el("p","muted small","PNG and JPG are converted locally. Vector SVG and MP4 exports require suitable vector/video providers."));
+        out.appendChild(box);setDimensions();
       }
       go.addEventListener("click",async()=>{
         if(!active()||running||mode!=="text"||!ready())return;

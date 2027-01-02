@@ -72,7 +72,7 @@ class Engine:
             for attempt in range(2):
                 delay = self.cooldown()
                 if delay:
-                    trace.update(retry_after_seconds=delay)
+                    trace.update(retry_after_seconds=delay,transport_status="rate_limited")
                     raise AIError(f"API is busy. Retry in {delay} seconds.")
                 trace.update(attempts=attempt + 1)
                 response = None
@@ -89,6 +89,7 @@ class Engine:
                     )
                     remaining()
                     status = response.status_code
+                    trace["provider_http_status"] = status
                     if status == 429:
                         trace["transport_status"] = "rate_limited"
                         wait = retry_delay(response.headers.get("Retry-After", "3"))
@@ -108,9 +109,20 @@ class Engine:
                         wait = retry_delay(response.headers.get("Retry-After", "1"))
                     elif status != 200:
                         trace["transport_status"] = "provider_auth" if status in (401,403) else "provider_unavailable" if status>=500 else "provider_error"
-                        raise AIError(
-                            "API rejected the request. Check server configuration or try later."
-                        )
+                        # Do not echo the provider error body: it can include private request data.
+                        if status in (401, 403):
+                            message = "Provider authentication or access was refused. The site owner must check this model's server-side credential and permissions."
+                        elif status == 402:
+                            message = "The selected provider requires credits or payment. Choose an available free model; no paid fallback was used."
+                        elif status in (400, 413, 422):
+                            message = "The selected model rejected the request format or size. Try a smaller project or a compatible model; your full draft is kept."
+                        elif status == 404:
+                            message = "The selected model or API endpoint is unavailable. Choose another verified model or ask the owner to check the endpoint."
+                        elif status >= 500:
+                            message = "The model provider is temporarily unavailable. Try again later."
+                        else:
+                            message = "The selected provider rejected the request. Ask the owner to check its server configuration."
+                        raise AIError(message + f" (HTTP {status}).")
                     else:
                         retry_no_text=False
                         events = (codec.decode_selected(response,cfg.model,remaining)
@@ -204,4 +216,5 @@ class Engine:
                 first_token_ms=first,
                 output_chars=count, empty_reply_retry=bool(trace.get("empty_reply_retry")),
                 provider_usage=trace.get("provider_usage"), transport_status=trace.get("transport_status"),
+                provider_http_status=trace.get("provider_http_status"),retry_after_seconds=trace.get("retry_after_seconds"),
             )

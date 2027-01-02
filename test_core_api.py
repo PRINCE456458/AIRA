@@ -216,6 +216,23 @@ class Integration(unittest.TestCase):
                 self.assertEqual(saved.status_code,200)
                 self.assertEqual(self.client.get("/api/chats/"+cid,headers=self.auth).json["messages"][0]["content"],question)
 
+    def test_one_lakh_exact_unicode_prompt_and_save(self):
+        seed="  Hindi हिंदी Gujarati ગુજરાતી 👋\n"
+        marker="FINAL-ONE-LAKH-नमस्ते"
+        question=(seed*((100000//len(seed))+1))[:100000-len(marker)]+marker
+        self.assertEqual(len(question),100000)
+        with patch.object(A.CFG,"max_chars",100000):
+            res=self.send(messages=[{"role":"user","content":question}],thinking="deep")
+            self.assertEqual(res.status_code,200);res.get_data()
+            self.assertEqual(self.server.calls[-1][2]["messages"][-1]["content"],question)
+            rejected=self.send(messages=[{"role":"user","content":question+"x"}])
+            self.assertEqual(rejected.status_code,400)
+            self.assertEqual(len(self.server.calls),1)
+            cid="0123456789abcdef"
+            saved=self.client.put("/api/chats/"+cid,headers=self.auth,json={"messages":[{"role":"user","content":question}]})
+            self.assertEqual(saved.status_code,200)
+            self.assertEqual(self.client.get("/api/chats/"+cid,headers=self.auth).json["messages"][0]["content"],question)
+
     def test_storage_rejects_oversized_history_without_overwriting_saved_chat(self):
         cid="0123456789abcdef"
         first={"role":"user","content":"Keep me"}

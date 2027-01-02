@@ -35,6 +35,38 @@ class RetrievalTest(unittest.TestCase):
             self.assertEqual(entry["saved_text_line_start"],self.doc.count("\n",0,start)+1)
             self.assertEqual(entry["content_fingerprint"],hashlib.sha256(self.doc.encode()).hexdigest())
             self.assertNotIn("SECRET_OTHER_ONLY",str(response.json))
+    def test_sparse_hybrid_ranks_whole_phrase_above_substrings(self):
+        docs=["accounting accountancy timelinez "*45, "timeline and account only "*8,
+              "😀\nAccount timeline for परीक्षा. Exact relevant result."]
+        for index, text in enumerate(docs):
+            with A.db() as db:
+                db.execute("INSERT INTO docs VALUES(?,?,?,?,?,?,?)",(f"rank{index}",1,f"Rank {index}",text,1,len(text),time.time()))
+        response=self.post({"query":"account timeline","document_ids":["rank0","rank1","rank2"]})
+        self.assertEqual(response.status_code,200,response.json)
+        self.assertEqual(response.json["ranking"],"local_sparse_tfidf_hybrid")
+        self.assertFalse(response.json["vector_database_connected"])
+        self.assertFalse(response.json["provider_used"])
+        self.assertEqual([x["document_id"] for x in response.json["results"][:3]],["rank2","rank1","rank0"])
+        top=response.json["results"][0]
+        self.assertEqual(top["text"],docs[2][top["saved_text_start"]:top["saved_text_end_exclusive"]])
+        self.assertEqual(response.json,self.post({"query":"account timeline","document_ids":["rank0","rank1","rank2"]}).json)
+
+    def test_sparse_ranking_ignores_keyword_flood_and_preserves_substring_fallback(self):
+        texts=["deadline "*100, "study deadline", "deadlines concern", "totally unrelated"]
+        ranked=private_retrieval.rank_corpus(texts,"study deadline")
+        self.assertEqual([index for index,*_ in ranked],[1,0,2])
+        self.assertEqual(private_retrieval.rank_corpus(texts,"unknownxyz"),[])
+        self.assertEqual(private_retrieval.ranked_ranges("नमस्ते તૈયારી","તૈયારી")[0][:2],(0,len("नमस्ते તૈયારી")))
+        # Query-only matches: avoid reporting a semantically related synonym as an embedding hit.
+        self.assertEqual(private_retrieval.rank_corpus(["automobile"],"car"),[])
+
+    def test_foreign_passages_do_not_change_sparse_statistics(self):
+        before=self.post({"query":"Straße"}).json
+        with A.db() as db:
+            text="Straße "*1000
+            db.execute("INSERT INTO docs VALUES(?,?,?,?,?,?,?)",("privateforeign",2,"Foreign ranking noise",text,1,len(text),time.time()))
+        self.assertEqual(before,self.post({"query":"Straße"}).json)
+
     def test_selected_and_deleted_document_isolation(self):
         self.assertEqual(self.post({"query":"Straße","document_ids":["bbbbbbbbbbbbbbbb"]}).status_code,404)
         self.assertEqual(self.post({"query":"Straße","document_ids":["aaaaaaaaaaaaaaaa","bbbbbbbbbbbbbbbb"]}).status_code,404)

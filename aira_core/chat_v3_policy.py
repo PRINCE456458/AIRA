@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 import json
 import re
 from .contracts import AIError
+from .response_format import load_strict_json, MAX_JSON_BYTES
 
 # Part C of the owner's V3 brief, inserted once in the normal text instruction
 # layer. This is not the development plan or an authorization for any tool.
@@ -44,18 +45,60 @@ def only_files(text):
 def missing_file_comparison(text, ids):
     return bool(re.search(r"\bcompare\s+(?:these|the|my)\s+(?:two|2)\s+(?:files?|pdfs?|documents?)\b",text,re.I) and isinstance(ids,list) and len(set(x for x in ids if isinstance(x,str)))<2)
 
+_KEY_COUNTS={"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10}
+_KEY_NAME=r"(?:\"([A-Za-z_][A-Za-z0-9_-]{0,63})\"|`([A-Za-z_][A-Za-z0-9_-]{0,63})`|([A-Za-z_][A-Za-z0-9_-]{0,63}))"
+_KEY_SEPARATOR=re.compile(r"\s*(?:,\s*(?:and\b\s*)?|and\b\s*)",re.I)
+
+
+def _listed_keys(clean, start, count):
+    names=[]
+    cursor=start
+    for index in range(count):
+        match=re.compile(_KEY_NAME).match(clean,cursor)
+        if not match:return None
+        names.append(next(v for v in match.groups() if v is not None))
+        cursor=match.end()
+        if index+1<count:
+            join=_KEY_SEPARATOR.match(clean,cursor)
+            if not join:return None
+            cursor=join.end()
+    # Don't infer a partial list, e.g. an instruction containing more names
+    # than the user-specified count, or prose which merely mentions keys.
+    rest=clean[cursor:].lstrip(" \t")
+    if rest and rest[0] not in ".;!?\n\r":return None
+    return names if len(set(names))==count else None
+
+
 def strict_contract(text):
-    clean=text[:50000]
-    if not re.search(r"\b(?:only\s+(?:valid\s+)?json|json\s+only|sirf\s+(?:valid\s+)?json)\b|केवल\s+JSON|માત્ર\s+(?:માન્ય\s+)?JSON",clean,re.I):
-        return None
+    # Don't mistake instructions embedded in a fenced code snippet for the
+    # output format of this turn. Recognize explicit output-only requests.
+    outside=[]
+    fence=None
+    for line in text[:100000].splitlines():
+        stripped=line.lstrip()
+        if fence is not None:
+            if stripped.startswith(fence) and not stripped[len(fence):].strip("`~ \t"):
+                fence=None
+            continue
+        if stripped.startswith(("```","~~~")):
+            fence=stripped[:3]
+            continue
+        outside.append(line)
+    clean="\n".join(outside)
+    directive=re.search(r"(?:^\s*|[.!?;\n]\s*|\b(?:return|output|respond|reply|give|provide|answer|use|send|generate)\s+(?:(?:me|with|in)\s+)?)(?:only\s+(?:an?\s+)?(?:valid\s+)?json(?:\s+(object|array))?|(?:an?\s+)?json(?:\s+(object|array))?\s+only|sirf\s+(?:valid\s+)?json)\b|केवल\s+JSON|માત્ર\s+(?:માન્ય\s+)?JSON",clean,re.I)
+    if not directive:return None
     result={"format":"json"}
-    m=re.search(r"\bexactly\s+(one|two|three|[1-9]\d?)\s+keys?\s*[, :]+\s*([A-Za-z_][\w-]*)(?:\s*(?:,|and)\s*([A-Za-z_][\w-]*))?",clean,re.I)
+    root=next((v.lower() for v in directive.groups() if v),None)
+    if root:result["root"]=root
+    m=re.search(r"\bexactly\s+(one|two|three|four|five|six|seven|eight|nine|ten|[1-9]\d?)\s+keys?\b(?:\s*(?:[:,]|named\b|called\b)\s*)?",clean,re.I)
     if m:
-        number={"one":1,"two":2,"three":3}.get(m[1].lower(),None)
+        number=_KEY_COUNTS.get(m[1].lower())
         if number is None:number=int(m[1])
-        names=[v for v in m.groups()[1:] if v]
         result["count"]=number
-        if len(names)==number:result["keys"]=names
+        # Names require an explicit list separator, not arbitrary prose.
+        if re.search(r"(?:[:,]|\bnamed\b|\bcalled\b)",m[0],re.I):
+            names=_listed_keys(clean,m.end(),number)
+            if names:result["keys"]=names
     # Bounded objective check for explicit addition using grams. No eval.
     calc=re.search(r"\badd\s+([0-9]{1,9}(?:\.[0-9]{1,6})?)\s*g\s+to\s+([0-9]{1,9}(?:\.[0-9]{1,6})?)\s*g\s+(?:in\s+)?grams?\b",clean,re.I)
     if calc and set(result.get("keys",[]))=={"total","unit"}:
@@ -63,21 +106,15 @@ def strict_contract(text):
         result["unit"]="g"
     return result
 
-def _pairs(items):
-    out={}
-    for k,v in items:
-        if k in out:raise ValueError("duplicate object key")
-        out[k]=v
-    return out
-
-def _constant(_):
-    raise ValueError("non-finite JSON number")
 
 def check_strict(text, contract):
-    if len(text.encode("utf-8"))>256_000:
+    if not isinstance(text,str) or len(text.encode("utf-8",errors="surrogatepass"))>MAX_JSON_BYTES:
         raise AIError("Strict JSON response exceeded the validation limit. Ask for a smaller object.")
     try:
-        obj=json.loads(text,object_pairs_hook=_pairs,parse_float=Decimal,parse_constant=_constant)
+        obj=load_strict_json(text)
+        root=contract.get("root")
+        if (root=="object" and not isinstance(obj,dict)) or (root=="array" and not isinstance(obj,list)):
+            raise ValueError("wrong root type")
         if "count" in contract and (not isinstance(obj,dict) or len(obj)!=contract["count"]):
             raise ValueError("wrong key count")
         if "keys" in contract and (not isinstance(obj,dict) or set(obj)!=set(contract["keys"])):
@@ -113,6 +150,6 @@ def active_numbered_choice(messages, question):
 def current_correction_guidance(messages, question, known_keys=()):
     """Current-path explicit corrections, even when optional memory is off."""
     from .chat_v3_context import resolve_explicit_corrections
-    turns=[(i,m.get("content","")) for i,m in enumerate(messages[:-1][-24:]) if m.get("role")=="user"]+[(None,question)]
+    turns=[(i,m.get("content","")) for i,m in enumerate(messages[:-1][-120:]) if m.get("role")=="user"]+[(None,question)]
     found=[{"key":key,"superseded":old,"current":new} for _,key,old,new in resolve_explicit_corrections(turns) if key not in known_keys]
     return "\nExplicit latest corrections in the current message ancestry (not global memory). Use the current value rather than the superseded value for the same scoped property: "+json.dumps(found,ensure_ascii=False) if found else ""

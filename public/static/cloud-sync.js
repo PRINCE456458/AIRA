@@ -24,9 +24,11 @@
     if (!Number.isFinite(time) || time <= 0) return "Not synced yet";
     try { return new Date(time * 1000).toLocaleString(); } catch (_) { return "Date unavailable"; }
   };
+  const localKey=tool=>tool==="code-lab"?window.AiraCodeLab?.storageKey():LOCAL[tool].key;
   const readLocal = tool => {
     try {
-      const value = localStorage.getItem(LOCAL[tool].key);
+      const key=localKey(tool);if(!key)return null;
+      const value = localStorage.getItem(key);
       return value === null ? null : JSON.parse(value);
     } catch (_) {
       throw new Error("Local " + LOCAL[tool].label + " data could not be read. Check this browser's storage.");
@@ -230,6 +232,8 @@
         return true;
       };
       const uploadTool=async(tool)=>{
+        const initialKey=localKey(tool),initialAccount=window.AiraApp?.state?.accountId;
+        if(!initialKey)return;
         const p=cardParts[tool];
         p.cardStatus.textContent="";
         let payload;
@@ -249,6 +253,7 @@
           if(!window.confirm("A newer cloud revision exists ("+date+"). Replace it with this device's local data?"))return;
         }
         p.upload.disabled=true;p.download.disabled=true;p.upload.textContent="Uploading…";
+        if(initialKey!==localKey(tool)||initialAccount!==window.AiraApp?.state?.accountId)return;
         const response=await api("/api/workspace-sync/"+tool,"PUT",{
           revision:existing?existing.revision:0,
           payload
@@ -273,6 +278,8 @@
         p.download.disabled=!cloudItems[tool];
       };
       const downloadTool=async(tool)=>{
+        const initialKey=localKey(tool),initialAccount=window.AiraApp?.state?.accountId;
+        if(!initialKey)return;
         const p=cardParts[tool],cfg=LOCAL[tool],existing=cloudItems[tool];
         p.cardStatus.textContent="";
         if(!existing)return;
@@ -292,7 +299,8 @@
           if(!verified.ok)throw new Error("The cloud copy did not pass local structure checks.");
           if(tool==="code-lab" && !Array.isArray(payload))throw new Error("Invalid Code Lab project list.");
           if(tool==="data-studio" && (!payload || !Array.isArray(payload.headers)||!Array.isArray(payload.rows)))throw new Error("Invalid Data Studio dataset.");
-          localStorage.setItem(cfg.key,JSON.stringify(payload));
+          if(initialKey!==localKey(tool)||initialAccount!==window.AiraApp?.state?.accountId)throw new Error("Account changed; local data was not modified.");
+          localStorage.setItem(initialKey,JSON.stringify(payload));
           cloudItems[tool]={revision:response.data.revision,updated:response.data.updated,bytes:bytes(JSON.stringify(payload))};
           p.cardStatus.textContent="Downloaded cloud revision "+response.data.revision+". Reopen "+cfg.label+" to use this copy.";
         } catch(error) {

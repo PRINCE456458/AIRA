@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
  for(const width of [1360,820,390,360]){
   const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:"block"});
   const saved=new Map(),requests=[],errors=[];
-  let catalogReads=0;
+  let catalogReads=0,cookbookReads=0;
   page.on("pageerror",e=>errors.push(e.message));
   page.on("dialog",d=>d.accept());
   await page.route("**/*",async route=>{
@@ -14,6 +14,7 @@ const {chromium}=require("playwright-core");
    if(u.origin!=="http://localhost")return route.abort();
    if(p.startsWith("/static/")&&fs.existsSync("public"+p)&&fs.statSync("public"+p).isFile()){
     if(p.endsWith("/skill-catalog.json"))catalogReads++;
+    if(p.endsWith("/cookbook-catalog.json"))cookbookReads++;
     return route.fulfill({path:path.resolve("public"+p)});
    }
    if(!p.startsWith("/api/"))return route.fulfill({contentType:"text/html",body:fs.readFileSync("pages/index.html","utf8").replaceAll("__ORIGIN__",u.origin)});
@@ -81,6 +82,10 @@ const {chromium}=require("playwright-core");
   await page.locator("#form").evaluate(e=>e.requestSubmit());
   await page.getByText("Local skill · Discover Skills",{exact:false}).waitFor();
   assert.match(await page.locator(".msg.local-skill-result .bubble").last().textContent(),/reference listings, not installed/);
+  assert.equal(cookbookReads,0);
+  await input.fill("/skill cookbook\nclaude");await page.locator("#form").evaluate(e=>e.requestSubmit());
+  await page.getByText("Local skill · OpenAI Cookbook",{exact:false}).waitFor();
+  assert.match(await page.locator(".msg.local-skill-result .bubble").last().textContent(),/Migrate from Claude Managed Agents/);assert.equal(cookbookReads,1);
   assert.equal(requests.filter(x=>x.path?.includes("/tasks")||x.path?.includes("/automation")||!x.path).length,0,JSON.stringify(requests));
   assert(!errors.length,errors.join(";"));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Horizontal overflow");

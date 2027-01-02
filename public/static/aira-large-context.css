@@ -1,0 +1,9 @@
+.aira-large-context{display:grid;gap:10px;width:min(780px,calc(100vw - 24px));overflow:auto}
+.aira-large-context:not([open]){display:none}
+.aira-large-context input,.aira-large-context textarea{box-sizing:border-box;max-width:100%;min-width:0;padding:9px;border-radius:8px;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#aaa)}
+.aira-large-context pre{max-height:28vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;border:1px solid var(--line,#aaa);border-radius:8px;padding:12px;font-size:12px}
+.aira-large-context p{margin:0;overflow-wrap:anywhere}
+.aira-large-context button{justify-self:start}
+.aira-large-context .aira-large-actions{display:flex;gap:8px;flex-wrap:wrap}
+.aira-large-results{max-height:20vh;overflow:auto}
+.aira-large-results article{border-bottom:1px solid var(--line,#aaa);padding:8px 0}

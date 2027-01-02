@@ -79,7 +79,7 @@ function skill(pair,index){
   const text=prompt.value.trim();
   if(!text||(!topic.value.trim()&&text.includes("{{topic}}")))throw Error("Complete your prompt and input.");
   const result=text.includes("{{topic}}")?text.replaceAll("{{topic}}",()=>topic.value.trim()):text+"\n"+topic.value.trim();
-  if([...result].length>(state().user?50000:24000))throw Error("Shorten your input first.");
+  if([...result].length>(state().user?100000:24000))throw Error("Shorten your input first.");
   if(location.hash&&location.hash!=="#/chat")location.hash="#/chat";
   draft(result);
  });
@@ -566,6 +566,7 @@ function menu(){
  }
  const s=state(),a=group("Ask & explore");
  if(window.AiraSkillUI)button("Skills · Local tools",()=>{close();window.AiraSkillUI.open()},a);
+ if(window.AiraLargeContext)button("Large text · local reader",()=>{close();window.AiraLargeContext.open()},a);
  if(window.AiraDay)button("My day",()=>{close();window.AiraDay.open()},a);
  if(window.AiraAutomation && s.user && !s.temporary)button("Automation & apps",()=>{close();window.AiraAutomation.open()},a);
  button(study?"Leave study mode":"Study mode",()=>{study=!study;sync();close()},a);

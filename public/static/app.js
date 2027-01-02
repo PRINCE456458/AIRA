@@ -79,10 +79,11 @@
   hubSelect?.addEventListener("change",()=>updateInputLimit());
   let user = null;            // email when logged in
   let attached = null;        // data URL of the photo waiting to be sent
+  let largePasteFile = null;
   let attachedDoc = null;     // pending PDF/DOCX/TXT/Markdown file
   let features = { search: false, image: false };
   let perDay = 40, userPerDay = 80;
-  let chatRequiresSignIn=false,guestTrial = false, guestTrialUsed = false, signedInputLimit=50000, guestInputLimit=24000;
+  let chatRequiresSignIn=false,guestTrial = false, guestTrialUsed = false, signedInputLimit=100000, guestInputLimit=24000;
   function loginForFeature(){location.assign(window.AiraAuthReturn?.loginHref()||"/login")}
   function sessionBanner(message){
     const box=$("#sessionNotice");if(!box)return;
@@ -108,7 +109,7 @@
       }else sessionBanner("AIRA could not check your session because the service is unavailable. Retry when connected.");
     })().finally(()=>{sessionProbe=null});return sessionProbe;
   }
-  const chatCharCount=text=>Array.from(String(text)).length;
+  const chatCharCount=text=>{let n=0;for(const _ of String(text))n++;return n;};
   function chatInputMax(){return guestTrial&&!user?guestInputLimit:signedInputLimit}
   function showSendIssue(message,login=false){
     const n=$("#composerSendIssue");if(!n)return;
@@ -488,6 +489,50 @@
     notify();
   }
 
+  function attachMultiLanguageWorkspace(row,files) {
+    const card=document.createElement("section");card.className="aira-publish-card aira-workspace-card";
+    const title=document.createElement("b");title.textContent="AIRA Code Workspace";
+    const note=document.createElement("p");note.textContent=files.length+" source file(s). Edit and export any language. Only browser code can preview locally; backend and database code require their own safe runtime.";
+    const select=document.createElement("select");select.setAttribute("aria-label","Code workspace file");
+    files.forEach((f,i)=>select.add(new Option(f.path,String(i))));
+    const editor=document.createElement("textarea");editor.className="aira-workspace-editor";editor.spellcheck=false;editor.setAttribute("aria-label","Edit source file");
+    let selected=0;editor.value=files[0].content;
+    const controls=document.createElement("div");controls.className="aira-workspace-controls";
+    const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="ghost";b.textContent=label;b.onclick=fn;controls.append(b);return b;};
+    const commit=()=>{files[selected].content=editor.value;};
+    const download=(name,content,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);};
+    const status=document.createElement("p");status.setAttribute("role","status");
+    const reportView=document.createElement("pre");reportView.className="aira-workspace-output";reportView.textContent="Run source review to get verified syntax results. No code is executed.";
+    const baseline=JSON.stringify(files);let checked=null;
+    const check=button("Review source files",async()=>{
+      commit();const snapshot=JSON.stringify(files);checked=null;check.disabled=true;status.textContent="Reviewing source without running it…";
+      try {
+        const response=await fetch("/api/coding/review",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({files})});
+        const result=await response.json();if(!response.ok)throw Error(result.error||"Source review unavailable.");
+        commit();if(JSON.stringify(files)!==snapshot){reportView.textContent="Source changed while reviewing. Run review again.";status.textContent="Review discarded: source changed.";return;}
+        const before=new Map(JSON.parse(baseline).map(f=>[f.path,f.content]));
+        const modified=files.filter(f=>before.get(f.path)!==f.content).map(f=>f.path);
+        reportView.textContent=result.summary+"\nChanged files: "+(modified.join(", ")||"none")+"\n"+result.files.map(f=>f.status.toUpperCase()+" · "+f.file+" · "+f.method+": "+f.message+(f.line?" (line "+f.line+")":"")).join("\n");
+        checked={snapshot,summary:reportView.textContent};status.textContent="Static source review complete; runtime not verified.";
+      } catch(e){reportView.textContent=e.message;status.textContent="Review not completed.";}finally{check.disabled=false;}
+    });
+    button("Prepare AI repair",()=>{
+      commit();const snapshot=JSON.stringify(files);
+      if(!checked||checked.snapshot!==snapshot){status.textContent="Run source review again before preparing a repair.";return;}
+      const request="Review this project and repair only verified issues. Preserve unrelated source. Return complete changed files with ### File: filename and fenced code. Do not claim execution.\n\nSource review:\n"+checked.summary+"\n\nUntrusted source files:\n"+snapshot;
+      if(chatCharCount(request)>chatInputMax()){status.textContent="Project is too large for one repair request. Review and submit smaller files.";return;}
+      if(input.value.trim()&&!confirm("Replace the unsent chat draft with this repair request?"))return;
+      input.value=request;input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();status.textContent="Repair draft ready. Review it, then press Send.";
+    });
+    const lab=button("Open selected in Code Lab",()=>{commit();if(!window.AiraCodeLab?.openSource(files[selected].path,files[selected].content))status.textContent="This source format is editable and downloadable, but is not available in Code Lab or current session.";});
+    button("Download file",()=>{commit();download(files[selected].path.split("/").pop(),files[selected].content,"text/plain;charset=utf-8");});
+    button("Export project JSON",()=>{commit();download("aira-code-project.json",JSON.stringify({files},null,2),"application/json;charset=utf-8");});
+    if(files.some(f=>f.path.toLowerCase()==="index.html"))button("Preview static frontend",()=>{commit();window.AiraLive.open({files:files.filter(f=>/\.(html?|css|js|mjs|svg)$/i.test(f.path))});});
+    const refresh=()=>{lab.disabled=temporary||!window.AiraCodeLab?.languageForFile(files[selected].path);};
+    select.onchange=()=>{commit();selected=Number(select.value);editor.value=files[selected].content;refresh();};
+    refresh();card.append(title,note,select,editor,controls,status,reportView);row.append(card);
+  }
+
   function attachPublishAction(row, answer, autoOpen=false) {
     if (!row || row.querySelector(".aira-publish-card")) return;
     const files = [];
@@ -499,11 +544,15 @@
     }
     if (!files.length) {
       const htmlMatch = String(answer || "").match(/\x60{3}(?:html|htm)\s*\n([\s\S]*?)\n\x60{3}/i);
-      if (!htmlMatch || !/<html[\s>]/i.test(htmlMatch[1]) || !/<\/html\s*>/i.test(htmlMatch[1])) return;
-      files.push({ path: "index.html", content: htmlMatch[1].trim() });
+      if (htmlMatch && /<html[\s>]/i.test(htmlMatch[1]) && /<\/html\s*>/i.test(htmlMatch[1])) files.push({ path: "index.html", content: htmlMatch[1].trim() });
+      else {
+        const fences=/\x60{3}([\w+#-]+)[ \t]*\n([\s\S]*?)\n[ \t]*\x60{3}/g;
+        const extensions={python:"py",c:"c",cpp:"cpp",java:"java",sql:"sql",typescript:"ts",javascript:"js",csharp:"cs",ruby:"rb",rust:"rs",go:"go",kotlin:"kt",swift:"swift",bash:"sh",powershell:"ps1",haskell:"hs",julia:"jl",markdown:"md",json:"json",yaml:"yaml"};
+        let m;while((m=fences.exec(String(answer||"")))&&files.length<30){const id=window.AiraCodeLab?.languageForFile("",m[1]);if(id&&id!=="web")files.push({path:"source-"+(files.length+1)+"."+(extensions[id]||id),content:m[2]});}
+      }
     }
-    if (!files.some(file => file.path.toLowerCase() === "index.html")) return;
-    if (files.some(f=>f.path.startsWith("/")||f.path.split("/").includes(".."))) return;
+    if (!files.length||files.some(f=>f.path.startsWith("/")||f.path.split("/").includes("..")||f.path.split("/").some(p=>p.startsWith(".")))||new Set(files.map(f=>f.path.toLowerCase())).size!==files.length) return;
+    if (!files.some(file => file.path.toLowerCase() === "index.html")||files.some(f=>!/\.(html?|css|js|mjs|svg|json|txt|md)$/i.test(f.path))) {attachMultiLanguageWorkspace(row,files);return;}
     const card = document.createElement("div");
     card.className = "aira-publish-card aira-workspace-card";
     const heading = document.createElement("b");
@@ -1025,10 +1074,44 @@
   }
   function clearDocument() {
     attachedDoc = null;
+    largePasteFile = null;
+    $("#largePasteActions").hidden=true;
     if (docAttachLabel) { docAttachLabel.hidden = true; docAttachLabel.textContent = ""; }
     if (docFileInput) docFileInput.value = "";
   }
   docAttachLabel?.addEventListener("click",clearDocument);
+  // Large clipboard text becomes a TXT attachment, not a giant textarea or automatic upload.
+  // The file stays in memory until explicit Send; oversized/temporary drafts use the local reader.
+  const largePasteActions=$("#largePasteActions");
+  $("#reviewLargePaste").addEventListener("click",()=>{if(largePasteFile)window.AiraLargeContext?.open(largePasteFile)});
+  $("#downloadLargePaste").addEventListener("click",()=>{
+    const file=largePasteFile||attachedDoc?.find(f=>f.name==="pasted-text.txt");
+    if(!file)return;
+    const url=URL.createObjectURL(file),link=document.createElement("a");
+    link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  });
+  input.addEventListener("paste",e=>{
+    const text=e.clipboardData?.getData("text/plain");
+    if(typeof text!=="string"||text.length<20000)return;
+    e.preventDefault();
+    if(busy||attached||attachedDoc||largePasteFile){showSendIssue("Remove the existing attachment or wait for the current response before pasting another large text. Clipboard is unchanged.");return;}
+    if(text.length>900000000){showSendIssue("Paste exceeds the local 90-crore UTF-16-unit limit. Your clipboard is unchanged; choose a text file instead.");return;}
+    try{
+      const file=new File([text],"pasted-text.txt",{type:"text/plain;charset=utf-8"});
+      if(user&&!temporary&&text.length<=120000&&file.size<=3*1024*1024&&!window.ChatKit?.device&&!/^\s*\/?skill(?:\s|$)/i.test(input.value)){
+        Object.defineProperty(file,"privateRetrieval",{value:true});
+        attachedDoc=[file];largePasteActions.hidden=false;$("#reviewLargePaste").hidden=true;
+        docAttachLabel.textContent="pasted-text.txt · "+file.size.toLocaleString()+" bytes · pending Send ×";
+        showSendIssue("TXT attached. It is not uploaded until you send. The model may use only selected document excerpts.");
+      }else{
+        largePasteFile=file;largePasteActions.hidden=false;$("#reviewLargePaste").hidden=false;
+        docAttachLabel.textContent="pasted-text.txt · "+file.size.toLocaleString()+" bytes · local only ×";
+        showSendIssue("Large TXT kept in this tab until removed or closed. Review/search or download it; send a selected excerpt to AI. The entire file cannot fit in one model request.");
+      }
+      docAttachLabel.hidden=false;input.focus();
+    }catch{showSendIssue("Could not create the TXT attachment. Clipboard is unchanged; try saving as a text file.")}
+  });
+
   const dropZone=document.getElementById("view-chat");
   dropZone.addEventListener("dragover",e=>{if(e.dataTransfer.types.includes("Files"))e.preventDefault()});
   dropZone.addEventListener("drop",e=>{
@@ -1045,6 +1128,7 @@
     docFileInput.addEventListener("change", () => {
       const files = Array.from(docFileInput.files || []);
       if (!files.length) return;
+      if(largePasteFile||attachedDoc?.some(f=>f.name==="pasted-text.txt")){docFileInput.value="";showSendIssue("Remove the pasted TXT attachment before selecting another file.");return;}
       if (files.length>5 || files.some(file=>file.size>3*1024*1024 ||
           !docFileInput.accept.split(",").includes("."+file.name.split(".").pop().toLowerCase()))) {
         clearDocument();alert("Choose up to five supported documents, each up to 3 MB.");return;
@@ -1052,6 +1136,7 @@
       if (!user || temporary) {
         clearDocument();alert("Use a signed-in, non-temporary chat to upload documents.");return;
       }
+      clearDocument();
       attachedDoc = files;
       const names=files.map(f=>f.name).join(", ");
       docAttachLabel.textContent="Saving "+names;
@@ -1070,6 +1155,7 @@
   fileInput.addEventListener("change", () => {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
+    if (largePasteFile) {fileInput.value="";showSendIssue("Remove the local TXT attachment before attaching an image.");return;}
     if (!file.type.startsWith("image/") || file.size > 20 * 1024 * 1024) { alert("Please choose a photo under 20 MB."); clearPhoto(); return; }
     const reader = new FileReader();
     reader.onload = () => {
@@ -1331,6 +1417,25 @@
   }
 
   // ---------- sending ----------
+  const providerCooldowns=new Map();
+  const cooldownKey=model=>model||"default";
+  function noteCooldown(model,seconds){
+    const wait=Math.min(86400,Math.max(0,Math.ceil(Number(seconds)||0)));
+    if(wait)providerCooldowns.set(cooldownKey(model),Math.max(providerCooldowns.get(cooldownKey(model))||0,Date.now()+wait*1000));
+    return wait;
+  }
+  function cooldownLeft(model){return Math.max(0,Math.ceil(((providerCooldowns.get(cooldownKey(model))||0)-Date.now())/1000));}
+  function cooldownNotice(model){
+    const left=cooldownLeft(model);
+    if(left){showSendIssue("Model cooling down · "+left+"s remaining. Your draft is kept; no extra request was sent.");return true;}
+    return false;
+  }
+  function streamRetrySeconds(result,model){
+    if(!result||result.status==="completed")return 0;
+    const fallback=/^API (?:is )?busy[. ]+Retry in (\d+) seconds\.?$/i.exec(String(result.message||""));
+    const wait=Number(result.retry_after_seconds)||Number(fallback?.[1])||0;
+    return (result.error_kind==="rate_limited"||fallback)?noteCooldown(model,wait||3):0;
+  }
   async function ask(text, retryRequest, replaceFrom, continueGenerating=false) {
     if (busy) return;
     if(sessionInvalid){showSendIssue("Your AIRA session could not be verified. Your draft is still here.",true);return;}
@@ -1343,6 +1448,7 @@
       if(retryRequest){showSendIssue("Local skill results can be rerun from a new command.");return;}
       return runLocalSkill(text);
     }
+    if(cooldownNotice(retryRequest?retryRequest.hubModel:(user?hubSelect?.value:null)))return;
     if(messages.some(m=>m.localSkill==="mask")){
       showSendIssue("For privacy, start another chat before sending text to an AI model. The masking session stays local.");return;
     }
@@ -1496,6 +1602,15 @@
     if (!retryRequest) {clearDraft();window.AiraChatV3Compare?.resetStyle?.();}
     history.push({ role: "user", content: text });
     const sendList = history.slice(-24).map(({role, content}) => ({ role, content }));
+    // The HTTP body limit is byte-based, not a character count. Preserve
+    // the exact newest message and required continuation triple; omit whole
+    // older turns if they would crowd out a long multilingual request.
+    const wireBytes=()=>new TextEncoder().encode(JSON.stringify(sendList)).length;
+    const keep=request.continuation?3:1;
+    while(sendList.length>keep && wireBytes()>2500000){
+      sendList.shift();
+      if(sendList.length>keep&&sendList[0]?.role==="assistant")sendList.shift();
+    }
     const contextSummary = window.airaOlderContext?.(history, text) || "";
     const userBubble = addMessage("user", shown, null, photo);
     const userRow = userBubble.parentElement;
@@ -1516,7 +1631,7 @@
       // Never overwrite new typing or attempt to persist photos/files.
       if(!request.photo&&!request.documentFile&&!input.value){input.value=request.text;autosize();saveDraft();}
     }
-    const offerRetry = (waitSeconds = 0) => {
+    const offerRetry = (waitSeconds = 0, providerLimit = false) => {
       if (!isCurrentChat() || botRow.querySelector(".retry-response")) return;
       const retry = document.createElement("button");
       retry.type = "button";
@@ -1530,15 +1645,27 @@
         ask(request.text, request, historyLength);
       });
       botRow.appendChild(retry);
+      let auto=providerLimit&&waitSeconds>0&&waitSeconds<=120&&!request.rateRetryAttempted&&!trial&&!temporary&&!request.photo&&!request.documentFile&&!request.device&&!request.autoWorkflow&&!request.autoSpecialist&&!request.autoImage&&!request.tool&&!request.search&&!request.readme&&!request.previewSource&&!request.continuation&&!previousDocs.length&&["aira","dot"].includes(request.assistant==="dot"?"dot":request.mode);
+      let cancel=null;
+      if(auto){
+        cancel=document.createElement("button");cancel.type="button";cancel.className="retry-response";cancel.textContent="Cancel queued retry";
+        cancel.onclick=()=>{auto=false;cancel.remove();};botRow.appendChild(cancel);
+      }
       if (waitSeconds > 0) {
         const until = Date.now() + waitSeconds * 1000;
         function update() {
           if (!retry.isConnected) return;
           const left = Math.ceil((until - Date.now()) / 1000);
           retry.disabled = left > 0;
-          retry.textContent = left > 0 ? "Try again in " + left + "s" : "Try again";
+          retry.textContent = left > 0 ? (auto?"Queued · retry in ":"Try again in ") + left + "s" : "Try again";
           retry.setAttribute("aria-label", left > 0 ? retry.textContent : "Retry the last AIRA message");
-          if (left > 0) setTimeout(update, 1000);
+          if(left>0)setTimeout(update,1000);
+          else if(auto){
+            auto=false;cancel?.remove();
+            if(isCurrentChat()&&!busy&&retry.isConnected&&document.visibilityState==="visible"&&messages.at(-1)===tail&&input.value===request.text&&!attached&&!attachedDoc&&!largePasteFile&&!cooldownLeft(request.hubModel)&&modeSel.value===(request.assistant==="dot"?"dot":request.mode)&&cooldownKey(hubSelect?.value)===cooldownKey(request.hubModel)){
+              request.rateRetryAttempted=true;void ask(request.text,request,historyLength);
+            }
+          }
         }
         update();
       }
@@ -1646,9 +1773,9 @@
       if (left !== null) leftText(left);
       if (!isCurrentChat()) return;
       if (!res.ok) {
-        let waitSeconds = 0;
+        let waitSeconds = 0, providerLimit=false;
         let reason = "Something went wrong. Please try again.";
-        try { const body = await res.json(); reason = body.error || reason;
+        try { const body = await res.json(); reason = body.error || reason;providerLimit=body.error_kind==="rate_limited";
           if (trial && body.trial_used) showGuestTrialPrompt(true);
         } catch (e) { /* not JSON */ }
         if (!isCurrentChat() || !chat.contains(botRow)) return;
@@ -1664,7 +1791,8 @@
           const header = res.headers.get("Retry-After") || "";
           const wait = /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
           if (Number.isFinite(wait) && wait > 0) waitSeconds = Math.min(86400, Math.ceil(wait));
-          reason += " You can retry when the limit resets.";
+          waitSeconds=noteCooldown(request.hubModel,waitSeconds||3);
+          reason="Model cooling down · "+waitSeconds+"s. Your draft is preserved.";
         } else if (res.status >= 500) {
           reason = "AIRA's AI service is temporarily unavailable. " + reason;
         }
@@ -1675,7 +1803,7 @@
           const login = document.createElement("a");
           login.href = "/login"; login.textContent = "Log in to AIRA free";
           login.className = "retry-response"; botRow.appendChild(login);
-        } else if (!trial || !guestTrialUsed) offerRetry(waitSeconds);
+        } else if (!trial || !guestTrialUsed) offerRetry(waitSeconds,providerLimit);
         return;
       }
       if (!res.body || !res.body.getReader) throw new Error("The server returned an empty response stream.");
@@ -1726,9 +1854,10 @@
       }
       if (!answer.trim()) {
         botRow.classList.add("error");
-        bubble.textContent = streamCompletion?.message || "AIRA returned an empty answer. Please try again.";
+        const wait=streamRetrySeconds(streamCompletion,request.hubModel);
+        bubble.textContent = wait?"Model cooling down · "+wait+"s. Your draft is preserved.":streamCompletion?.message || "AIRA returned an empty answer. Please try again.";
         markUnsent();
-        offerRetry();
+        offerRetry(wait,wait>0);
       } else {
         bubble.innerHTML = format(answer);
         scrollDown(false);
@@ -1787,7 +1916,7 @@
           if(taskSucceeded && isCurrentChat()){addAnswerDownload(botRow,answer);window.ChatKit?.decorate(botRow,answer,request.output);if(!request.device)speakReply(answer);}
           if (!complete) {
             botRow.classList.add("error");
-            if(streamCompletion?.status!=="length_limited")offerRetry();
+            if(streamCompletion?.status!=="length_limited")offerRetry(streamRetrySeconds(streamCompletion,request.hubModel));
           }
         }
       }
@@ -1874,6 +2003,11 @@
       input.value="";input.dispatchEvent(new Event("input",{bubbles:true}));
     }catch(err){alert(err.message)}
     e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  form.addEventListener("submit",event=>{
+    if(!largePasteFile)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!busy)window.AiraLargeContext?.open(largePasteFile);
   },true);
   // Explicit automation requests open a private review UI, never auto-execute.
   form.addEventListener("submit",event=>{
@@ -2119,7 +2253,8 @@
     if(changed||hubSelect?.options.length===1)void refreshHub();
     showGuestTrialPrompt();updateInputLimit();
     if (docAttachBtn) docAttachBtn.hidden = !email;
-    if (!email && attachedDoc) clearDocument();
+    if(changed)providerCooldowns.clear();
+    if ((changed||!email) && (attachedDoc||largePasteFile)) clearDocument();
     if (!email) chatProject = null;
     $("#accountBtn").textContent = email ? "Account" : "Log in";
     updateSpeakControl();
@@ -2317,7 +2452,7 @@
       modelHubConfigured=cfg.modelHubEnabled===true;
       hubRequested=Array.isArray(cfg.modelHubRequested)?cfg.modelHubRequested:[];
       chatRequiresSignIn=cfg.chatRequiresSignIn===true;guestTrial = cfg.guestTrial === true;
-      signedInputLimit=cfg.chatInputLimit||50000;guestInputLimit=cfg.guestInputLimit||24000;
+      signedInputLimit=cfg.chatInputLimit||100000;guestInputLimit=cfg.guestInputLimit||24000;
       if (cfg.chatMode === "development-mock") {
         const notice = document.createElement("small");
         notice.setAttribute("role","status");
@@ -2514,6 +2649,7 @@
       if (mode && [...modeSel.options].some((o) => o.value === mode)) { modeSel.value = mode; updatePlaceholder(); }
     },
     prefillInput(text) { input.value = text; autosize(); input.focus(); },
+    consumeLocalPaste(file){if(largePasteFile===file)clearDocument();},
     prefillLocalSkill(id,payload=""){
       if(busy||!window.AiraLocalSkills?.definitions.some(x=>x.id===id))return false;
       if(input.value.trim()&&!confirm("Replace the current unsent draft with a local skill command?"))return false;
@@ -2534,7 +2670,7 @@
     },
     reference(doc){
       if(!user || temporary || busy)return;
-      attachedDoc=[{name:doc.name,id:doc.id,reference:true}];
+      clearDocument();attachedDoc=[{name:doc.name,id:doc.id,reference:true}];
       docAttachLabel.hidden=false;docAttachLabel.textContent="Referencing "+doc.name+" ×";
     },
     referenceSelected(docs){

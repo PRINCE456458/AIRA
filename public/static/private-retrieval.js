@@ -1,4 +1,4 @@
-// Owner-scoped saved-file lexical retrieval. No model or network until explicit Chat Send.
+// Owner-scoped saved-file lexical + sparse-vector retrieval. No model or network until explicit Chat Send.
 (() => {
   "use strict";
   const K=window.AiraKit, {el,input,button,field,status,say}=K;
@@ -14,7 +14,7 @@
     dialog.setAttribute("aria-labelledby",heading.id);
     const head=el("div","v3-library-row v3-library-head");
     const close=button("Close","ghost",()=>dismiss());head.append(heading,close);
-    const desc=el("p","v3-library-muted","Find relevant passages in your saved extracted text (newest ten files unless selected). No web search, embeddings, AI request or document changes. Select files before opening a private evidence-only chat draft.");
+    const desc=el("p","v3-library-muted","Find relevant passages in your saved extracted text (newest ten files unless selected). Local keyword + sparse term-vector ranking; no semantic embeddings, external vector database, web search, AI request or document changes. Select files before opening a private evidence-only chat draft.");
     const query=input("search",{maxlength:400,placeholder:"Find a topic, phrase or detail", "aria-label":"Search saved document text"});
     const scope=el("fieldset","private-retrieval-scope");scope.append(el("legend","","Choose files (optional for search)"));
     const list=el("div","private-retrieval-list"),msg=status(),out=el("div","v3-library-list");scope.append(list);
@@ -95,7 +95,7 @@
   }
   function addEntry(root){
     if(root?.firstElementChild&&!root.querySelector(".private-retrieval-entry")&&app()?.state?.user){
-      const entry=el("div","private-retrieval-entry");entry.append(button("Search saved documents","ghost",open),el("span","muted small","Private retrieval · full saved text · no provider needed"));
+      const entry=el("div","private-retrieval-entry");entry.append(button("Search saved documents","ghost",open),el("span","muted small","Private retrieval · keyword + local vector ranking · no provider needed"));
       root.firstElementChild.after(entry);
     }
   }
