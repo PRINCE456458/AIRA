@@ -1,0 +1,7 @@
+# AIRA product launcher
+
+The existing ocean homepage includes an accessible AIRA Apps dialog, accessible on desktop and through the mobile navigation, and a standalone `/ecosystem` fallback that works without JavaScript. It lists Original AIRA and the five separately hosted workspaces. The ocean renderer, animation, sound and ride controls are unchanged.
+
+Each external product has a fixed same-origin launch endpoint. Deployments supply a server-only `AIRA_ECOSYSTEM_LINKS_JSON` object with the five keys `aira-2`, `director`, `study-planner`, `agents`, `ceo` mapped to their verified HTTPS ChatGPT Site roots. Actual owner URLs are not included in this public source. Destinations are not derived from query parameters; invalid URLs fail closed. The separate private Sites retain their own authentication and per-account data. The launcher does not forward account tokens or data. This is navigation, not cross-product single sign-on or a merged database.
+
+**Protected Preview:** only when Vercel deployment protection is enabled, scope `AIRA_ECOSYSTEM_LINKS_JSON` and `AIRA_ECOSYSTEM_PREVIEW_LINKS=1` to the approved Preview environment/branch. No Production environment settings are changed. The endpoint still depends on the existing platform HTTPS origin guard. In non-Preview deployments, URLs are revealed only to the already configured Google-verified AIRA administrator. Unconfigured routes report they are not linked. Don't hardcode private Site URLs in the public GitHub repository or weaken Site access.

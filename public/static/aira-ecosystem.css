@@ -1,0 +1,26 @@
+/* Shared ecosystem launcher. The original ocean canvas and motion rules are untouched. */
+.aira-apps-standalone,.aira-apps-standalone *{box-sizing:border-box}
+.aira-app-trigger{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.aira-app-trigger svg{width:17px;height:17px;flex:none}
+#nav nav .aira-app-trigger{padding:8px 0;border-bottom:2px solid transparent}
+#nav nav .aira-app-trigger:hover{border-color:#f2c230}
+#aira-apps{color:#eff8fb;background:#071d2b;border:1px solid #9bd4dc3d;border-radius:26px;width:min(920px,calc(100% - 36px));max-height:calc(100dvh - 36px);padding:0;box-shadow:0 30px 100px #00131dcc;overflow:auto;overscroll-behavior:contain}
+#aira-apps::backdrop{background:#00131c70;backdrop-filter:blur(8px)}
+#aira-apps[open]{animation:ecosystem-enter .24s ease-out both}
+@keyframes ecosystem-enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.aira-apps-inner{padding:clamp(24px,4vw,48px);position:relative;font:500 16px Inter,system-ui,sans-serif}
+.aira-apps-top{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:28px;letter-spacing:.12em;font-size:11px;text-transform:uppercase;color:#a0c5d2}
+.aira-apps-close{display:grid;place-items:center;background:#ffffff0b;border:1px solid #9bd4dc40;border-radius:50%;width:40px;height:40px;color:#fff;cursor:pointer;font-size:23px;font-weight:400}
+.aira-apps-close:hover{background:#ffffff20}
+.aira-apps-content{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1fr);gap:clamp(20px,5vw,55px);align-items:start}
+.aira-apps-heading{font-family:Mona,Inter,system-ui,sans-serif;color:#fff;font-weight:800;font-size:clamp(38px,5vw,64px);letter-spacing:-.065em;line-height:.95;margin:4px 0 18px}
+.aira-apps-heading span{color:#f2c230}.aira-apps-intro{color:#a8c0cc;line-height:1.55;font-size:14px;max-width:30ch;margin:0 0 24px}.aira-apps-count{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#88b2be;display:inline-flex;align-items:center;gap:8px}.aira-apps-count::before{content:'';width:7px;height:7px;border-radius:50%;background:#f2c230}
+.aira-apps-list{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid #9bd4dc28}
+.aira-app-item{display:grid;grid-template-columns:42px minmax(0,1fr) 23px;align-items:center;gap:14px;min-height:73px;padding:13px 5px;border-bottom:1px solid #9bd4dc28;color:#eff8fb;text-decoration:none;transition:background .18s, padding .18s}
+.aira-app-item:hover{background:#c3f3fb0a;padding-left:9px}.aira-app-item:focus-visible{outline:2px solid #f2c230;outline-offset:2px;border-radius:7px}
+.aira-app-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:15px;background:#c6f4ff0b;color:#c6f4ff}.aira-app-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.aira-app-text{min-width:0;display:grid;gap:4px}.aira-app-name{color:#f6fbfd;font-size:15px;font-weight:700;line-height:1.25}.aira-app-desc{color:#a8c0cc;font-size:12px;line-height:1.35}.aira-app-arrow{color:#a0c5d2;font-size:19px;justify-self:end}.aira-app-item:hover .aira-app-arrow{color:#f2c230}
+.aira-apps-note{color:#8cabb7;font-size:12px;line-height:1.5;margin:20px 0 0}.aira-apps-standalone{margin:0;background:radial-gradient(ellipse at 18% 0,#194966 0,#071d2b 48%);color:#eff8fb;min-height:100dvh;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;padding:24px}.aira-apps-standalone .aira-apps-inner{width:min(920px,100%)}.aira-apps-home{color:#f2c230;text-decoration:none;letter-spacing:normal;font-size:14px;text-transform:none}
+@media(max-width:650px){#aira-apps{width:calc(100% - 24px);max-height:calc(100dvh - 24px);border-radius:21px}.aira-apps-inner{padding:22px}.aira-apps-top{margin-bottom:20px}.aira-apps-content{grid-template-columns:1fr;gap:22px}.aira-apps-heading{font-size:40px;margin:0 0 12px}.aira-apps-intro{max-width:40ch;margin-bottom:14px}.aira-app-item{grid-template-columns:36px minmax(0,1fr) 20px;gap:11px;min-height:66px;padding:10px 2px}.aira-app-icon{width:35px;height:35px}.aira-apps-standalone{padding:8px}}
+@media(max-aspect-ratio:9/10){#nav nav .aira-app-trigger{display:none}#menu .aira-app-trigger{display:flex;color:#0b2f4a;border:0;padding:12px 13px;border-radius:10px;background:transparent;justify-content:start}#menu .aira-app-trigger:hover{background:#e0edf1}}
+@media(prefers-reduced-motion:reduce){#aira-apps[open]{animation:none}.aira-app-item{transition:none}}

@@ -7,7 +7,7 @@ Read feedback:            python app.py feedback      (or open /admin on your we
 import ast
 import brain
 from aira_core import study, product, shield, uploads, chat_context, chat_v3_policy, chat_v3_context, chat_v3_evidence, chat_v3_edits, chat_v3_library, chat_v3_runs
-from aira_core import server_secrets, model_hub, automation, live_voice
+from aira_core import server_secrets, model_hub, automation, live_voice, ecosystem
 from aira_core.tools import Access
 from aira_core.contracts import AIError, Settings, TurnRequest
 from aira_core.engine import Engine, OFFLINE as API_OFFLINE
@@ -4197,6 +4197,7 @@ billing.register(sys.modules[__name__])
 page_access.register(sys.modules[__name__])
 features.register(sys.modules[__name__])
 auth_google.register(sys.modules[__name__])
+ecosystem.register(sys.modules[__name__])
 site_publisher.register(sys.modules[__name__])
 site_workspace.register(sys.modules[__name__])
 
@@ -4249,6 +4250,7 @@ def prepare():
     public_read = request.method in ("GET", "HEAD") and (
         request.path in ("/classic", "/welcome", "/experience/bowl", "/coming-soon", "/experience", "/experience/motion-lab", "/experience/ocean", "/experience/cinematic")
         or request.path.strip("/") in PUBLIC_PAGES
+        or request.path == "/ecosystem" or request.path.startswith("/ecosystem/")
     )
     if not public_read and request.path not in ("/", "/privacy", "/health", "/status", "/favicon.ico") and not request.path.startswith("/static/"):
         ensure_db()

@@ -1,9 +1,11 @@
 "use strict";
 
-const CACHE = "aira-shell-v68-skills-retrieval";
+const CACHE = "aira-shell-v69-ecosystem";
 const CORE_URLS = [
   "/static/ocean/ocean.css",
   "/static/ocean/ocean.js",
+  "/static/aira-ecosystem.css?v=1",
+  "/static/aira-ecosystem.js?v=1",
   "/static/ocean/mona.woff2",
   "/static/ocean/rider.glb",
   "/static/ocean/craft.glb",
@@ -122,7 +124,7 @@ const CORE_URLS = [
   "/static/opportunity-tracker.js?v=session-scan1",
   "/static/knowledge-universe.js?v=aira-knowledge-universe-20261208",
   "/static/desktop-install.js?v=workspace-polish-1",
-  "/static/offline-workspace.js?v=skills-retrieval-20270102",
+  "/static/offline-workspace.js?v=ecosystem-20270102",
   "/static/backup-center.js?v=aira-backup-center-20261213-2",
   "/static/cloud-sync.js?v=aira-cloud-sync-20261213-2",
   "/static/team-workspace.js?v=aira-team-workspace-20261208-2",
@@ -292,7 +294,7 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("Range")) return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/ecosystem/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
